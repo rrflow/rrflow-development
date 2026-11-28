@@ -154,6 +154,18 @@ class CoreTests(unittest.TestCase):
         self.assertIn("core does not grow", problems[0])
 
 
+class WorkspaceMapTests(unittest.TestCase):
+    def test_a_folder_is_one_subject_and_entry_files_are_not_subjects(self):
+        from workspace_map import subjects
+        paths = ["rrflow/kv/src/lib.rs", "rrflow/kv/src/error.rs", "rrflow/kv/src/store.rs",
+                 "rrflow/kv/src/store/tests.rs", "rrflow/kv/src/read/point.rs", "rrflow/kvx/src/other.rs"]
+        self.assertEqual(subjects("rrflow/kv", paths), ["error", "read/", "store/"])
+
+    def test_the_recorded_map_matches_this_workspace(self):
+        import workspace_map
+        self.assertEqual(workspace_map.problems(), [])
+
+
 class RepositoryTests(unittest.TestCase):
     def test_the_recorded_manifest_matches_this_workspace(self):
         self.assertEqual(check_crates(load_manifest(), read_members()), [])

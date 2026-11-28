@@ -38,6 +38,23 @@
 > that a machine did not enforce. The ruleset and the checks below are the
 > process; this block only names it.
 
+> ## STRUCTURE: ONE FRAMEWORK, COPIED EVERYWHERE
+>
+> **Owner direction, 2026-11-28.** Before creating, moving or naming any file,
+> read sections 1 and 3 of
+> [the development framework](docs/architecture/code-structure-and-conventions.md)
+> and place the file where section 1 puts it. `rrflow/mx` is the crate to
+> copy; [the workspace map](docs/architecture/workspace-map.md) shows what
+> exists.
+>
+> - Boring, predictable, platform-industry names. Four fixed names per crate:
+>   `lib`, `error`, `config`, `tests`. Everything else is a subject noun.
+> - At most four folders below `src/`. Tunables in `config`. No `utils`,
+>   `common`, `helpers`, `misc`, `kernel`, `foundation`, `shared`, `base`.
+> - A file with no place in the framework means the framework is extended
+>   first, in its own pull request. Do not invent a folder.
+> - Say what was read and what was not. A claim about code names the file.
+
 How a session starts, claims results, uses machine resources and ends is
 [the AI agent session standard](docs/operations/agent-sessions.md); it adds no
 authority beyond this file.

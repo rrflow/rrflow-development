@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
 """Enforce the engine's code-shape rules with a ratchet that only tightens.
 
-Owner: docs/architecture/code-structure-and-conventions.md (rules R1, R2, R3, R5, R6, R7).
+Owner: docs/architecture/code-structure-and-conventions.md, sections 1.3 and 3.
 
 Every tracked Rust file under `rrflow/`, `rrd/` and `lab/` is classified and measured:
 
-- `entry`   `src/lib.rs` and `src/main.rs`: at most ENTRY_LIMIT lines (R2).
+- `entry`   `src/lib.rs` and `src/main.rs`: at most ENTRY_LIMIT lines.
 - `harness` files under `tests/`, `benches/`, `examples/`, or named `tests.rs` or `*_tests.rs`:
             at most HARNESS_LIMIT lines.
-- `source`  everything else: at most SOURCE_LIMIT lines (R1).
+- `source`  everything else: at most SOURCE_LIMIT lines.
 
 Counted patterns, in entry and source files only, totalled per crate so that moving code between
 files of a crate is neutral:
 
-- `mod_rs`                    a module file named `mod.rs` (R3)
-- `path_attribute`            `#[path = ...]` (R3)
-- `string_error`              `Result<..., String>` (R5)
-- `boxed_error`               `Box<dyn Error>` (R5)
-- `too_many_arguments_allow`  an allowed `clippy::too_many_arguments` (R7)
+- `mod_rs`                    a module file named `mod.rs`
+- `path_attribute`            `#[path = ...]`
+- `string_error`              `Result<..., String>`
+- `boxed_error`               `Box<dyn Error>`
+- `too_many_arguments_allow`  an allowed `clippy::too_many_arguments`
 - `config_name`               a module named `configuration`, `settings` or `options`; tunables
                               live in a module named `config`
-- `sha2_crate`                any `sha2::` path outside the digest owner (R6); the owner's own
+- `sha2_crate`                any `sha2::` path outside the digest owner; the owner's own
                               `rrflow_core::digest::Sha256` hasher is the intended API and is not counted
 
 Counted in every kind of file, also per crate:
