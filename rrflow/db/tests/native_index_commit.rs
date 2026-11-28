@@ -6,9 +6,10 @@ use rrflow_core::{
 };
 use rrflow_db::{
     ControlTransition, Error, IndexCommitBindingDefinition, IndexCommitBindingKind,
-    IndexSourceDelta, Repositories, RrflowKvStore, RrflowMxStore, RuntimeReadBudget, StorageEngine,
+    IndexSourceDelta, Repositories, RrflowKvStore, RuntimeReadBudget, StorageEngine,
     VectorSourceAddress, VectorSourceDelta,
 };
+use rrflow_mx::RrflowMxStore;
 use std::collections::BTreeMap;
 
 fn scope() -> ScopeId {

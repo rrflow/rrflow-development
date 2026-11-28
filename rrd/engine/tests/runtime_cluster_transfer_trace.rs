@@ -8,9 +8,8 @@ use rrflow_cx::{
     ArtifactTransferObservation, NodeId, ReplicaTransferPlan, ShardId, ShardReadStamp,
     CLUSTER_CONTRACT_VERSION,
 };
-use rrflow_db::{
-    DataRuntime, LocalObjectStore, Repositories, RrflowKvStore, RrflowMxStore, StorageEngine,
-};
+use rrflow_db::{DataRuntime, LocalObjectStore, Repositories, RrflowKvStore, StorageEngine};
+use rrflow_mx::RrflowMxStore;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 

@@ -1,5 +1,6 @@
 use super::*;
-use crate::{DatabaseOptions, Repositories, RrflowKvStore, RrflowMxStore};
+use crate::{DatabaseOptions, Repositories, RrflowKvStore};
+use rrflow_mx::RrflowMxStore;
 
 fn seed(store: &dyn StorageEngine) -> Vec<ControlJournalEntry> {
     (1..=3)

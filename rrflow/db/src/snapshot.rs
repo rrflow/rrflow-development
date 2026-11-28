@@ -109,7 +109,8 @@ impl StorageEngine for SnapshotStore<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{RrflowKvStore, RrflowMxStore};
+    use crate::RrflowKvStore;
+    use rrflow_mx::RrflowMxStore;
 
     fn exercise(source: &impl StorageEngine) {
         let mut initial = source.begin_transaction().unwrap();

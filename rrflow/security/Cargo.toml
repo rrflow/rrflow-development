@@ -17,4 +17,5 @@ hmac = "0.13"
 sha2 = "0.11"
 
 [dev-dependencies]
+rrflow-mx = { workspace = true }
 tempfile = "3"

@@ -4,9 +4,10 @@ use rrflow_core::{
     RuntimeRelationSchema, RuntimeSchemaRegistry, RuntimeType, ScopeId,
 };
 use rrflow_db::{
-    Error, FunctionInvocationReceiptRecord, Repositories, RrflowKvStore, RrflowMxStore,
-    StorageEngine, FUNCTION_INVOCATION_RECEIPT_FORMAT_VERSION,
+    Error, FunctionInvocationReceiptRecord, Repositories, RrflowKvStore, StorageEngine,
+    FUNCTION_INVOCATION_RECEIPT_FORMAT_VERSION,
 };
+use rrflow_mx::RrflowMxStore;
 use std::collections::BTreeSet;
 
 #[derive(Debug, PartialEq, Eq)]

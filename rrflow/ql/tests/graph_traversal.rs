@@ -17,9 +17,9 @@ use rrflow_core::{
     ScopeId,
 };
 use rrflow_db::{
-    RrflowKvStore, RrflowMxStore, RuntimeReadAccessPath, RuntimeReadBudget, RuntimeVersionedSource,
-    StorageEngine,
+    RrflowKvStore, RuntimeReadAccessPath, RuntimeReadBudget, RuntimeVersionedSource, StorageEngine,
 };
+use rrflow_mx::RrflowMxStore;
 use rrflow_ql::{
     parse, ExecutionBudget, Parameters, PhysicalOperator, QueryExecution, StampedQueryPipeline,
 };

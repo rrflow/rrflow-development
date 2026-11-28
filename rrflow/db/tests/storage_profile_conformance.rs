@@ -231,7 +231,7 @@ where
 #[test]
 fn concurrent_same_key_writers_conflict_on_both_profiles() {
     let directory = tempfile::tempdir().unwrap();
-    assert_concurrent_conflict(Arc::new(rrflow_db::RrflowMxStore::new()));
+    assert_concurrent_conflict(Arc::new(rrflow_mx::RrflowMxStore::new()));
     assert_concurrent_conflict(Arc::new(
         RrflowKvStore::open(&directory.path().join("rrflow-kv-concurrent")).unwrap(),
     ));

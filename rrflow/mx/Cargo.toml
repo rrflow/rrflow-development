@@ -1,0 +1,9 @@
+[package]
+name = "rrflow-mx"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "rrflowMX: the volatile, in-memory versioned store. Nothing here survives the process."
+
+[dependencies]

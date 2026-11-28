@@ -10,9 +10,10 @@ use rrflow_core::{
     RuntimeRelationSchema, RuntimeRetirement, RuntimeSchemaRegistry, RuntimeType, ScopeId,
 };
 use rrflow_db::{
-    Error, Repositories, RrflowKvStore, RrflowMxStore, RuntimeAdjacencyDirection,
-    RuntimeReadAccessPath, RuntimeReadBudget, RuntimeVersionedSource, StorageEngine,
+    Error, Repositories, RrflowKvStore, RuntimeAdjacencyDirection, RuntimeReadAccessPath,
+    RuntimeReadBudget, RuntimeVersionedSource, StorageEngine,
 };
+use rrflow_mx::RrflowMxStore;
 
 const BUDGET: u64 = 10_000;
 

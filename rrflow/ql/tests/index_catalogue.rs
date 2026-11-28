@@ -5,9 +5,10 @@ use rrflow_core::{
     RuntimeValue, RuntimeValueType, ScopeId,
 };
 use rrflow_db::{
-    ControlTransition, Durability, Repositories, RrflowKvStore, RrflowMxStore,
-    RuntimeReadAccessPath, RuntimeReadBudget, StorageEngine,
+    ControlTransition, Durability, Repositories, RrflowKvStore, RuntimeReadAccessPath,
+    RuntimeReadBudget, StorageEngine,
 };
+use rrflow_mx::RrflowMxStore;
 use rrflow_ql::{
     bind, execute, plan, Bm25Config, Catalog, ComparisonOperator, Error, ExecutionBudget, Filter,
     IndexArtifact, IndexArtifactPublication, IndexCatalogueRepository, IndexDefinition, IndexKind,

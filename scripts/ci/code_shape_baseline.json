@@ -18,6 +18,14 @@
    "rrflow/engram": 1,
    "rrflow/mcp": 6
   },
+  "config_name": {
+   "lab/runner": 2,
+   "rrd/client": 1,
+   "rrd/contract": 1,
+   "rrflow/attunement": 1,
+   "rrflow/cli": 2,
+   "rrflow/lsm": 1
+  },
   "mod_rs": {
    "lab/systems": 1,
    "rrd/engine": 4,
@@ -61,6 +69,9 @@
    "rrflow/engram": 19,
    "rrflow/inference": 2,
    "rrflow/mcp": 5
+  },
+  "too_deep": {
+   "rrd/engine": 6
   },
   "too_many_arguments_allow": {
    "rrd/client": 2,

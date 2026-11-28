@@ -11,7 +11,8 @@ use rrflow_cx::{
     ArtifactTransferSessionPolicy, NodeId, ReplicaTransferPlan, ShardId, ShardReadStamp,
     ARTIFACT_TRANSFER_CHUNK_MAX_BYTES, CLUSTER_CONTRACT_VERSION,
 };
-use rrflow_db::{DataRuntime, LocalObjectStore, Repositories, RrflowMxStore};
+use rrflow_db::{DataRuntime, LocalObjectStore, Repositories};
+use rrflow_mx::RrflowMxStore;
 use std::collections::BTreeSet;
 use std::sync::{Arc, Barrier};
 use std::time::{SystemTime, UNIX_EPOCH};

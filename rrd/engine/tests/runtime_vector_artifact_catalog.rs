@@ -6,9 +6,8 @@ use rrflow_core::{
     ProjectionId, RuntimeMutation, RuntimeProperties, RuntimeRef, RuntimeValue, RuntimeVector,
     ScopeId, VectorCollectionAddress, VectorValue,
 };
-use rrflow_db::{
-    DataRuntime, LocalObjectStore, Repositories, RrflowKvStore, RrflowMxStore, StorageEngine,
-};
+use rrflow_db::{DataRuntime, LocalObjectStore, Repositories, RrflowKvStore, StorageEngine};
+use rrflow_mx::RrflowMxStore;
 use rrflow_vector::{
     HnswConfig, HnswIndex, ScoreMetric, TurboQuantBits, TurboQuantSegment, TurboQuantSegmentConfig,
     VectorCandidate, VectorRuntime, VECTOR_ARTIFACT_RECORD_TYPE,

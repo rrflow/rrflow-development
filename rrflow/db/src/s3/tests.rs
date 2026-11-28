@@ -1,5 +1,6 @@
 use super::*;
-use crate::{export_logical_archive, LocalObjectStore, RrflowMxStore};
+use crate::{export_logical_archive, LocalObjectStore};
+use rrflow_mx::RrflowMxStore;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use tempfile::tempdir;

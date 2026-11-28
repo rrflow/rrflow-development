@@ -8,8 +8,9 @@ use rrflow_core::{
 };
 use rrflow_db::{
     ControlTransition, IndexCommitBindingDefinition, IndexCommitBindingKind, IndexLookup,
-    Repositories, RrflowKvStore, RrflowMxStore, StorageEngine,
+    Repositories, RrflowKvStore, StorageEngine,
 };
+use rrflow_mx::RrflowMxStore;
 use std::collections::BTreeMap;
 
 fn scope() -> ScopeId {

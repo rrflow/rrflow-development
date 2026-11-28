@@ -272,7 +272,7 @@ fn every_engram_resource_and_receipt_survives_native_reopen() {
 
 #[test]
 fn references_generations_and_idempotency_fail_closed() {
-    let engine = rrflow_db::RrflowMxStore::new();
+    let engine = rrflow_mx::RrflowMxStore::new();
     let repository = EngramRepository::new(&engine, id("engram-a"));
     repository
         .create(&context(10, "create-engram", "create-engram"))
@@ -344,7 +344,7 @@ fn references_generations_and_idempotency_fail_closed() {
 }
 
 fn document_resource(
-    repository: &EngramRepository<'_, rrflow_db::RrflowMxStore>,
+    repository: &EngramRepository<'_, rrflow_mx::RrflowMxStore>,
     resource_id: &str,
     context: MutationContext,
     idempotency_key: &str,

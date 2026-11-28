@@ -3,7 +3,8 @@ use rrflow_core::{
     RuntimeProperties, RuntimeRecord, RuntimeRecordSchema, RuntimeRef, RuntimeRelation,
     RuntimeRelationSchema, RuntimeSchemaRegistry, RuntimeType, ScopeId,
 };
-use rrflow_db::{Repositories, RrflowMxStore, RuntimeReadBudget};
+use rrflow_db::{Repositories, RuntimeReadBudget};
+use rrflow_mx::RrflowMxStore;
 use rrflow_ql::parse;
 use rrflow_ql::{bind, plan, Catalog, ExecutionBudget, Parameters, Source, TraversalDirection};
 use serde::Serialize;

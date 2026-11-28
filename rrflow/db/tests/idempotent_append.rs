@@ -1,5 +1,6 @@
 use rrflow_core::{Claim, Predicate, Producer, Subject};
-use rrflow_db::{Error, Repositories, RrflowKvStore, RrflowMxStore, StorageEngine};
+use rrflow_db::{Error, Repositories, RrflowKvStore, StorageEngine};
+use rrflow_mx::RrflowMxStore;
 
 const DIGEST_A: &str = "3c94150b4ea4f9dcb27d3b602e9f190debe656533c047b99e11367bc6a28017f";
 const DIGEST_B: &str = "4c94150b4ea4f9dcb27d3b602e9f190debe656533c047b99e11367bc6a28017f";

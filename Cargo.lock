@@ -5754,6 +5754,7 @@ dependencies = [
  "rrflow-engram",
  "rrflow-inference",
  "rrflow-knowledge",
+ "rrflow-mx",
  "rrflow-observability",
  "rrflow-ql",
  "rrflow-security",
@@ -5893,6 +5894,7 @@ dependencies = [
  "rrflow-core",
  "rrflow-db",
  "rrflow-lsm",
+ "rrflow-mx",
  "rustls",
  "serde",
  "serde_json",
@@ -5928,6 +5930,7 @@ dependencies = [
  "fjall",
  "rrflow-core",
  "rrflow-lsm",
+ "rrflow-mx",
  "serde",
  "serde_json",
  "sha2",
@@ -5953,6 +5956,7 @@ dependencies = [
  "rrd-contract",
  "rrflow-core",
  "rrflow-db",
+ "rrflow-mx",
  "serde",
  "serde_json",
  "sha2",
@@ -5969,6 +5973,7 @@ dependencies = [
  "rrd-contract",
  "rrflow-core",
  "rrflow-db",
+ "rrflow-mx",
  "serde",
  "serde_json",
  "ureq",
@@ -6140,6 +6145,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "rrflow-mx"
+version = "1.0.0"
+
+[[package]]
 name = "rrflow-observability"
 version = "1.0.0"
 dependencies = [
@@ -6166,6 +6175,7 @@ dependencies = [
  "rrflow-arrow",
  "rrflow-core",
  "rrflow-db",
+ "rrflow-mx",
  "serde",
  "serde_json",
  "tempfile",
@@ -6182,6 +6192,7 @@ dependencies = [
  "rrd-contract",
  "rrflow-core",
  "rrflow-db",
+ "rrflow-mx",
  "serde",
  "serde_json",
  "sha2",
@@ -6195,6 +6206,7 @@ dependencies = [
  "memmap2",
  "rrflow-core",
  "rrflow-db",
+ "rrflow-mx",
  "serde",
  "serde_json",
  "tempfile",

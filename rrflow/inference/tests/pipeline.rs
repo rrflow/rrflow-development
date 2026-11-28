@@ -7,13 +7,14 @@ use rrflow_core::{
     RuntimeProperties, RuntimeRecord, RuntimeRecordSchema, RuntimeRef, RuntimeSchemaRegistry,
     RuntimeTableSchema, RuntimeType, RuntimeValue, ScopeId, VectorCollectionAddress, VectorValue,
 };
-use rrflow_db::{Repositories, RrflowMxStore};
+use rrflow_db::Repositories;
 use rrflow_inference::{
     load_router_model_after_handshake, EmbeddingBackend, EmbeddingBackendRegistry,
     EmbeddingCoordinator, EmbeddingJob, EmbeddingRequest, EmbeddingSourceReader,
     EmbeddingSourceSnapshot, ExecutionTarget, FeatureHashBackend, InferenceTrustBoundary,
     NetworkPolicy, NetworkRequirement, RouterModelArtifacts, EMBEDDING_CONTRACT_VERSION,
 };
+use rrflow_mx::RrflowMxStore;
 use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;

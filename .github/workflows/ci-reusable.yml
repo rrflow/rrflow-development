@@ -478,7 +478,7 @@ jobs:
       matrix:
         include:
           - name: core-storage
-            packages: "-p rrflow-core -p rrflow-cld -p rrflow-lsm -p rrflow-db"
+            packages: "-p rrflow-core -p rrflow-cld -p rrflow-lsm -p rrflow-mx -p rrflow-db"
           - name: query-retrieval
             packages: "-p rrflow-arrow -p rrflow-ql -p rrflow-vector -p rrflow-inference -p rrflow-attunement -p rrflow-knowledge"
           - name: engine-authority

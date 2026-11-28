@@ -8,7 +8,8 @@ use rrflow_core::{
     RuntimeSchemaRegistry, RuntimeSeriesSample, RuntimeTableSchema, RuntimeType, RuntimeValue,
     RuntimeValueType, RuntimeVector, ScopeId, SeriesValue, VectorCollectionAddress, VectorValue,
 };
-use rrflow_db::{Repositories, RrflowKvStore, RrflowMxStore, StorageEngine};
+use rrflow_db::{Repositories, RrflowKvStore, StorageEngine};
+use rrflow_mx::RrflowMxStore;
 
 fn kind(value: &str) -> RuntimeType {
     RuntimeType::new(value).unwrap()

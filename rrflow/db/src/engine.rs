@@ -15,9 +15,8 @@ use crate::transaction::{
     validate_range, validate_read_key, StorageTransaction, TransactionCommit, TransactionRollback,
     TransactionWriteSet,
 };
-use std::collections::BTreeMap;
+use rrflow_mx::RrflowMxStore;
 use std::ops::Bound::{Excluded, Included};
-use std::sync::Mutex;
 
 /// `PhysicalStoreEvidence::evidence_level` of a backend without stable
 /// physical counters.
@@ -207,36 +206,8 @@ pub trait StorageEngine: Send + Sync {
     }
 }
 
-/// rrflowMX: the process-local, volatile implementation of the complete
-/// semantic storage port.
-///
-/// rrflowMX is also the reference side of storage conformance differentials,
-/// but it is not a persistent RRFlow database: nothing here survives the
-/// process. Arrow working sets and DataFusion execution are layered above this
-/// port in `rrflow-ql`; they are not alternate state owned by rrflowMX.
-#[derive(Default)]
-pub struct RrflowMxStore {
-    inner: Mutex<RrflowMxStoreInner>,
-}
-
-#[derive(Default)]
-struct RrflowMxStoreInner {
-    transaction_sequence: u64,
-    transaction_values: BTreeMap<Vec<u8>, Vec<RrflowMxTransactionVersion>>,
-}
-
-#[derive(Debug)]
-struct RrflowMxTransactionVersion {
-    sequence: u64,
-    value: Option<Vec<u8>>,
-}
-
-impl RrflowMxStore {
-    pub fn new() -> Self {
-        Self::default()
-    }
-}
-
+/// The transaction contract over rrflowMX, the process-local store of
+/// `rrflow-mx`. Nothing written through it survives the process.
 struct RrflowMxTransaction<'a> {
     store: &'a RrflowMxStore,
     snapshot_sequence: u64,
@@ -253,39 +224,12 @@ impl StorageTransaction for RrflowMxTransaction<'_> {
         if let Some(value) = self.writes.get(key) {
             return Ok(value.map(<[u8]>::to_vec));
         }
-        let inner = self.store.inner.lock().expect("engine mutex");
-        Ok(inner
-            .transaction_values
-            .get(key)
-            .and_then(|versions| {
-                versions
-                    .iter()
-                    .rev()
-                    .find(|version| version.sequence <= self.snapshot_sequence)
-            })
-            .and_then(|version| version.value.clone()))
+        Ok(self.store.get(key, self.snapshot_sequence))
     }
 
     fn scan(&self, start: &[u8], end: &[u8], limit: usize) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
         validate_range(start, end, limit)?;
-        let inner = self.store.inner.lock().expect("engine mutex");
-        let mut visible = inner
-            .transaction_values
-            .range::<[u8], _>((Included(start), Excluded(end)))
-            .filter_map(|(key, versions)| {
-                versions
-                    .iter()
-                    .rev()
-                    .find(|version| version.sequence <= self.snapshot_sequence)
-                    .and_then(|version| {
-                        version
-                            .value
-                            .as_ref()
-                            .map(|value| (key.clone(), value.clone()))
-                    })
-            })
-            .collect::<BTreeMap<_, _>>();
-        drop(inner);
+        let mut visible = self.store.scan(start, end, self.snapshot_sequence);
         for (key, value) in self
             .writes
             .mutations()
@@ -372,17 +316,21 @@ impl StorageTransaction for RrflowMxTransaction<'_> {
                 last_sequence: None,
             });
         }
-        let batch = writes.into_batch()?;
-        let mut inner = store.inner.lock().expect("engine mutex");
-        for operation in batch.operations() {
-            let key = operation.key();
-            if let Some(conflicting_sequence) = inner
-                .transaction_values
-                .get(key)
-                .and_then(|versions| versions.last())
-                .map(|version| version.sequence)
-                .filter(|sequence| *sequence > snapshot_sequence)
-            {
+        let staged = writes
+            .into_batch()?
+            .into_operations()
+            .into_iter()
+            .map(|operation| match operation {
+                rrflow_lsm::Mutation::Put { key, value } => (key, Some(value)),
+                rrflow_lsm::Mutation::Delete { key } => (key, None),
+            })
+            .collect();
+        let published = match store.publish(snapshot_sequence, staged) {
+            Ok(published) => published.expect("a non-empty write set publishes"),
+            Err(rrflow_mx::Error::Conflict {
+                snapshot_sequence,
+                conflicting_sequence,
+            }) => {
                 tracing::warn!(
                     target: "rrflow_db::transaction",
                     storage_profile = "rrflow_mx",
@@ -397,32 +345,9 @@ impl StorageTransaction for RrflowMxTransaction<'_> {
                     conflicting_sequence,
                 });
             }
-        }
-        let mutation_count_u64 =
-            u64::try_from(mutation_count).map_err(|_| Error::SequenceOverflow)?;
-        let first_sequence = inner
-            .transaction_sequence
-            .checked_add(1)
-            .ok_or(Error::SequenceOverflow)?;
-        let last_sequence = inner
-            .transaction_sequence
-            .checked_add(mutation_count_u64)
-            .ok_or(Error::SequenceOverflow)?;
-        for (offset, operation) in batch.into_operations().into_iter().enumerate() {
-            let (key, value) = match operation {
-                rrflow_lsm::Mutation::Put { key, value } => (key, Some(value)),
-                rrflow_lsm::Mutation::Delete { key } => (key, None),
-            };
-            inner
-                .transaction_values
-                .entry(key)
-                .or_default()
-                .push(RrflowMxTransactionVersion {
-                    sequence: first_sequence + offset as u64,
-                    value,
-                });
-        }
-        inner.transaction_sequence = last_sequence;
+            Err(rrflow_mx::Error::SequenceOverflow) => return Err(Error::SequenceOverflow),
+        };
+        let (first_sequence, last_sequence) = (published.first_sequence, published.last_sequence);
         tracing::debug!(
             target: "rrflow_db::transaction",
             storage_profile = "rrflow_mx",
@@ -481,11 +406,7 @@ pub(crate) fn validate_idempotency(key: &str, digest: &str) -> Result<()> {
 
 impl StorageEngine for RrflowMxStore {
     fn begin_transaction(&self) -> Result<Box<dyn StorageTransaction + '_>> {
-        let snapshot_sequence = self
-            .inner
-            .lock()
-            .expect("engine mutex")
-            .transaction_sequence;
+        let snapshot_sequence = self.sequence();
         tracing::debug!(
             target: "rrflow_db::transaction",
             storage_profile = "rrflow_mx",

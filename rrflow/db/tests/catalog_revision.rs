@@ -1,7 +1,6 @@
 use rrflow_core::ScopeId;
-use rrflow_db::{
-    ControlTransition, Error, Repositories, RrflowKvStore, RrflowMxStore, StorageEngine,
-};
+use rrflow_db::{ControlTransition, Error, Repositories, RrflowKvStore, StorageEngine};
+use rrflow_mx::RrflowMxStore;
 
 fn scope(name: &str) -> ScopeId {
     ScopeId::new(name).unwrap()

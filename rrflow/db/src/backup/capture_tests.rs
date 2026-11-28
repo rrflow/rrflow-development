@@ -227,7 +227,7 @@ fn exercise(source: &impl StorageEngine) {
 
 #[test]
 fn application_backup_captures_control_and_catalogues_once() {
-    exercise(&crate::RrflowMxStore::new());
+    exercise(&rrflow_mx::RrflowMxStore::new());
     let root = tempfile::tempdir().unwrap();
     let source = RrflowKvStore::open(root.path()).unwrap();
     exercise(&source);

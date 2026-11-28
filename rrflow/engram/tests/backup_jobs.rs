@@ -1,10 +1,11 @@
 use rrd_contract::CanonicalId;
-use rrflow_db::{Repositories, RrflowKvStore, RrflowMxStore, StorageEngine};
+use rrflow_db::{Repositories, RrflowKvStore, StorageEngine};
 use rrflow_engram::{
     public_backup_jobs, BackupJobState, DesiredPhase, DesiredTarget, EngramDocument,
     EngramRepository, Error, LeaseRequest, MutationContext, ObservationRequest, ObservedPhase,
     ReceiptBoundary, ReceiptRequest, ScheduleBackup, SetDesired,
 };
+use rrflow_mx::RrflowMxStore;
 
 fn id(value: &str) -> CanonicalId {
     CanonicalId::new(value).unwrap()

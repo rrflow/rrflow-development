@@ -4,7 +4,8 @@ use rrflow_core::{
     RuntimeRelation, RuntimeRelationSchema, RuntimeSchemaRegistry, RuntimeType, RuntimeValue,
     RuntimeValueType, ScopeId, Subject,
 };
-use rrflow_db::{Error, Repositories, RrflowKvStore, RrflowMxStore, StorageEngine};
+use rrflow_db::{Error, Repositories, RrflowKvStore, StorageEngine};
+use rrflow_mx::RrflowMxStore;
 use std::collections::BTreeMap;
 
 fn record(kind: &str, id: &str) -> RuntimeRecord {

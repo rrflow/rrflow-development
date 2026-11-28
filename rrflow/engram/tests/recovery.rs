@@ -1,5 +1,5 @@
 use rrd_contract::CanonicalId;
-use rrflow_db::{RrflowKvStore, RrflowMxStore, StorageEngine};
+use rrflow_db::{RrflowKvStore, StorageEngine};
 use rrflow_engram::{
     public_recovery_snapshot, retention_decision, BackupCompleteRequest, BackupLeaseRequest,
     BackupPreparedRequest, BackupResult, CompleteRecoveryPrune, DesiredPhase, DesiredTarget,
@@ -7,6 +7,7 @@ use rrflow_engram::{
     ObservedPhase, PinRecoveryPoint, PrepareRecoveryPrune, ReceiptBoundary, ReceiptRequest,
     RecordRestoreEvidence, ReleaseRecoveryPin, ScheduleBackup, SetDesired, SetRecoveryPolicy,
 };
+use rrflow_mx::RrflowMxStore;
 
 fn id(value: &str) -> CanonicalId {
     CanonicalId::new(value).unwrap()

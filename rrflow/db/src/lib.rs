@@ -72,7 +72,7 @@ pub use backup::{
 pub use control::{ControlJournalEntry, ControlTransition};
 pub use ds::{DataRuntime, DataRuntimeAccess, DataRuntimeRef, DataRuntimeStep};
 pub use engine::{
-    PhysicalStoreEvidence, RrflowMxStore, StorageEngine, StorageProfile, LOGICAL_ONLY_EVIDENCE,
+    PhysicalStoreEvidence, StorageEngine, StorageProfile, LOGICAL_ONLY_EVIDENCE,
     RRFLOW_KV_COUNTER_EVIDENCE,
 };
 pub use error::{Error, Result};

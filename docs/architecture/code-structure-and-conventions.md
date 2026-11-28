@@ -277,11 +277,16 @@ All 54 modules are placed above. A folder imports its own crate and the foundati
   src/
     lib.rs              module declarations and re-exports, at most 200 lines
     error.rs            one Error enum, pub type Result<T>
+    config.rs           every tunable of the crate with its default; absent when there is none
     <feature>.rs        the feature's public surface
-    <feature>/          its parts, colocated: types.rs, <verb>.rs, tests.rs
+    <feature>/          its parts, colocated: types.rs, config.rs, <verb>.rs, tests.rs
     dev/                trace, debug and inspection code, behind the `dev` feature
   tests/                public-API tests
 ```
+
+`rrflow/mx` (2026-11-28) is the first crate written to this layout from its first file; every new crate copies it.
+
+A file sits at most four folders below `src/`, `tests/`, `benches/` or `examples/` (`limits.depth` in `architecture.toml`). Tunables live in a module named `config`, never `configuration`, `settings` or `options`. `scripts/ci/check_code_shape.py` counts both per crate on the ratchet: the six test files and eight modules that broke the rules on 2026-11-28 are listed, and no new one is admitted.
 
 A feature folder holds everything that feature needs and nothing another feature owns. Shared helpers live in the lowest crate that every user can reach, never in a `utils` or `common` module. Rules R1 to R9 above apply unchanged.
 

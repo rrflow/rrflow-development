@@ -1,4 +1,5 @@
-use rrflow_db::{Durability, Error, RrflowKvStore, RrflowMxStore, StorageEngine};
+use rrflow_db::{Durability, Error, RrflowKvStore, StorageEngine};
+use rrflow_mx::RrflowMxStore;
 
 const LARGE: usize = 8 * 1024 * 1024;
 const SECOND: usize = 16 * 1024 * 1024 - LARGE - 34;
