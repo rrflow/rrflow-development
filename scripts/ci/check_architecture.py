@@ -225,6 +225,8 @@ def main(argv: list[str] | None = None) -> int:
     problems = check_crates(manifest, members)
     problems += check_module_names(paths, manifest["rules"]["banned_names"])
     problems += check_core(core, core_directory, core_sources)
+    import workspace_map  # imported here: that module imports this one
+    problems += workspace_map.problems()
     for problem in problems:
         print(f"::error::architecture: {problem}")
     if problems:

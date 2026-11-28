@@ -164,7 +164,7 @@ The planner chooses paths by condition and records the matched row, the rejected
 | `pod.cpu`, `pod.memory`, `pod.cache_bytes`, `pod.max_agents` | Budgets per pod |
 | `links` | Explicit, read-only, audited cross-project knowledge links only (H-10); user configuration binding is distinct (ADR-0006) |
 
-Evidence, from the [SurrealDB multi-project probe](../evidence/surreal-projects-20261113/README.md): namespaces kept data and logins apart, but another project's writes raised one project's p95 from 1.7 ms to 6.8 ms and its worst case to 60 ms. A separate process kept p95 at 2.9 ms. `dedicated` is therefore the default for parallel agents; `shared` saves memory for idle projects. Lanes, budgets, enforcement and acceptance are in [code structure and conventions, section 4](../architecture/code-structure-and-conventions.md#4-pods-and-lanes).
+Evidence, from the [SurrealDB multi-project probe](../evidence/surreal-projects-20261113/README.md): namespaces kept data and logins apart, but another project's writes raised one project's p95 from 1.7 ms to 6.8 ms and its worst case to 60 ms. A separate process kept p95 at 2.9 ms. `dedicated` is therefore the default for parallel agents; `shared` saves memory for idle projects. Lanes, budgets, enforcement and acceptance are in [code structure and conventions, section 4](../architecture/code-structure-and-conventions.md#9-pods-and-lanes).
 
 ### 3.7 S7 Synchronization
 
