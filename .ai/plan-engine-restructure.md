@@ -230,3 +230,8 @@ Stays in `db/src`: `access/{index, lexical_index, vector, referential, function,
   - **Correction to earlier work:** pull request 519 rewrote folder paths inside `eval/lab/tasks/rrflow-package-planning.json`. Those paths belong to pinned revisions. That broke the study's catalog digest and turned the nightly red (issue 520). The catalog is restored. Rule: a record that names a revision is history; a rename does not touch it.
   - Phase 0 gap closed: three `workspace_architecture` tests had been failing since the `Repositories` change because the engine suites were not run then. They are fixed here.
   - Not started: phases 3 to 9 (core reorganized; `rrflow-mx`, `rrflow-tx`, `rrflow-kv` created; ql, cx and vector cut to their allowed dependencies; engine folders).
+- 2026-11-28, phase 4 on `restructure/mx` (journal: `docs/evidence/change-journals/repository/rrflow-mx-crate-20261128.md`):
+  - `rrflow/mx` (`rrflow-mx`) exists: the versioned in-memory map, with no dependency on any workspace crate. The transaction contract over it stays in `rrflow-db` until phase 5 moves it to `rrflow-tx`.
+  - Nothing re-exports the store: every user names `rrflow_mx::RrflowMxStore`.
+  - Owner, 2026-11-28: no benchmark yet; group the code first, repeat one boring layout, at most four folders deep. Two ratchet rules added to `check_code_shape.py`: `too_deep` (limit 4, six engine test files listed) and `config_name` (tunables live in `config`; eight modules listed).
+  - Found in review, not changed: rrflowMX keeps every version of every key for the life of the process, so its memory only grows. The in-memory vector and BM25 indexes the owner's table assigns to MX are still in `rrflow-vector` and `rrflow-db`.

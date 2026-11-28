@@ -20,4 +20,5 @@ fastembed = { version = "5.17.4", default-features = false, features = ["ort-loa
 ureq = { version = "=3.4.2", default-features = false, features = ["rustls"], optional = true }
 
 [dev-dependencies]
+rrflow-mx = { workspace = true }
 rrflow-db = { workspace = true }

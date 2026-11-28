@@ -222,7 +222,7 @@ fn rejected_checkpoint_builds_preserve_all_rows(store: &dyn StorageEngine) {
 
 #[test]
 fn checkpoint_uses_resulting_runtime_stamp_on_mx() {
-    let store = rrflow_db::RrflowMxStore::new();
+    let store = rrflow_mx::RrflowMxStore::new();
     rejected_checkpoint_builds_preserve_all_rows(&store);
     checkpoint_commit(&store);
 }

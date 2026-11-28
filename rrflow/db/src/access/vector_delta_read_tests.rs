@@ -2,11 +2,12 @@
 //! request's budget and checked against the authenticated versions they name.
 
 use super::*;
-use crate::{Repositories, RrflowKvStore, RrflowMxStore, StorageEngine};
+use crate::{Repositories, RrflowKvStore, StorageEngine};
 use rrflow_core::{
     RuntimeCommit, RuntimeRecord, RuntimeRetirement, RuntimeSchemaRegistry, RuntimeTableSchema,
     RuntimeVector, ScopeId, VectorCollectionAddress, VectorValue,
 };
+use rrflow_mx::RrflowMxStore;
 
 fn scope() -> ScopeId {
     ScopeId::new("project:vector-delta-reads").unwrap()

@@ -10,8 +10,9 @@ use rrflow_core::{
 };
 use rrflow_db::{
     DataRuntime, DataRuntimeStep, Error, LocalObjectStore, Repositories, RrflowKvStore,
-    RrflowMxStore, StorageEngine,
+    StorageEngine,
 };
+use rrflow_mx::RrflowMxStore;
 use tempfile::tempdir;
 
 fn schema() -> RuntimeSchemaRegistry {

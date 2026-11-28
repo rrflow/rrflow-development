@@ -1,6 +1,5 @@
-use rrflow_db::{
-    ControlTransition, Error, Repositories, RrflowKvStore, RrflowMxStore, StorageEngine,
-};
+use rrflow_db::{ControlTransition, Error, Repositories, RrflowKvStore, StorageEngine};
+use rrflow_mx::RrflowMxStore;
 use std::sync::{Arc, Barrier};
 
 fn transition(expected: Option<&[u8]>, replacement: Option<&[u8]>, at: u64) -> ControlTransition {

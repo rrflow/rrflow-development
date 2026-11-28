@@ -23,6 +23,7 @@ PACKAGE_GATES: dict[str, tuple[str, ...]] = {
     "rrflow-arrow": ("F-01", "F-02"),
     "rrflow-cld": ("D-06", "F-06"),
     "rrflow-lsm": ("A-07", "C-02", "C-06", "C-07", "D-09", "J-02", "J-04"),
+    "rrflow-mx": ("C-02",),
     "rrflow-db": (
         "A-07",
         "C-01",

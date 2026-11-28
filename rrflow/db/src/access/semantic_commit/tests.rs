@@ -1,10 +1,11 @@
 use super::super::runtime_state::{get, get_json};
 use super::*;
-use crate::{Repositories, RrflowKvStore, RrflowMxStore, StorageEngine};
+use crate::{Repositories, RrflowKvStore, StorageEngine};
 use rrflow_core::{
     RuntimeLogicalModel, RuntimeProperties, RuntimeRecord, RuntimeRecordSchema, RuntimeRef,
     RuntimeRelationSchema, RuntimeRetirement, RuntimeSchemaRegistry, RuntimeType,
 };
+use rrflow_mx::RrflowMxStore;
 use std::collections::BTreeSet;
 
 struct CommittedFixture {

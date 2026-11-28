@@ -4,7 +4,8 @@
 //! grounding stamps through the same engine boundary.
 
 use rrflow_core::{Claim, ClaimReader, Predicate, Producer, Subject};
-use rrflow_db::{GroundingReport, Repositories, RrflowKvStore, RrflowMxStore, StorageEngine};
+use rrflow_db::{GroundingReport, Repositories, RrflowKvStore, StorageEngine};
+use rrflow_mx::RrflowMxStore;
 
 fn claim(subject: &str, predicate: &str, object: &str, from: u64) -> Claim {
     Claim::new(

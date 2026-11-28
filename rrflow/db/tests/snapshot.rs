@@ -7,7 +7,8 @@ use rrflow_core::{
     RuntimeGraphSnapshot, RuntimeLogicalModel, RuntimeMutation, RuntimeProperties, RuntimeRecord,
     RuntimeRecordSchema, RuntimeRef, RuntimeSchemaRegistry, RuntimeType, ScopeId,
 };
-use rrflow_db::{Error, Repositories, RrflowKvStore, RrflowMxStore, StorageEngine};
+use rrflow_db::{Error, Repositories, RrflowKvStore, StorageEngine};
+use rrflow_mx::RrflowMxStore;
 
 #[path = "snapshot/document_conflicts.rs"]
 mod document_conflicts;

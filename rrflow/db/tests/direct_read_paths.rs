@@ -9,9 +9,10 @@ use rrflow_core::{
     Subject, VectorCollectionAddress, VectorValue,
 };
 use rrflow_db::{
-    Error, Repositories, RrflowKvStore, RrflowMxStore, RuntimeReadAccessPath, RuntimeReadBudget,
+    Error, Repositories, RrflowKvStore, RuntimeReadAccessPath, RuntimeReadBudget,
     RuntimeReadEvidence, RuntimeVersionedSource, StorageEngine,
 };
+use rrflow_mx::RrflowMxStore;
 
 const READ_BUDGET: u64 = 10_000;
 

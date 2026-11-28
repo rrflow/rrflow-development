@@ -623,8 +623,8 @@ pub(super) fn storage_semantics_use_repositories_over_one_transaction_port() {
         .split_once("pub trait StorageEngine")
         .expect("StorageEngine declaration must exist")
         .1
-        .split_once("/// rrflowMX")
-        .expect("StorageEngine declaration must precede rrflowMX")
+        .split_once("/// The transaction contract over rrflowMX")
+        .expect("StorageEngine declaration must precede the rrflowMX transaction")
         .0;
     for required in ["fn begin_transaction", "fn physical_store_evidence"] {
         assert!(

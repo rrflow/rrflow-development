@@ -31,6 +31,8 @@ version = 2
 entry = 200
 source = 800
 harness = 1500
+# Folders allowed between a crate's src/ (or tests/, benches/, examples/) and a file.
+depth = 4
 
 [rules]
 banned_names = ["utils", "common", "helpers", "misc", "kernel", "foundation", "shared", "base"]
@@ -81,11 +83,17 @@ uses = ["rrflow-arrow", "rrflow-core"]
 standalone = true
 standalone_exceptions = ["dev:rrflow-db"]
 
-# rrflowDB: the multimodal coordinator. Still holds the code that becomes rrflow-mx,
-# rrflow-tx and rrflow-kv (plan phases 4 to 6).
+# rrflowMX: in-memory working state. Leaf: it uses no workspace crate at all.
+[[crate]]
+name = "rrflow-mx"
+uses = []
+standalone = true
+
+# rrflowDB: the multimodal coordinator. Still holds the code that becomes rrflow-tx
+# and rrflow-kv (plan phases 5 and 6).
 [[crate]]
 name = "rrflow-db"
-uses = ["rrflow-core", "rrflow-lsm"]
+uses = ["rrflow-core", "rrflow-lsm", "rrflow-mx"]
 
 [[crate]]
 name = "rrflow-vector"

@@ -9,8 +9,9 @@ use rrflow_core::{
 use rrflow_db::lexical::{analyze, bm25_contribution, Bm25Config, Bm25Identifiers};
 use rrflow_db::{
     ControlTransition, IndexCommitBindingDefinition, IndexCommitBindingKind, LexicalQuery,
-    LexicalSearch, Repositories, RrflowKvStore, RrflowMxStore, StorageEngine,
+    LexicalSearch, Repositories, RrflowKvStore, StorageEngine,
 };
+use rrflow_mx::RrflowMxStore;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn scope() -> ScopeId {

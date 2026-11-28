@@ -209,7 +209,7 @@ fn prepared_job_replays_one_durable_effect_after_reopen() {
 
 #[test]
 fn expired_prepared_lease_is_taken_over_and_stale_worker_is_fenced() {
-    let engine = rrflow_db::RrflowMxStore::new();
+    let engine = rrflow_mx::RrflowMxStore::new();
     prepare_backup_job(&engine);
     let repository = EngramRepository::new(&engine, id("engram-a"));
     repository

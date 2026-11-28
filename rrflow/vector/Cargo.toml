@@ -18,4 +18,5 @@ serde_json = { workspace = true }
 memmap2 = "0.9"
 
 [dev-dependencies]
+rrflow-mx = { workspace = true }
 tempfile = "3"

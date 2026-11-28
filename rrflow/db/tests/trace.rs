@@ -3,7 +3,8 @@ use rrflow_core::{
     RuntimeTraceEvent, RuntimeType, RuntimeValue, ScopeId, SpanId, TraceAttribute, TraceBoundary,
     TraceDataClass, TraceId, TraceLink, TraceOperation, TraceOutcome,
 };
-use rrflow_db::{Repositories, RrflowKvStore, RrflowMxStore, StorageEngine};
+use rrflow_db::{Repositories, RrflowKvStore, StorageEngine};
+use rrflow_mx::RrflowMxStore;
 
 fn trace_id() -> TraceId {
     TraceId::new("0123456789abcdef0123456789abcdef").unwrap()

@@ -122,13 +122,13 @@ mod tests {
     #[test]
     fn proof_nodes_never_survive_into_a_new_transaction_or_hide_corruption() {
         use crate::{
-            Durability, RrflowKvStore, RrflowMxStore, RuntimeReadBudget, RuntimeVersionedSource,
-            StorageEngine,
+            Durability, RrflowKvStore, RuntimeReadBudget, RuntimeVersionedSource, StorageEngine,
         };
         use rrflow_core::{
             RuntimeCommit, RuntimeLogicalModel, RuntimeMutation, RuntimeRecord, RuntimeRef,
             RuntimeSchemaRegistry, RuntimeType, ScopeId,
         };
+        use rrflow_mx::RrflowMxStore;
         fn check(engine: &dyn StorageEngine) {
             let scope = ScopeId::new("instance:proof-corruption").unwrap();
             let mut schema = RuntimeSchemaRegistry::empty(1, "proof corruption");

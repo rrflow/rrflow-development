@@ -1,6 +1,7 @@
 use super::*;
-use crate::{Repositories, RrflowKvStore, RrflowMxStore, StorageEngine};
+use crate::{Repositories, RrflowKvStore, StorageEngine};
 use rrflow_core::{RuntimeLogicalModel, RuntimeRecordSchema, RuntimeRelationSchema, RuntimeType};
+use rrflow_mx::RrflowMxStore;
 use std::cell::Cell;
 
 struct Counted<'a> {

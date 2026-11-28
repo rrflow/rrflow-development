@@ -56,6 +56,24 @@ class MeasureTests(unittest.TestCase):
 
 
 class CrateTotalsTests(unittest.TestCase):
+    def test_a_file_more_than_four_folders_deep_is_counted_in_every_kind(self):
+        shape = measure({
+            "rrflow/kv/src/a/b/c/d/ok.rs": "",
+            "rrflow/kv/src/a/b/c/d/e/deep.rs": "",
+            "rrflow/kv/tests/a/b/c/d/e/deep.rs": "",
+        })
+        self.assertEqual(shape.patterns["too_deep"], {"rrflow/kv": 2})
+
+    def test_tunables_live_in_a_module_named_config(self):
+        shape = measure({
+            "rrflow/kv/src/config.rs": "",
+            "rrflow/kv/src/read/config/cache.rs": "",
+            "rrflow/kv/src/settings.rs": "",
+            "rrflow/kv/src/read/options/cache.rs": "",
+            "rrflow/kv/tests/configuration.rs": "",
+        })
+        self.assertEqual(shape.patterns["config_name"], {"rrflow/kv": 2})
+
     def test_moving_a_pattern_between_files_of_a_crate_is_neutral(self):
         site = "fn a() -> Result<u8, String> { todo!() }\n"
         before = measure({"crates/a/x/src/lib.rs": site, "crates/a/x/src/other.rs": ""})

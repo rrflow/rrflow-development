@@ -18,8 +18,15 @@ files of a crate is neutral:
 - `string_error`              `Result<..., String>` (R5)
 - `boxed_error`               `Box<dyn Error>` (R5)
 - `too_many_arguments_allow`  an allowed `clippy::too_many_arguments` (R7)
+- `config_name`               a module named `configuration`, `settings` or `options`; tunables
+                              live in a module named `config`
 - `sha2_crate`                any `sha2::` path outside the digest owner (R6); the owner's own
                               `rrflow_core::digest::Sha256` hasher is the intended API and is not counted
+
+Counted in every kind of file, also per crate:
+
+- `too_deep`                  a file more than DEPTH_LIMIT folders below its crate's `src/`, `tests/`,
+                              `benches/` or `examples/`
 
 The recorded baseline (`code_shape_baseline.json`) lists every file that broke a rule when the
 rules landed, with its size or count at that time. The check fails when:
@@ -49,6 +56,8 @@ _MANIFEST = load_manifest()
 ENTRY_LIMIT: int = _MANIFEST["limits"]["entry"]
 SOURCE_LIMIT: int = _MANIFEST["limits"]["source"]
 HARNESS_LIMIT: int = _MANIFEST["limits"]["harness"]
+DEPTH_LIMIT: int = _MANIFEST["limits"]["depth"]
+CONFIG_NAMES_NOT_USED = ("configuration", "settings", "options")
 BASELINE = Path(__file__).with_name("code_shape_baseline.json")
 _DIGEST = _MANIFEST["rules"]["digest_owner"]
 DIGEST_OWNER = f"{read_members()[_DIGEST['crate']].directory}/{_DIGEST['file']}"
@@ -72,6 +81,17 @@ def crate_of(path: str) -> str:
         if marker in parts:
             return "/".join(parts[:parts.index(marker)])
     return "/".join(parts[:-1])
+
+
+def depth_of(path: str) -> int:
+    """Folders between the crate's `src/`, `tests/`, `benches/` or `examples/` and the file."""
+    return max(len(path.split("/")) - 4, 0)
+
+
+def misnamed_config(path: str) -> bool:
+    parts = path.split("/")
+    modules = [*parts[3:-1], parts[-1].removesuffix(".rs")]
+    return any(module in CONFIG_NAMES_NOT_USED for module in modules)
 
 
 def classify(path: str) -> str:
@@ -115,12 +135,16 @@ def measure(files: dict[str, str]) -> Shape:
         lines = text.count("\n") + (0 if text.endswith("\n") or not text else 1)
         if lines > limit_for(kind):
             shape.oversize[path] = lines
-        if kind == "harness":
-            continue
         counts: dict[str, int] = {}
-        if path.endswith("/mod.rs"):
+        if depth_of(path) > DEPTH_LIMIT:
+            counts["too_deep"] = 1
+        if kind != "harness" and misnamed_config(path):
+            counts["config_name"] = 1
+        if kind != "harness" and path.endswith("/mod.rs"):
             counts["mod_rs"] = 1
         for name, pattern in PATTERNS.items():
+            if kind == "harness":
+                break
             if name == "sha2_crate" and path == DIGEST_OWNER:
                 continue
             found = len(pattern.findall(text))
