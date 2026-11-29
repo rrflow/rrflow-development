@@ -14,6 +14,16 @@ architecture test lists for it (`LINEAGE_RECORDS` in
 `rrd/engine/tests/workspace_architecture/retired_and_inputs.rs`);
 anywhere else it is a violation.
 
+**Correction, 2026-11-29.** The owner's words were "vyrm is my internal name
+for rrflowLSM which is my own writing of an lsm" and "vyrm was what rrflowLSM
+became or was suppose to be" (2026-11-15). They name rrflowLSM, not the whole
+engine; the first row below is the old ledger's reading. The row "VyrmMX folded
+into the one query contract" is also wrong: the owner said on 2026-11-25 "MX was
+never folded into KV", and `rrflow/mx` is its own crate since 2026-11-28. The
+crate paths in the table are those of 2026-11-17; the layout of 2026-11-27 moved
+every crate to `rrflow/`, `rrd/` or `lab/`
+([owner direction of 2026-11-29](../roadmap/engine-structure-owner-direction-20261129.md)).
+
 The original migration control document, with its full target map and rules,
 is kept in Git history at `3fc2842d5^:docs/rrflow-vyrm-migration-ledger.md`.
 Its rationale stands; its `rrflow-*` crate targets were not used. The crates

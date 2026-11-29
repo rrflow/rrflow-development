@@ -1,6 +1,6 @@
 # RRFlow kernel contract
 
-**Status:** active canonical engineering plan; supersedes seven planning records (listed at the end); the roadmap gates and the POA&M keep status authority
+**Status:** active canonical engineering plan for its schemas and package definitions; its package order is superseded by the owner's order of 2026-11-25 ([owner direction](engine-structure-owner-direction-20261129.md)); supersedes seven planning records (listed at the end); the roadmap gates and the POA&M keep status authority
 **Coordinate:** `rrflow://rrflow-instance/data/work-package/kernel-contract`
 **Owner:** the one ordered engineering plan and the canonical schemas (S1 to S9) for RRFlow's development kernel; changes no gate, objective or POA&M status by itself
 **Approved:** by the repository owner on 2026-11-13 ("yes"), as the single plan that replaces the competing ones
@@ -25,7 +25,7 @@ Earlier direction that still binds, from the records this plan replaces:
 - Nothing is hardcoded beyond best practice (2026-11-10).
 - "Any test is useless unless the database, the CLD, the LSM and the reasoning engine are actually working" (2026-11-11).
 - Effort grows reasoning cycles in one session, and Balanced targets 8–12 s by measurement (2026-11-11).
-- The Lab is its own process in `crates/evaluation/lab/` (2026-11-12).
+- The Lab is its own process (2026-11-12). It sits at `lab/` since the layout of 2026-11-27.
 - RRFlow competes with "claude+jevdecisions" and "codex+chef flash" (2026-11-10). Those are Jev (TypeSafe AI) and Cloudflare Clef-flash, two System One decision models; see section 3.3.
 
 ## 2. The kernel and its boundaries
@@ -214,7 +214,7 @@ Rules:
 | `evidence` | yes | The checks that actually ran and their results. A claim of "done" or "works" without one is refused |
 | `next_pass` | yes | `offered`, with what another pass would do, or `not_needed`, with the reason. The person chooses; the engine never assumes the answer satisfies the request |
 
-**Default provided structure `prompt-minimum-v1`.** Owner, 2026-11-19: the four pillars below are the minimum prompt and handoff structure. They replace the structure the owner had been calling COSTAR, which no record or code ever held. Each row is a minimum requirement, not a form: a structure may add points, and a point the engine does not know is kept, never refused.
+**Default provided structure `prompt-minimum-v1`.** Owner, 2026-11-19: the four pillars below are the minimum prompt and handoff structure. They replace the structure the owner had been calling COSTAR ("make sure we we replace the costar", 2026-11-20). Connectome's archived plans hold COSTAR profiles (`.agents/archive/2026-09-16/`); this repository held none. Each row is a minimum requirement, not a form: a structure may add points, and a point the engine does not know is kept, never refused.
 
 | Point | Purpose | Minimum requirement |
 |---|---|---|
@@ -367,7 +367,7 @@ K3 runs every question in four arms at each effort level: neither, LFG only, SWA
 1. **Identifiers.** Packages are K0–K16. The old P, J and T ids appear only in the "Carries" column.
 2. **What comes first.** The working skeleton, then the trace. The superseded records disagreed (instrumentation first, slice first, or CLD first).
 3. **CLD backends.** rrflowCLD owns the versioned `ColdStorageBackend` interface. The target build features are `cld-vortex` (primary candidate) and `cld-parquet` (reference). K10 runs identical integration tests and benchmarks for each. Persistent receipts identify the actual format and version so readback selects the matching decoder. A default requires measurements of point reads, scans, encoded size and encode/decode cost. Currently the comparison features are `vortex-reference` and `parquet-reference`, and production cold history writes Parquet through QL. [Earlier reference-module decision](reference-modules-and-reasoning-fabric-owner-direction-20261120.md)
-4. **Lab location.** `crates/evaluation/lab/`. The `eval/lab` paths in older records are stale.
+4. **Lab location.** `lab/<part>`, packages `rrflow-lab-<part>`, since 2026-11-27. `crates/evaluation/lab/` and `eval/lab` in older records are stale.
 5. **Comparison set.** ArangoDB, SurrealDB, Qdrant and Milvus, plus the Claude + Jev and Codex + Clef-flash stack arms.
 6. **Lexical acceptance.** All three bars apply: exact equality with a full rebuild, keys proportional to the result, and under 100 ms warm.
 7. **Handoff schema.** `one-engine-handoff-v1` is the one schema; the other shapes are historical.

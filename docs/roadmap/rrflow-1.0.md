@@ -20,10 +20,17 @@ are not a fixed number of runtime reasoning steps.
 | Knowledge paths and AI integrations | D-06, G, H-04/H-06, I-04 | Explicitly admitted local folders and supported services provide provenance and freshness; LFG/SWAG and provider adapters are configured and authorized. UI and SDKs expose the same engine state; no integration is silently activated. |
 | Tune and compete on measured results | C-07, H-05, J-04 | Retain current-revision correctness, latency, throughput, resource and failure data on named hardware. Compare like-for-like with pinned Fjall and relevant database/retrieval/agent baselines; do not treat old wins, labels or export as current proof. |
 
-The [RRFlow kernel contract](kernel-contract.md) orders the engineering work
-that delivers these outcomes, starting with a working skeleton test that every
-later package keeps passing. The immediate developer-build proof remains the
-joined real-project cycle in the dependency spine. Parquet, SQL compatibility, native qualification and
+The owner set the order on 2026-11-25 and 2026-11-26
+([owner direction](engine-structure-owner-direction-20261129.md)): first the
+engine's component boundaries, with rrflowKV, rrflowQL and rrflowDB working over
+rrflowTX, rrflowLSM and rrflowCLD
+([order of work](../architecture/code-structure-and-conventions.md#4-order-of-work));
+then proof that ACID holds and that every SurrealDB capability is represented;
+then Connectome, built to mirror the engine. The
+[RRFlow kernel contract](kernel-contract.md) keeps its schemas and package
+definitions; where its package order disagrees, the owner's order holds. The
+joined real-project cycle in the dependency spine is the developer-build proof
+that follows. Parquet, SQL compatibility, native qualification and
 full comparative evidence stay open until their own named cases pass; their
 research and safe implementation can progress without inventing runtime phases.
 The current bundled attunement defaults still list the same eleven phases;
@@ -69,8 +76,9 @@ existing licence or service-source commitment is changed by this plan.
 
 [Open the executable dependency spine](rrflow-1.0/executable-dependency-spine.md)
 
-The active priority is the installed real-project workflow: D-02 through D-05
-with their specific canonical E/F prerequisites and incremental H-06 evidence.
+The active priority is the owner's order above. The installed real-project
+workflow follows it: D-02 through D-05 with their specific canonical E/F
+prerequisites and incremental H-06 evidence.
 Accepted D-01 enables this work now. C-07 correctness failures that affect the
 workflow must be repaired, but final capacity/profile/24-hour qualification
 does not block implementing missing ingestion and retrieval. Full release

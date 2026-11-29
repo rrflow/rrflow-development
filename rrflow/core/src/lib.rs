@@ -1,6 +1,6 @@
 //! # rrflow-core
 //!
-//! The rrflow kernel: semantic identities, bi-temporal claims, and supersession.
+//! Shared types below the engine: semantic identities, bi-temporal claims, and supersession.
 //!
 //! ## Boundary
 //!

@@ -1,7 +1,9 @@
 # RRFlow
 
-RRFlow is one reasoning-data engine for AI governance, reasoning, recall, and
-bounded context assembly. RRD is its embedded and daemon runtime; rrflowDB,
+RRFlow is a dynamic, bi-temporal reasoning engine: one reasoning-data engine
+for AI governance, reasoning, recall, and bounded context assembly. Every fact
+it holds carries the time it was true and the time it was known, and every
+query names both. RRD is its embedded and daemon runtime; rrflowDB,
 rrflowKV, rrflowMX, rrflowQL, Arrow/DataFusion, graph, lexical, vector,
 inference, and client capabilities remain parts of that one system.
 

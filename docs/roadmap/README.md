@@ -22,8 +22,11 @@ The canonical roadmap is accompanied by a subordinate link-only
 [change journals](../evidence/change-journals/). The roadmap owns requirements
 and completion; the active change record owns exact in-progress paths; generated
 views and journals provide discovery and evidence without changing status.
-The [RRFlow kernel contract](kernel-contract.md) is the one active engineering
-plan since 2026-11-13: six canonical schemas (settings, classification, System
+Since 2026-11-25 the owner's order
+([owner direction](engine-structure-owner-direction-20261129.md)) decides what
+comes first; it supersedes the package order below. The
+[RRFlow kernel contract](kernel-contract.md) has been the one engineering plan
+since 2026-11-13: six canonical schemas (settings, classification, System
 One decisions, the planner trigger table, the harness, and pods) and packages
 K0 to K14, each accepted by a real run; it changes no status. It supersedes the
 [D-02 attunement plan](d02-evidence-driven-attunement-engineering-plan.md), the installed indexing plan, the adaptive developer-build
@@ -75,6 +78,7 @@ The historical [second-mind program](second-mind-program.md) records the owner's
 | DevWorld owner direction, 2026-11-16 | [`rrflow://rrflow-instance/data/work-package/devworld-owner-direction`](rrflow://rrflow-instance/data/work-package/devworld-owner-direction) | [`devworld-owner-direction-20261116.md`](devworld-owner-direction-20261116.md) | active owner direction record; not an accepted decision, plan or status |
 | Storage concurrency, boundaries and DevAssist owner direction, 2026-11-16 | [`rrflow://rrflow-instance/data/work-package/storage-and-devassist-owner-direction`](rrflow://rrflow-instance/data/work-package/storage-and-devassist-owner-direction) | [`storage-and-devassist-owner-direction-20261116.md`](storage-and-devassist-owner-direction-20261116.md) | active owner direction record; not an accepted decision, plan or status |
 | Bi-temporal reasoning and the three builds owner direction, 2026-11-16 | [`rrflow://rrflow-instance/data/work-package/bitemporal-reasoning-owner-direction`](rrflow://rrflow-instance/data/work-package/bitemporal-reasoning-owner-direction) | [`bitemporal-reasoning-owner-direction-20261116.md`](bitemporal-reasoning-owner-direction-20261116.md) | active owner direction record; not an accepted decision, plan or status |
+| Engine structure and the development framework owner direction, 2026-11-24 to 2026-11-29 | [`rrflow://rrflow-instance/data/work-package/engine-structure-owner-direction`](rrflow://rrflow-instance/data/work-package/engine-structure-owner-direction) | [`engine-structure-owner-direction-20261129.md`](engine-structure-owner-direction-20261129.md) | active owner direction record; not an accepted decision, plan or status |
 | Reference modules and the reasoning fabric owner direction, 2026-11-20 | [`rrflow://rrflow-instance/data/work-package/reference-modules-and-reasoning-fabric-owner-direction`](rrflow://rrflow-instance/data/work-package/reference-modules-and-reasoning-fabric-owner-direction) | [`reference-modules-and-reasoning-fabric-owner-direction-20261120.md`](reference-modules-and-reasoning-fabric-owner-direction-20261120.md) | active owner direction record; not an accepted decision, plan or status |
 | Engine baselines and the minimum prompt schema owner direction, 2026-11-19 | [`rrflow://rrflow-instance/data/work-package/engine-baselines-owner-direction`](rrflow://rrflow-instance/data/work-package/engine-baselines-owner-direction) | [`engine-baselines-owner-direction-20261119.md`](engine-baselines-owner-direction-20261119.md) | active owner direction record; not an accepted decision, plan or status |
 | One-engine joins plan | [`rrflow://rrflow-instance/data/work-package/one-engine-joins`](rrflow://rrflow-instance/data/work-package/one-engine-joins) | [`one-engine-joins-engineering-plan.md`](one-engine-joins-engineering-plan.md) | historical; superseded by the kernel contract on 2026-11-13 |

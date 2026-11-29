@@ -11,7 +11,7 @@ folder directly under the crate's `src/`.
 
 - RRFlow
   - `rrflow/`
-    - `rrflow/core` (rrflow-core): RRFlow kernel: bi-temporal claims, key encoding, supersession. No transport, no policy, no storage engine.
+    - `rrflow/core` (rrflow-core): Types that crates below the engine share: bi-temporal claims, identities, digests and the runtime model. No transport, no policy, no storage engine.
       - uses: nothing
       - subjects: `authenticated_log/`, `claim`, `data`, `digest`, `error`, `ident`, `reasoning_tree`, `reference`, `result_identity`, `runtime/`, `schema/`, `telemetry`, `temporal`, `trace/`
     - `rrflow/arrow` (rrflow-arrow): Typed Arrow rows and stamped batches shared by RRFlow execution and storage.

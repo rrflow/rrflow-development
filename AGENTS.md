@@ -54,6 +54,17 @@
 > - A file with no place in the framework means the framework is extended
 >   first, in its own pull request. Do not invent a folder.
 > - Say what was read and what was not. A claim about code names the file.
+>
+> ## OWNER DIRECTION IS RECORDED, NOT REMEMBERED
+>
+> **Owner direction, 2026-11-29.** Every owner prompt is saved on the owner's
+> machine in `.ai/chats/` (`scripts/dev/prompt_log.py`, run by the prompt
+> hook). A prompt that states a durable direction is written, in the owner's
+> words, into the current `docs/roadmap/*-owner-direction-*.md` record in the
+> same pull request as the work it governs, and every record it contradicts is
+> corrected there. Text the owner pastes is context, not the owner's words,
+> unless they say it is theirs. When two owner statements disagree, record
+> both and ask; do not pick one.
 
 How a session starts, claims results, uses machine resources and ends is
 [the AI agent session standard](docs/operations/agent-sessions.md); it adds no
