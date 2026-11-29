@@ -2,6 +2,9 @@
 
 use super::*;
 
+#[cfg(test)]
+mod tests;
+
 pub(super) fn rows_for_source(
     changes: &[RuntimeChange],
     scope: &rrflow_core::ScopeId,
@@ -316,7 +319,7 @@ pub(super) fn claim_rows(
     valid_at: u64,
     known_at_cursor: u64,
 ) -> Vec<QueryRow> {
-    let mut groups = BTreeMap::<(String, String), Vec<(u64, Claim)>>::new();
+    let mut groups = BTreeMap::<(rrflow_core::Subject, rrflow_core::Predicate), Vec<Claim>>::new();
     for change in changes
         .iter()
         .filter(|change| change.cursor <= known_at_cursor && &change.scope == scope)
@@ -328,22 +331,16 @@ pub(super) fn claim_rows(
             continue;
         }
         groups
-            .entry((claim.subject.to_string(), claim.predicate.to_string()))
+            .entry((claim.subject.clone(), claim.predicate.clone()))
             .or_default()
-            .push((change.cursor, claim.clone()));
+            .push(claim.clone());
     }
-    groups
+    rrflow_core::temporal::resolve_claim_versions(groups, valid_at)
         .into_iter()
-        .filter_map(|((subject, predicate), mut versions)| {
-            versions.sort_by_key(|version| std::cmp::Reverse(version.0));
-            let candidates = versions
-                .into_iter()
-                .map(|(_, claim)| claim)
-                .collect::<Vec<_>>();
-            let claim = resolve_as_of(&candidates, valid_at)?;
+        .map(|claim| {
             let mut values = BTreeMap::new();
-            values.insert("subject".into(), string(subject.clone()));
-            values.insert("predicate".into(), string(predicate.clone()));
+            values.insert("subject".into(), string(claim.subject.to_string()));
+            values.insert("predicate".into(), string(claim.predicate.to_string()));
             values.insert("object".into(), string(claim.object.clone()));
             values.insert(
                 "valid_from".into(),
@@ -352,10 +349,10 @@ pub(super) fn claim_rows(
             values.insert("valid_to".into(), optional_u64(claim.valid_to));
             values.insert("tx_time".into(), RuntimeValue::Unsigned(claim.tx_time));
             values.insert("actor".into(), string(claim.producer.actor.clone()));
-            Some(QueryRow {
+            QueryRow {
                 identity: result_identity::claim(&claim.subject, &claim.predicate),
                 values,
-            })
+            }
         })
         .collect()
 }

@@ -5,6 +5,7 @@
 
 use crate::claim::{Claim, Millis};
 use crate::ident::{Predicate, Subject};
+use std::cmp::Reverse;
 
 /// Substrate port. An adapter supplies newest-first candidates; all bi-temporal
 /// resolution remains in this module, so that every adapter resolves
@@ -74,6 +75,21 @@ pub fn resolve_as_of(candidates: &[Claim], as_of: Millis) -> Option<&Claim> {
         }
     }
     None
+}
+
+/// The claim in force at `as_of` per subject and predicate, in the one order every reader uses.
+pub fn resolve_claim_versions(
+    claims: std::collections::BTreeMap<(Subject, Predicate), Vec<Claim>>,
+    as_of: Millis,
+) -> Vec<Claim> {
+    let order = |c: &Claim| (Reverse((c.valid_from, c.tx_time)), c.canonical_bytes());
+    claims
+        .into_values()
+        .filter_map(|mut versions| {
+            versions.sort_by_cached_key(order);
+            resolve_as_of(&versions, as_of).cloned()
+        })
+        .collect()
 }
 
 /// Claims recorded after `since`, ordered by transaction time.

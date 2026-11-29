@@ -168,7 +168,7 @@ impl RuntimeDataSnapshot {
             valid_at,
             known_at_cursor,
             schema_revision: 0,
-            claims: resolve_snapshot_claims(claims, valid_at),
+            claims: crate::temporal::resolve_claim_versions(claims, valid_at),
             records: Vec::new(),
             relations: Vec::new(),
             events: Vec::new(),
@@ -360,7 +360,7 @@ impl RuntimeDataSnapshot {
             }
         }
 
-        let claims = resolve_snapshot_claims(claims, valid_at);
+        let claims = crate::temporal::resolve_claim_versions(claims, valid_at);
 
         Ok(Self {
             scope,
@@ -397,25 +397,6 @@ impl RuntimeDataSnapshot {
             objects: objects.into_values().collect(),
         })
     }
-}
-
-pub(super) fn resolve_snapshot_claims(
-    claims: BTreeMap<(Subject, Predicate), Vec<Claim>>,
-    valid_at: Millis,
-) -> Vec<Claim> {
-    claims
-        .into_values()
-        .filter_map(|mut versions| {
-            versions.sort_by(|left, right| {
-                right
-                    .valid_from
-                    .cmp(&left.valid_from)
-                    .then_with(|| right.tx_time.cmp(&left.tx_time))
-                    .then_with(|| left.canonical_bytes().cmp(&right.canonical_bytes()))
-            });
-            crate::resolve_as_of(&versions, valid_at).cloned()
-        })
-        .collect()
 }
 
 pub(super) fn runtime_event_reference(event: &RuntimeEvent, cursor: u64) -> RuntimeRef {
