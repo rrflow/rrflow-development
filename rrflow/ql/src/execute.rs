@@ -8,8 +8,8 @@ use crate::{
 use crate::{Join, Projection, Source};
 use rrflow_core::result_identity::{self, ResultIdentityFamily, RESULT_IDENTITY_VERSION};
 use rrflow_core::{
-    resolve_as_of, Claim, GeoValue, RuntimeChange, RuntimeGeo, RuntimeMutation, RuntimeRecord,
-    RuntimeRelation, RuntimeValue, SeriesValue,
+    Claim, GeoValue, RuntimeChange, RuntimeGeo, RuntimeMutation, RuntimeRecord, RuntimeRelation,
+    RuntimeValue, SeriesValue,
 };
 use rrflow_db::{RuntimeReadBudget, RuntimeReadEvidence, RuntimeVersionedSource, StorageEngine};
 use serde::de::{DeserializeSeed, IgnoredAny, SeqAccess, Visitor};
