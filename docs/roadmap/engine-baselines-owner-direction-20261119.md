@@ -23,7 +23,7 @@ The owner then gave four pillars, each with a minimal requirement. They are reco
 |---|---|---|
 | rrflowCLD format | "started from Parquet", "the Parquet generation first" (2026-11-11) | Vortex is the baseline rrflowCLD is measured against, not its format. Parquet is a comparison arm and nothing else |
 | rrflowLSM | "started from Fjall" | Fjall is the baseline it must capture and beat; it is "still to be truly proven" |
-| Prompt and handoff structure | The owner's working name was COSTAR; no record or code held it | The four pillars, as minimums that grow |
+| Prompt and handoff structure | The owner's working name was COSTAR; no record in this repository held it, though Connectome's archived plans (`.agents/archive/2026-09-16/`) do | The four pillars, as minimums that grow |
 | Schemas | ADR-0002 and S8 already say no fixed schema of thought | Restated: minimum requirements and minimum parameters, never rigid |
 
 ## The engine against that direction

@@ -25,3 +25,6 @@
 
 # chatmirror — local AI session mirrors (never commit: may contain tokens)
 .chat/
+
+# Owner prompts saved by scripts/dev/prompt_log.py; local only, this repository is public.
+.ai/chats/

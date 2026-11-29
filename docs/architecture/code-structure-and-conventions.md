@@ -44,6 +44,13 @@ The owner's table of 2026-11-26. `rrflow-core` (shared types) may be used by all
 
 The daemon is `rrd/engine` (composition), `rrd/server` (network surface), `rrd/contract` and `rrd/client` (how a caller reaches it). Nothing else carries `rrd-`.
 
+In the owner's words ([owner direction](../roadmap/engine-structure-owner-direction-20261129.md)):
+
+- rrflowKV: "A low-level, versioned, embedded, ACID-compliant, key-value database for Rust" (2026-11-25).
+- rrflowTX: "TT transaction time" (2026-11-25); "as fast as fast as fast as possible […] hudnreds thousands of questios", with "default rulings we can over[ride]" that the devtools tune (2026-11-28). Its `config.rs` holds those defaults.
+- rrflowCX: "connections distrubuted services so we can scale", for a hosted offering with free and paid tiers (2026-11-25).
+- rrflowMX: two owner statements disagree, "a memory and knowledge layer for AI agents" (2026-11-25) and the table above (2026-11-26). `rrflow/mx` follows the table until the owner rules (section 5).
+
 ### 1.3 Inside every crate
 
 ```
@@ -70,6 +77,12 @@ The daemon is `rrd/engine` (composition), `rrd/server` (network surface), `rrd/c
 - Never `utils`, `common`, `helpers`, `misc`, `kernel`, `foundation`, `shared` or `base`. If the honest name is "things other code needs", the contents belong to their owners.
 - Nothing is re-exported from a second crate to keep an old path alive. A user names the crate that owns the type.
 - A rename or a move happens in one pass. The compiler and the tests show what broke, and it is fixed in the same branch.
+
+Three kinds of code, each with one place (the owner's "golden patterns for our services, and utils and app wide for feature specific", 2026-11-25):
+
+- **A service** is a running process or the part of one that owns its lifecycle. It belongs to the daemon, `rrd/`, and follows 1.6.
+- **Code that more than one subject uses** lives in the lowest crate that owns its subject and is named for that subject. In Rust a crate is the unit of sharing, so no folder is named for being shared. In Connectome it lives in `shared/ui/` or `shared/lib/` (1.5), the only place the word is used.
+- **Code for one feature** stays in that feature's folder with its tests, colocated.
 
 ### 1.4 Configuration
 
@@ -108,6 +121,16 @@ src-tauri/src/           the same crate pattern as 1.3
 | C8 | The dev UI shows measured values from the engine, never a placeholder |
 
 Features: `workspace`, `connections`, `knowledge`, `reasoning`, `user-configuration`, `lab`, `settings`, `guides`, `diagnostics`, `query`.
+
+### 1.6 Processes
+
+The owner, 2026-11-25: "separate clean processes and ability to pause services to patch or stop clearly".
+
+- One process per project instance, never a shared namespace (section 9).
+- Every service has one lifecycle state type: `starting`, `serving`, `paused`, `draining`, `stopped`. Pause (to patch), resume, drain and stop are operations on it, and the only way a service changes state.
+- The lifecycle code lives in one `lifecycle` subject in `rrd/engine`; components do not start or stop themselves.
+
+Not built: start, serve, register and stop exist; pause, resume and drain do not, and managed instances are not registered or stoppable in every form ([POAM-088](../poam/rrflow-1.0-alpha/poam-088.md)).
 
 ## 2. Where the pattern comes from
 
@@ -166,7 +189,7 @@ One package, one branch, one pull request. A package is complete when nothing of
 | 12 | Connectome: the layout of 1.5, one feature per pull request, visual parity before and after | |
 | 13 | macOS: the runner on every nightly, then a review of the macOS code paths | |
 
-The working log is [`.ai/plan-engine-restructure.md`](../../.ai/plan-engine-restructure.md).
+The working log is [`.ai/plan-engine-restructure.md`](../../.ai/plan-engine-restructure.md). This table orders the engine restructure. The order across the product is in the [roadmap](../roadmap/rrflow-1.0.md): this restructure, then the proof of package 11, then Connectome.
 
 **Proof for every package:** the workspace compiles with every target; the tests that passed before pass after, and none is removed or ignored; the OpenAPI digest is unchanged; the candidate gate passes; after the merge the nightly full matrix is started by hand on the new `main`, and a macOS job that did not run is not a pass.
 
@@ -175,7 +198,8 @@ The working log is [`.ai/plan-engine-restructure.md`](../../.ai/plan-engine-rest
 1. **Evidence records.** `docs/evidence` holds 1,415 of the 1,694 files under `docs/`; the engine's three groups hold 1,494 files together. None of the reference repositories keeps a per-change record tree. Options: keep as it is; move evidence to its own repository or branch; stop writing a journal per package and rely on the pull request. `AGENTS.md` requires the journal today.
 2. **One configuration file.** Whether the repository gets a top-level `config/` holding the default configuration, as Qdrant and Temporal have.
 3. **`eval/`, `lab/`, `fixtures/`.** Three top-level folders hold measurement inputs and results. Whether `eval/` and `fixtures/` move under `lab/`.
-4. **Qdrant code.** The owner may use it (Apache-2.0, and as an ambassador). Which parts enter `rrflow-vector`, and in what order, follows the comparison in section 6.
+4. **Qdrant code.** The owner may use it (Apache-2.0, and as an ambassador). Which parts enter `rrflow-vector`, and in what order, follows the comparison in section 6. Prior work: in June 2026 the owner embedded Qdrant's segment into a SurrealDB fork as a KNN index (`qortex`, in the sibling checkout `connectome-legacy-surreal-qdrant`, branch `main`); none of it reached this repository.
+5. **Six conflicts between owner statements**, listed in the [owner direction of 2026-11-29](../roadmap/engine-structure-owner-direction-20261129.md): what rrflowMX is; Parquet and Vortex in the product; the second-brain and DevUniverse names; Linux-only pull-request lanes; rrflowCLD canonical after compaction or a copy first; publishing the saved prompts.
 
 ## 6. Review of 2026-11-28
 
