@@ -25,7 +25,7 @@ The owner set the order on 2026-11-25 and 2026-11-26
 engine's component boundaries, with rrflowKV, rrflowQL and rrflowDB working over
 rrflowTX, rrflowLSM and rrflowCLD
 ([order of work](../architecture/code-structure-and-conventions.md#4-order-of-work));
-then proof that ACID holds and that PostgreSQL's capabilities are represented (the owner replaced SurrealDB as the bar on 2026-11-30, [owner direction](engine-identity-owner-direction-20261130.md));
+then proof that ACID holds and that PostgreSQL's capabilities are represented (owner, 2026-11-30, [owner direction](engine-identity-owner-direction-20261130.md));
 then Connectome, built to mirror the engine. The
 [RRFlow kernel contract](kernel-contract.md) keeps its schemas and package
 definitions; where its package order disagrees, the owner's order holds. The

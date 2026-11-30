@@ -134,14 +134,15 @@ Not built: start, serve, register and stop exist; pause, resume and drain do not
 
 ## 2. Where the pattern comes from
 
-Read on GitHub, 2026-11-28. No code was taken; the shape was. SurrealDB was read too and is left out: the owner ruled on 2026-11-30 that it is a competitor, not a model ([owner direction](../roadmap/engine-identity-owner-direction-20261130.md)). PostgreSQL is the capability reference: the components together must do what PostgreSQL does.
+Temporal's repository, read on GitHub on 2026-11-28 at the owner's request. No code was taken; the shape was.
 
 | | Components | Running service | Configuration | Inside a component |
 |---|---|---|---|---|
-| Qdrant | `lib/segment`, `collection`, `shard`, `storage`, `sparse`, `quantization`, `posting_list`, `bm25`, `wal` | `src/` with `settings.rs`, `consensus.rs`, `actix/`, `tonic/` | top-level `config/` | `index/`, `vector_storage/`, `payload_storage/`, `id_tracker/` |
 | Temporal | `service/frontend`, `history`, `matching`, `worker` | `cmd/` | top-level `config/`, and `configs/` inside each service | `queues/`, `shard/`, `replication/`, `workflow/` |
 
-What the two share is what section 1 fixes: a folder per component named for its subject; the running service apart from the components; one named place for configuration; subject folders inside a component. Both use `common`; this repository does not.
+What it shows is what section 1 fixes: a folder per component named for its subject; the running service apart from the components; one named place for configuration; subject folders inside a component. It uses `common`; this repository does not.
+
+Products RRFlow is compared with are references for their capabilities only, never a model. None of their code, dependencies, names or layouts enters this repository or Connectome (owner, 2026-11-30, [owner direction](../roadmap/engine-identity-owner-direction-20261130.md)); `check_architecture.py` fails a product file that names one (`rules.reference_products`). PostgreSQL's capabilities are the bar the components together must meet.
 
 ## 3. What a machine enforces today
 
@@ -195,11 +196,10 @@ The working log is [`.ai/plan-engine-restructure.md`](../../.ai/plan-engine-rest
 ## 5. Decisions the owner has not made
 
 1. **Evidence records.** `docs/evidence` holds 1,415 of the 1,694 files under `docs/`; the engine's three groups hold 1,494 files together. None of the reference repositories keeps a per-change record tree. Options: keep as it is; move evidence to its own repository or branch; stop writing a journal per package and rely on the pull request. `AGENTS.md` requires the journal today.
-2. **One configuration file.** Whether the repository gets a top-level `config/` holding the default configuration, as Qdrant and Temporal have.
+2. **One configuration file.** Whether the repository gets a top-level `config/` holding the default configuration, as Temporal has.
 3. **`eval/`, `lab/`, `fixtures/`.** Three top-level folders hold measurement inputs and results. Whether `eval/` and `fixtures/` move under `lab/`.
-4. **Qdrant code.** The owner may use it (Apache-2.0, and as an ambassador). Which parts enter `rrflow-vector`, and in what order, follows the comparison in section 6. Prior work: in June 2026 the owner embedded Qdrant's segment into a SurrealDB fork as a KNN index (`qortex`, in the sibling checkout `connectome-legacy-surreal-qdrant`, branch `main`); none of it reached this repository.
-5. **Which PostgreSQL capabilities the initial version claims.** The owner's bar is PostgreSQL "while maintaining its fully capabilities" (2026-11-30). The list, and the oracle for each item (PostgreSQL's own regression tests, sqllogictest, an isolation checker), is not written down.
-6. **Six conflicts between owner statements**, listed in the [owner direction of 2026-11-29](../roadmap/engine-structure-owner-direction-20261129.md): what rrflowMX is; Parquet and Vortex in the product; the second-brain and DevUniverse names; Linux-only pull-request lanes; rrflowCLD canonical after compaction or a copy first; publishing the saved prompts.
+4. **Which PostgreSQL capabilities the initial version claims.** The owner's bar is PostgreSQL "while maintaining its fully capabilities" (2026-11-30). The list, and the oracle for each item (PostgreSQL's own regression tests, sqllogictest, an isolation checker), is not written down.
+5. **Six conflicts between owner statements**, listed in the [owner direction of 2026-11-29](../roadmap/engine-structure-owner-direction-20261129.md): what rrflowMX is; Parquet and Vortex in the product; the second-brain and DevUniverse names; Linux-only pull-request lanes; rrflowCLD canonical after compaction or a copy first; publishing the saved prompts.
 
 ## 6. Review of 2026-11-28
 
@@ -211,24 +211,24 @@ Read before this framework was written. Each line says what was read.
   - Defect found and fixed on 2026-11-29: the query path ordered a claim's versions by log cursor, while the core reducer orders them newest valid time first and then newest transaction time. A backdated claim displaced the claim in force, and corrections recorded out of order resolved to the older one. Both now resolve through `rrflow_core::temporal::resolve_claim_versions`, the one order every reader uses; `rrflow/ql/src/execute/rows/tests.rs` holds the three cases.
 - **rrflowMX.** One lock around every read, a copy of every value returned, and no removal of old versions. Correct as the reference side of the conformance tests; not a hot-path design. (`rrflow/mx/src/store.rs`, read in full.)
 - **Errors.** `rrflow-db` has one error enum with 45 variants that every layer shares. (`rrflow/db/src/error.rs`.)
-- **Vector search against Qdrant.** `rrflow/vector/src` was read against Qdrant's `lib/segment`, `lib/quantization` and `lib/sparse` on its default branch. No benchmark was run; every line is from reading code. Not opened: Qdrant's `lib/collection`, its GPU internals, and its geo and full-text index bodies.
+- **Vector search.** `rrflow/vector/src` was read and compared, capability by capability, with an established vector engine. No benchmark was run; every line is from reading code. It is kept as RRFlow's capabilities and gaps only (owner, 2026-11-30).
 
-  | Capability | RRFlow today | Against Qdrant |
+  | Capability | RRFlow today | Missing |
   |---|---|---|
-  | HNSW | single-threaded build; links as `Vec<Vec<usize>>` serialized as JSON; a new visited set per search; no deletes | weaker: Qdrant builds in parallel, compresses links, pools visited lists and marks deletes |
-  | Filtered search | the filter runs on layer-0 results; payload index kinds exist only as catalogue definitions | weaker: no payload indexes, no cardinality estimator choosing a strategy, no per-value links |
-  | Scalar, product and binary quantization | one global scale; product codebooks sampled, not trained; never used inside HNSW | weaker |
-  | TurboQuant | 4, 2, 1.5 and 1 bit, with a QJL inner-product estimator | comparable; the QJL estimator was not found in Qdrant |
-  | Vector storage | `f32` only; immutable generations; no appendable storage | weaker: no `f16` or `u8`, no indexed multi-vector |
-  | Sparse vectors | pairwise merge per candidate, no inverted index | lacking |
-  | BM25 | transactional postings and an analyzer with stemming and identifier splitting | stronger in analysis and upkeep; weaker in posting compression and pruning |
-  | Distance and SIMD | four metrics, AVX2 and NEON | about equal for `f32` |
-  | Segment merge, vacuum, optimizers | none; a different model (immutable generations with a catalogue swap) | lacking |
-  | Hybrid query (fusion, MMR, grouping) | declared in the contract; not in the vector crate | lacking here; whether the engine executes them was not checked |
-  | GPU indexing | traits and a registry; the only implementations are test fakes | lacking |
-  | Bi-temporal visibility in every vector path; content-addressed artifacts | present | Qdrant has neither |
+  | HNSW | single-threaded build; links as `Vec<Vec<usize>>` serialized as JSON; a new visited set per search; no deletes | parallel build, compressed links, a pooled visited set, deletes |
+  | Filtered search | the filter runs on layer-0 results; payload index kinds exist only as catalogue definitions | payload indexes, a cardinality estimate that chooses the filter strategy, per-value links |
+  | Scalar, product and binary quantization | one global scale; product codebooks sampled, not trained; never used inside HNSW | trained quantizers, used inside the graph search |
+  | TurboQuant | 4, 2, 1.5 and 1 bit, with a QJL inner-product estimator | nothing found |
+  | Vector storage | `f32` only; immutable generations; no appendable storage | `f16` and `u8` storage, appendable storage, indexed multi-vector |
+  | Sparse vectors | pairwise merge per candidate | an inverted index |
+  | BM25 | transactional postings and an analyzer with stemming and identifier splitting | posting compression and pruning |
+  | Distance and SIMD | four metrics, AVX2 and NEON, for `f32` | kernels for other element types |
+  | Segment merge, vacuum, optimizers | none; immutable generations with a catalogue swap | merging and vacuuming generations |
+  | Hybrid query (fusion, MMR, grouping) | declared in the contract; not in the vector crate | an implementation here; whether the engine executes them elsewhere was not checked |
+  | GPU indexing | traits and a registry; the only implementations are test fakes | an implementation |
+  | Bi-temporal visibility in every vector path; content-addressed artifacts | present | nothing |
 
-  Order in which Qdrant code would add the most, each adapted into the subject it belongs to and never copied as a crate tree: (1) payload indexes with the cardinality estimator and filter strategy; (2) compact HNSW links, parallel build and the visited pool; (3) the sparse inverted index, whose postings could also serve BM25; (4) trained quantizers; (5) the id tracker with a deleted bitmap. Each is roughly 2,000 to 4,000 lines in Qdrant and brings pieces of Qdrant's `common` crate with it.
+  Order in which the gaps matter most, each written in the subject it belongs to: (1) payload indexes with the cardinality estimate and filter strategy; (2) compact HNSW links, parallel build and the visited pool; (3) the sparse inverted index, whose postings could also serve BM25; (4) trained quantizers; (5) an id tracker with a deleted bitmap.
 - **Not reviewed:** every other component against what a senior engineer would build; Connectome's code (only its structure was measured); the 1,415 evidence records.
 
 ## 7. Standalone crates
@@ -241,7 +241,7 @@ A crate that could become its own repository is marked `standalone` in `architec
 
 ## 9. Pods and lanes
 
-This implements S6 of the [kernel contract](../roadmap/kernel-contract.md#36-s6-project-engram-instance-and-pod), using the 2026-11-13 research and the [SurrealDB multi-project probe](../evidence/surreal-projects-20261113/README.md).
+This implements S6 of the [kernel contract](../roadmap/kernel-contract.md#36-s6-project-engram-instance-and-pod), using the 2026-11-13 research and the [multi-project probe of 2026-11-13](../evidence/surreal-projects-20261113/README.md).
 
 **Lab pod** (`eval/lab/pod.sh`, new on 2026-11-11):
 - RRFlow runs as a sibling container under the same limits as every other system.

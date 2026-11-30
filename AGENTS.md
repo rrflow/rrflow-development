@@ -162,9 +162,12 @@ warp discovery, and relationship projections. Git drives file/digest
 inventory. Generated output is replaceable discovery or acceleration; it cannot
 become another semantic, planning, lifecycle, or status authority.
 
-Upstream and experimental Rust implementations are reference inputs, not
-architecture. Before adapting code from SurrealDB, Qdrant, Lance, Fjall, or
-another implementation, map the useful behavior, algorithm, failure
+Products RRFlow is compared with are references for their capabilities only,
+never a model: none of their code, dependencies, names or layouts enters this
+repository or Connectome (owner, 2026-11-30; `check_architecture.py` fails a
+product file that names one). Upstream Rust libraries are reference inputs,
+not architecture. Before adapting code from Lance, Fjall, or another library,
+map the useful behavior, algorithm, failure
 semantics, and provenance to one canonical RRFlow boundary and its owning
 roadmap gate. Adapt it to RRFlow naming, types, transaction authority,
 physical model, budgets, and tests. Do not copy an upstream crate tree,

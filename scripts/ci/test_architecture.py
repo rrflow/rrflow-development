@@ -4,9 +4,10 @@
 import copy
 import unittest
 
-from check_architecture import Member, check_core, check_crates, check_module_names, load_manifest, read_members
+from check_architecture import Member, check_core, check_crates, check_module_names, check_reference_products, load_manifest, read_members
 
-RULES = {"banned_names": ["utils", "common", "helpers", "misc", "kernel", "foundation", "shared", "base"]}
+RULES = {"banned_names": ["utils", "common", "helpers", "misc", "kernel", "foundation", "shared", "base"],
+         "reference_products": ["surreal", "qdrant"]}
 GROUPS = [
     {"folder": "rrflow", "prefix": "rrflow-"},
     {"folder": "rrd", "prefix": "rrd-"},
@@ -125,6 +126,18 @@ class ModuleNameTests(unittest.TestCase):
         self.assertEqual(len(problems), 2, problems)
         self.assertIn("`common`", problems[0])
         self.assertIn("`utils`", problems[1])
+
+
+class ReferenceProductTests(unittest.TestCase):
+    def test_a_product_file_naming_a_reference_product_fails_in_any_case(self):
+        problems = check_reference_products({
+            "rrflow/ql/src/bm25.rs": "//! BM25 with Robertson IDF.\n",
+            "rrflow/ql/src/score.rs": "//! As in QDRANT's reference.\n",
+            "rrd/engine/Cargo.toml": "[dependencies]\nsurrealdb = \"2\"\n",
+        }, RULES["reference_products"])
+        self.assertEqual(len(problems), 2, problems)
+        self.assertIn("rrd/engine/Cargo.toml", problems[0])
+        self.assertIn("`QDRANT`", problems[1])
 
 
 class CoreTests(unittest.TestCase):

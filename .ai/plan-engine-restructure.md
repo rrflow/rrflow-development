@@ -6,7 +6,7 @@ Pre-release. No compatibility, no legacy names, no shims. A rename or move happe
 
 ## 1. Target layout
 
-Modelled on SurrealDB's repository: top-level folders named for the product, one flat level of crates under each, short folder names, and the package name is always `<group>-<folder>`. No tier folders (`foundation`, `authority`, `operations`, `persistence`, `transport`, `adapters`, `compute`, `storage` all go). No crate nested inside another crate's folder.
+Top-level folders named for the product, one flat level of crates under each, short folder names, and the package name is always `<group>-<folder>`. No tier folders (`foundation`, `authority`, `operations`, `persistence`, `transport`, `adapters`, `compute`, `storage` all go). No crate nested inside another crate's folder.
 
 ```
 Cargo.toml              one workspace, one lock file, every first-party crate declared once
@@ -164,7 +164,7 @@ One branch, `restructure/workspace`, cut from the current working branch so the 
 | 10 | CI, scripts and records follow: workflow package names, the 391 hand-written paths in `build_execution_inventory.py` replaced by a lookup through `cargo metadata`, `selected_tests.py`, the code-structure record rewritten to point here, README crate map | every `scripts/ci` check and script test passes |
 | 11 | Full proof and merge | section 4 |
 | 12 | macOS: make the runner run on every nightly, then review the macOS code paths the owner does not trust | separate plan, written when this merges |
-| 13 | Connectome mirrors the layout, after the ACID and SurrealDB-capability proofs | separate plan |
+| 13 | Connectome mirrors the layout, after the ACID and PostgreSQL-capability proof | separate plan |
 
 ## 4. Proof before merge
 

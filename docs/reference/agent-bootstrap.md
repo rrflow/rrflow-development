@@ -167,7 +167,9 @@ candidates, installed bindings, prepared external activities, adapter
 observations, accepted receipts, and project re-inventory. This bootstrap
 record does not duplicate those process-execution semantics.
 
-SurrealDB, Qdrant, Lance, Fjall, and other Rust codebases are engineering
+Products RRFlow is compared with are capability references only; none of
+their code, dependencies, names or layouts enters the repository (owner,
+2026-11-30). Lance, Fjall, and other Rust libraries are engineering
 references, not RRFlow module templates. Authorized source adaptation starts
 by recording the exact useful behavior, algorithm, failure semantics, and
 provenance in the execution map. The implementation is then authored at the
