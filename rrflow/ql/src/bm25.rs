@@ -2,8 +2,8 @@
 //!
 //! Canonical records remain authoritative in RRD. This artifact is a
 //! content-addressable projection over one immutable source cursor. The score
-//! follows Qdrant's BM25 sparse-vector reference: document-side term-frequency
-//! saturation and query-side Robertson IDF.
+//! is BM25 with document-side term-frequency saturation and query-side
+//! Robertson IDF.
 
 use crate::{Error, Result};
 use rrflow_core::digest;
@@ -384,7 +384,7 @@ mod tests {
     }
 
     #[test]
-    fn qdrant_reference_equation_is_applied() {
+    fn bm25_equation_is_applied() {
         let artifact = artifact();
         let hit = artifact.search("beta", 10).unwrap().remove(0);
         let n = 3.0_f64;

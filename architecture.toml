@@ -19,7 +19,9 @@
 #   - `pending` names dependencies the target layering removes; one that is no longer used
 #     must be deleted from `pending`, so the list only shrinks;
 #   - `rrflow-core` has exactly the modules in `[core]` and no more than its recorded lines;
-#   - no crate folder or source module is named one of `rules.banned_names`.
+#   - no crate folder or source module is named one of `rules.banned_names`;
+#   - no file in a product group (every group but lab/), nor the root Cargo.toml, names one of
+#     `rules.reference_products`.
 #
 # The owner's component table (2026-11-26) is the target for the storage and query crates:
 #   LSM, CLD, MX: no dependencies.  TX: LSM, MX.  KV: TX, LSM, CLD, MX.
@@ -36,6 +38,9 @@ depth = 4
 
 [rules]
 banned_names = ["utils", "common", "helpers", "misc", "kernel", "foundation", "shared", "base"]
+# Products the owner refers to for their capabilities only, never as a model (2026-11-30): none of
+# their names, code or dependencies enters the product.
+reference_products = ["surreal", "qdrant"]
 digest_owner = { crate = "rrflow-core", file = "src/digest.rs" }
 
 # rrflow-core is watched so it cannot become a dumping ground. A new module needs an entry

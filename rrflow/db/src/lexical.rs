@@ -177,9 +177,8 @@ pub fn analyze(config: &Bm25Config, text: &str) -> Vec<String> {
         .collect()
 }
 
-/// BM25 with Robertson IDF and document-side term-frequency saturation, as
-/// in Qdrant's sparse-vector reference: one term's contribution to a
-/// document's score.
+/// BM25 with Robertson IDF and document-side term-frequency saturation: one
+/// term's contribution to a document's score.
 pub fn bm25_contribution(
     config: &Bm25Config,
     documents: f64,

@@ -189,6 +189,21 @@ def summary(manifest: dict) -> str:
             f"{exceptions} standalone exceptions; core limit {manifest['core']['max_lines']} lines")
 
 
+def check_reference_products(texts: dict[str, str], names: list[str]) -> list[str]:
+    """A product file that names a product the owner refers to for its capabilities only (2026-11-30)."""
+    pattern = re.compile("|".join(re.escape(name) for name in names), re.IGNORECASE)
+    return [f"{path}: names `{found.group(0)}`; that product is a capability reference only, so its name, code and "
+            "dependencies stay out of the product" for path, text in sorted(texts.items()) if (found := pattern.search(text))]
+
+
+def product_texts(root: Path, groups: list[dict]) -> dict[str, str]:
+    """Every tracked or new file in the product groups (every group but `lab/`), and the root manifest."""
+    folders = [group["folder"] for group in groups if not group.get("outside")]
+    listed = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", *folders, "Cargo.toml"],
+                            cwd=root, check=True, capture_output=True).stdout.decode("utf-8").split("\0")
+    return {path: (root / path).read_text(encoding="utf-8", errors="ignore") for path in listed if path and (root / path).is_file()}
+
+
 def tracked_rust(root: Path, groups: list[dict]) -> list[str]:
     patterns = [f"{group['folder']}/*.rs" for group in groups]
     listed = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", *patterns], cwd=root,
@@ -224,6 +239,7 @@ def main(argv: list[str] | None = None) -> int:
             core = manifest["core"]
     problems = check_crates(manifest, members)
     problems += check_module_names(paths, manifest["rules"]["banned_names"])
+    problems += check_reference_products(product_texts(ROOT, manifest["group"]), manifest["rules"]["reference_products"])
     problems += check_core(core, core_directory, core_sources)
     import workspace_map  # imported here: that module imports this one
     problems += workspace_map.problems()
