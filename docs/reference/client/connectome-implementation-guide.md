@@ -321,7 +321,11 @@ Port graph, table, timeline, inspector, query-editor, and accessibility behavior
 one lens at a time onto typed RRD results. For each lens, record its old source,
 new typed input, resource/stamp identity, bounded render test, and removal.
 Then remove its SurrealDB client/query/schema dependencies and old connection
-route. A compile after deleting behavior is not absorption evidence.
+route. A compile after deleting behavior is not absorption evidence. The order,
+the captured states each view must reproduce, and what the engine still lacks
+for each are in the
+[re-authoring map](../../roadmap/engine-identity-owner-direction-20261130.md#connectome-re-authoring-map)
+(owner, 2026-11-30: no regression).
 
 ### C5 — live delivery and full H-06 corpus
 

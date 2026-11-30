@@ -162,10 +162,15 @@ warp discovery, and relationship projections. Git drives file/digest
 inventory. Generated output is replaceable discovery or acceleration; it cannot
 become another semantic, planning, lifecycle, or status authority.
 
-Products RRFlow is compared with are references for their capabilities only,
-never a model: none of their code, dependencies, names or layouts enters this
-repository or Connectome (owner, 2026-11-30; `check_architecture.py` fails a
-product file that names one). Upstream Rust libraries are reference inputs,
+SurrealDB is the competitor: RRFlow must have its capabilities and be faster,
+with the same deep reasoning. Qdrant is the reference for search capabilities
+(HNSW, BM25, filtered and hybrid search), which RRFlow authors itself on
+rrflowLSM, rrflowCLD, rrflowMX and rrflowQL. PostgreSQL's capabilities are the
+transaction bar. None of them is a model, and none of their code, dependencies
+or names enters RRFlow's code or Connectome's (owner, 2026-11-30;
+`check_architecture.py` fails an engine product file that names one;
+Connectome's inherited client is re-authored view by view, with no
+regression). Upstream Rust libraries are reference inputs,
 not architecture. Before adapting code from Lance, Fjall, or another library,
 map the useful behavior, algorithm, failure
 semantics, and provenance to one canonical RRFlow boundary and its owning

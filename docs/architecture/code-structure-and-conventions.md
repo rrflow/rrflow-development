@@ -49,7 +49,7 @@ In the owner's words ([owner direction](../roadmap/engine-structure-owner-direct
 - rrflowKV: "A low-level, versioned, embedded, ACID-compliant, key-value database for Rust" (2026-11-25).
 - rrflowTX: "TT transaction time" (2026-11-25); "as fast as fast as fast as possible […] hudnreds thousands of questios", with "default rulings we can over[ride]" that the devtools tune (2026-11-28). Its `config.rs` holds those defaults.
 - rrflowCX: "connections distrubuted services so we can scale", for a hosted offering with free and paid tiers (2026-11-25).
-- rrflowMX: two owner statements disagree, "a memory and knowledge layer for AI agents" (2026-11-25) and the table above (2026-11-26). `rrflow/mx` follows the table until the owner rules (section 5).
+- rrflowMX: two owner statements disagree, "a memory and knowledge layer for AI agents" (2026-11-25) and the table above (2026-11-26); "our vectorDB MX" (2026-11-30) may be a third, or a list of two parts ([owner direction](../roadmap/engine-identity-owner-direction-20261130.md)). `rrflow/mx` follows the table until the owner rules (section 5).
 
 ### 1.3 Inside every crate
 
@@ -142,7 +142,7 @@ Temporal's repository, read on GitHub on 2026-11-28 at the owner's request. No c
 
 What it shows is what section 1 fixes: a folder per component named for its subject; the running service apart from the components; one named place for configuration; subject folders inside a component. It uses `common`; this repository does not.
 
-Products RRFlow is compared with are references for their capabilities only, never a model. None of their code, dependencies, names or layouts enters this repository or Connectome (owner, 2026-11-30, [owner direction](../roadmap/engine-identity-owner-direction-20261130.md)); `check_architecture.py` fails a product file that names one (`rules.reference_products`). PostgreSQL's capabilities are the bar the components together must meet.
+Other products are not sources of this layout or of code (owner, 2026-11-30, [owner direction](../roadmap/engine-identity-owner-direction-20261130.md)). SurrealDB is the competitor: RRFlow must have its capabilities and be faster, with the same deep reasoning. Qdrant is the reference for search capabilities (HNSW, BM25, filtered and hybrid search), which RRFlow authors itself on rrflowLSM, rrflowCLD, rrflowMX and rrflowQL. PostgreSQL's capabilities are the transaction bar the components together must meet. None of their code, dependencies or names enters RRFlow's code or Connectome's; `check_architecture.py` fails an engine product file that names one (`rules.reference_products`).
 
 ## 3. What a machine enforces today
 
