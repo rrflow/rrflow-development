@@ -190,7 +190,7 @@ fn bounded_physical_cursor_preserves_auth_retry_and_owner_lifetimes() {
     for key in [b"a00".as_slice(), b"a01".as_slice()] {
         seed.put(key.to_vec(), b"original".to_vec()).unwrap();
     }
-    seed.commit(rrflow_db::Durability::Authoritative).unwrap();
+    seed.commit(rrflow_tx::Durability::Authoritative).unwrap();
     store.flush(1).unwrap();
     let session = engine
         .create_session(

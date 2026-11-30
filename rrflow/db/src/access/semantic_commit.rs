@@ -14,13 +14,14 @@ use super::runtime_state::{
 };
 use super::{read_versioned, schema_at_read, RuntimeReadBudget, RuntimeVersionedSource};
 use crate::keyspaces::{self, Space};
-use crate::transaction::TransactionWriteSet;
-use crate::{Error, FunctionInvocationReceiptRecord, Result, StorageTransaction};
+use crate::{Error, FunctionInvocationReceiptRecord, Result};
 use rrflow_core::{
     projection_family, AuditEnvelope, ProjectionWork, ReadStamp, RuntimeChange, RuntimeCommit,
     RuntimeCommitOutcome, RuntimeDataSnapshot, RuntimeMutation, RuntimeRecord, RuntimeRef,
     RuntimeRelation, RuntimeSchemaRegistry,
 };
+use rrflow_tx::StorageTransaction;
+use rrflow_tx::TransactionWriteSet;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod conflicts;

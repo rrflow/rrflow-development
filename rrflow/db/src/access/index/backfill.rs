@@ -52,7 +52,7 @@ pub(super) fn validate_binding_schema(
 }
 
 pub(super) fn clear_index_entries(
-    transaction: &mut dyn StorageTransaction,
+    transaction: &mut dyn StorageTransaction<crate::Error>,
     scope: &ScopeId,
     binding: &IndexCommitBinding,
 ) -> Result<()> {
@@ -86,7 +86,7 @@ pub(super) fn clear_index_entries(
 }
 
 pub(super) fn backfill_index_entries(
-    transaction: &mut dyn StorageTransaction,
+    transaction: &mut dyn StorageTransaction<crate::Error>,
     binding: &IndexCommitBinding,
 ) -> Result<()> {
     if let Some(config) = &binding.definition.lexical {

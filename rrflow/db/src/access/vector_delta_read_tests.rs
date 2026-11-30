@@ -387,7 +387,7 @@ fn a_delta_that_disagrees_with_its_version_or_goes_missing_fails_closed() {
             None => transaction.delete(key.clone()).unwrap(),
         }
         transaction
-            .commit(crate::Durability::Authoritative)
+            .commit(rrflow_tx::Durability::Authoritative)
             .unwrap();
     };
     let mut forged = update.clone();

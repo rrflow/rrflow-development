@@ -16,8 +16,9 @@
 use super::super::keyspaces::{self, Space};
 use super::runtime_state::{checked_key, get_json, scan_space_bounded, AccessRead};
 use crate::lexical::{analyze, bm25_contribution, Bm25Config};
-use crate::{Error, Result, StorageTransaction};
+use crate::{Error, Result};
 use rrflow_core::{ProjectionId, RuntimeRecord, RuntimeRef, RuntimeValue, ScopeId};
+use rrflow_tx::StorageTransaction;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -256,7 +257,7 @@ fn apply(current: u64, delta: i64, what: &str) -> Result<u64> {
 
 /// Removes every posting, frequency and total of one index.
 pub(crate) fn clear(
-    transaction: &mut dyn StorageTransaction,
+    transaction: &mut dyn StorageTransaction<crate::Error>,
     scope: &ScopeId,
     index: &ProjectionId,
 ) -> Result<()> {

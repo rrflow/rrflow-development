@@ -8,7 +8,7 @@
 use crate::access::runtime_state::{checked_key, get};
 use crate::archive::{ControlArchiveWriter, CATALOGUE_CONTROL_FAMILIES};
 use crate::filesystem::{AnchorInput, AnchoredPath, OpenOptions};
-use crate::keyspaces::{self, Durability};
+use crate::keyspaces;
 use crate::repository::prepare_control_batch;
 use crate::{
     control_family_covers, control_family_of, export_logical_archive, inspect_control_archive,
@@ -20,6 +20,7 @@ use crate::{
 };
 use rrflow_core::digest;
 use rrflow_core::{ObjectReference, RuntimeMutation, ScopeId};
+use rrflow_tx::Durability;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::io::{Read, Write};

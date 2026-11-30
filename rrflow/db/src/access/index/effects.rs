@@ -3,7 +3,7 @@
 use super::*;
 
 pub(crate) fn synchronize_index_commit_bindings(
-    transaction: &mut dyn StorageTransaction,
+    transaction: &mut dyn StorageTransaction<crate::Error>,
     scope: &ScopeId,
     expected_schema_revision: u64,
     catalogue_revision: u64,

@@ -1,0 +1,12 @@
+[package]
+name = "rrflow-tx"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "rrflowTX: the transaction contract every store implements, and the transaction over rrflowMX."
+
+[dependencies]
+rrflow-lsm = { workspace = true }
+rrflow-mx = { workspace = true }
+tracing = { workspace = true }

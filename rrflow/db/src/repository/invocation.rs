@@ -1,8 +1,9 @@
 use crate::access::runtime_state::{checked_key, put_sequence, read_sequence, scan_space_from};
 use crate::invocation::{Invocation, InvocationInput};
-use crate::keyspaces::{self, Durability};
+use crate::keyspaces;
 use crate::{Error, Result, StorageEngine};
 use rrflow_core::Millis;
+use rrflow_tx::Durability;
 
 /// Durable operator-invocation receipts over the shared transaction port.
 pub struct InvocationRepository<'a> {

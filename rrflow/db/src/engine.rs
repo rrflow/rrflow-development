@@ -10,13 +10,8 @@
 //! accelerate or supply data, but they cannot become a second state authority.
 
 use crate::error::{Error, Result};
-use crate::keyspaces::Durability;
-use crate::transaction::{
-    validate_range, validate_read_key, StorageTransaction, TransactionCommit, TransactionRollback,
-    TransactionWriteSet,
-};
 use rrflow_mx::RrflowMxStore;
-use std::ops::Bound::{Excluded, Included};
+use rrflow_tx::{MxTransaction, StorageTransaction};
 
 /// `PhysicalStoreEvidence::evidence_level` of a backend without stable
 /// physical counters.
@@ -199,187 +194,10 @@ impl PhysicalStoreEvidence {
 }
 
 pub trait StorageEngine: Send + Sync {
-    fn begin_transaction(&self) -> Result<Box<dyn StorageTransaction + '_>>;
+    fn begin_transaction(&self) -> Result<Box<dyn StorageTransaction<Error> + '_>>;
 
     fn physical_store_evidence(&self) -> Result<PhysicalStoreEvidence> {
         Ok(PhysicalStoreEvidence::logical_only("unspecified"))
-    }
-}
-
-/// The transaction contract over rrflowMX, the process-local store of
-/// `rrflow-mx`. Nothing written through it survives the process.
-struct RrflowMxTransaction<'a> {
-    store: &'a RrflowMxStore,
-    snapshot_sequence: u64,
-    writes: TransactionWriteSet,
-}
-
-impl StorageTransaction for RrflowMxTransaction<'_> {
-    fn snapshot_sequence(&self) -> u64 {
-        self.snapshot_sequence
-    }
-
-    fn get(&self, key: &[u8]) -> Result<Option<Vec<u8>>> {
-        validate_read_key(key)?;
-        if let Some(value) = self.writes.get(key) {
-            return Ok(value.map(<[u8]>::to_vec));
-        }
-        Ok(self.store.get(key, self.snapshot_sequence))
-    }
-
-    fn scan(&self, start: &[u8], end: &[u8], limit: usize) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
-        validate_range(start, end, limit)?;
-        let mut visible = self.store.scan(start, end, self.snapshot_sequence);
-        for (key, value) in self
-            .writes
-            .mutations()
-            .range::<[u8], _>((Included(start), Excluded(end)))
-        {
-            match value {
-                Some(value) => {
-                    visible.insert(key.clone(), value.clone());
-                }
-                None => {
-                    visible.remove(key.as_slice());
-                }
-            }
-        }
-        Ok(visible.into_iter().take(limit).collect())
-    }
-
-    fn contains_key(&self, key: &[u8]) -> Result<bool> {
-        Ok(self.get(key)?.is_some())
-    }
-
-    fn size_of(&self, key: &[u8]) -> Result<Option<u64>> {
-        Ok(self.get(key)?.map(|value| value.len() as u64))
-    }
-
-    fn scan_reverse(
-        &self,
-        start: &[u8],
-        end: &[u8],
-        limit: usize,
-    ) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
-        // The reference answer: every visible row of the range, read backward.
-        let mut rows = self.scan(start, end, usize::MAX)?;
-        rows.reverse();
-        rows.truncate(limit);
-        Ok(rows)
-    }
-
-    fn put(&mut self, key: Vec<u8>, value: Vec<u8>) -> Result<()> {
-        self.writes.put(key, value)
-    }
-
-    fn delete(&mut self, key: Vec<u8>) -> Result<()> {
-        self.writes.delete(key)
-    }
-
-    fn measure_only(&mut self) -> Result<()> {
-        self.writes.measure_only()
-    }
-
-    fn staged_encoded_bytes(&self) -> usize {
-        self.writes.encoded_len()
-    }
-
-    fn is_measuring(&self) -> bool {
-        self.writes.is_measuring()
-    }
-
-    fn commit(self: Box<Self>, _durability: Durability) -> Result<TransactionCommit> {
-        if self.writes.is_measuring() {
-            return Err(Error::Substrate(
-                "a measuring transaction cannot commit".into(),
-            ));
-        }
-        let Self {
-            store,
-            snapshot_sequence,
-            writes,
-        } = *self;
-        let mutation_count = writes.len();
-        if mutation_count == 0 {
-            tracing::debug!(
-                target: "rrflow_db::transaction",
-                storage_profile = "rrflow_mx",
-                snapshot_sequence,
-                mutation_count,
-                outcome = "read_only",
-                "storage transaction committed without a write"
-            );
-            return Ok(TransactionCommit {
-                snapshot_sequence,
-                mutation_count,
-                first_sequence: None,
-                last_sequence: None,
-            });
-        }
-        let staged = writes
-            .into_batch()?
-            .into_operations()
-            .into_iter()
-            .map(|operation| match operation {
-                rrflow_lsm::Mutation::Put { key, value } => (key, Some(value)),
-                rrflow_lsm::Mutation::Delete { key } => (key, None),
-            })
-            .collect();
-        let published = match store.publish(snapshot_sequence, staged) {
-            Ok(published) => published.expect("a non-empty write set publishes"),
-            Err(rrflow_mx::Error::Conflict {
-                snapshot_sequence,
-                conflicting_sequence,
-            }) => {
-                tracing::warn!(
-                    target: "rrflow_db::transaction",
-                    storage_profile = "rrflow_mx",
-                    snapshot_sequence,
-                    conflicting_sequence,
-                    mutation_count,
-                    outcome = "conflict",
-                    "storage transaction commit denied"
-                );
-                return Err(Error::TransactionConflict {
-                    snapshot_sequence,
-                    conflicting_sequence,
-                });
-            }
-            Err(rrflow_mx::Error::SequenceOverflow) => return Err(Error::SequenceOverflow),
-        };
-        let (first_sequence, last_sequence) = (published.first_sequence, published.last_sequence);
-        tracing::debug!(
-            target: "rrflow_db::transaction",
-            storage_profile = "rrflow_mx",
-            snapshot_sequence,
-            mutation_count,
-            first_sequence,
-            last_sequence,
-            outcome = "committed",
-            "storage transaction committed"
-        );
-        Ok(TransactionCommit {
-            snapshot_sequence,
-            mutation_count,
-            first_sequence: Some(first_sequence),
-            last_sequence: Some(last_sequence),
-        })
-    }
-
-    fn rollback(self: Box<Self>) -> Result<TransactionRollback> {
-        let outcome = TransactionRollback {
-            snapshot_sequence: self.snapshot_sequence,
-            discarded_mutations: self.writes.len(),
-        };
-        tracing::debug!(
-            target: "rrflow_db::transaction",
-            storage_profile = "rrflow_mx",
-            snapshot_sequence = outcome.snapshot_sequence,
-            discarded_mutations = outcome.discarded_mutations,
-            outcome = "rolled_back",
-            "storage transaction rolled back"
-        );
-        Ok(outcome)
     }
 }
 
@@ -405,20 +223,8 @@ pub(crate) fn validate_idempotency(key: &str, digest: &str) -> Result<()> {
 }
 
 impl StorageEngine for RrflowMxStore {
-    fn begin_transaction(&self) -> Result<Box<dyn StorageTransaction + '_>> {
-        let snapshot_sequence = self.sequence();
-        tracing::debug!(
-            target: "rrflow_db::transaction",
-            storage_profile = "rrflow_mx",
-            snapshot_sequence,
-            outcome = "begun",
-            "storage transaction began"
-        );
-        Ok(Box::new(RrflowMxTransaction {
-            store: self,
-            snapshot_sequence,
-            writes: TransactionWriteSet::default(),
-        }))
+    fn begin_transaction(&self) -> Result<Box<dyn StorageTransaction<Error> + '_>> {
+        Ok(Box::new(MxTransaction::begin(self)))
     }
 
     fn physical_store_evidence(&self) -> Result<PhysicalStoreEvidence> {
@@ -468,7 +274,7 @@ impl StorageProfile {
 }
 
 impl StorageEngine for StorageProfile {
-    fn begin_transaction(&self) -> Result<Box<dyn StorageTransaction + '_>> {
+    fn begin_transaction(&self) -> Result<Box<dyn StorageTransaction<crate::Error> + '_>> {
         self.engine().begin_transaction()
     }
 

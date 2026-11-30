@@ -22,6 +22,7 @@ members = [
     "rrflow/cx-operator",
     "rrflow/lsm",
     "rrflow/mx",
+    "rrflow/tx",
     "rrflow/cli",
     "rrflow/mcp",
     "lab/core",
@@ -57,6 +58,7 @@ rrflow-engram = { path = "rrflow/engram" }
 rrflow-inference = { path = "rrflow/inference" }
 rrflow-lsm = { path = "rrflow/lsm" }
 rrflow-mx = { path = "rrflow/mx" }
+rrflow-tx = { path = "rrflow/tx" }
 rrflow-observability = { path = "rrflow/observability" }
 rrflow-knowledge = { path = "rrflow/knowledge" }
 rrflow-ql = { path = "rrflow/ql" }

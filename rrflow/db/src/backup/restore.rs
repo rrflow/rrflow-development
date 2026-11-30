@@ -124,7 +124,7 @@ pub fn control_restore_progress(store: &RrflowKvStore) -> Result<Option<ControlR
 }
 
 pub(super) fn read_control_restore_progress(
-    transaction: &dyn crate::StorageTransaction,
+    transaction: &dyn rrflow_tx::StorageTransaction<crate::Error>,
 ) -> Result<Option<ControlRestoreProgress>> {
     get(
         transaction,

@@ -2,7 +2,7 @@
 
 use super::*;
 
-impl StorageTransaction for RrflowKvTransaction<'_> {
+impl StorageTransaction<crate::Error> for RrflowKvTransaction<'_> {
     fn snapshot_sequence(&self) -> u64 {
         self.transaction.snapshot().sequence
     }
@@ -39,7 +39,7 @@ impl StorageTransaction for RrflowKvTransaction<'_> {
         end: &[u8],
         limit: usize,
     ) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
-        crate::transaction::validate_range(start, end, limit)?;
+        rrflow_tx::validate_range(start, end, limit)?;
         let database = self.store.read_lock()?;
         self.transaction
             .scan_reverse(&database, start, end, limit)

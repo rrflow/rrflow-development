@@ -36,7 +36,7 @@ The owner's table of 2026-11-26. `rrflow-core` (shared types) may be used by all
 | rrflowLSM | `rrflow/lsm` | hot disk persistence | none |
 | rrflowCLD | `rrflow/cld` | cold and warm columnar storage | none (`rrflow/arrow` for row types) |
 | rrflowMX | `rrflow/mx` | in-memory working state | none |
-| rrflowTX | `rrflow/tx` (not built) | timestamps, read stamps, commit, conflicts | lsm, mx |
+| rrflowTX | `rrflow/tx` | timestamps, read stamps, commit, conflicts | lsm, mx |
 | rrflowKV | `rrflow/kv` (not built) | key-value routing across memory, hot and cold | tx, lsm, cld, mx |
 | rrflowCX | `rrflow/cx` | cluster transport, consensus, replication | kv, tx |
 | rrflowQL | `rrflow/ql` | lexer, parser, planner, execution | kv, tx, mx |
@@ -177,7 +177,7 @@ One package, one branch, one pull request. A package is complete when nothing of
 | 1 | Layout and names: `rrflow/`, `rrd/`, `lab/` | merged 2026-11-27 (pull request 521) |
 | 2 | `rrflow-mx` | merged 2026-11-28 (pull request 523) |
 | 3 | This framework | this pull request |
-| 4 | `rrflow-tx` out of `rrflow-db`: its own `error.rs` and `config.rs` (isolation, conflict rule, durability) | next |
+| 4 | `rrflow-tx`: the transaction contract, its write set, `Durability` and the transaction over rrflowMX, with its own `error.rs` | this pull request. Not yet in it: read stamps, semantic commit planning, the engine's transaction admission, and a `config.rs` (isolation and the conflict rule are fixed today) |
 | 5 | `rrflow-kv` out of `rrflow-db` | |
 | 6 | `rrflow-ql`, `rrflow-cx`, `rrflow-vector`, `rrflow-engram`, `rrflow-security` cut to what the table allows; `pending` is empty | |
 | 7 | `rrflow-db` is what remains | |
@@ -233,7 +233,7 @@ Read before this framework was written. Each line says what was read.
 
 ## 7. Standalone crates
 
-A crate that could become its own repository is marked `standalone` in `architecture.toml`. Its dependencies of every kind are only other standalone crates, and `cargo test -p <crate> --locked` passes alone. Every first-party dependency is declared once in the root manifest and used with `workspace = true`, so moving a crate out is one edit. Standalone today: `rrflow-core`, `rrflow-arrow`, `rrflow-lsm`, `rrflow-cld` (one recorded exception: a test uses `rrflow-db`), `rrflow-mx`.
+A crate that could become its own repository is marked `standalone` in `architecture.toml`. Its dependencies of every kind are only other standalone crates, and `cargo test -p <crate> --locked` passes alone. Every first-party dependency is declared once in the root manifest and used with `workspace = true`, so moving a crate out is one edit. Standalone today: `rrflow-core`, `rrflow-arrow`, `rrflow-lsm`, `rrflow-cld` (one recorded exception: a test uses `rrflow-db`), `rrflow-mx`, `rrflow-tx`.
 
 ## 8. The workspace map
 

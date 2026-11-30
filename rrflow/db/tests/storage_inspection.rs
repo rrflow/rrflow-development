@@ -1,4 +1,5 @@
-use rrflow_db::{DatabaseOptions, Durability, RrflowKvStore, StorageEngine};
+use rrflow_db::{DatabaseOptions, RrflowKvStore, StorageEngine};
+use rrflow_tx::Durability;
 use sha2::{Digest, Sha256};
 
 fn page_hash(sequence: u64, ordinal: u64, key: &[u8], value: &[u8]) -> String {

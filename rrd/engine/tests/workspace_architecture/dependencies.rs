@@ -148,6 +148,7 @@ pub(super) fn engine_has_exact_composition() {
             "rrflow-cld",
             "rrflow-ql",
             "rrflow-db",
+            "rrflow-tx",
             "rrflow-vector",
         ]),
         "rrd-engine production workspace dependencies",

@@ -49,6 +49,7 @@ full = [
 ]
 
 [dependencies]
+rrflow-tx = { workspace = true }
 rrflow-cld = { workspace = true, optional = true }
 rrflow-attunement = { workspace = true, optional = true }
 rrd-contract = { workspace = true, optional = true }

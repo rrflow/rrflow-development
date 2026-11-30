@@ -3,9 +3,10 @@ use crate::access::runtime_state::{
 };
 use crate::gc::{build_report, RemovalReport, Tally};
 use crate::key_codec::{prefix_end, KeyCodec};
-use crate::keyspaces::{self, Durability};
+use crate::keyspaces;
 use crate::{AppendOutcome, Error, IdempotentAppendOutcome, Result, StorageEngine};
 use rrflow_core::{resolve_as_of, Claim, ClaimSource, Millis, Predicate, Reader, Subject};
+use rrflow_tx::Durability;
 use std::collections::BTreeMap;
 
 /// Temporal-claim and access-observation repository shared byte-for-byte by

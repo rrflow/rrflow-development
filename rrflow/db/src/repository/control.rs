@@ -7,9 +7,10 @@ use crate::control::{
     ControlJournalEntry, ControlTransition,
 };
 use crate::key_codec::KeyCodec;
-use crate::keyspaces::{self, Durability};
-use crate::{Error, IndexCommitBindingDefinition, Result, StorageEngine, StorageTransaction};
+use crate::keyspaces;
+use crate::{Error, IndexCommitBindingDefinition, Result, StorageEngine};
 use rrflow_core::{digest, ScopeId};
+use rrflow_tx::{Durability, StorageTransaction};
 
 const INDEX_CATALOGUE_CONTROL_PREFIX: &str = "server/state/index-catalogue/";
 
@@ -263,7 +264,7 @@ impl<'a> ControlRepository<'a> {
 /// responsible for the one durability acknowledgement shared with runtime
 /// state.
 pub(crate) fn prepare_control_batch(
-    transaction: &mut dyn StorageTransaction,
+    transaction: &mut dyn StorageTransaction<crate::Error>,
     transitions: &[ControlTransition],
 ) -> Result<Vec<ControlJournalEntry>> {
     let entries = build_control_batch(transaction, transitions)?;
@@ -277,7 +278,7 @@ pub(crate) fn prepare_control_batch(
 
 /// Validate and encode without changing the caller's physical transaction.
 fn build_control_batch(
-    transaction: &dyn StorageTransaction,
+    transaction: &dyn StorageTransaction<crate::Error>,
     transitions: &[ControlTransition],
 ) -> Result<Vec<ControlJournalEntry>> {
     validate_control_batch(transitions)?;
@@ -329,7 +330,7 @@ fn build_control_batch(
 }
 
 fn apply_control_record(
-    transaction: &mut dyn StorageTransaction,
+    transaction: &mut dyn StorageTransaction<crate::Error>,
     transition: &ControlTransition,
 ) -> Result<()> {
     let record_key = keyspaces::control_record_key(&transition.key);
@@ -343,7 +344,7 @@ fn apply_control_record(
 }
 
 fn apply_control_journal_entry(
-    transaction: &mut dyn StorageTransaction,
+    transaction: &mut dyn StorageTransaction<crate::Error>,
     entry: &ControlJournalEntry,
 ) -> Result<()> {
     transaction.put(
@@ -356,7 +357,7 @@ fn apply_control_journal_entry(
 }
 
 fn finish_control_journal(
-    transaction: &mut dyn StorageTransaction,
+    transaction: &mut dyn StorageTransaction<crate::Error>,
     entries: &[ControlJournalEntry],
 ) -> Result<()> {
     let last = entries.last().expect("validated non-empty control batch");

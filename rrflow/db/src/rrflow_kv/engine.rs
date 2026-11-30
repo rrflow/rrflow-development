@@ -3,7 +3,7 @@
 use super::*;
 
 impl StorageEngine for RrflowKvStore {
-    fn begin_transaction(&self) -> Result<Box<dyn StorageTransaction + '_>> {
+    fn begin_transaction(&self) -> Result<Box<dyn StorageTransaction<crate::Error> + '_>> {
         let diagnostics_enabled = self
             .native_write_path_diagnostics_enabled
             .load(Ordering::Acquire);

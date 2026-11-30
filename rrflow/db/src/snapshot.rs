@@ -1,13 +1,11 @@
 //! Read-only repository access through one admitted physical transaction.
 //! The transaction retains its native snapshot pin until this view drops.
-use crate::{
-    Durability, Error, Result, StorageEngine, StorageTransaction, TransactionCommit,
-    TransactionRollback,
-};
+use crate::{Error, Result, StorageEngine};
+use rrflow_tx::{Durability, StorageTransaction, TransactionCommit, TransactionRollback};
 use std::sync::Mutex;
 
 pub(crate) struct SnapshotStore<'a> {
-    transaction: Mutex<Box<dyn StorageTransaction + 'a>>,
+    transaction: Mutex<Box<dyn StorageTransaction<crate::Error> + 'a>>,
     sequence: u64,
 }
 
@@ -30,7 +28,7 @@ fn read_only() -> Error {
     Error::Archive("captured backup snapshot does not permit mutation".into())
 }
 
-impl StorageTransaction for SnapshotRead<'_, '_> {
+impl StorageTransaction<crate::Error> for SnapshotRead<'_, '_> {
     fn snapshot_sequence(&self) -> u64 {
         self.view.sequence
     }
@@ -101,7 +99,7 @@ impl StorageTransaction for SnapshotRead<'_, '_> {
 }
 
 impl StorageEngine for SnapshotStore<'_> {
-    fn begin_transaction(&self) -> Result<Box<dyn StorageTransaction + '_>> {
+    fn begin_transaction(&self) -> Result<Box<dyn StorageTransaction<crate::Error> + '_>> {
         Ok(Box::new(SnapshotRead { view: self }))
     }
 }

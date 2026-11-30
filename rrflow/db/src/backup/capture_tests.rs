@@ -1,5 +1,6 @@
 use super::*;
-use crate::{Repositories, StorageTransaction, TransactionCommit, TransactionRollback};
+use crate::Repositories;
+use rrflow_tx::{StorageTransaction, TransactionCommit, TransactionRollback};
 use std::sync::atomic::AtomicUsize;
 
 struct Counted<'a> {
@@ -7,10 +8,10 @@ struct Counted<'a> {
     journal_rows: AtomicUsize,
 }
 struct CountedRead<'a> {
-    inner: Box<dyn StorageTransaction + 'a>,
+    inner: Box<dyn StorageTransaction<crate::Error> + 'a>,
     rows: &'a AtomicUsize,
 }
-impl StorageTransaction for CountedRead<'_> {
+impl StorageTransaction<crate::Error> for CountedRead<'_> {
     fn snapshot_sequence(&self) -> u64 {
         self.inner.snapshot_sequence()
     }
@@ -65,7 +66,7 @@ impl StorageTransaction for CountedRead<'_> {
     }
 }
 impl StorageEngine for Counted<'_> {
-    fn begin_transaction(&self) -> Result<Box<dyn StorageTransaction + '_>> {
+    fn begin_transaction(&self) -> Result<Box<dyn StorageTransaction<crate::Error> + '_>> {
         Ok(Box::new(CountedRead {
             inner: self.inner.begin_transaction()?,
             rows: &self.journal_rows,

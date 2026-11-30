@@ -4,6 +4,7 @@ use rrflow_lsm::{
     DatabaseOptions, MaintenancePolicy, DEFAULT_MEMTABLE_MAX_VERSIONS,
     DEFAULT_WAL_PAYLOAD_MAX_BYTES,
 };
+use rrflow_tx::Durability;
 
 fn claim(subject: &str, object: &str) -> Claim {
     Claim::new(
@@ -175,7 +176,6 @@ fn native_write_path_diagnostics_are_explicit_bounded_and_semantically_inert() {
 
 #[test]
 fn idle_maintenance_reclaims_superseded_versions_without_losing_owned_history() {
-    use rrflow_db::Durability;
     let root = tempfile::tempdir().unwrap();
     let path = root.path().join("tracked-history");
     // Isolate idle retention below the foreground source-quantum threshold.
@@ -318,7 +318,6 @@ fn idle_maintenance_reclaims_superseded_versions_without_losing_owned_history() 
 
 #[test]
 fn foreground_maintenance_bounds_obsolete_versions_with_and_without_diagnostics() {
-    use rrflow_db::Durability;
     let mut identities = Vec::new();
     for diagnostics in [false, true] {
         let root = tempfile::tempdir().unwrap();

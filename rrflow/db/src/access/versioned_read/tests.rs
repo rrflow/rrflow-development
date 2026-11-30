@@ -1,10 +1,11 @@
 use super::*;
 use crate::Repositories;
 use rrflow_core::{RuntimeCommit, RuntimeSchemaRegistry, ScopeId};
+use rrflow_tx::Durability;
 
 #[test]
 fn selection_event_range_authenticates_inclusion_but_not_omission() {
-    use crate::{Durability, RrflowKvStore, StorageEngine};
+    use crate::{RrflowKvStore, StorageEngine};
     use rrflow_core::{RuntimeEvent, RuntimeEventSchema, RuntimeProperties, RuntimeValue};
 
     let directory = tempfile::tempdir().unwrap();

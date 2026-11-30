@@ -242,7 +242,7 @@ fn remove_runtime_accumulator(storage: &dyn StorageEngine) {
         .delete(checked_key(keyspaces::META, &keyspaces::runtime_accumulator_state_key()).unwrap())
         .unwrap();
     transaction
-        .commit(crate::keyspaces::Durability::Authoritative)
+        .commit(rrflow_tx::Durability::Authoritative)
         .unwrap();
 }
 

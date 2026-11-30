@@ -5,7 +5,7 @@ use super::*;
 /// Indexes every current record of a BM25 binding's kind when the binding is
 /// created or redefined.
 pub(super) fn backfill_postings(
-    transaction: &mut dyn StorageTransaction,
+    transaction: &mut dyn StorageTransaction<crate::Error>,
     binding: &IndexCommitBinding,
     config: &crate::lexical::Bm25Config,
 ) -> Result<()> {

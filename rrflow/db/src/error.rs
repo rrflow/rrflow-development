@@ -368,6 +368,23 @@ impl From<rrflow_lsm::Error> for Error {
     }
 }
 
+impl From<rrflow_tx::Error> for Error {
+    fn from(value: rrflow_tx::Error) -> Self {
+        match value {
+            rrflow_tx::Error::Conflict {
+                snapshot_sequence,
+                conflicting_sequence,
+            } => Self::TransactionConflict {
+                snapshot_sequence,
+                conflicting_sequence,
+            },
+            rrflow_tx::Error::SequenceOverflow => Self::SequenceOverflow,
+            rrflow_tx::Error::Format(error) => Self::from(error),
+            other => Self::Substrate(other.to_string()),
+        }
+    }
+}
+
 impl From<rrflow_core::Error> for Error {
     fn from(value: rrflow_core::Error) -> Self {
         Error::Core(value)

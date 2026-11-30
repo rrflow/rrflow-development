@@ -11,8 +11,7 @@ use crate::error::{Error, Result};
 use crate::key_codec::prefix_end;
 #[cfg(test)]
 use crate::key_codec::KeyCodec;
-use crate::keyspaces::{self, Durability};
-use crate::transaction::{StorageTransaction, TransactionCommit, TransactionRollback};
+use crate::keyspaces;
 use rrflow_core::{
     AuditEnvelope, Millis, ObjectReference, ReadStamp, RuntimeCommit, RuntimeCommitOutcome,
     RuntimeLogAccumulator, RuntimeSchemaRegistry, ScopeId, SnapshotHandle, SnapshotId,
@@ -23,6 +22,8 @@ use rrflow_lsm::{
     Manifest, Mutation, PageCacheStats, ReadOnlyDatabase, SegmentIoStats, SegmentOpenEvidence,
     Snapshot, SnapshotBundleFile, WriteLockWait, WritePathDiagnostics,
 };
+use rrflow_tx::Durability;
+use rrflow_tx::{StorageTransaction, TransactionCommit, TransactionRollback};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::path::Path;

@@ -1,8 +1,9 @@
 use rrflow_core::{Claim, Predicate, Producer, RuntimeCommit, RuntimeMutation, ScopeId, Subject};
 use rrflow_db::{
-    filesystem::AnchoredPath, ControlTransition, DatabaseOptions, Durability, Error, MutableLimits,
+    filesystem::AnchoredPath, ControlTransition, DatabaseOptions, Error, MutableLimits,
     MutableResource, Repositories, RrflowKvInspector, RrflowKvStore, StorageEngine,
 };
+use rrflow_tx::Durability;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},

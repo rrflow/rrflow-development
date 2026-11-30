@@ -308,7 +308,7 @@ fn rewrite(engine: &RrflowMxStore, key: &[u8], value: Vec<u8>) {
     let mut transaction = engine.begin_transaction().unwrap();
     transaction.put(key.to_vec(), value).unwrap();
     transaction
-        .commit(crate::Durability::Authoritative)
+        .commit(rrflow_tx::Durability::Authoritative)
         .unwrap();
 }
 
