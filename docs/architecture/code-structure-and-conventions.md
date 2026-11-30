@@ -134,15 +134,14 @@ Not built: start, serve, register and stop exist; pause, resume and drain do not
 
 ## 2. Where the pattern comes from
 
-Read on GitHub, 2026-11-28. No code was taken; the shape was.
+Read on GitHub, 2026-11-28. No code was taken; the shape was. SurrealDB was read too and is left out: the owner ruled on 2026-11-30 that it is a competitor, not a model ([owner direction](../roadmap/engine-identity-owner-direction-20261130.md)). PostgreSQL is the capability reference: the components together must do what PostgreSQL does.
 
 | | Components | Running service | Configuration | Inside a component |
 |---|---|---|---|---|
 | Qdrant | `lib/segment`, `collection`, `shard`, `storage`, `sparse`, `quantization`, `posting_list`, `bm25`, `wal` | `src/` with `settings.rs`, `consensus.rs`, `actix/`, `tonic/` | top-level `config/` | `index/`, `vector_storage/`, `payload_storage/`, `id_tracker/` |
 | Temporal | `service/frontend`, `history`, `matching`, `worker` | `cmd/` | top-level `config/`, and `configs/` inside each service | `queues/`, `shard/`, `replication/`, `workflow/` |
-| SurrealDB | `surrealdb/core/src/kvs`, `idx`, `iam`, `dbs`, `key`, `mem`, `exec` | `surrealdb/server`, `src/` | `config.rs`, `options.rs` | short subject folders |
 
-What the three share is what section 1 fixes: a folder per component named for its subject; the running service apart from the components; one named place for configuration; subject folders inside a component. All three use `common` or `utils`; this repository does not.
+What the two share is what section 1 fixes: a folder per component named for its subject; the running service apart from the components; one named place for configuration; subject folders inside a component. Both use `common`; this repository does not.
 
 ## 3. What a machine enforces today
 
@@ -185,7 +184,7 @@ One package, one branch, one pull request. A package is complete when nothing of
 | 8 | `rrflow-core` reorganized: a module stays only while two crates use it | |
 | 9 | `rrd-engine`: one folder per component it composes; tests out of `src`; the six deep files and eight config modules fixed | |
 | 10 | The rules of section 3 marked "not enforced" for the engine | |
-| 11 | Proof: ACID, and every SurrealDB capability represented | |
+| 11 | Proof: ACID, and PostgreSQL's capabilities (owner, 2026-11-30) | |
 | 12 | Connectome: the layout of 1.5, one feature per pull request, visual parity before and after | |
 | 13 | macOS: the runner on every nightly, then a review of the macOS code paths | |
 
@@ -199,7 +198,8 @@ The working log is [`.ai/plan-engine-restructure.md`](../../.ai/plan-engine-rest
 2. **One configuration file.** Whether the repository gets a top-level `config/` holding the default configuration, as Qdrant and Temporal have.
 3. **`eval/`, `lab/`, `fixtures/`.** Three top-level folders hold measurement inputs and results. Whether `eval/` and `fixtures/` move under `lab/`.
 4. **Qdrant code.** The owner may use it (Apache-2.0, and as an ambassador). Which parts enter `rrflow-vector`, and in what order, follows the comparison in section 6. Prior work: in June 2026 the owner embedded Qdrant's segment into a SurrealDB fork as a KNN index (`qortex`, in the sibling checkout `connectome-legacy-surreal-qdrant`, branch `main`); none of it reached this repository.
-5. **Six conflicts between owner statements**, listed in the [owner direction of 2026-11-29](../roadmap/engine-structure-owner-direction-20261129.md): what rrflowMX is; Parquet and Vortex in the product; the second-brain and DevUniverse names; Linux-only pull-request lanes; rrflowCLD canonical after compaction or a copy first; publishing the saved prompts.
+5. **Which PostgreSQL capabilities the initial version claims.** The owner's bar is PostgreSQL "while maintaining its fully capabilities" (2026-11-30). The list, and the oracle for each item (PostgreSQL's own regression tests, sqllogictest, an isolation checker), is not written down.
+6. **Six conflicts between owner statements**, listed in the [owner direction of 2026-11-29](../roadmap/engine-structure-owner-direction-20261129.md): what rrflowMX is; Parquet and Vortex in the product; the second-brain and DevUniverse names; Linux-only pull-request lanes; rrflowCLD canonical after compaction or a copy first; publishing the saved prompts.
 
 ## 6. Review of 2026-11-28
 
