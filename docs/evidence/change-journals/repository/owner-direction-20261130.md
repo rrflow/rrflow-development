@@ -31,6 +31,6 @@ Rows marked "not checked" in the record were not read.
 ## Verification (Windows, local)
 
 - `render_navigation.py`, `check_documentation.py` (failed once: a POA&M detail needs an owning-gates section; added), `check_architecture.py`, `check_code_shape.py`, `build_execution_inventory.py --check`: OK. `cargo test -p rrd-engine --test workspace_architecture`: 36 passed.
-- Not run: any `cargo` command; no code changed.
+- Not run: any other `cargo` command; no code changed.
 
 No roadmap status changed.
