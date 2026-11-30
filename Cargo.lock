@@ -5758,6 +5758,7 @@ dependencies = [
  "rrflow-observability",
  "rrflow-ql",
  "rrflow-security",
+ "rrflow-tx",
  "rrflow-vector",
  "schemars",
  "serde",
@@ -5931,6 +5932,7 @@ dependencies = [
  "rrflow-core",
  "rrflow-lsm",
  "rrflow-mx",
+ "rrflow-tx",
  "serde",
  "serde_json",
  "sha2",
@@ -6176,6 +6178,7 @@ dependencies = [
  "rrflow-core",
  "rrflow-db",
  "rrflow-mx",
+ "rrflow-tx",
  "serde",
  "serde_json",
  "tempfile",
@@ -6197,6 +6200,15 @@ dependencies = [
  "serde_json",
  "sha2",
  "tempfile",
+]
+
+[[package]]
+name = "rrflow-tx"
+version = "1.0.0"
+dependencies = [
+ "rrflow-lsm",
+ "rrflow-mx",
+ "tracing",
 ]
 
 [[package]]

@@ -18,15 +18,13 @@
 //! hold what the contract needs and Fjall does not offer directly: the last
 //! write sequence of every key (for conflict detection) and the global sequence.
 
-use crate::transaction::{validate_range, validate_read_key, TransactionWriteSet};
-use crate::{
-    Durability, Error, PhysicalStoreEvidence, Result, StorageEngine, StorageTransaction,
-    TransactionCommit, TransactionRollback,
-};
+use crate::{Error, PhysicalStoreEvidence, Result, StorageEngine};
 use fjall::{
     KeyspaceCreateOptions, PersistMode, Readable, SingleWriterTxDatabase, SingleWriterTxKeyspace,
     Snapshot,
 };
+use rrflow_tx::{validate_range, validate_read_key, TransactionWriteSet};
+use rrflow_tx::{Durability, StorageTransaction, TransactionCommit, TransactionRollback};
 use std::collections::BTreeMap;
 use std::ops::Bound::{Excluded, Included};
 use std::path::{Path, PathBuf};
@@ -124,7 +122,7 @@ struct FjallBaselineTransaction<'a> {
     writes: TransactionWriteSet,
 }
 
-impl StorageTransaction for FjallBaselineTransaction<'_> {
+impl StorageTransaction<crate::Error> for FjallBaselineTransaction<'_> {
     fn snapshot_sequence(&self) -> u64 {
         self.snapshot_sequence
     }
@@ -233,15 +231,15 @@ impl StorageTransaction for FjallBaselineTransaction<'_> {
     }
 
     fn put(&mut self, key: Vec<u8>, value: Vec<u8>) -> Result<()> {
-        self.writes.put(key, value)
+        Ok(self.writes.put(key, value)?)
     }
 
     fn delete(&mut self, key: Vec<u8>) -> Result<()> {
-        self.writes.delete(key)
+        Ok(self.writes.delete(key)?)
     }
 
     fn measure_only(&mut self) -> Result<()> {
-        self.writes.measure_only()
+        Ok(self.writes.measure_only()?)
     }
 
     fn staged_encoded_bytes(&self) -> usize {
@@ -338,7 +336,7 @@ impl StorageTransaction for FjallBaselineTransaction<'_> {
 }
 
 impl StorageEngine for FjallBaselineStore {
-    fn begin_transaction(&self) -> Result<Box<dyn StorageTransaction + '_>> {
+    fn begin_transaction(&self) -> Result<Box<dyn StorageTransaction<crate::Error> + '_>> {
         let snapshot = self.database.read_tx();
         let snapshot_sequence = self.sequence_in(&snapshot)?;
         Ok(Box::new(FjallBaselineTransaction {

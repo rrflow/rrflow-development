@@ -2,11 +2,12 @@
 
 use crate::key_codec::{prefix_end, KeyCodec};
 use crate::keyspaces::{self, Space};
-use crate::{Error, Result, StorageTransaction};
+use crate::{Error, Result};
 use rrflow_core::{
     ReadStamp, RuntimeChange, RuntimeChangePage, RuntimeLogAccumulator, RuntimeMutation,
     RuntimeReadValidation, RuntimeSchemaRegistry, ScopeId,
 };
+use rrflow_tx::StorageTransaction;
 use serde::de::DeserializeOwned;
 
 pub(crate) fn checked_key(space: Space, key: &[u8]) -> Result<Vec<u8>> {
@@ -27,7 +28,7 @@ pub(crate) trait AccessRead {
     }
 }
 
-impl AccessRead for dyn StorageTransaction + '_ {
+impl AccessRead for dyn StorageTransaction<crate::Error> + '_ {
     fn read_key(&self, key: &[u8]) -> Result<Option<Vec<u8>>> {
         self.get(key)
     }
@@ -80,7 +81,7 @@ pub(crate) fn decode_sequence(value: &[u8]) -> Result<u64> {
 }
 
 pub(crate) fn put_sequence(
-    transaction: &mut dyn StorageTransaction,
+    transaction: &mut dyn StorageTransaction<crate::Error>,
     key: &[u8],
     sequence: u64,
 ) -> Result<()> {
@@ -709,11 +710,12 @@ fn catalog_revision_in_effect(
 #[cfg(test)]
 mod cold_history_authentication_tests {
     use super::*;
-    use crate::{Durability, Repositories, RrflowKvStore, StorageEngine};
+    use crate::{Repositories, RrflowKvStore, StorageEngine};
     use rrflow_core::{
         RuntimeCommit, RuntimeLogicalModel, RuntimeRecord, RuntimeRef, RuntimeTableSchema,
         RuntimeType,
     };
+    use rrflow_tx::Durability;
     use std::time::{Duration, Instant};
 
     #[test]

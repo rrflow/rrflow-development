@@ -10,11 +10,12 @@ use super::runtime_state::{
     checked_key, get, get_json, read_sequence, scan_space_bounded, scan_space_bounded_from,
 };
 use super::semantic_commit::SemanticCommitPlan;
-use crate::{Error, Result, StorageTransaction};
+use crate::{Error, Result};
 use rrflow_core::{
     digest, ProjectionId, RuntimeCommit, RuntimeMutation, RuntimeRecord, RuntimeRef,
     RuntimeSchemaRegistry, RuntimeType, RuntimeValue, RuntimeValueType, ScopeId,
 };
+use rrflow_tx::StorageTransaction;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 

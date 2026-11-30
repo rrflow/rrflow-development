@@ -37,7 +37,8 @@ impl RrdEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rrflow_db::{Durability, Repositories, StorageEngine};
+    use rrflow_db::{Repositories, StorageEngine};
+    use rrflow_tx::Durability;
 
     #[test]
     fn idle_maintenance_engine_preserves_logical_cursors_and_mutable_acknowledgements() {

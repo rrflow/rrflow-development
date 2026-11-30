@@ -1,11 +1,12 @@
 use crate::access::runtime_state::{checked_key, get};
-use crate::keyspaces::{self, Durability};
+use crate::keyspaces;
 use crate::projection::{
     difference, CurrentProjection, GroundedStamp, GroundingReport, ProjectionStatus,
     RebuildOutcome, CURRENT_PROJECTION,
 };
 use crate::{Error, Repositories, Result, StorageEngine};
 use rrflow_core::Millis;
+use rrflow_tx::Durability;
 
 /// Derived claim projections. Authoritative claims are always read through
 /// [`crate::ClaimRepository`]; projection bytes never become source truth.

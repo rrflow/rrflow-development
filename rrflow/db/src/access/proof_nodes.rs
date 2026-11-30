@@ -62,6 +62,7 @@ impl ProofNodes {
 mod tests {
     use super::*;
     use crate::Repositories;
+    use rrflow_tx::Durability;
     use std::cell::Cell;
 
     #[test]
@@ -121,9 +122,7 @@ mod tests {
 
     #[test]
     fn proof_nodes_never_survive_into_a_new_transaction_or_hide_corruption() {
-        use crate::{
-            Durability, RrflowKvStore, RuntimeReadBudget, RuntimeVersionedSource, StorageEngine,
-        };
+        use crate::{RrflowKvStore, RuntimeReadBudget, RuntimeVersionedSource, StorageEngine};
         use rrflow_core::{
             RuntimeCommit, RuntimeLogicalModel, RuntimeMutation, RuntimeRecord, RuntimeRef,
             RuntimeSchemaRegistry, RuntimeType, ScopeId,

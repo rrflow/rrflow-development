@@ -8,10 +8,10 @@
 
 use rrflow_core::{Claim, Predicate, Producer, Subject};
 use rrflow_db::{
-    Durability, Error, FjallBaselineStore, GroundingReport, Repositories, RrflowKvStore,
-    StorageEngine,
+    Error, FjallBaselineStore, GroundingReport, Repositories, RrflowKvStore, StorageEngine,
 };
 use rrflow_mx::RrflowMxStore;
+use rrflow_tx::Durability;
 
 fn claim(subject: &str, predicate: &str, object: &str, from: u64) -> Claim {
     Claim::new(

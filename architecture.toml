@@ -89,11 +89,17 @@ name = "rrflow-mx"
 uses = []
 standalone = true
 
-# rrflowDB: the multimodal coordinator. Still holds the code that becomes rrflow-tx
-# and rrflow-kv (plan phases 5 and 6).
+# rrflowTX: transaction time. The transaction contract every store implements. Uses LSM and MX.
+[[crate]]
+name = "rrflow-tx"
+uses = ["rrflow-lsm", "rrflow-mx"]
+standalone = true
+
+# rrflowDB: the multimodal coordinator. Still holds the code that becomes rrflow-kv
+# (plan phase 6).
 [[crate]]
 name = "rrflow-db"
-uses = ["rrflow-core", "rrflow-lsm", "rrflow-mx"]
+uses = ["rrflow-core", "rrflow-lsm", "rrflow-mx", "rrflow-tx"]
 
 [[crate]]
 name = "rrflow-vector"
@@ -103,7 +109,7 @@ pending = ["rrflow-db"]
 # rrflowQL. Target: kv, tx, mx.
 [[crate]]
 name = "rrflow-ql"
-uses = ["rrflow-arrow", "rrflow-core", "rrflow-db"]
+uses = ["rrflow-arrow", "rrflow-core", "rrflow-db", "rrflow-tx"]
 pending = ["rrflow-db"]
 
 # rrflowCX. Target: kv, tx.
@@ -150,7 +156,7 @@ uses = ["rrflow-core", "rrflow-vector"]
 # The engine the daemon runs. Everything above this line is a component it composes.
 [[crate]]
 name = "rrd-engine"
-uses = ["rrd-contract", "rrflow-attunement", "rrflow-cld", "rrflow-core", "rrflow-cx", "rrflow-db", "rrflow-engram", "rrflow-inference", "rrflow-knowledge", "rrflow-observability", "rrflow-ql", "rrflow-security", "rrflow-vector"]
+uses = ["rrd-contract", "rrflow-attunement", "rrflow-cld", "rrflow-core", "rrflow-cx", "rrflow-db", "rrflow-engram", "rrflow-inference", "rrflow-knowledge", "rrflow-observability", "rrflow-ql", "rrflow-security", "rrflow-tx", "rrflow-vector"]
 
 [[crate]]
 name = "rrd-server"

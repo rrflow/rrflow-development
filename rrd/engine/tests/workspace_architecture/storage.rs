@@ -178,8 +178,9 @@ pub(super) fn alpha_storage_closure_has_one_required_physical_dependency_and_cur
         vec![
             ("rrflow-cx", "normal", true),
             ("rrflow-db", "normal", false),
+            ("rrflow-tx", "normal", false),
         ],
-        "rrflow-lsm must have one required alpha owner; the only optional edge is the unavailable post-alpha cluster adapter"
+        "rrflow-lsm is used only by the components the owner's table lets use it (TX, and DB until rrflow-kv exists); the only optional edge is the unavailable post-alpha cluster adapter"
     );
 
     let required_lsm_owners = lsm_edges
@@ -190,8 +191,8 @@ pub(super) fn alpha_storage_closure_has_one_required_physical_dependency_and_cur
         .collect::<BTreeSet<_>>();
     assert_eq!(
         required_lsm_owners,
-        names(&["rrflow-db"]),
-        "the alpha executable must reach the physical substrate only through rrflow-db"
+        names(&["rrflow-db", "rrflow-tx"]),
+        "the alpha executable must reach the physical substrate only through the storage components (rrflow-tx, and rrflow-db until rrflow-kv exists)"
     );
 
     let engine_cluster = metadata
@@ -623,8 +624,8 @@ pub(super) fn storage_semantics_use_repositories_over_one_transaction_port() {
         .split_once("pub trait StorageEngine")
         .expect("StorageEngine declaration must exist")
         .1
-        .split_once("/// The transaction contract over rrflowMX")
-        .expect("StorageEngine declaration must precede the rrflowMX transaction")
+        .split_once("\n}\n")
+        .expect("StorageEngine declaration must close")
         .0;
     for required in ["fn begin_transaction", "fn physical_store_evidence"] {
         assert!(

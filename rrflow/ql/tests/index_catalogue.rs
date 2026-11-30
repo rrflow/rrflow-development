@@ -5,8 +5,8 @@ use rrflow_core::{
     RuntimeValue, RuntimeValueType, ScopeId,
 };
 use rrflow_db::{
-    ControlTransition, Durability, Repositories, RrflowKvStore, RuntimeReadAccessPath,
-    RuntimeReadBudget, StorageEngine,
+    ControlTransition, Repositories, RrflowKvStore, RuntimeReadAccessPath, RuntimeReadBudget,
+    StorageEngine,
 };
 use rrflow_mx::RrflowMxStore;
 use rrflow_ql::{
@@ -15,6 +15,7 @@ use rrflow_ql::{
     IndexMutationContext, Parameters, ValueExpr,
 };
 use rrflow_ql::{parse, Source};
+use rrflow_tx::Durability;
 
 #[test]
 fn legacy_identity_artifact_is_skipped_until_full_rebuild_and_reopen() {

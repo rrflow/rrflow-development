@@ -1,4 +1,5 @@
-use rrflow_db::{Durability, Error, RrflowKvStore, StorageEngine, StorageProfile};
+use rrflow_db::{Error, RrflowKvStore, StorageEngine, StorageProfile};
+use rrflow_tx::Durability;
 use std::sync::{Arc, Barrier};
 use std::thread;
 

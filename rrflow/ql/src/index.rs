@@ -9,9 +9,10 @@ use rrflow_core::{
     DATA_RUNTIME_CONTRACT_VERSION,
 };
 use rrflow_db::{
-    ControlTransition, Durability, IndexCommitBindingDefinition, IndexCommitBindingKind,
-    Repositories, RuntimeReadBudget, StorageEngine,
+    ControlTransition, IndexCommitBindingDefinition, IndexCommitBindingKind, Repositories,
+    RuntimeReadBudget, StorageEngine,
 };
+use rrflow_tx::Durability;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 

@@ -2,6 +2,7 @@ use super::*;
 use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 use rrd_contract::ColdHistoryCompression;
 use rrflow_core::{RuntimeLogicalModel, RuntimeRecord, RuntimeSchemaRegistry, RuntimeTableSchema};
+use rrflow_tx::Durability;
 
 /// A test child parks here when its environment names this checkpoint, so its
 /// parent can kill it at exactly this point of a publication.
@@ -697,8 +698,6 @@ fn artifact_read_checks_deadline_and_exact_length() {
 // work must not keep the cold copy from advancing.
 #[test]
 fn embedded_maintenance_publishes_cold_history_while_native_debt_remains() {
-    use rrflow_db::Durability;
-
     let root = tempfile::tempdir().unwrap();
     let mut engine = open(&root.path().join("engram"));
     seed(&engine);

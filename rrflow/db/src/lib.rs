@@ -34,7 +34,6 @@ mod rrflow_kv;
 pub use rrflow_kv::{StorageInspectionCursor, StorageInspectionPage};
 mod s3;
 mod snapshot;
-mod transaction;
 mod writer;
 
 pub use access::{
@@ -81,7 +80,6 @@ pub use fjall_baseline::FjallBaselineStore;
 pub use footprint::{measure_storage_footprint, FootprintBytes, StorageFootprint};
 pub use gc::{PairStatus, RemovalReport, Verdict};
 pub use invocation::{Invocation, InvocationInput, Outcome, Trigger};
-pub use keyspaces::Durability;
 pub use object::{
     ImmutableObjectStore, LocalObjectStore, MemoryObjectStore, ObjectInventory,
     ObjectInventoryEntry, ObjectInventoryState, ObjectStep, ObjectStoreBox, VerifiedObject,
@@ -121,5 +119,4 @@ pub use s3::{
     S3ObjectMetadata, S3TransferPolicy, S3TransportCapabilities, S3UploadedPart,
     DEFAULT_S3_RANGE_BYTES, S3_MAX_PARTS, S3_MAX_PART_BYTES, S3_MIN_PART_BYTES,
 };
-pub use transaction::{StorageTransaction, TransactionCommit, TransactionRollback};
 pub use writer::{ClaimBatchWriter, ClaimBatchWriterConfig, ClaimBatchWriterStats};

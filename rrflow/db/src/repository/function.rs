@@ -1,12 +1,13 @@
 use crate::access::put_standalone_function_receipt;
 use crate::access::runtime_state::{checked_key, get, get_json, AccessRead};
 use crate::access::validate_coordinate;
-use crate::keyspaces::{self, Durability};
+use crate::keyspaces;
 use crate::{
     Error, FunctionArtifactRecord, FunctionCatalogueHeadRecord, FunctionCatalogueMembershipRecord,
     FunctionCataloguePublication, FunctionCatalogueSnapshot, FunctionDefinitionRecord,
     FunctionInvocationReceiptRecord, Result, StorageEngine, TransactionFunctionBindingRecord,
 };
+use rrflow_tx::Durability;
 
 /// Typed governed-function state over the one profile-neutral storage port.
 ///
@@ -321,7 +322,7 @@ fn load_snapshot_with_membership(
 }
 
 fn put_immutable_json<T: serde::Serialize>(
-    transaction: &mut dyn crate::StorageTransaction,
+    transaction: &mut dyn rrflow_tx::StorageTransaction<crate::Error>,
     space: keyspaces::Space,
     key: &[u8],
     value: &T,
@@ -331,7 +332,7 @@ fn put_immutable_json<T: serde::Serialize>(
 }
 
 fn put_immutable(
-    transaction: &mut dyn crate::StorageTransaction,
+    transaction: &mut dyn rrflow_tx::StorageTransaction<crate::Error>,
     space: keyspaces::Space,
     key: &[u8],
     value: Vec<u8>,

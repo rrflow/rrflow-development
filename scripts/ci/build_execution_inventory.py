@@ -24,6 +24,7 @@ PACKAGE_GATES: dict[str, tuple[str, ...]] = {
     "rrflow-cld": ("D-06", "F-06"),
     "rrflow-lsm": ("A-07", "C-02", "C-06", "C-07", "D-09", "J-02", "J-04"),
     "rrflow-mx": ("C-02",),
+    "rrflow-tx": ("C-02",),
     "rrflow-db": (
         "A-07",
         "C-01",
@@ -1248,7 +1249,7 @@ PLANNED_PATHS: dict[str, tuple[str, ...]] = {
     "rrflow/lsm/src/segment/writer.rs": ("C-06", "C-07"),
     "rrflow/lsm/src/segment/cache.rs": ("C-06", "C-07", "F-05"),
     "rrflow/db/src/key_codec.rs": ("C-01",),
-    "rrflow/db/src/transaction.rs": ("C-02", "C-03"),
+    "rrflow/tx/src/transaction.rs": ("C-02", "C-03"),
     "rrflow/db/tests/key_codec.rs": ("C-01",),
     "rrflow/db/tests/storage_profile_conformance.rs": ("C-02",),
     "rrflow/db/tests/semantic_commit_atomicity.rs": ("C-03",),

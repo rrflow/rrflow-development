@@ -26,7 +26,7 @@ pub(crate) use claims::*;
 pub(crate) use indexes::*;
 pub(crate) use runtime::*;
 pub(crate) use space::*;
-pub use system::*;
+pub(crate) use system::*;
 
 #[cfg(test)]
 mod tests;

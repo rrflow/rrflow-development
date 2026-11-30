@@ -5,7 +5,7 @@ use rrflow_mx::RrflowMxStore;
 use std::cell::Cell;
 
 struct Counted<'a> {
-    transaction: &'a dyn StorageTransaction,
+    transaction: &'a dyn StorageTransaction<crate::Error>,
     rows: Cell<usize>,
 }
 impl AccessRead for Counted<'_> {
@@ -437,7 +437,7 @@ fn constraint_inputs_reject_misplaced_and_disagreeing_adjacency() {
             .put(key, serde_json::to_vec(&changed).unwrap())
             .unwrap();
         transaction
-            .commit(crate::Durability::Authoritative)
+            .commit(rrflow_tx::Durability::Authoritative)
             .unwrap();
         let transaction = store.begin_transaction().unwrap();
         assert!(validate_schema_and_objects(

@@ -8,6 +8,7 @@ use crate::access::runtime_state::{
     read_sequence, read_stamp_with, scan_space, scan_space_from,
     validate_read_stamp as validate_runtime_read_stamp,
 };
+use rrflow_tx::Durability;
 
 use crate::access::{
     index_source_deltas, prepare_semantic_commit, read_vector_deltas as read_vector_deltas_access,
@@ -15,7 +16,7 @@ use crate::access::{
     read_versioned_expanding as read_versioned_expanding_access, schema_at_read,
 };
 
-use crate::keyspaces::{self, Durability};
+use crate::keyspaces;
 
 use crate::{
     ControlJournalEntry, ControlTransition, Error, FunctionInvocationReceiptRecord,

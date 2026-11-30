@@ -10,9 +10,10 @@
 use super::runtime_state::{checked_key, get, AccessRead};
 use super::SemanticCommitPlan;
 use crate::keyspaces;
-use crate::{Error, Result, StorageTransaction};
+use crate::{Error, Result};
 use rrflow_core::digest;
 use rrflow_lsm::{Mutation, WriteBatch};
+use rrflow_tx::StorageTransaction;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -530,7 +531,7 @@ pub(crate) fn encode_function_invocation_receipts(
 }
 
 pub(crate) fn put_standalone_function_receipt(
-    transaction: &mut dyn StorageTransaction,
+    transaction: &mut dyn StorageTransaction<crate::Error>,
     instance: &str,
     receipt: &FunctionInvocationReceiptRecord,
 ) -> Result<bool> {

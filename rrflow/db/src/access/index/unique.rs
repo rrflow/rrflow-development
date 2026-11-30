@@ -170,7 +170,7 @@ pub(super) fn validate_sha256(label: &str, value: &str) -> Result<()> {
 }
 
 pub(super) fn put_json<T: Serialize>(
-    transaction: &mut dyn StorageTransaction,
+    transaction: &mut dyn StorageTransaction<crate::Error>,
     space: Space,
     key: &[u8],
     value: &T,

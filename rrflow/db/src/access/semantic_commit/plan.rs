@@ -22,7 +22,7 @@ impl SemanticCommitPlan {
 
     pub(crate) fn apply(
         self,
-        transaction: &mut dyn StorageTransaction,
+        transaction: &mut dyn StorageTransaction<crate::Error>,
     ) -> Result<RuntimeCommitOutcome> {
         let Self { outcome, writes } = self;
         for (key, value) in writes.into_mutations() {
@@ -41,7 +41,7 @@ impl SemanticCommitPlan {
     }
 
     pub(crate) fn put_bytes(&mut self, space: Space, key: &[u8], value: Vec<u8>) -> Result<()> {
-        self.writes.put(checked_key(space, key)?, value)
+        Ok(self.writes.put(checked_key(space, key)?, value)?)
     }
 
     pub(crate) fn put_json<T: serde::Serialize>(
@@ -58,7 +58,7 @@ impl SemanticCommitPlan {
     }
 
     pub(crate) fn delete(&mut self, space: Space, key: &[u8]) -> Result<()> {
-        self.writes.delete(checked_key(space, key)?)
+        Ok(self.writes.delete(checked_key(space, key)?)?)
     }
 }
 

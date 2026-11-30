@@ -163,13 +163,3 @@ pub(crate) fn runtime_accumulator_node_key(level: u8, index: u64) -> Vec<u8> {
 pub(crate) fn control_restore_progress_key() -> Vec<u8> {
     system_key(SystemEntry::ControlRestoreProgress, &[])
 }
-
-/// Persistence policy for a write transaction.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Durability {
-    /// Authoritative writes. Journal is flushed and synced before commit returns.
-    Authoritative,
-    /// Telemetry writes. Buffered; a periodic flush or a later authoritative
-    /// write carries them to disk.
-    Buffered,
-}
