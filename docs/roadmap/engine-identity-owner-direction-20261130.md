@@ -33,6 +33,12 @@ Then, four more messages. The second is shortened where marked.
 
 > just focus on no regression properly having rrflow code support those capabilities and get them reauthored with better cleaner UI that is established by connectome already
 
+The next day, 2026-12-01, after the first version of the re-authoring map had merged:
+
+> you understand we are going to make sure we author in place and get this properly covered by RRFLOW properly
+
+The first map rebuilt each view in the runtime areas and deleted the old one, which is the parallel path the owner rejected on 2026-10-27. The [map](#connectome-re-authoring-map) now converts each view in place.
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -45,7 +51,7 @@ In one place, the relationship to each product:
 
 - **Records corrected.** Records written by agents had turned SurrealDB into a model to copy ("Modelled on SurrealDB's repository" in the restructure plan; a layout source in the framework) and read the owner's words of 2026-11-28 ("full permission to use their code to advance") as permission to bring Qdrant code into `rrflow-vector`. All are corrected. `AGENTS.md`, the agent bootstrap and the framework now state the table above in the same words.
 - **The engine's code is clean, with a check.** `check_architecture.py` fails any file in `rrflow/`, `rrd/` or the root `Cargo.toml` that names either product (`rules.reference_products` in `architecture.toml`).
-- **Connectome's inherited client is re-authored as RRFlow, with no regression.** The owner ruled on 2026-11-30, settling the choice this record had asked: each inherited view is rebuilt in Connectome's runtime pattern, on capabilities the RRFlow engine supports, and the old view and its client code go only when the replacement reproduces or improves every captured state. Where the engine lacks the capability, the engine is built first. The map is [below](#connectome-re-authoring-map).
+- **Connectome's inherited client is re-authored as RRFlow, with no regression.** The owner ruled on 2026-11-30, settling the choice this record had asked, and on 2026-12-01 that it is authored in place: each inherited view's own files are converted to RRFlow, on capabilities the RRFlow engine supports, with the UI Connectome has already established, and every captured state must be reproduced or improved. Where the engine lacks the capability, the engine is built first. The map is [below](#connectome-re-authoring-map).
 - **The license is not analysed further**, on the owner's word. Connectome's `NOTICE` is not changed.
 - **rrflowMX.** "our vectorDB MX" can be read as rrflowMX being the vector database, or as a list (a vector database, rrflowMX, rrflowQL). Today vector search is `rrflow/vector` and rrflowMX is in-memory working state (`rrflow/mx/src/lib.rs`). What rrflowMX is was already an open owner decision (framework section 1); this is recorded there, not decided.
 - Which PostgreSQL capabilities the initial version claims is not yet written down (framework decisions).
@@ -81,19 +87,21 @@ Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e
 
 ## Connectome re-authoring map
 
-Measured on 2026-11-30 with Connectome at `c39d8888` and the engine at `7c29d3048`. The inherited views are the nine that `src/routes/c/$connection/-database-views.tsx` mounts. Their 49 captured states are in `tests/visual/baseline/inherited/38142b7/manifest.json`, in both themes. "Engine" lists endpoints in the engine's catalogue (`rrd/contract/src`); "Connectome" lists what the runtime areas under `src/routes/runtime/$id/` already show. A capability marked "none found" was searched for and not found; it was not proven absent.
+Each inherited view is authored in place (owner, 2026-10-27 and 2026-12-01): its own files under `src/features/<view>/` are converted to RRFlow, keep every capability they have, and take the cleaner UI Connectome has already established. RRFlow covers every capability: where the engine lacks one, the engine is built first. A runtime tab that already shows part of the same capability is a parallel path, as the owner read the API reference tab beside the inherited documentation view on 2026-10-27; what it does that the inherited view lacks is folded into the converted view, and the tab then mounts that view, so each capability has one view.
 
-| Inherited view and its captured states | Engine has | Connectome runtime has | Missing |
+Measured on 2026-11-30 and 2026-12-01 with Connectome at `c39d8888` and the engine at `7c29d3048`. The inherited views are the nine that `src/routes/c/$connection/-database-views.tsx` mounts. Their 49 captured states are in `tests/visual/baseline/inherited/38142b7/manifest.json`, in both themes. "Engine" lists endpoints in the engine's catalogue (`rrd/contract/src`). A capability marked "none found" was searched for and not found; it was not proven absent.
+
+| Inherited view (files, lines) and its captured states | Engine has | Parallel runtime tab, folded in | Engine missing |
 |---|---|---|---|
-| Query: three starters, seeded and graph-traversal queries, the result-mode menu and five result modes (combined, individual, graph, table, live), variables, saved, history | `/v1/query`, `/v1/query/live/poll`, `/v1/subscriptions/open` and `close`, `/v1/query/export` | Workbench › Query lab (`src/features/runtime/query-lab/`): starters, variables, rows, answer | Connectome: no result-mode switch, saved queries or history found in the Query lab. Engine: none found missing |
-| Explorer and inspector: table list, a record, a relation table, the record creator, the inspector's content and relations, the geography drawer | `/v1/data/schema`, `/v1/query`, `/v1/transactions` with preview and commit; rrflowQL has a geometry kind (`rrflow/ql/src/plan/fields.rs:234`) | Knowledge › Tables (`src/features/runtime/tables/`); Knowledge › Records with an inspector (`src/features/runtime/records/`) | Connectome: creating and editing a record; a map for geometry values. Whether the client's `previewChange` and `commitChange` cover a record write was not checked |
-| Designer: schema graph, table drawer, options, help, the table creator | Schema read: `/v1/data/schema` | Schema data in the Tables and Records tabs | Engine: no schema-definition statement or endpoint found in `rrflow/ql/src` or the catalogue. Connectome: a schema graph tab |
-| Documentation: per-table API documentation | `/v1/schema/openapi`, `/v1/schema/endpoints` | System › API (`src/features/runtime/api/`, `api-reference/`) | Compare with the capture; 12 files in `src/features/documentation/` use the old client |
-| Import and export: export and import dialogs, backup and restore in settings | `/v1/backups`, `/v1/backups/list`, `/v1/restores`, `/v1/query/export` | The client has `createBackup` and `restoreBackup` (`src/rrflow/session.ts`); no runtime view calls them | Connectome: a Storage view of them. Engine: no file-import endpoint found |
-| Authentication: the access list and a user | `/v1/sessions`, machine API keys only | System › Policies (what it shows was not checked) | Engine: no user accounts or access definitions |
-| Functions: the list and one function | None found | None | Engine: user-defined functions |
-| Parameters: the list and one parameter | None found; query variables exist | Query lab variables | Engine: stored parameters |
-| GraphQL (built behind `VITE_FFLAG_GRAPHQL_VIEW`) | None found | None | Engine: a GraphQL endpoint |
+| Query (`src/features/query/`, 36 files, 4,728 lines): three starters, seeded and graph-traversal queries, the result-mode menu and five result modes (combined, individual, graph, table, live), variables, saved, history | `/v1/query`, `/v1/query/live/poll`, `/v1/subscriptions/open` and `close`, `/v1/query/export` | Workbench › Query lab (`src/features/runtime/query-lab/`, 5 files, 744 lines) | None found |
+| Explorer and inspector (`src/features/explorer/`, 5 files, 1,218 lines, with `src/providers/Inspector/` and `src/components/RelationGraph/`): table list, a record, a relation table, the record creator, the inspector's content and relations, the geography drawer | `/v1/data/schema`, `/v1/query`, `/v1/transactions` with preview and commit; rrflowQL has a geometry kind (`rrflow/ql/src/plan/fields.rs:234`) | Knowledge › Tables (`src/features/runtime/tables/`, 4 files, 535 lines); Knowledge › Records (`src/features/runtime/records/`, 1 file, 1,116 lines) | Whether a record write through `/v1/transactions` covers the record creator was not checked |
+| Designer (`src/features/designer/`, 10 files, 2,584 lines): schema graph, table drawer, options, help, the table creator | Schema read: `/v1/data/schema` | None | No schema-definition statement or endpoint found in `rrflow/ql/src` or the catalogue |
+| Documentation (`src/features/documentation/`, 48 files, 4,171 lines): per-table API documentation | `/v1/schema/openapi`, `/v1/schema/endpoints` | System › API (`src/features/runtime/api/` and `api-reference/`, 3 files, 691 lines) | None found |
+| Import and export (`src/features/migration/`, 12 files, 1,572 lines, and three shell dialogs): export, import, backup and restore | `/v1/backups`, `/v1/backups/list`, `/v1/restores`, `/v1/query/export` | None; the client has `createBackup` and `restoreBackup` (`src/rrflow/session.ts`) and no view calls them | No file-import endpoint found |
+| Authentication (`src/features/authentication/`, 5 files, 1,103 lines): the access list and a user | `/v1/sessions`, machine API keys only | System › Policies (what it shows was not checked) | User accounts and access definitions |
+| Functions (`src/features/functions/`, 8 files, 1,139 lines): the list and one function | None found | None | User-defined functions |
+| Parameters (`src/features/parameters/`, 6 files, 718 lines): the list and one parameter | None found; query variables exist | None | Stored parameters |
+| GraphQL (`src/features/graphql/`, 7 files, 666 lines; built behind `VITE_FFLAG_GRAPHQL_VIEW`) | None found | None | A GraphQL endpoint |
 
 Shared pieces, used by several views:
 
@@ -103,15 +111,19 @@ Shared pieces, used by several views:
 | Editor syntax checking | SurrealQL's WASM parser, two versions (`src/shared/util/rrflowql/v2.tsx`, `v3.tsx`) | rrflowQL's own lexer and parser (`rrflow/ql`) | Engine: a parse-and-check operation, or a WebAssembly build of the rrflowQL parser; neither exists |
 | Sandbox and embedded runner: onboarding, the embed generator, the runner | SurrealDB's engine compiled to WebAssembly, run in the browser (`src/connection/rrflow.tsx`, `src/adapter/mini.tsx`) | A local RRFlow instance, as the development loop already starts, or a WebAssembly build of RRFlow | Engine: either one, chosen in its package |
 | Namespaces and databases: two creation dialogs and two lists | SurrealDB's namespace and database | Domains: one engram per project, and a domain is its catalogue namespace ([instance topology](../architecture/instance-topology.md)) | Engine: no domain operation in the catalogue |
-| Shell: overview, command palette, connection menu, settings | Mostly no engine dependency; three shell dialogs use the old client (`src/shell/components/App/modals/data/data-export.tsx`, `data-import.tsx`, `table.tsx`) | Kept and restyled in the runtime pattern | With the views they serve |
+| Shell: overview, command palette, connection menu, settings | Mostly no engine dependency; three shell dialogs use the old client (`src/shell/components/App/modals/data/data-export.tsx`, `data-import.tsx`, `table.tsx`) | Converted in place with the views they serve | With those views |
+
+One obstacle comes first. The established UI pieces (`Section`, the inspector, the glossary, the query editor, the notice and stat components in `src/features/runtime/components/`, and the graph canvas in `src/features/runtime/graph/`) belong to the runtime feature, and `scripts/check-architecture.mjs` fails a feature that imports from another. An inherited view can only use them once they sit in the shared `src/components/`. That is a file move, so it waits for the owner's approval of this map (owner, 2026-11-12 and 2026-11-13).
 
 How each step lands, so that nothing regresses:
 
 1. Connectome's first package adds a ratchet check: the list of files that import the inherited client or a SurrealDB package, which may only shrink. No new file can take the old client from then on.
-2. One view per package, in this order: Query, Explorer and inspector, Documentation, Import and export (the engine has what they need); then each view whose engine capability is missing, after its engine package: Designer, Authentication, Functions, Parameters, GraphQL, the sandbox and runner, and namespaces as domains.
-3. Each package re-authors the view in the runtime pattern (a route file per tab under `src/routes/runtime/$id/`, the feature under `src/features/runtime/`), captures it in both themes, and compares every captured state of the old view. It deletes the old view and its client imports in the same package only when every state is reproduced or improved.
-4. A view whose engine capability is missing stays as it is until the engine package lands.
-5. The client, the WASM engine, the parser and their four dependencies go with the last view that uses them.
+2. Once approved, the established UI pieces move to `src/components/`, unchanged, with the runtime tabs still passing their captures.
+3. One view per package, in this order: Query, Explorer and inspector, Documentation, Import and export (the engine has what they need); then each view whose engine capability is missing, after its engine package: Designer, Authentication, Functions, Parameters, GraphQL, the sandbox and runner, and namespaces as domains.
+4. Each package converts the view's own files in place: the RRFlow client and the engine's operations replace the SurrealDB client, rrflowQL replaces SurrealQL, domains replace namespaces and databases, and the established UI pieces replace the inherited ones. It folds in what the parallel runtime tab does that the view lacks, and points that tab's route file at the converted view. It captures the view in both themes and compares every captured state; a state that is not reproduced or improved stops the package.
+5. A view whose engine capability is missing stays as it is until the engine package lands.
+6. The client, the WASM engine, the parser, their four dependencies and the `/c/$connection/$view` route go with the last view that uses them.
+7. No Connectome package opens until the owner has reviewed this conversion design (owner, 2026-10-27: "I do not want this rushed").
 
 ## The Connectome direction against Connectome `main`
 
@@ -129,7 +141,8 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
-- Second change, the same day: the four later messages; the table of what each product is to RRFlow, stated in the same words in [`AGENTS.md`](../../AGENTS.md), the [agent bootstrap](../reference/agent-bootstrap.md) and the [framework](../architecture/code-structure-and-conventions.md); the third statement on rrflowMX in the framework; the Lab, evidence and other records kept; the Connectome re-authoring map.
+- Third change, 2026-12-01: the owner's message of that day; the map converts each inherited view in place, folds the parallel runtime tabs into it, moves the established UI pieces to `src/components/` once approved, and waits for the owner's review before any Connectome package.
+- Second change, 2026-11-30: the four later messages; the table of what each product is to RRFlow, stated in the same words in [`AGENTS.md`](../../AGENTS.md), the [agent bootstrap](../reference/agent-bootstrap.md) and the [framework](../architecture/code-structure-and-conventions.md); the third statement on rrflowMX in the framework; the Lab, evidence and other records kept; the Connectome re-authoring map.
 - [Framework](../architecture/code-structure-and-conventions.md): SurrealDB and Qdrant removed as layout sources; the permission to use Qdrant code removed from the open decisions; the vector review kept as capabilities and gaps; PostgreSQL named as the capability reference; package 11 is ACID and PostgreSQL capabilities.
 - [`AGENTS.md`](../../AGENTS.md) and the [agent bootstrap](../reference/agent-bootstrap.md): products RRFlow is compared with are capability references only.
 - [Restructure plan](../../.ai/plan-engine-restructure.md): no longer "modelled on" another product.
