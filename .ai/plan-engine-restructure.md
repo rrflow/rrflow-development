@@ -164,7 +164,7 @@ One branch, `restructure/workspace`, cut from the current working branch so the 
 | 10 | CI, scripts and records follow: workflow package names, the 391 hand-written paths in `build_execution_inventory.py` replaced by a lookup through `cargo metadata`, `selected_tests.py`, the code-structure record rewritten to point here, README crate map | every `scripts/ci` check and script test passes |
 | 11 | Full proof and merge | section 4 |
 | 12 | macOS: make the runner run on every nightly, then review the macOS code paths the owner does not trust | separate plan, written when this merges |
-| 13 | Connectome mirrors the layout, after the ACID and PostgreSQL-capability proof | separate plan |
+| 13 | Connectome mirrors the layout, after the ACID and PostgreSQL-capability proof. The in-place conversion of its inherited views onto RRFlow is not held behind this: it proceeds now (owner, 2026-12-01) | separate plan; conversion map in `docs/roadmap/engine-identity-owner-direction-20261130.md` |
 
 ## 4. Proof before merge
 

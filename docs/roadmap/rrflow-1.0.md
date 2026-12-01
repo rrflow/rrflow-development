@@ -26,7 +26,10 @@ engine's component boundaries, with rrflowKV, rrflowQL and rrflowDB working over
 rrflowTX, rrflowLSM and rrflowCLD
 ([order of work](../architecture/code-structure-and-conventions.md#4-order-of-work));
 then proof that ACID holds and that PostgreSQL's capabilities are represented (owner, 2026-11-30, [owner direction](engine-identity-owner-direction-20261130.md));
-then Connectome, built to mirror the engine. The
+then Connectome, built to mirror the engine. The in-place conversion of
+Connectome's inherited views onto RRFlow is not held behind them: it proceeds
+now, and a view whose engine capability is missing waits for that engine
+package (owner, 2026-12-01, [map](engine-identity-owner-direction-20261130.md#connectome-re-authoring-map)). The
 [RRFlow kernel contract](kernel-contract.md) keeps its schemas and package
 definitions; where its package order disagrees, the owner's order holds. The
 joined real-project cycle in the dependency spine is the developer-build proof
