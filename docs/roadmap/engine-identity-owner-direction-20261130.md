@@ -39,6 +39,12 @@ The next day, 2026-12-01, after the first version of the re-authoring map had me
 
 The first map rebuilt each view in the runtime areas and deleted the old one, which is the parallel path the owner rejected on 2026-10-27. The [map](#connectome-re-authoring-map) now converts each view in place.
 
+Asked to approve the map (with the move of the established UI pieces), whether Connectome comes now, and whether to re-run the macOS job behind Connectome's merge alarm, the owner answered:
+
+> go
+
+Read as yes to all three. The macOS job was re-run, passed, and the alarm closed. On order, this supersedes the 2026-11-25 sequence for Connectome: the conversion proceeds now, and each view whose engine capability is missing waits for its engine package.
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -113,17 +119,19 @@ Shared pieces, used by several views:
 | Namespaces and databases: two creation dialogs and two lists | SurrealDB's namespace and database | Domains: one engram per project, and a domain is its catalogue namespace ([instance topology](../architecture/instance-topology.md)) | Engine: no domain operation in the catalogue |
 | Shell: overview, command palette, connection menu, settings | Mostly no engine dependency; three shell dialogs use the old client (`src/shell/components/App/modals/data/data-export.tsx`, `data-import.tsx`, `table.tsx`) | Converted in place with the views they serve | With those views |
 
-One obstacle comes first. The established UI pieces (`Section`, the inspector, the glossary, the query editor, the notice and stat components in `src/features/runtime/components/`, and the graph canvas in `src/features/runtime/graph/`) belong to the runtime feature, and `scripts/check-architecture.mjs` fails a feature that imports from another. An inherited view can only use them once they sit in the shared `src/components/`. That is a file move, so it waits for the owner's approval of this map (owner, 2026-11-12 and 2026-11-13).
+One obstacle comes first. The established UI pieces (`Section`, the inspector, the glossary, the query editor, the notice and stat components in `src/features/runtime/components/`, and the graph canvas in `src/features/runtime/graph/`) belong to the runtime feature, and `scripts/check-architecture.mjs` fails a feature that imports from another. An inherited view can only use them once they sit in the shared layer. The framework puts shared code in `shared` (rule C1) and names a component `PascalCase.tsx` (rule C5), so they move to `src/shared/`, not to the inherited `src/components/`, whose own governance file contradicts C5. The owner approved the move on 2026-12-01.
+
+Connectome already holds the per-capability detail this map summarises, and the ratchet it called for: `docs/inherited-capability-parity.json` lists 348 inherited capabilities with their status (35 native, 47 partial, 134 with engine support and no native UI, 99 the engine cannot do, 9 missing, 24 not applicable); `tests/visual/PARITY.md` lists 66 visual items, none yet shown equal or better; and `scripts/check-native-client-requirement.mjs` holds `docs/native-client-requirement.json` to the tree, refusing a new importer of the inherited client (55 today) or a new SurrealDB dependency (4 today), and requiring the record to be lowered in the change that removes one. Each conversion package lowers those numbers.
 
 How each step lands, so that nothing regresses:
 
-1. Connectome's first package adds a ratchet check: the list of files that import the inherited client or a SurrealDB package, which may only shrink. No new file can take the old client from then on.
-2. Once approved, the established UI pieces move to `src/components/`, unchanged, with the runtime tabs still passing their captures.
+1. The ratchet exists (above); no new file can take the old client.
+2. The established UI pieces move to `src/shared/`, unchanged. The graph canvas and `Section` move first (Connectome pull request 123: byte-identical renames, `pnpm check` and 38 smoke tests passed); the glossary, inspector, notice, stat and query editor follow, with the runtime guides, format helpers and stylesheet rules they depend on.
 3. One view per package, in this order: Query, Explorer and inspector, Documentation, Import and export (the engine has what they need); then each view whose engine capability is missing, after its engine package: Designer, Authentication, Functions, Parameters, GraphQL, the sandbox and runner, and namespaces as domains.
 4. Each package converts the view's own files in place: the RRFlow client and the engine's operations replace the SurrealDB client, rrflowQL replaces SurrealQL, domains replace namespaces and databases, and the established UI pieces replace the inherited ones. It folds in what the parallel runtime tab does that the view lacks, and points that tab's route file at the converted view. It captures the view in both themes and compares every captured state; a state that is not reproduced or improved stops the package.
 5. A view whose engine capability is missing stays as it is until the engine package lands.
 6. The client, the WASM engine, the parser, their four dependencies and the `/c/$connection/$view` route go with the last view that uses them.
-7. No Connectome package opens until the owner has reviewed this conversion design (owner, 2026-10-27: "I do not want this rushed").
+7. No Connectome package opened until the owner had reviewed this conversion design (owner, 2026-10-27: "I do not want this rushed"). The owner approved it on 2026-12-01.
 
 ## The Connectome direction against Connectome `main`
 
@@ -137,7 +145,7 @@ Read on 2026-11-30 at `c39d8888`.
 | "linked to a base file that has its minimal requirements defined … if its a human required entry we get a todo list if its a machine coded thing the variable then gets populated at build" | One instance: `AreaEntry` and `MenuEntry` (`src/app/router/menu.ts`) type every route's `staticData`, so a new required field fails `tsc` in every route file that lacks it, and the route tree is regenerated at build | No base contract for views, services, state or schemas; no to-do list output |
 | "canonical headers that will help us automatically develop documentation that truly changes automatically as the code changes" | 16 of 549 source files open with a doc comment | No header standard; no generated documentation |
 
-The framework section for this, Connectome's file kinds, their base contracts, the header and the generated map, is the next framework package. Two owner statements set different orders, recorded here and asked: on 2026-11-25 the engine, then the ACID proof, then Connectome (the roadmap follows it); on 2026-11-30, "just focus on no regression properly having rrflow code support those capabilities and get them reauthored".
+The framework section for this, Connectome's file kinds, their base contracts, the header and the generated map, is the next framework package. Two owner statements set different orders: on 2026-11-25 the engine, then the ACID proof, then Connectome (the roadmap follows it); on 2026-11-30, "just focus on no regression properly having rrflow code support those capabilities and get them reauthored". Asked, the owner answered "go" on 2026-12-01: the Connectome conversion proceeds now.
 
 ## Records changed with this record
 
