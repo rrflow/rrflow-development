@@ -447,6 +447,54 @@ pub(super) fn compiled_role_policy_injects_tenant_rows_and_fields_before_query_p
     assert!(result
         .canonical_query
         .contains("classification = \"public\""));
+    let run = |text: &str, request: &str| {
+        engine.execute_query(
+            &lease.session_id,
+            &lease.token,
+            &ExecuteQuery {
+                query: text.into(),
+                ..query.clone()
+            },
+            30,
+            request,
+            "operation-tenant-query",
+        )
+    };
+    // Filtering or sorting on a field the policy hides would reveal it.
+    for (text, request) in [
+        (
+            "FROM record:document AT VALID 20 KNOWN HEAD WHERE secret = \"alpha-secret\" PROJECT id",
+            "request-hidden-filter",
+        ),
+        (
+            "FROM record:document AT VALID 20 KNOWN HEAD WHERE body = \"x\" OR secret = \"y\" PROJECT id",
+            "request-hidden-condition",
+        ),
+        (
+            "FROM record:document AT VALID 20 KNOWN HEAD PROJECT id ORDER BY secret",
+            "request-hidden-order",
+        ),
+    ] {
+        assert!(
+            matches!(run(text, request), Err(ServiceError::PermissionDenied)),
+            "{text}"
+        );
+    }
+    // A count reads no field and counts only the rows the policy admits.
+    let counted = run(
+        "FROM record:document AT VALID 20 KNOWN HEAD PROJECT COUNT(*)",
+        "request-policy-count",
+    )
+    .unwrap();
+    assert_eq!(counted.rows.len(), 1);
+    assert_eq!(counted.rows[0].identity, "aggregate:count");
+    assert_eq!(counted.rows[0].values["count"], QueryValue::Unsigned(1));
+    let ordered = run(
+        "FROM record:document AT VALID 20 KNOWN HEAD PROJECT id ORDER BY body DESC LIMIT 5 OFFSET 0",
+        "request-allowed-order",
+    )
+    .unwrap();
+    assert_eq!(ordered.rows.len(), 1);
     let export_request = rrd_contract::ExportQuery {
         query: query.clone(),
         max_output_bytes: 524288,

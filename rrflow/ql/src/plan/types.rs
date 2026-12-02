@@ -15,6 +15,27 @@ pub struct BoundFilter {
     pub value: RuntimeValue,
 }
 
+/// A WHERE condition beyond plain comparisons, with every value bound and
+/// type-checked. Its meaning is two-valued, as `Condition`'s is.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "condition", rename_all = "snake_case")]
+pub enum BoundCondition {
+    Compare(BoundFilter),
+    In {
+        field: String,
+        values: Vec<RuntimeValue>,
+    },
+    Any {
+        members: Vec<BoundCondition>,
+    },
+    All {
+        members: Vec<BoundCondition>,
+    },
+    Not {
+        member: Box<BoundCondition>,
+    },
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BoundQuery {
     pub contract_version: u16,
@@ -28,8 +49,14 @@ pub struct BoundQuery {
     pub version_sources: Vec<RuntimeVersionedSource>,
     pub field_types: QueryFieldTypes,
     pub filters: Vec<BoundFilter>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conditions: Vec<BoundCondition>,
     pub projection: Projection,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub order: Vec<OrderKey>,
     pub limit: Option<usize>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offset: Option<usize>,
     pub explain_contract: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub explain_analyze: bool,
@@ -101,10 +128,22 @@ pub enum LogicalOperator {
     Filter {
         predicates: Vec<BoundFilter>,
     },
+    /// WHERE conjuncts beyond plain comparisons, evaluated with them.
+    Condition {
+        conditions: Vec<BoundCondition>,
+    },
+    /// Orders rows by the keys, then by identity.
+    Sort {
+        keys: Vec<OrderKey>,
+    },
     Project {
         projection: Projection,
     },
     Limit {
+        rows: usize,
+    },
+    /// Skips rows after ordering and before the limit.
+    Offset {
         rows: usize,
     },
 }

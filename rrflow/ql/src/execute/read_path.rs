@@ -310,11 +310,18 @@ impl ReadPath {
                     "index artifact {id} digest does not verify"
                 )));
             }
+            // The artifact's first rows are the answer only when nothing after
+            // the read filters, reorders or counts them.
             let row_limit = if shape.filters.is_empty()
+                && shape.conditions.is_empty()
+                && shape.order.is_empty()
+                && shape.projection != Projection::Count
                 && !matches!(kind, IndexKind::Bm25 { .. })
                 && shape.join.is_none()
             {
-                shape.limit
+                shape
+                    .limit
+                    .map(|limit| limit.saturating_add(shape.offset.unwrap_or(0)))
             } else {
                 None
             };
