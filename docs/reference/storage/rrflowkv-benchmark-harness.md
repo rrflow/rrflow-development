@@ -21,7 +21,7 @@ them; they are not a compatibility requirement or a current acceptance oracle.
 | Retained historical storage provenance | [`benchmark_evidence.rs`](../../../rrflow/db/tests/benchmark_evidence.rs) | Parses the 35 retained rrflowKV/Fjall-era storage artifacts, requires both passing and failing recorded verdicts, and executes no current performance workload. |
 | Cross-engine comparison | [`storage_comparison.rs`](../../../rrflow/db/examples/storage_comparison.rs) over [`fjall_baseline.rs`](../../../rrflow/db/src/fjall_baseline.rs) | Runs the semantic workload through the `StorageEngine` port on rrflowKV and on the Fjall baseline, in isolated child processes, and reports both and their ratios; needs the `fjall-baseline` feature |
 | Columnar reference modules | [`columnar_comparison.rs`](../../../rrflow/cld/examples/columnar_comparison.rs) over [`columnar.rs`](../../../rrflow/cld/src/columnar.rs) | Puts one cold-history table through the Parquet and Vortex reference modules behind the columnar port and reports each one's encoded size and its encode, full-decode and two-column-decode times; needs the `cld-parquet` and `cld-vortex` features. It has no native rrflowCLD arm yet |
-| Scheduled diagnostics | [`rrflow-lsm-benchmark.yml`](../../../.github/workflows/rrflow-lsm-benchmark.yml) | Runs the semantic and AI-access matrices and the rrflowKV-against-Fjall comparison on `ubuntu-latest`, enables native write-phase capture for every semantic profile, writes every comparison ratio to the job summary, and uploads raw per-run artifacts. |
+| On-demand diagnostics | [`rrflow-lsm-benchmark.yml`](../../../.github/workflows/rrflow-lsm-benchmark.yml) | Runs the semantic and AI-access matrices and the rrflowKV-against-Fjall comparison on `ubuntu-latest`, enables native write-phase capture for every semantic profile, writes every comparison ratio to the job summary, and uploads raw per-run artifacts. |
 
 These programs cover physical and semantic storage only. They do not exercise
 the complete `RrdEngine` authorization, rrflowQL, graph, BM25, vector, RRF,
@@ -241,7 +241,7 @@ still disclose uncontrolled
 device cache and host load, lack cross-platform and complete end-to-end
 workloads, and are never release evidence.
 
-The scheduled workflow uses `ubuntu-latest`; its artifacts are useful regression
+The workflow runs only when dispatched and uses `ubuntu-latest`; its artifacts are useful regression
 diagnostics, not fixed-hardware release evidence. The
 [historical August record](../../history/rrd-lsm-promotion-benchmark.md) retains
 prior comparison provenance without making it current RRFlow behavior.
@@ -348,7 +348,7 @@ The data directory is the system temporary directory. On a memory-backed one
 the per-batch sync costs nothing and the write figures mean nothing, so set
 `TMPDIR` to a directory on a disk; the workflow job refuses `tmpfs`.
 
-The weekly workflow runs six profiles: the five semantic profiles at seven
+The workflow runs six profiles: the five semantic profiles at seven
 trials and one of 1,000,000 claims at three. The
 [parity work list](rrflowlsm-fjall-parity.md) owns what rrflowLSM still lacks
 against Fjall.

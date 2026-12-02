@@ -1,9 +1,9 @@
 name: RRD LSM benchmark
 
+# Runs when a person dispatches it. The owner took the weekly schedule off on
+# 2026-12-02: this benchmark belongs in the full harness and workbench test.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "17 6 * * 1"
 
 permissions:
   contents: read
