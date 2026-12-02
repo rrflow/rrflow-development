@@ -132,8 +132,9 @@ def candidate_pull(run_data: dict[str, Any], run: Gh) -> int | None:
 def on_workflow_run(event: dict[str, Any], run: Gh) -> None:
     run_data = event["workflow_run"]
     conclusion, name, url = run_data["conclusion"], run_data["name"], run_data["html_url"]
-    # A push to main, or the nightly or a manual qualification run of main.
-    if (run_data["event"] in ("push", "schedule", "workflow_dispatch")
+    # A push to main, or a manual qualification run of main. No watched workflow
+    # has a schedule: the owner turned the nightly off on 2026-12-02.
+    if (run_data["event"] in ("push", "workflow_dispatch")
             and run_data["head_branch"] == event["repository"]["default_branch"]):
         title = main_title(name)
         if conclusion == "success":

@@ -125,6 +125,8 @@ impl Token {
             TokenKind::GreaterThan => "'>'".into(),
             TokenKind::GreaterThanOrEqual => "'>='".into(),
             TokenKind::Star => "'*'".into(),
+            TokenKind::LeftParenthesis => "'('".into(),
+            TokenKind::RightParenthesis => "')'".into(),
         }
     }
 }
@@ -143,6 +145,8 @@ pub(super) enum TokenKind {
     GreaterThan,
     GreaterThanOrEqual,
     Star,
+    LeftParenthesis,
+    RightParenthesis,
 }
 
 pub(super) fn tokenize(input: &str) -> Result<Vec<Token>, ParseError> {
@@ -193,6 +197,14 @@ pub(super) fn tokenize(input: &str) -> Result<Vec<Token>, ParseError> {
             b'*' => {
                 cursor += 1;
                 TokenKind::Star
+            }
+            b'(' => {
+                cursor += 1;
+                TokenKind::LeftParenthesis
+            }
+            b')' => {
+                cursor += 1;
+                TokenKind::RightParenthesis
             }
             b'"' => {
                 cursor += 1;
@@ -256,7 +268,7 @@ pub(super) fn tokenize(input: &str) -> Result<Vec<Token>, ParseError> {
                     && !bytes[cursor].is_ascii_whitespace()
                     && !matches!(
                         bytes[cursor],
-                        b':' | b',' | b'=' | b'!' | b'<' | b'>' | b'*' | b'"'
+                        b':' | b',' | b'=' | b'!' | b'<' | b'>' | b'*' | b'"' | b'(' | b')'
                     )
                 {
                     cursor += 1;

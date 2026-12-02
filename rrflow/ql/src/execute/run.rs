@@ -70,10 +70,15 @@ pub fn execute<E: StorageEngine>(
     loaded.rows.shrink_to_fit();
     let fusion = execute_snapshot(
         snapshot,
-        &shape.filters,
-        &shape.projection,
-        shape.limit,
-        has_match,
+        &Evaluation {
+            filters: &shape.filters,
+            conditions: &shape.conditions,
+            projection: &shape.projection,
+            order: &shape.order,
+            limit: shape.limit,
+            offset: shape.offset,
+            ranked: has_match,
+        },
         &FusionBudget {
             max_batch_rows: budget.max_batch_rows,
             max_memory_bytes: budget.max_memory_bytes,
@@ -91,7 +96,19 @@ pub fn execute<E: StorageEngine>(
                 .total_cmp(&bm25_scores[&left.identity].score)
                 .then_with(|| left.identity.cmp(&right.identity))
         });
-        for row in &mut rows {
+        // The ranking owns OFFSET, LIMIT and COUNT for a MATCH query.
+        if shape.projection == Projection::Count {
+            rows = vec![crate::fusion::count_row(rows.len())];
+        } else {
+            rows.drain(..shape.offset.unwrap_or(0).min(rows.len()));
+            if let Some(query_limit) = shape.limit {
+                rows.truncate(query_limit);
+            }
+        }
+        for row in rows
+            .iter_mut()
+            .filter(|row| bm25_scores.contains_key(&row.identity))
+        {
             let evidence = &bm25_scores[&row.identity];
             row.values.insert(
                 "_score".into(),
@@ -116,9 +133,6 @@ pub fn execute<E: StorageEngine>(
                 "_highlight".into(),
                 RuntimeValue::String(evidence.highlight.clone()),
             );
-        }
-        if let Some(query_limit) = shape.limit {
-            rows.truncate(query_limit);
         }
     }
     let semantic_rows = rows.len();

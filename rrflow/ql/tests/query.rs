@@ -28,6 +28,8 @@ mod identity_consistency;
 mod identity_ranges;
 #[path = "query/identity_reads.rs"]
 mod identity_reads;
+#[path = "query/ordering_and_counting.rs"]
+mod ordering_and_counting;
 #[path = "query/relational_select.rs"]
 mod relational_select;
 #[path = "query/stamped_admission.rs"]

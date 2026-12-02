@@ -15,6 +15,10 @@ repository at `D:/localdev/devlabs/dogfood-corpus`; RRFlow 9 of 13 by default
 and 10 of 13 at maximum limits against 11 and 12). Verified still present on
 main `ab32ec16` on 2026-11-11. Grouping, sorting and sums finished in the client; a MATCH of several words means any of them, so the three-word text question took 3,845 ms with a client-side filter.
 
+## Progress
+
+On 2026-12-02 ORDER BY moved into the engine, with OFFSET, `COUNT(*)` and WHERE conditions combining `AND`, `OR`, `NOT` and `IN` ([journal](../../evidence/change-journals/gate-f/ql-order-offset-count-20261202.md)). Each executes in DataFusion at the read stamp and reports the query's read evidence. GROUP BY, SUM and multi-word MATCH remain, so this item stays open.
+
 ## Impact
 
 Aggregation and multi-word text questions finish in the client, so timings and correctness for them are not the engine's.

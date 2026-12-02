@@ -104,6 +104,37 @@ integer, unsigned-integer, or string type. Decimal and mixed-type ordering are
 rejected during binding. Only `cursor = <unsigned>` selects the exact event
 cursor path; other cursor comparisons retain the current authoritative scan.
 
+### Conditions, ordering, paging and counting
+
+Added on 2026-12-02 ([journal](../../evidence/change-journals/gate-f/ql-order-offset-count-20261202.md)):
+
+```text
+FROM <source> AT VALID <time> KNOWN <cursor|HEAD>
+[WHERE <condition>] PROJECT <*|fields|COUNT(*)>
+[ORDER BY <field> [ASC|DESC] [NULLS FIRST|LAST] {, ...}] [LIMIT <rows>] [OFFSET <rows>]
+```
+
+- **WHERE.**
+  - A condition combines comparisons with `AND`, `OR`, `NOT`, parentheses, `<field> IN (<values>)` and `<field> NOT IN (<values>)`.
+  - Precedence is SQL's: `NOT`, then `AND`, then `OR`. One `IN` lists 1 to 1,024 values, and a WHERE holds at most 256 condition nodes nested at most 32 deep.
+  - Conditions are two-valued, like `!=`: a null field is unequal to every value, so `NOT (a = 1)` matches exactly what `a != 1` matches, nulls included. `IN (..., null)` also matches a null field.
+  - An optional property accepts `null` in a comparison, so `owner = null` tests absence.
+  - `MATCH` stays a top-level `AND` condition; it is refused inside `OR`, `NOT` or parentheses.
+  - Plain comparisons joined by `AND` are kept as they were, so index, identity and commit-index planning read them unchanged. The other conditions only narrow what they admit, and every condition is evaluated in DataFusion.
+- **ORDER BY.**
+  - Rows sort by the keys, then by identity, so every order is total and repeatable.
+  - Nulls follow PostgreSQL's default: after every value ascending, before every value descending. `NULLS FIRST` and `NULLS LAST` override it.
+  - A key must be a typed field whose non-null values have one bool, integer, unsigned, string or digest type. A decimal is stored as text and would sort lexicographically, and a mixed-type field has no single order, so both are refused at binding.
+  - With `MATCH`, the BM25 score orders the rows and `ORDER BY` is refused.
+- **OFFSET and LIMIT.** `OFFSET` skips rows after ordering and before `LIMIT`. Pages of `LIMIT n OFFSET k` over one read stamp cover every row exactly once.
+- **COUNT(\*).**
+  - Returns one row, identity `aggregate:count`, with an unsigned `count`: the rows every predicate admits, or the rows a `MATCH` ranked.
+  - It refuses `ORDER BY`, `LIMIT` and `OFFSET`.
+  - It is counted in DataFusion from the filtered snapshot. The count and materialized-view indexes are not yet used to answer it.
+- **Authorization.** A data policy with allowed fields denies a query whose WHERE or ORDER BY names a field outside them. Filtering or sorting on a hidden field would reveal it. `COUNT(*)` reads no field and counts only the rows the row policy admits.
+- **Index definitions.** Conditions, `ORDER BY`, `OFFSET` and `COUNT(*)` are query clauses; an index definition holds plain comparisons joined by `AND`.
+- **What a query still reads.** These clauses change what a query returns, not what it reads. A paged or counted query still reads the source family at its read stamp, within `max_input_rows`. An ordered index scan or a count index that avoids that read is later work.
+
 Exact record/relation ID equality and ordered ID intervals select complete
 authenticated identity histories. A uniquely typed relation endpoint selects
 its adjacency range and expands complete relation histories before temporal

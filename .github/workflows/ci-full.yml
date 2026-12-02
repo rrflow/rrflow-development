@@ -1,13 +1,13 @@
-name: nightly full matrix
+name: full matrix
 
 # The candidate pipeline runs only the lanes a change needs. This run executes
-# every partition against main once a day, so there is always a dated,
-# complete result for the current main revision. It is evidence about main,
-# not candidate acceptance; a failure here is investigated, never bypassed.
+# every partition against a revision when a person dispatches it: before a
+# release decision, or for evidence the development gate cannot give. It has
+# no schedule; the owner turned the nightly run off on 2026-12-02. It is
+# evidence about main, not candidate acceptance; a failure here is
+# investigated, never bypassed.
 
 on:
-  schedule:
-    - cron: "17 5 * * *"
   workflow_dispatch:
 
 permissions:
@@ -15,7 +15,7 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: ci-nightly-${{ github.ref }}
+  group: ci-full-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:

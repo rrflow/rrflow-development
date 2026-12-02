@@ -473,6 +473,25 @@ fn apply_query_policy(
     query: &mut rrflow_ql::Query,
     policy: &rrflow_security::DataPolicy,
 ) -> Result<()> {
+    // A predicate or a sort key on a field the caller may not read reveals
+    // it, as PostgreSQL's column privileges also hold. The policy's own
+    // predicates are appended after this check.
+    if let Some(allowed) = &policy.allowed_fields {
+        let mut named = query
+            .filters
+            .iter()
+            .map(|filter| filter.field.as_str())
+            .chain(
+                query
+                    .conditions
+                    .iter()
+                    .flat_map(rrflow_ql::Condition::fields),
+            )
+            .chain(query.order.iter().map(|key| key.field.as_str()));
+        if named.any(|field| !allowed.contains(field)) {
+            return Err(ServiceError::PermissionDenied);
+        }
+    }
     for predicate in policy.predicates() {
         query.filters.push(Filter {
             field: predicate.field.clone(),
@@ -488,6 +507,8 @@ fn apply_query_policy(
             Projection::Fields(requested)
                 if requested.iter().all(|field| allowed.contains(field)) => {}
             Projection::Fields(_) => return Err(ServiceError::PermissionDenied),
+            // A count reads no field; the row policy decides what it counts.
+            Projection::Count => {}
         }
     }
     query
@@ -567,6 +588,16 @@ fn query_index_definition(request: &EnsureQueryIndex) -> Result<(rrflow_ql::Inde
                 .into(),
         ));
     }
+    if !query.conditions.is_empty()
+        || !query.order.is_empty()
+        || query.offset.is_some()
+        || query.projection == Projection::Count
+    {
+        return Err(ServiceError::Query(
+            "an index definition holds plain comparisons joined by AND; OR, NOT, IN, ORDER BY, OFFSET and COUNT(*) belong to queries"
+                .into(),
+        ));
+    }
     let TimeExpr::Literal(valid_at) = query.temporal.valid_at else {
         return Err(ServiceError::Query(
             "index definition valid-time must be a literal".into(),
@@ -575,7 +606,7 @@ fn query_index_definition(request: &EnsureQueryIndex) -> Result<(rrflow_ql::Inde
     let fields = match query.projection {
         Projection::Fields(fields) => fields,
         Projection::All if request.kind == QueryIndexKind::Count => Vec::new(),
-        Projection::All => return Err(ServiceError::Query(
+        Projection::All | Projection::Count => return Err(ServiceError::Query(
             "only a count index may use PROJECT *; other index definitions require named fields"
                 .into(),
         )),

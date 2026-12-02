@@ -1,8 +1,8 @@
 use crate::catalog::{normalize_version_sources, version_sources_for_sources};
 use crate::{Catalog, Error, IndexKind, Result};
 use crate::{
-    ComparisonOperator, CursorExpr, Join, Projection, Query, Source, TimeExpr, ValueExpr,
-    QUERY_CONTRACT_VERSION,
+    ComparisonOperator, Condition, CursorExpr, Filter, Join, OrderKey, Projection, Query, Source,
+    TimeExpr, ValueExpr, QUERY_CONTRACT_VERSION,
 };
 use rrflow_core::{
     digest, ProjectionId, ProjectionState, ReadStamp, RuntimeSchemaRegistry, RuntimeValue,

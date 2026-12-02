@@ -187,11 +187,11 @@ One package, one branch, one pull request. A package is complete when nothing of
 | 10 | The rules of section 3 marked "not enforced" for the engine | |
 | 11 | Proof: ACID, and PostgreSQL's capabilities (owner, 2026-11-30) | |
 | 12 | Connectome: the layout of 1.5, one feature per pull request, visual parity before and after | |
-| 13 | macOS: the runner on every nightly, then a review of the macOS code paths | |
+| 13 | macOS: the runner on every full-matrix run, then a review of the macOS code paths | |
 
 The working log is [`.ai/plan-engine-restructure.md`](../../.ai/plan-engine-restructure.md). This table orders the engine restructure. The order across the product is in the [roadmap](../roadmap/rrflow-1.0.md): this restructure, then the proof of package 11, then Connectome. The in-place conversion of Connectome's inherited views onto RRFlow proceeds now (owner, 2026-12-01; [map](../roadmap/engine-identity-owner-direction-20261130.md#connectome-re-authoring-map)).
 
-**Proof for every package:** the workspace compiles with every target; the tests that passed before pass after, and none is removed or ignored; the OpenAPI digest is unchanged; the candidate gate passes; after the merge the nightly full matrix is started by hand on the new `main`, and a macOS job that did not run is not a pass.
+**Proof for every package:** the workspace compiles with every target; the tests that passed before pass after, and none is removed or ignored; the OpenAPI digest is unchanged; the candidate gate passes; after the merge the full matrix is started by hand on the new `main`, and a macOS job that did not run is not a pass.
 
 ## 5. Decisions the owner has not made
 

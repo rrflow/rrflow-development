@@ -60,6 +60,8 @@ impl Parser {
             query.projection = projection;
         }
         let mut saw_limit = false;
+        let mut saw_order = false;
+        let mut saw_offset = false;
         let mut saw_explain = false;
         while let Some(token) = self.peek() {
             if token.is_keyword("WHERE") {
@@ -68,7 +70,26 @@ impl Parser {
                 }
                 saw_where = true;
                 self.cursor += 1;
-                query.filters = self.filters()?;
+                (query.filters, query.conditions) = self.where_clause()?;
+            } else if token.is_keyword("ORDER") {
+                if saw_order {
+                    return Err(ParseError::new(token.offset, "duplicate ORDER BY clause"));
+                }
+                saw_order = true;
+                self.cursor += 1;
+                self.keyword("BY")?;
+                query.order = self.order_keys()?;
+            } else if token.is_keyword("OFFSET") {
+                if saw_offset {
+                    return Err(ParseError::new(token.offset, "duplicate OFFSET clause"));
+                }
+                saw_offset = true;
+                let clause_offset = token.offset;
+                self.cursor += 1;
+                let value = self.number("row offset")?;
+                query.offset = Some(usize::try_from(value).map_err(|_| {
+                    ParseError::new(clause_offset, "row offset exceeds this platform's capacity")
+                })?);
             } else if token.is_keyword("PROJECT") {
                 if saw_project {
                     return Err(ParseError::new(token.offset, "duplicate PROJECT clause"));
@@ -234,25 +255,147 @@ impl Parser {
         }
     }
 
-    fn filters(&mut self) -> Result<Vec<Filter>, ParseError> {
+    /// WHERE, split into its plain comparisons and its other conjuncts. A
+    /// WHERE of plain comparisons joined by AND has no conditions at all.
+    fn where_clause(&mut self) -> Result<(Vec<Filter>, Vec<Condition>), ParseError> {
+        let conjuncts = match self.disjunction(1)? {
+            Condition::All { members } => members,
+            condition => vec![condition],
+        };
         let mut filters = Vec::new();
-        loop {
-            let field = self.word("filter field")?;
-            validate_field(&field, self.previous_offset())?;
-            let comparison = self.comparison()?;
-            let value = self.value_expr()?;
-            filters.push(Filter {
-                field,
-                comparison,
-                value,
+        let mut conditions = Vec::new();
+        for conjunct in conjuncts {
+            match conjunct {
+                Condition::Compare(filter) => filters.push(filter),
+                condition => conditions.push(condition),
+            }
+        }
+        Ok((filters, conditions))
+    }
+
+    /// OR binds loosest, then AND, then NOT, as in SQL.
+    fn disjunction(&mut self, depth: usize) -> Result<Condition, ParseError> {
+        if depth > MAX_CONDITION_DEPTH {
+            return Err(ParseError::new(
+                self.peek().map_or(0, |token| token.offset),
+                format!("WHERE nests deeper than {MAX_CONDITION_DEPTH}"),
+            ));
+        }
+        let mut members = vec![self.conjunction(depth)?];
+        while self.peek().is_some_and(|token| token.is_keyword("OR")) {
+            self.cursor += 1;
+            members.push(self.conjunction(depth)?);
+        }
+        Ok(joined(members, true))
+    }
+
+    fn conjunction(&mut self, depth: usize) -> Result<Condition, ParseError> {
+        let mut members = vec![self.negation(depth)?];
+        while self.peek().is_some_and(|token| token.is_keyword("AND")) {
+            self.cursor += 1;
+            members.push(self.negation(depth)?);
+        }
+        Ok(joined(members, false))
+    }
+
+    fn negation(&mut self, depth: usize) -> Result<Condition, ParseError> {
+        let Some(token) = self.peek().filter(|token| token.is_keyword("NOT")) else {
+            return self.primary(depth);
+        };
+        if depth >= MAX_CONDITION_DEPTH {
+            return Err(ParseError::new(
+                token.offset,
+                format!("WHERE nests deeper than {MAX_CONDITION_DEPTH}"),
+            ));
+        }
+        self.cursor += 1;
+        Ok(Condition::Not {
+            member: Box::new(self.negation(depth + 1)?),
+        })
+    }
+
+    fn primary(&mut self, depth: usize) -> Result<Condition, ParseError> {
+        if self.peek_is(TokenKind::LeftParenthesis) {
+            self.cursor += 1;
+            let condition = self.disjunction(depth + 1)?;
+            self.punctuation(TokenKind::RightParenthesis, "')' closing a condition")?;
+            return Ok(condition);
+        }
+        let field = self.word("filter field")?;
+        validate_field(&field, self.previous_offset())?;
+        if self.peek().is_some_and(|token| token.is_keyword("NOT")) {
+            self.cursor += 1;
+            self.keyword("IN")?;
+            let values = self.in_values()?;
+            return Ok(Condition::Not {
+                member: Box::new(Condition::In { field, values }),
             });
-            if self.peek().is_some_and(|token| token.is_keyword("AND")) {
+        }
+        if self.peek().is_some_and(|token| token.is_keyword("IN")) {
+            self.cursor += 1;
+            let values = self.in_values()?;
+            return Ok(Condition::In { field, values });
+        }
+        let comparison = self.comparison()?;
+        let value = self.value_expr()?;
+        Ok(Condition::Compare(Filter {
+            field,
+            comparison,
+            value,
+        }))
+    }
+
+    fn in_values(&mut self) -> Result<Vec<ValueExpr>, ParseError> {
+        self.punctuation(TokenKind::LeftParenthesis, "'(' opening IN values")?;
+        let mut values = vec![self.value_expr()?];
+        while self.peek_is(TokenKind::Comma) {
+            self.cursor += 1;
+            values.push(self.value_expr()?);
+        }
+        self.punctuation(TokenKind::RightParenthesis, "')' closing IN values")?;
+        Ok(values)
+    }
+
+    fn order_keys(&mut self) -> Result<Vec<OrderKey>, ParseError> {
+        let mut keys = Vec::new();
+        loop {
+            let field = self.word("ORDER BY field")?;
+            validate_field(&field, self.previous_offset())?;
+            let descending = if self.peek().is_some_and(|token| token.is_keyword("DESC")) {
+                self.cursor += 1;
+                true
+            } else {
+                if self.peek().is_some_and(|token| token.is_keyword("ASC")) {
+                    self.cursor += 1;
+                }
+                false
+            };
+            let mut key = OrderKey::new(field, descending);
+            if self.peek().is_some_and(|token| token.is_keyword("NULLS")) {
+                self.cursor += 1;
+                let token = self.next("FIRST or LAST")?;
+                key.nulls_first = if token.is_keyword("FIRST") {
+                    true
+                } else if token.is_keyword("LAST") {
+                    false
+                } else {
+                    return Err(ParseError::new(
+                        token.offset,
+                        format!(
+                            "expected FIRST or LAST after NULLS, found {}",
+                            token.describe()
+                        ),
+                    ));
+                };
+            }
+            keys.push(key);
+            if self.peek_is(TokenKind::Comma) {
                 self.cursor += 1;
             } else {
                 break;
             }
         }
-        Ok(filters)
+        Ok(keys)
     }
 
     fn comparison(&mut self) -> Result<ComparisonOperator, ParseError> {
@@ -302,6 +445,18 @@ impl Parser {
         if self.peek_is(TokenKind::Star) {
             self.cursor += 1;
             return Ok(Projection::All);
+        }
+        // `count` alone is a field; `COUNT(` begins the aggregate.
+        if self.peek().is_some_and(|token| token.is_keyword("COUNT"))
+            && self
+                .tokens
+                .get(self.cursor + 1)
+                .is_some_and(|token| token.kind == TokenKind::LeftParenthesis)
+        {
+            self.cursor += 2;
+            self.punctuation(TokenKind::Star, "'*' in COUNT(*)")?;
+            self.punctuation(TokenKind::RightParenthesis, "')' closing COUNT(*)")?;
+            return Ok(Projection::Count);
         }
         let mut fields = Vec::new();
         loop {
@@ -404,6 +559,27 @@ pub(super) fn is_false(value: &bool) -> bool {
     !*value
 }
 
+/// One member stands alone; several join under OR (`any`) or AND. A
+/// parenthesized OR inside an OR, or AND inside an AND, joins the outer one.
+fn joined(members: Vec<Condition>, any: bool) -> Condition {
+    if members.len() == 1 {
+        return members.into_iter().next().expect("one member");
+    }
+    let mut flat = Vec::with_capacity(members.len());
+    for member in members {
+        match member {
+            Condition::Any { members } if any => flat.extend(members),
+            Condition::All { members } if !any => flat.extend(members),
+            member => flat.push(member),
+        }
+    }
+    if any {
+        Condition::Any { members: flat }
+    } else {
+        Condition::All { members: flat }
+    }
+}
+
 impl Token {
     fn is_keyword(&self, expected: &str) -> bool {
         matches!(&self.kind, TokenKind::Word(value) if value.eq_ignore_ascii_case(expected))
@@ -437,7 +613,10 @@ pub(super) fn traversal_id(value: &str) -> String {
     if bytes.first().is_none_or(u8::is_ascii_digit)
         || bytes.iter().any(|byte| {
             byte.is_ascii_whitespace()
-                || matches!(byte, b':' | b',' | b'=' | b'!' | b'<' | b'>' | b'*' | b'"')
+                || matches!(
+                    byte,
+                    b':' | b',' | b'=' | b'!' | b'<' | b'>' | b'*' | b'"' | b'(' | b')'
+                )
         })
     {
         quote(value)

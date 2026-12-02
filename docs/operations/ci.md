@@ -169,8 +169,8 @@ compiled, when that crate changes. `PINNED_BY` in
 `rrd-contract` also tests `rrflow-qualification-storage`, whose fixture
 records the public catalogue's digest. The cause and the fix are in the
 [journal](../evidence/change-journals/repository/ci-pinned-identity-20261114.md).
-Any other behaviour of a dependent that a change breaks is found by the
-nightly full matrix, not by the gate.
+Any other behaviour of a dependent that a change breaks is not seen by the
+gate; only a full-matrix run finds it.
 
 A test that runs another package's binary needs it built first, because
 `cargo test -p <crate>` builds only that crate's own binaries. `TEST_BINARIES`
@@ -185,11 +185,14 @@ lifecycle on Linux, macOS, Windows and Linux ARM64, crash injection, the
 100-cycle reopen, native capacity, the partitioned engine suites, optional
 features and SDK conformance. It runs:
 
-- nightly against `main` (`.github/workflows/ci-nightly.yml`, `scope: full`);
-- on a manual dispatch of `ci` or the nightly workflow; and
+- on a manual dispatch of `full matrix` (`.github/workflows/ci-full.yml`,
+  `scope: full`) or of `ci`; and
 - before a release decision, as Gate J requires.
 
-A failed nightly or manual qualification run of `main` opens the
+It has no schedule. A nightly run of `main` started on 2026-11-14; the owner
+turned it off on 2026-12-02 ([journal](../evidence/change-journals/repository/ci-full-matrix-on-demand-20261202.md)).
+
+A failed manual qualification run of `main` opens the
 `Main is red: <workflow>` alarm issue, and a later passing run closes it
 (`merge-alarm.yml` watches both workflows). A red qualification run is repaired
 before new work, like a blocked merge, but it does not hold a candidate that

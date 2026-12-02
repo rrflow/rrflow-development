@@ -5,16 +5,22 @@ use super::*;
 /// The commit-bound index a query can narrow its read with: a BM25 index when
 /// its only predicate is a MATCH on the index's field, otherwise the scalar
 /// index whose leading fields the query binds by equality the furthest.
+/// `ranked_rows` is how many ranked rows the query keeps (LIMIT after
+/// OFFSET); a ranked cut is taken only when `ranked_cut_allowed`.
 pub(super) fn select_commit_index<'a>(
     commit_indexes: &'a [BoundCommitIndex],
     filters: &[BoundFilter],
-    limit: Option<usize>,
+    ranked_rows: Option<usize>,
     match_field: Option<&str>,
+    ranked_cut_allowed: bool,
 ) -> Option<(&'a BoundCommitIndex, CommitIndexProbe)> {
     if let Some(field) = match_field {
         let [filter] = filters else {
             return None;
         };
+        if !ranked_cut_allowed {
+            return None;
+        }
         let RuntimeValue::String(query) = &filter.value else {
             return None;
         };
@@ -24,7 +30,7 @@ pub(super) fn select_commit_index<'a>(
                 CommitIndexProbe::Bm25 {
                     query: query.clone(),
                     config: config.clone(),
-                    top_k: limit
+                    top_k: ranked_rows
                         .unwrap_or(MAX_COMMIT_INDEX_TOP_K)
                         .min(MAX_COMMIT_INDEX_TOP_K),
                 },
