@@ -54,15 +54,37 @@ class LogTests(unittest.TestCase):
         self.assertEqual(files, ["2026-11-28.md", "2026-11-29.md"])
         self.assertIn("wait on the benchmark", (Path(self.folder.name) / "2026-11-28.md").read_text(encoding="utf-8"))
 
+    def saved(self) -> str:
+        return "".join(path.read_text(encoding="utf-8") for path in Path(self.folder.name).iterdir())
+
     def test_capture_saves_the_prompt_and_never_fails(self):
         output = io.StringIO()
         with mock.patch("sys.stdout", output):
-            self.assertEqual(prompt_log.capture(io.StringIO(json.dumps({"prompt": "go", "session_id": "s1"}))), 0)
-            self.assertEqual(prompt_log.capture(io.StringIO("not json")), 0)
-        saved = "".join(path.read_text(encoding="utf-8") for path in Path(self.folder.name).iterdir())
-        self.assertIn("\n\ngo\n", saved)
+            self.assertEqual(prompt_log.capture(io.BytesIO(json.dumps({"prompt": "go", "session_id": "s1"}).encode())), 0)
+            self.assertEqual(prompt_log.capture(io.BytesIO(b"not json")), 0)
+        self.assertIn("\n\ngo\n", self.saved())
         self.assertIn("Owner prompt saved", output.getvalue())
         self.assertIn("not saved", output.getvalue())
+
+    def test_a_subagent_report_is_not_an_owner_prompt(self):
+        # 2026-12-02: a subagent's hand-back reached the hook and was saved as the owner's words.
+        report = ('<agent-message from="a3370e1131e8a21f0">\n[Subagent hand-back] The text below is the final '
+                  'report of a subagent.\n  ## Nightly CI failures\n</agent-message>')
+        self.assertIsNone(prompt_log.owner_text(report))
+        transcript = [line(type="user", sessionId="abcdef123", timestamp="2026-12-02T15:13:16.468Z",
+                           message={"role": "user", "content": report})]
+        self.assertEqual(prompt_log.entries_from_transcript(transcript), [])
+        with mock.patch("sys.stdout", io.StringIO()):
+            prompt_log.capture(io.BytesIO(json.dumps({"prompt": report, "session_id": "s1"}).encode()))
+        self.assertEqual(list(Path(self.folder.name).iterdir()), [])
+
+    def test_the_hook_reads_its_utf8_payload_whatever_the_console_code_page(self):
+        # Windows gives Python's text stdin the ANSI code page; 2026-12-02 saved "—" as "â€”".
+        payload = json.dumps({"prompt": "ORDER BY — OFFSET", "session_id": "s1"}, ensure_ascii=False).encode("utf-8")
+        stdin = io.TextIOWrapper(io.BytesIO(payload), encoding="cp1252")
+        with mock.patch("sys.stdin", stdin), mock.patch("sys.stdout", io.StringIO()):
+            self.assertEqual(prompt_log.main(["capture"]), 0)
+        self.assertIn("\n\nORDER BY — OFFSET\n", self.saved())
 
 
 if __name__ == "__main__":

@@ -26,9 +26,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CHATS = ROOT / ".ai" / "chats"
 RECORDS = "docs/roadmap/*-owner-direction-*.md"
+# Messages the harness delivers in the owner's turn that the owner did not write. A subagent's
+# report arrives as `<agent-message from="…">`; on 2026-12-02 one was saved as an owner prompt.
 NOT_OWNER_TEXT = (
     "<system-reminder", "<command-", "<local-command", "<task-notification", "<user-prompt-submit-hook",
-    "This session is being continued", "Caveat:", "[Request interrupted",
+    "<agent-message", "This session is being continued", "Caveat:", "[Request interrupted",
 )
 HEADER = re.compile(r"^### (\S+) \[(\w+)\] (\w+)$", re.M)
 
@@ -109,6 +111,7 @@ def add(entries: list[tuple[str, str, str]]) -> int:
 
 
 def capture(stream) -> int:
+    """`stream` is binary: the hook payload is UTF-8 JSON whatever the console's code page."""
     try:
         payload = json.load(stream)
         text = owner_text(str(payload.get("prompt", "")))
@@ -131,7 +134,8 @@ def main(argv: list[str] | None = None) -> int:
     backfill.add_argument("transcripts", nargs="+", type=Path)
     arguments = parser.parse_args(argv)
     if arguments.command == "capture":
-        return capture(sys.stdin)
+        # Windows gives Python's text stdin the ANSI code page, which turned "—" into "â€”".
+        return capture(sys.stdin.buffer)
     total = 0
     for transcript in arguments.transcripts:
         with transcript.open(encoding="utf-8") as source:
