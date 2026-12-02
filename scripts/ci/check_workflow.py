@@ -1118,6 +1118,16 @@ def verify_lane_selection(jobs: dict[str, str], reusable: str) -> None:
             "documentation and script lanes need complete history for the inventory and knowledge checks")
 
 
+def verify_no_schedule(workflows: dict[Path, str]) -> None:
+    """No workflow runs on a timer. The owner turned the nightly off and then the weekly
+    LSM benchmark on 2026-12-02; a run starts when a change or a person asks for one."""
+    for path, workflow in workflows.items():
+        trigger = re.search(r"(?ms)^on:(.*?)(?=^\S)", workflow)
+        require(trigger is not None, f"{path.name}: workflow has no trigger block")
+        require(re.search(r"(?m)^\s+schedule:", trigger.group(1)) is None,
+                f"{path.name}: a workflow must not run on a schedule")
+
+
 def verify_full_caller(workflow: str) -> None:
     """The complete matrix runs only when a person dispatches it; the owner turned the
     nightly schedule off on 2026-12-02."""
@@ -1213,6 +1223,7 @@ def main() -> None:
     full = workflows.get(FULL_CALLER)
     require(full is not None, "full-matrix caller is absent")
     verify_full_caller(full)
+    verify_no_schedule(workflows)
 
     expected_jobs = {
         "changes",

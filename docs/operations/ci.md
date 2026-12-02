@@ -191,6 +191,9 @@ features and SDK conformance. It runs:
 
 It has no schedule. A nightly run of `main` started on 2026-11-14; the owner
 turned it off on 2026-12-02 ([journal](../evidence/change-journals/repository/ci-full-matrix-on-demand-20261202.md)).
+No workflow runs on a schedule: the owner took the weekly LSM benchmark off the
+same day ([journal](../evidence/change-journals/repository/lsm-benchmark-on-demand-20261202.md)),
+and `check_workflow.py` refuses a `schedule` trigger in any workflow.
 
 A failed manual qualification run of `main` opens the
 `Main is red: <workflow>` alarm issue, and a later passing run closes it
@@ -821,10 +824,10 @@ workflow does not bypass the existing workflow review boundary. Repository or
 organization settings should additionally require full-SHA actions; that
 external GitHub setting cannot be proven by this checkout.
 
-## Scheduled storage diagnostics
+## Storage diagnostics
 
 `.github/workflows/rrflow-lsm-benchmark.yml` is separate from candidate CI. It
-runs manually and weekly on `ubuntu-latest`, uses the same immutable checkout,
+runs only when dispatched, on `ubuntu-latest`. It uses the same immutable checkout,
 toolchain, and cache action revisions, and uploads raw semantic-storage,
 AI-access and rrflowKV-against-Fjall comparison results with a pinned artifact
 action. The comparison job refuses a memory-backed data directory and writes
