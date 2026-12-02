@@ -30,7 +30,7 @@ Connectome pull request [131](https://github.com/rrflow/connectome-development/p
 
 ## Alarm #542
 
-#540 entered the merge queue at 17:30:06 UTC and was removed at 18:32:16 UTC with `CI_TIMEOUT`. No `merge_group` run exists for it: the runs created from 17:00 UTC are for pr-538 and pr-541 only, and the window falls inside GitHub's Actions outage that day. Its pull-request run had passed `ci-gate`. The cause and the evidence are on the issue, and #540 was queued again at 22:32:49 UTC to get its first merge-group run.
+Pull request #540 entered the merge queue at 17:30:06 UTC and was removed at 18:32:16 UTC with `CI_TIMEOUT`. No `merge_group` run exists for it: the runs created from 17:00 UTC are for pr-538 and pr-541 only, and the window falls inside GitHub's Actions outage that day. Its pull-request run had passed `ci-gate`. The cause and the evidence are on the issue, and #540 was queued again at 22:32:49 UTC to get its first merge-group run.
 
 ## Verification (Windows, local)
 
