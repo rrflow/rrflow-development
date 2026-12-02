@@ -30,6 +30,8 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import json
+import os
+import re
 import subprocess
 import sys
 from pathlib import Path, PurePosixPath
@@ -48,8 +50,14 @@ WORKSPACE_PATTERNS = (
     ".cargo/**",
 )
 # Workflows, CI scripts and repository policy files: the script lane runs the
-# script tests and the workflow policy checks.
+# script tests and the workflow policy checks. `check_workflow.py` derives the
+# engine-suite and optional-feature coverage it requires from every workspace
+# manifest, so a manifest is policy too. Without it, PR 405 added crate
+# features under the engine lane alone and the nightly of 2026-11-18 was the
+# first run to find the coverage mismatch.
 POLICY_PATTERNS = (
+    "Cargo.toml",
+    "*/Cargo.toml",
     ".github/workflows/*",
     ".github/workflows/**",
     ".devcontainer/**",
@@ -62,6 +70,18 @@ POLICY_PATTERNS = (
 )
 SDK_PATTERNS = ("sdks/**", "fixtures/**", "rrd/contract/**", "rrd/client/**", "rrd/server/**")
 ENGINE_PATTERNS = ("rrflow/**", "rrd/**", "lab/**")
+# Repository data that crate tests read at a fixed path, such as
+# `../../eval/lab`, `include_str!("../../../eval/...")` or
+# `repository.join("fixtures/...")`. A change to it tests every crate whose
+# Rust source names the changed path, found by reading the sources, so no list
+# goes stale. Without it, PR 519 rewrote `eval/lab/tasks/` under the script
+# lane alone and the nightlies of 2026-11-26 and 11-27 found
+# `rrflow-lab-evals` failing. A quoted name counts only with a slash after it,
+# so the JavaScript global `"eval"` is not a path; `../eval` is one.
+DATA_DIRECTORIES = ("eval", "fixtures")
+_DATA = "|".join(map(re.escape, DATA_DIRECTORIES))
+_REST = r"""[^"'{}\s)]*"""
+DATA_REFERENCE = re.compile(rf"""\.\./((?:{_DATA})(?:/{_REST})?)(?![\w.-])|["']((?:{_DATA})/{_REST})""")
 SCRIPTS_PATTERNS = ("scripts/**", "eval/**")
 DOCS_PATTERNS = (
     "docs/**",
@@ -102,6 +122,31 @@ def matches(path: str, patterns: tuple[str, ...]) -> bool:
 def crate_of(path: str, root: Path = ROOT) -> str | None:
     """The workspace package that owns `path`, from the workspace member list at any depth."""
     return package_of(path, member_directories(root))
+
+
+def data_readers(root: Path = ROOT) -> dict[str, set[str]]:
+    """Each package mapped to the repository data paths its Rust sources name."""
+    members = member_directories(root)
+    readers: dict[str, set[str]] = {}
+    for directory in members:
+        for current, folders, files in os.walk(root / directory):
+            # Build output and hidden folders hold no source.
+            folders[:] = [folder for folder in folders if folder != "target" and not folder.startswith(".")]
+            for file in files:
+                if not file.endswith(".rs"):
+                    continue
+                source = Path(current) / file
+                package = package_of(source.relative_to(root).as_posix(), members)
+                text = source.read_text(encoding="utf-8", errors="replace")
+                for found in DATA_REFERENCE.finditer(text):
+                    named = found.group(1) or found.group(2)
+                    readers.setdefault(package, set()).add(named.rstrip("/"))
+    return readers
+
+
+def reads(path: str, named: set[str]) -> bool:
+    """Whether `path` is one of the named data paths or lies under one."""
+    return any(path == name or path.startswith(name + "/") for name in named)
 
 
 def workspace_graph(metadata: dict) -> dict[str, set[str]]:
@@ -145,6 +190,7 @@ def select(paths: list[str], *, metadata: dict | None = None, root: Path = ROOT,
     packages: set[str] = set()
     unknown: list[str] = []
     workspace = False
+    readers: dict[str, set[str]] | None = None
     for raw in paths:
         path = raw.strip().replace("\\", "/")
         if not path:
@@ -173,6 +219,13 @@ def select(paths: list[str], *, metadata: dict | None = None, root: Path = ROOT,
         if matches(path, SCRIPTS_PATTERNS):
             lanes["scripts"] = True
             known = True
+        if matches(path, tuple(f"{directory}/**" for directory in DATA_DIRECTORIES)):
+            if readers is None:
+                readers = data_readers(root)
+            reading = {package for package, named in readers.items() if reads(path, named)}
+            if reading:
+                lanes["engine"] = True
+                packages |= reading
         if matches(path, DOCS_PATTERNS):
             lanes["docs"] = True
             known = True

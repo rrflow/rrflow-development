@@ -144,12 +144,23 @@ matrix.
 | Lane | Selected by | Partitions |
 |---|---|---|
 | `docs` | `docs/**`, Markdown anywhere, issue and PR templates, `LICENSE` | `docs-policy`: documentation authority and local links, generated navigation, execution inventory, capacity projection rendering, whitespace |
-| `scripts` | `scripts/**`, `eval/**`, `.github/workflows/**`, `.devcontainer/**`, `deploy/**`, `.gitmodules`, `.gitignore`, `.gitattributes`, `VERSION`, the Connectome gitlink | `scripts-policy`: the repository's Python test files that need no build, plus the CI policy tests and `check_workflow.py` |
-| `engine` | `rrflow/**`, `rrd/**` and `lab/**`; also `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` and `.cargo/**` | `engine-fast` on Linux: formatting, generated-surface parity, `cargo test` and clippy for the changed crates, `cargo check --all-targets` for every workspace dependent. A workspace input selects no single crate, so the whole workspace is compiled |
+| `scripts` | `scripts/**`, `eval/**`, `.github/workflows/**`, `.devcontainer/**`, `deploy/**`, `.gitmodules`, `.gitignore`, `.gitattributes`, `VERSION`, the Connectome gitlink, and every `Cargo.toml` | `scripts-policy`: the repository's Python test files that need no build, plus the CI policy tests and `check_workflow.py` |
+| `engine` | `rrflow/**`, `rrd/**` and `lab/**`; also `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` and `.cargo/**`; and a change under `eval/` or `fixtures/` that a crate's source names | `engine-fast` on Linux: formatting, generated-surface parity, `cargo test` and clippy for the changed crates, `cargo check --all-targets` for every workspace dependent. A workspace input selects no single crate, so the whole workspace is compiled |
 | `sdk` | `sdks/**`, `fixtures/**`, `rrd/contract/**`, `rrd/client/**`, `rrd/server/**` | `sdk-conformance`; edits to those three crates also run `engine-fast` |
 
 A path the classifier does not recognize runs every light lane, compiles the
 whole workspace, and is named in the job log.
+
+Every `Cargo.toml` selects the script lane because `check_workflow.py` derives
+the engine-suite and optional-feature coverage it requires from the manifests.
+Crate tests also read repository data at fixed paths, such as `../../eval/lab`
+or `../../fixtures/rrd-sdk-conformance-v1.json`. A change under `eval/` or
+`fixtures/` therefore tests every crate whose Rust source names the changed
+path or a folder above it; `data_readers` in `scripts/ci/select_ci_lanes.py`
+finds them by reading the sources, so no list is kept by hand. Before this, two
+merged changes failed only in the nightly: a crate manifest on 2026-11-18 and
+`eval/lab/tasks/` on 2026-11-26
+([journal](../evidence/change-journals/repository/ci-route-data-and-manifests-20261202.md)).
 
 Compiling a dependent cannot see a golden file in it going stale. A crate
 whose tests pin another crate's public identity is therefore tested, not only

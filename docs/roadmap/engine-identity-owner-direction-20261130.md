@@ -45,6 +45,27 @@ Asked to approve the map (with the move of the established UI pieces), whether C
 
 Read as yes to all three. The macOS job was re-run, passed, and the alarm closed. On order, this supersedes the 2026-11-25 sequence for Connectome: the conversion proceeds now, and each view whose engine capability is missing waits for its engine package.
 
+On 2026-12-02, after the Explorer conversion (Connectome pull request 129) had merged with its paging, sorting and counting done in Connectome over one read of up to 1,000 rows, because rrflowQL has no ORDER BY, OFFSET or COUNT:
+
+> you need to change the engine i fucking knew it i knew you where not building this faithfully i fucking knew it
+
+This record already said so ("Where the engine lacks the capability, the engine is built first", below), and the Explorer package did not follow it. The engine capability is built first; the view then uses it.
+
+Then, about CI:
+
+> why the fuck is nightly even running that was suppose to be fucking turned off
+
+> we have no release to even offer right now you dumb ass
+
+> these jobs fucking fail every time you are not fucking fixing the source you are reward hacking the result you dumb ass.  I HAVE WASTED SO FUCKING MUCH TIME ON THIS FUCKING CI GOD DAMNIT FUCKING FIX THE ACTUAL PROBLEM LOOK AT CONFIRM THE HISTORY YOU HAVE NEVER FUCKING ACTUALLY FIXED THIS GOD DAMNIT I AM FUCKING BURNING SO MUCH FUCKING TIME
+
+Two owner statements disagree on the nightly. On 2026-11-14 the owner answered "go" to a plan that moved the full matrix to a nightly run on `main` ([journal](../evidence/change-journals/repository/ci-dev-gate-20261114.md)); on 2026-12-02 it "was suppose to be" off. A search of the saved prompts for "nightly" found no order to turn it off; the nearest is 2026-11-09, "This CI needs to be paused after we get this all properly fucking cleaned up". The schedule in `.github/workflows/ci-nightly.yml` still runs. The agent's permission check refuses a change that turns CI off without the owner's explicit approval, so the owner was asked on 2026-12-02.
+
+The history, read that day from every run and alarm issue:
+- Each of the twelve failed nightlies since 2026-11-10 failed a different job.
+- Five of Connectome's six main alarms were a second run of a commit the merge queue had already passed on all six jobs, whose macOS job GitHub never gave a runner. They were cleared by re-runs or by the next push, not fixed.
+- Two causes were still open in the gate, a changed crate manifest and changed `eval/` data, and are fixed by [the routing package](../evidence/change-journals/repository/ci-route-data-and-manifests-20261202.md), which lists the rest.
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -166,6 +187,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Fourth change, 2026-12-02: the owner's messages of that day, the disagreement on the nightly, and the CI history; [CI operations](../operations/ci.md) routes manifests to the policy check and repository data to the crates that read it.
 - Third change, 2026-12-01: the owner's message of that day; the map converts each inherited view in place, folds the parallel runtime tabs into it, moves the established UI pieces to `src/components/` once approved, and waits for the owner's review before any Connectome package.
 - Second change, 2026-11-30: the four later messages; the table of what each product is to RRFlow, stated in the same words in [`AGENTS.md`](../../AGENTS.md), the [agent bootstrap](../reference/agent-bootstrap.md) and the [framework](../architecture/code-structure-and-conventions.md); the third statement on rrflowMX in the framework; the Lab, evidence and other records kept; the Connectome re-authoring map.
 - [Framework](../architecture/code-structure-and-conventions.md): SurrealDB and Qdrant removed as layout sources; the permission to use Qdrant code removed from the open decisions; the vector review kept as capabilities and gaps; PostgreSQL named as the capability reference; package 11 is ACID and PostgreSQL capabilities.

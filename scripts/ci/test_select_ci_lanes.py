@@ -74,9 +74,47 @@ class LaneSelectionTests(unittest.TestCase):
         for path in ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/config.toml"):
             with self.subTest(path=path):
                 result = select([path], metadata=METADATA, root=self.root)
-                self.assertEqual({lane for lane in LANES if result[lane]}, {"engine"})
+                # The root manifest is also policy: it lists the members the checks cover.
+                expected = {"engine", "scripts"} if path == "Cargo.toml" else {"engine"}
+                self.assertEqual({lane for lane in LANES if result[lane]}, expected)
                 self.assertEqual(result["packages"], "")
                 self.assertEqual(result["dependents"], "--workspace")
+
+    def test_a_crate_manifest_runs_the_workflow_policy_check_and_tests_the_crate(self):
+        # check_workflow.py derives suite and optional-feature coverage from every
+        # manifest; PR 405 added features under the engine lane alone (nightly, 2026-11-18).
+        selected, packages = self.lanes("rrflow/lsm/Cargo.toml")
+        self.assertEqual(selected, {"scripts", "engine"})
+        self.assertEqual(packages, "-p rrflow-lsm")
+
+    def write(self, path: str, text: str) -> None:
+        source = self.root / path
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text(text, encoding="utf-8")
+
+    def test_a_data_change_tests_every_crate_whose_source_names_it(self):
+        self.write("lab/eval/tests/study.rs",
+                   'let path = format!("{}/../../eval/lab/{name}", env!("CARGO_MANIFEST_DIR"));\n')
+        self.write("rrd/contract/tests/golden.rs",
+                   'root.join("../../fixtures/rrd-sdk-conformance-v1.json");\n')
+        # The JavaScript global is not a path, and build output is not source.
+        self.write("rrd/engine/src/function.rs", 'Object.defineProperty(globalThis, "eval", {{}});\n')
+        self.write("rrflow/lsm/target/debug/build/out.rs", 'include_str!("../../eval/lab/x.json");\n')
+        selected, packages = self.lanes("eval/lab/tasks/plan.json")
+        self.assertEqual(selected, {"scripts", "engine"})
+        self.assertEqual(packages, "-p rrflow-eval")
+        self.assertEqual(self.lanes("eval/README.md")[0], {"scripts", "docs"})
+        selected, packages = self.lanes("fixtures/rrd-sdk-conformance-v1.json")
+        self.assertEqual(selected, {"sdk", "engine"})
+        self.assertEqual(packages, "-p rrd-contract -p rrflow-lab-qualification-storage")
+        self.assertEqual(self.lanes("fixtures/unread.json"), ({"sdk"}, ""))
+
+    def test_the_task_file_that_broke_the_nightly_tests_the_crate_that_reads_it(self):
+        # PR 519 changed this file under the script lane alone; rrflow-lab-evals
+        # failed in the nightlies of 2026-11-26 and 11-27.
+        result = select(["eval/lab/tasks/rrflow-package-planning.json"], metadata=METADATA, root=ROOT)
+        self.assertTrue(result["engine"])
+        self.assertIn("rrflow-lab-evals", result["packages"].split())
 
     def test_sdk_edit_runs_conformance_without_an_empty_engine_package_lane(self):
         selected, packages = self.lanes("sdks/python/src/rrd_client/operation.py")
