@@ -24,11 +24,26 @@ pub fn plan(bound: &BoundQuery) -> Result<PhysicalPlan> {
             predicates: bound.filters.clone(),
         });
     }
+    // New operators appear only when used, so plans without them keep their
+    // operators and digests.
+    if !bound.conditions.is_empty() {
+        operators.push(LogicalOperator::Condition {
+            conditions: bound.conditions.clone(),
+        });
+    }
+    if !bound.order.is_empty() {
+        operators.push(LogicalOperator::Sort {
+            keys: bound.order.clone(),
+        });
+    }
     operators.push(LogicalOperator::Project {
         projection: bound.projection.clone(),
     });
     if let Some(rows) = bound.limit {
         operators.push(LogicalOperator::Limit { rows });
+    }
+    if let Some(rows) = bound.offset {
+        operators.push(LogicalOperator::Offset { rows });
     }
     let logical = LogicalPlan {
         contract_version: bound.contract_version,
@@ -104,8 +119,9 @@ pub fn plan(bound: &BoundQuery) -> Result<PhysicalPlan> {
             select_commit_index(
                 &bound.commit_indexes,
                 &bound.filters,
-                bound.limit,
+                ranked_rows(bound.limit, bound.offset),
                 match_field,
+                ranked_cut_allowed(&bound.conditions, &bound.projection),
             )
         })
         .flatten();
@@ -282,8 +298,16 @@ pub fn plan(bound: &BoundQuery) -> Result<PhysicalPlan> {
             exact: true,
             deterministic_order: if match_field.is_some() {
                 "bm25_score_desc_identity_ascending".into()
-            } else {
+            } else if bound.order.is_empty() {
                 "identity_ascending".into()
+            } else {
+                bound
+                    .order
+                    .iter()
+                    .map(OrderKey::describe)
+                    .chain(std::iter::once("identity_ascending".into()))
+                    .collect::<Vec<_>>()
+                    .join(", ")
             },
             read_authentication: "rfc9162_authenticated_semantic_versions".into(),
             read_budget_unit: "physical_keys_examined".into(),

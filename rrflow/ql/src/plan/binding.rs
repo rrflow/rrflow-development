@@ -53,38 +53,19 @@ pub(crate) fn prepare_binding(
     } else {
         source_fields
     };
-    for filter in &query.filters {
-        let accepted = ensure_field(&filter.field, &fields)?;
-        if let ValueExpr::Literal(value) = &filter.value {
-            ensure_value_type(&filter.field, value, accepted)?;
-        }
-    }
     let filters = query
         .filters
         .iter()
-        .map(|filter| {
-            let value = match &filter.value {
-                ValueExpr::Literal(value) => value.clone(),
-                ValueExpr::Parameter(name) => parameters
-                    .get(name)
-                    .cloned()
-                    .ok_or_else(|| Error::Binding(format!("missing query parameter ${name}")))?,
-            };
-            ensure_value_type(
-                &filter.field,
-                &value,
-                fields
-                    .get(&filter.field)
-                    .expect("filter field was checked before parameter resolution"),
-            )?;
-            ensure_comparison(&filter.field, filter.comparison, &value)?;
-            Ok(BoundFilter {
-                field: filter.field.clone(),
-                comparison: filter.comparison,
-                value,
-            })
-        })
+        .map(|filter| bind_filter(filter, parameters, &fields))
         .collect::<Result<Vec<_>>>()?;
+    let conditions = query
+        .conditions
+        .iter()
+        .map(|condition| bind_condition(condition, parameters, &fields))
+        .collect::<Result<Vec<_>>>()?;
+    for key in &query.order {
+        ensure_orderable(&key.field, &fields)?;
+    }
     // Dynamic projections have no durable declared type. Admit them only
     // after filter binding so projection cannot authorize an untyped predicate.
     // Arrow materialization derives a lossless representation from this
@@ -200,11 +181,12 @@ pub(crate) fn prepare_binding(
         && select_commit_index(
             &commit_indexes,
             &filters,
-            query.limit,
+            ranked_rows(query.limit, query.offset),
             filters
                 .iter()
                 .find(|filter| filter.comparison.is_match())
                 .map(|filter| filter.field.as_str()),
+            ranked_cut_allowed(&conditions, &query.projection),
         )
         .is_some();
     let addressed = query.join.is_none()
@@ -254,8 +236,11 @@ pub(crate) fn prepare_binding(
             version_sources,
             field_types: fields,
             filters,
+            conditions,
             projection: query.projection.clone(),
+            order: query.order.clone(),
             limit: query.limit,
+            offset: query.offset,
             explain_contract: query.explain_contract,
             explain_analyze: query.explain_analyze,
             schema_revision: schema.revision,
@@ -264,4 +249,82 @@ pub(crate) fn prepare_binding(
         },
         required_catalogue_sources,
     ))
+}
+
+fn bind_value(value: &ValueExpr, parameters: &Parameters) -> Result<RuntimeValue> {
+    match value {
+        ValueExpr::Literal(value) => Ok(value.clone()),
+        ValueExpr::Parameter(name) => parameters
+            .get(name)
+            .cloned()
+            .ok_or_else(|| Error::Binding(format!("missing query parameter ${name}"))),
+    }
+}
+
+fn bind_filter(
+    filter: &Filter,
+    parameters: &Parameters,
+    fields: &FieldCatalog,
+) -> Result<BoundFilter> {
+    let accepted = ensure_field(&filter.field, fields)?;
+    let value = bind_value(&filter.value, parameters)?;
+    ensure_value_type(&filter.field, &value, accepted)?;
+    ensure_comparison(&filter.field, filter.comparison, &value)?;
+    Ok(BoundFilter {
+        field: filter.field.clone(),
+        comparison: filter.comparison,
+        value,
+    })
+}
+
+fn bind_condition(
+    condition: &Condition,
+    parameters: &Parameters,
+    fields: &FieldCatalog,
+) -> Result<BoundCondition> {
+    let members = |members: &[Condition]| {
+        members
+            .iter()
+            .map(|member| bind_condition(member, parameters, fields))
+            .collect::<Result<Vec<_>>>()
+    };
+    Ok(match condition {
+        Condition::Compare(filter) => {
+            BoundCondition::Compare(bind_filter(filter, parameters, fields)?)
+        }
+        Condition::In { field, values } => {
+            let accepted = ensure_field(field, fields)?;
+            BoundCondition::In {
+                field: field.clone(),
+                values: values
+                    .iter()
+                    .map(|value| {
+                        let value = bind_value(value, parameters)?;
+                        ensure_value_type(field, &value, accepted)?;
+                        Ok(value)
+                    })
+                    .collect::<Result<_>>()?,
+            }
+        }
+        Condition::Any { members: any } => BoundCondition::Any {
+            members: members(any)?,
+        },
+        Condition::All { members: all } => BoundCondition::All {
+            members: members(all)?,
+        },
+        Condition::Not { member } => BoundCondition::Not {
+            member: Box::new(bind_condition(member, parameters, fields)?),
+        },
+    })
+}
+
+/// The rows a ranked index read must name for LIMIT after OFFSET.
+pub(super) fn ranked_rows(limit: Option<usize>, offset: Option<usize>) -> Option<usize> {
+    limit.map(|limit| limit.saturating_add(offset.unwrap_or(0)))
+}
+
+/// A ranked index read cuts at its top rows, which is exact only when
+/// nothing after the ranking removes or counts rows.
+pub(super) fn ranked_cut_allowed(conditions: &[BoundCondition], projection: &Projection) -> bool {
+    conditions.is_empty() && *projection != Projection::Count
 }

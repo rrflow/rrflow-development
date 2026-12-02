@@ -97,6 +97,32 @@ pub(super) fn ensure_comparison(
     }
 }
 
+/// ORDER BY needs a field whose non-null values have one type that sorts
+/// correctly in its Arrow column. A decimal is stored as text, so it would
+/// sort lexicographically ("10.5" before "9.1"); several types share one
+/// opaque encoding. Both are refused rather than ordered wrongly.
+pub(super) fn ensure_orderable(field: &str, fields: &FieldCatalog) -> Result<()> {
+    let types = ensure_field(field, fields)?;
+    let mut ordered = types
+        .iter()
+        .filter(|value_type| **value_type != RuntimeValueType::Null);
+    match (ordered.next(), ordered.next()) {
+        (
+            Some(
+                RuntimeValueType::Bool
+                | RuntimeValueType::Integer
+                | RuntimeValueType::Unsigned
+                | RuntimeValueType::String
+                | RuntimeValueType::Digest,
+            ),
+            None,
+        ) => Ok(()),
+        _ => Err(Error::Binding(format!(
+            "ORDER BY {field:?} needs one bool, integer, unsigned, string or digest type; it has {types:?}"
+        ))),
+    }
+}
+
 pub(super) fn comparison_label(comparison: ComparisonOperator) -> &'static str {
     match comparison {
         ComparisonOperator::Equal => "=",
@@ -113,13 +139,14 @@ pub(crate) fn fields_for_source(
     source: &Source,
     schema: &RuntimeSchemaRegistry,
 ) -> Result<FieldCatalog> {
-    let (builtins, properties): (BuiltinFields, Vec<(String, RuntimeValueType)>) = match source {
+    let (builtins, properties): (BuiltinFields, Vec<(String, Vec<RuntimeValueType>)>) = match source
+    {
         Source::Record { kind } => {
             let properties = if let Some(definition) = schema.records.get(kind) {
                 definition
                     .properties
                     .iter()
-                    .map(|(name, rule)| (name.clone(), rule.value_type))
+                    .map(|(name, rule)| (name.clone(), property_types(rule)))
                     .collect()
             } else if schema.tables.get(kind).is_some_and(|table| {
                 table.model.is_record_like()
@@ -167,7 +194,7 @@ pub(crate) fn fields_for_source(
                 definition
                     .properties
                     .iter()
-                    .map(|(name, rule)| (name.clone(), rule.value_type))
+                    .map(|(name, rule)| (name.clone(), property_types(rule)))
                     .collect(),
             )
         }
@@ -195,7 +222,7 @@ pub(crate) fn fields_for_source(
                 definition
                     .properties
                     .iter()
-                    .map(|(name, rule)| (name.clone(), rule.value_type))
+                    .map(|(name, rule)| (name.clone(), property_types(rule)))
                     .collect(),
             )
         }
@@ -321,12 +348,18 @@ pub(crate) fn fields_for_source(
     Ok(builtins
         .iter()
         .map(|(field, accepted)| ((*field).to_owned(), accepted.to_vec()))
-        .chain(
-            properties
-                .into_iter()
-                .map(|(field, accepted)| (field, vec![accepted])),
-        )
+        .chain(properties)
         .collect())
+}
+
+/// The values a property holds: an optional property is absent, so null, in
+/// the rows that do not set it, written as the built-in nullable fields are.
+fn property_types(rule: &rrflow_core::RuntimePropertySchema) -> Vec<RuntimeValueType> {
+    if rule.required || rule.value_type == RuntimeValueType::Null {
+        vec![rule.value_type]
+    } else {
+        vec![RuntimeValueType::Null, rule.value_type]
+    }
 }
 
 pub(crate) fn field_types_for_bound_source(

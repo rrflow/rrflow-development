@@ -36,8 +36,10 @@ fails instead of returning a partial join.
 This implementation proves one-stamp semantics but still reconstructs broad
 source state from the runtime log and materializes Arrow input. It does not
 implement cost-based join order, page-level pushdown, or streaming native
-sources. Outer and cross joins, aliases, aggregates, and subqueries are not
-accepted syntax.
+sources. Outer and cross joins, aliases, aggregates other than `COUNT(*)`,
+and subqueries are not accepted syntax. `WHERE` conditions, `ORDER BY`,
+`OFFSET` and `COUNT(*)` apply to joined rows as to any other
+([multi-model reads](multi-model.md#conditions-ordering-paging-and-counting)).
 
 ## Bounded mutation programs
 

@@ -1,8 +1,8 @@
 //! DataFusion execution over one immutable, stamped RRD Arrow snapshot.
 
 use crate::{
-    record_batch_to_rows, ArrowSnapshot, BoundFilter, ComparisonOperator, Error, Projection,
-    QueryRow, Result,
+    record_batch_to_rows, ArrowSnapshot, BoundCondition, BoundFilter, ComparisonOperator, Error,
+    OrderKey, Projection, QueryRow, Result,
 };
 use async_trait::async_trait;
 use datafusion::{
@@ -22,6 +22,7 @@ use futures::{future::Either, FutureExt, StreamExt};
 use futures_timer::Delay;
 use rrflow_core::RuntimeValue;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::{
     sync::{
         atomic::{AtomicUsize, Ordering},
@@ -137,15 +138,57 @@ impl TableProvider for RrdSnapshotTableProvider {
     }
 }
 
+/// What one evaluation computes over the snapshot.
+#[derive(Debug, Clone, Copy)]
+pub struct Evaluation<'a> {
+    pub filters: &'a [BoundFilter],
+    pub conditions: &'a [BoundCondition],
+    pub projection: &'a Projection,
+    pub order: &'a [OrderKey],
+    pub limit: Option<usize>,
+    pub offset: Option<usize>,
+    /// MATCH: BM25 scoring owns the order, offset, limit, projection and
+    /// count, so only the predicates are evaluated here.
+    pub ranked: bool,
+}
+
+impl<'a> Evaluation<'a> {
+    /// Every row of the snapshot in identity order, under `projection`.
+    pub fn all(projection: &'a Projection) -> Self {
+        Self {
+            filters: &[],
+            conditions: &[],
+            projection,
+            order: &[],
+            limit: None,
+            offset: None,
+            ranked: false,
+        }
+    }
+}
+
+/// The identity of the row `COUNT(*)` returns. No result-identity family in
+/// `rrflow_core::result_identity` is labelled `aggregate`, so it cannot equal
+/// a stored row's identity, and it is never written to a derived artifact.
+pub const COUNT_IDENTITY: &str = "aggregate:count";
+
+/// The one row `COUNT(*)` returns.
+pub(crate) fn count_row(rows: usize) -> QueryRow {
+    QueryRow {
+        identity: COUNT_IDENTITY.into(),
+        values: BTreeMap::from([(
+            "count".into(),
+            RuntimeValue::Unsigned(u64::try_from(rows).unwrap_or(u64::MAX)),
+        )]),
+    }
+}
+
 /// Execute relational rrflowQL operators through DataFusion's logical and
 /// physical planners over the immutable Arrow snapshot captured for the read
 /// stamp. MATCH is excluded because BM25 scoring owns its ranking and limit.
 pub fn execute_snapshot(
     snapshot: ArrowSnapshot,
-    filters: &[BoundFilter],
-    projection: &Projection,
-    limit: Option<usize>,
-    defer_projection_and_limit: bool,
+    evaluation: &Evaluation<'_>,
     budget: &FusionBudget,
 ) -> Result<FusionExecution> {
     let execute = move || {
@@ -153,14 +196,7 @@ pub fn execute_snapshot(
             .enable_all()
             .build()
             .map_err(|error| Error::Execution(format!("query runtime creation failed: {error}")))?
-            .block_on(execute_snapshot_async(
-                snapshot,
-                filters,
-                projection,
-                limit,
-                defer_projection_and_limit,
-                budget,
-            ))
+            .block_on(execute_snapshot_async(snapshot, evaluation, budget))
     };
     if tokio::runtime::Handle::try_current().is_ok() {
         std::thread::scope(|scope| {
@@ -176,12 +212,18 @@ pub fn execute_snapshot(
 
 async fn execute_snapshot_async(
     snapshot: ArrowSnapshot,
-    filters: &[BoundFilter],
-    projection: &Projection,
-    limit: Option<usize>,
-    defer_projection_and_limit: bool,
+    evaluation: &Evaluation<'_>,
     budget: &FusionBudget,
 ) -> Result<FusionExecution> {
+    let Evaluation {
+        filters,
+        conditions,
+        projection,
+        order,
+        limit,
+        offset,
+        ranked,
+    } = *evaluation;
     if budget.max_batch_rows == 0
         || budget.max_memory_bytes == 0
         || budget.max_spill_bytes == 0
@@ -239,6 +281,7 @@ async fn execute_snapshot_async(
         .iter()
         .filter(|filter| !filter.comparison.is_match())
         .map(filter_expression)
+        .chain(conditions.iter().map(condition_expression))
         .collect::<Result<Vec<_>>>()?
         .into_iter()
         .reduce(Expr::and)
@@ -246,19 +289,33 @@ async fn execute_snapshot_async(
         frame = frame.filter(predicate).map_err(datafusion_error)?;
     }
 
-    frame = frame
-        .sort(vec![ident(IDENTITY).sort(true, false)])
-        .map_err(datafusion_error)?;
+    // COUNT(*) needs neither order nor values: only how many rows survive.
+    let count = !ranked && *projection == Projection::Count;
+    if count {
+        frame = frame
+            .select(vec![ident(IDENTITY)])
+            .map_err(datafusion_error)?;
+    } else {
+        // The keys, then the identity, so every order is total and repeatable.
+        let keys = order
+            .iter()
+            .map(|key| ident(&key.field).sort(!key.descending, key.nulls_first))
+            .chain(std::iter::once(ident(IDENTITY).sort(true, false)))
+            .collect();
+        frame = frame.sort(keys).map_err(datafusion_error)?;
+    }
 
-    if !defer_projection_and_limit {
+    if !ranked && !count {
         if let Projection::Fields(fields) = projection {
             let mut columns = Vec::with_capacity(fields.len() + 1);
             columns.push(ident(IDENTITY));
             columns.extend(fields.iter().cloned().map(ident));
             frame = frame.select(columns).map_err(datafusion_error)?;
         }
-        if let Some(limit) = limit {
-            frame = frame.limit(0, Some(limit)).map_err(datafusion_error)?;
+        if limit.is_some() || offset.is_some() {
+            frame = frame
+                .limit(offset.unwrap_or(0), limit)
+                .map_err(datafusion_error)?;
         }
     }
 
@@ -270,6 +327,7 @@ async fn execute_snapshot_async(
     let mut stream = datafusion::physical_plan::execute_stream(Arc::clone(&physical), task)
         .map_err(datafusion_error)?;
     let mut rows = Vec::new();
+    let mut counted = 0usize;
     let mut output_batches = 0usize;
     loop {
         let elapsed = started.elapsed();
@@ -293,7 +351,11 @@ async fn execute_snapshot_async(
                     )));
                 }
                 output_batches = output_batches.saturating_add(1);
-                rows.extend(record_batch_to_rows(&batch)?);
+                if count {
+                    counted = counted.saturating_add(batch.num_rows());
+                } else {
+                    rows.extend(record_batch_to_rows(&batch)?);
+                }
             }
             Either::Left((None, _)) => break,
             Either::Right(((), _)) => {
@@ -311,6 +373,9 @@ async fn execute_snapshot_async(
             metrics.spilled_bytes, budget.max_spill_bytes
         )));
     }
+    if count {
+        rows.push(count_row(counted));
+    }
     let projected_columns = evidence.projected_columns.load(Ordering::Relaxed);
     let pushed_limit = evidence.pushed_limit.load(Ordering::Relaxed);
     Ok(FusionExecution {
@@ -327,14 +392,16 @@ async fn execute_snapshot_async(
             } else {
                 "not_requested".into()
             },
-            filter_pushdown: if filters.iter().any(|filter| !filter.comparison.is_match()) {
+            filter_pushdown: if !conditions.is_empty()
+                || filters.iter().any(|filter| !filter.comparison.is_match())
+            {
                 "unsupported_exact_post_scan".into()
             } else {
                 "not_requested".into()
             },
             limit_pushdown: if pushed_limit != usize::MAX {
                 "exact".into()
-            } else if limit.is_some() && !defer_projection_and_limit {
+            } else if limit.is_some() && !ranked && !count {
                 "retained_above_scan".into()
             } else {
                 "not_requested".into()
@@ -402,6 +469,48 @@ fn filter_expression(filter: &BoundFilter) -> Result<Expr> {
         ComparisonOperator::GreaterThan => actual.gt(expected),
         ComparisonOperator::GreaterThanOrEqual => actual.gt_eq(expected),
         ComparisonOperator::Match => unreachable!("MATCH is not lowered to DataFusion"),
+    })
+}
+
+/// Lowers a condition to an expression that is never null. RRFlow's
+/// predicates are two-valued: a null field is unequal to every value, so each
+/// comparison is `IS TRUE` and NOT inverts it exactly, unlike SQL's unknown.
+fn condition_expression(condition: &BoundCondition) -> Result<Expr> {
+    let joined = |members: &[BoundCondition], join: fn(Expr, Expr) -> Expr| {
+        members
+            .iter()
+            .map(condition_expression)
+            .collect::<Result<Vec<_>>>()
+            .map(|members| members.into_iter().reduce(join).unwrap_or(lit(false)))
+    };
+    Ok(match condition {
+        BoundCondition::Compare(filter) => filter_expression(filter)?.is_true(),
+        BoundCondition::In { field, values } => {
+            let (nulls, values): (Vec<_>, Vec<_>) = values
+                .iter()
+                .partition(|value| matches!(value, RuntimeValue::Null));
+            let listed = if values.is_empty() {
+                lit(false)
+            } else {
+                ident(field)
+                    .in_list(
+                        values
+                            .into_iter()
+                            .map(runtime_literal)
+                            .collect::<Result<_>>()?,
+                        false,
+                    )
+                    .is_true()
+            };
+            if nulls.is_empty() {
+                listed
+            } else {
+                ident(field).is_null().or(listed)
+            }
+        }
+        BoundCondition::Any { members } => joined(members, Expr::or)?,
+        BoundCondition::All { members } => joined(members, Expr::and)?,
+        BoundCondition::Not { member } => Expr::Not(Box::new(condition_expression(member)?)),
     })
 }
 
@@ -483,10 +592,7 @@ mod tests {
         };
         let execution = execute_snapshot(
             snapshot,
-            &[],
-            &Projection::Fields(vec!["payload".into()]),
-            None,
-            false,
+            &Evaluation::all(&Projection::Fields(vec!["payload".into()])),
             &budget,
         )
         .unwrap();
@@ -516,10 +622,7 @@ mod tests {
         let resident = snapshot.resident_bytes().unwrap();
         let error = execute_snapshot(
             snapshot,
-            &[],
-            &Projection::All,
-            None,
-            false,
+            &Evaluation::all(&Projection::All),
             &FusionBudget {
                 max_batch_rows: 128,
                 max_memory_bytes: resident + 256 * 1024,
@@ -537,10 +640,7 @@ mod tests {
         let resident = snapshot.resident_bytes().unwrap();
         let error = execute_snapshot(
             snapshot,
-            &[],
-            &Projection::All,
-            None,
-            false,
+            &Evaluation::all(&Projection::All),
             &FusionBudget {
                 max_batch_rows: 128,
                 max_memory_bytes: resident + 256 * 1024,
@@ -569,10 +669,10 @@ mod tests {
         runtime.block_on(async {
             let result = execute_snapshot(
                 snapshot,
-                &[],
-                &Projection::All,
-                Some(1),
-                false,
+                &Evaluation {
+                    limit: Some(1),
+                    ..Evaluation::all(&Projection::All)
+                },
                 &FusionBudget {
                     max_batch_rows: 128,
                     max_memory_bytes: resident + 256 * 1024,

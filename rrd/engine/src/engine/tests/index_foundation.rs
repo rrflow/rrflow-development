@@ -460,4 +460,40 @@ fn public_engine_owns_every_index_family_and_enforces_unique_commits() {
         matches!(duplicate, Err(ServiceError::Query(message)) if message.contains("rejects overlapping duplicate records"))
     );
     assert_eq!(engine.readiness(39).unwrap().runtime_cursor, cursor_before);
+
+    // OR, NOT, IN, ORDER BY, OFFSET and COUNT(*) are query clauses; an index
+    // definition holds plain comparisons, so its maintenance stays exact.
+    for (ordinal, definition) in [
+        "FROM record:document AT VALID 1 KNOWN HEAD WHERE category = \"news\" OR category = \"sport\" PROJECT category",
+        "FROM record:document AT VALID 1 KNOWN HEAD WHERE category IN (\"news\") PROJECT category",
+        "FROM record:document AT VALID 1 KNOWN HEAD PROJECT category ORDER BY category",
+        "FROM record:document AT VALID 1 KNOWN HEAD PROJECT category OFFSET 1",
+        "FROM record:document AT VALID 1 KNOWN HEAD PROJECT COUNT(*)",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let ordinal = 40 + ordinal as u64;
+        let refused = engine.ensure_query_index(
+            &lease.session_id,
+            &lease.token,
+            &id(&format!("ensure-index-{ordinal}")),
+            &EnsureQueryIndex {
+                scope: format!("instance:{}", instance()),
+                index_id: CanonicalId::new(format!("refused-{ordinal}")).unwrap(),
+                definition_query: definition.into(),
+                unique: false,
+                kind: QueryIndexKind::MaterializedView,
+                full_text: None,
+                budget: QueryBudget::default(),
+            },
+            ordinal,
+            &format!("request-ensure-index-{ordinal}"),
+            &format!("operation-ensure-index-{ordinal}"),
+        );
+        assert!(
+            matches!(&refused, Err(ServiceError::Query(message)) if message.contains("belong to queries")),
+            "{definition}: {refused:?}"
+        );
+    }
 }

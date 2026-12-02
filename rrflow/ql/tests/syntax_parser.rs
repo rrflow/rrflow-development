@@ -1,8 +1,208 @@
 use rrflow_core::{RuntimeType, RuntimeValue};
 use rrflow_ql::{
-    parse, parse_transaction_program, ComparisonOperator, CursorExpr, Filter, Projection, Query,
-    Source, TemporalSelector, TimeExpr, TransactionDisposition, ValueExpr,
+    parse, parse_transaction_program, ComparisonOperator, Condition, CursorExpr, Filter, OrderKey,
+    Projection, Query, Source, TemporalSelector, TimeExpr, TransactionDisposition, ValueExpr,
 };
+
+fn compare(field: &str, comparison: ComparisonOperator, value: RuntimeValue) -> Filter {
+    Filter {
+        field: field.into(),
+        comparison,
+        value: ValueExpr::Literal(value),
+    }
+}
+
+#[test]
+fn order_by_offset_and_count_round_trip_to_one_canonical_form() {
+    let query = parse(
+        "from record:task at valid 1 known head where done = false order by priority desc, owner nulls first project id limit 10 offset 20",
+    )
+    .unwrap();
+    assert_eq!(
+        query.order,
+        vec![
+            OrderKey::new("priority", true),
+            OrderKey {
+                field: "owner".into(),
+                descending: false,
+                nulls_first: true,
+            },
+        ]
+    );
+    assert_eq!((query.limit, query.offset), (Some(10), Some(20)));
+    assert_eq!(
+        query.canonical(),
+        "FROM record:task AT VALID 1 KNOWN HEAD WHERE done = false PROJECT id ORDER BY priority DESC, owner ASC NULLS FIRST LIMIT 10 OFFSET 20"
+    );
+    assert_eq!(parse(&query.canonical()).unwrap(), query);
+    // PostgreSQL's default null placement is not written out.
+    assert_eq!(
+        parse("FROM record:task AT VALID 1 KNOWN HEAD PROJECT * ORDER BY a ASC NULLS LAST, b DESC NULLS FIRST")
+            .unwrap()
+            .canonical(),
+        "FROM record:task AT VALID 1 KNOWN HEAD PROJECT * ORDER BY a ASC, b DESC"
+    );
+
+    let counted =
+        parse("SELECT COUNT(*) FROM record:task AT VALID 1 KNOWN HEAD WHERE done = false").unwrap();
+    assert_eq!(counted.projection, Projection::Count);
+    assert_eq!(
+        counted.canonical(),
+        "FROM record:task AT VALID 1 KNOWN HEAD WHERE done = false PROJECT COUNT(*)"
+    );
+    // `count` without parentheses is still a field.
+    assert_eq!(
+        parse("FROM record:task AT VALID 1 KNOWN HEAD PROJECT count, id")
+            .unwrap()
+            .projection,
+        Projection::Fields(vec!["count".into(), "id".into()])
+    );
+}
+
+#[test]
+fn where_parses_or_not_and_in_with_sql_precedence_and_keeps_plain_and_unchanged() {
+    let plain = "FROM record:task AT VALID 1 KNOWN HEAD WHERE a = 1 AND b != \"x\" PROJECT *";
+    let parsed = parse(plain).unwrap();
+    assert_eq!(parsed.filters.len(), 2);
+    assert!(parsed.conditions.is_empty());
+    assert_eq!(parsed.canonical(), plain);
+
+    let query = parse(
+        "FROM record:task AT VALID 1 KNOWN HEAD WHERE owner = \"x\" AND (priority > 2 OR NOT done = true AND owner IN (\"a\", \"b\", null)) AND priority NOT IN (7) PROJECT id",
+    )
+    .unwrap();
+    assert_eq!(
+        query.filters,
+        vec![compare(
+            "owner",
+            ComparisonOperator::Equal,
+            RuntimeValue::String("x".into())
+        )]
+    );
+    assert_eq!(
+        query.conditions,
+        vec![
+            Condition::Any {
+                members: vec![
+                    Condition::Compare(compare(
+                        "priority",
+                        ComparisonOperator::GreaterThan,
+                        RuntimeValue::Unsigned(2)
+                    )),
+                    Condition::All {
+                        members: vec![
+                            Condition::Not {
+                                member: Box::new(Condition::Compare(compare(
+                                    "done",
+                                    ComparisonOperator::Equal,
+                                    RuntimeValue::Bool(true)
+                                ))),
+                            },
+                            Condition::In {
+                                field: "owner".into(),
+                                values: vec![
+                                    ValueExpr::Literal(RuntimeValue::String("a".into())),
+                                    ValueExpr::Literal(RuntimeValue::String("b".into())),
+                                    ValueExpr::Literal(RuntimeValue::Null),
+                                ],
+                            },
+                        ],
+                    },
+                ],
+            },
+            Condition::Not {
+                member: Box::new(Condition::In {
+                    field: "priority".into(),
+                    values: vec![ValueExpr::Literal(RuntimeValue::Unsigned(7))],
+                }),
+            },
+        ]
+    );
+    assert_eq!(
+        query.canonical(),
+        "FROM record:task AT VALID 1 KNOWN HEAD WHERE owner = \"x\" AND (priority > 2 OR NOT done = true AND owner IN (\"a\", \"b\", null)) AND NOT priority IN (7) PROJECT id"
+    );
+    assert_eq!(parse(&query.canonical()).unwrap(), query);
+
+    for source in [
+        "FROM record:task AT VALID 1 KNOWN HEAD WHERE a = 1 OR b = 2 OR (c = 3 OR d = 4) PROJECT *",
+        "FROM record:task AT VALID 1 KNOWN HEAD WHERE NOT (a = 1 AND b = 2) AND NOT NOT c = 3 PROJECT *",
+        "FROM record:task AT VALID 1 KNOWN HEAD WHERE (a = 1 AND (b = 2 AND c = 3)) OR d IN ($ids) PROJECT *",
+        "FROM record:task AT VALID 1 KNOWN HEAD WHERE NOT (a = 1 OR b = 2) PROJECT *",
+    ] {
+        let first = parse(source).unwrap_or_else(|error| panic!("{source}: {error}"));
+        assert_eq!(parse(&first.canonical()).unwrap(), first, "{source}");
+    }
+    // Parentheses that change nothing are not kept: an OR inside an OR is one OR.
+    let flattened =
+        parse("FROM record:task AT VALID 1 KNOWN HEAD WHERE a = 1 OR (b = 2 OR c = 3) PROJECT *")
+            .unwrap();
+    assert!(
+        matches!(&flattened.conditions[..], [Condition::Any { members }] if members.len() == 3)
+    );
+}
+
+#[test]
+fn ordering_counting_and_conditions_refuse_what_they_cannot_mean() {
+    let deep = format!(
+        "FROM record:task AT VALID 1 KNOWN HEAD WHERE {}a = 1{} PROJECT *",
+        "(".repeat(40),
+        ")".repeat(40)
+    );
+    let negated = format!(
+        "FROM record:task AT VALID 1 KNOWN HEAD WHERE {}a = 1 PROJECT *",
+        "NOT ".repeat(40)
+    );
+    let wide = format!(
+        "FROM record:task AT VALID 1 KNOWN HEAD WHERE a IN ({}) PROJECT *",
+        vec!["1"; 1025].join(", ")
+    );
+    for source in [
+        "FROM record:task AT VALID 1 KNOWN HEAD PROJECT * ORDER BY a ORDER BY b",
+        "FROM record:task AT VALID 1 KNOWN HEAD PROJECT * OFFSET 1 OFFSET 2",
+        "FROM record:task AT VALID 1 KNOWN HEAD PROJECT COUNT(*) LIMIT 1",
+        "FROM record:task AT VALID 1 KNOWN HEAD PROJECT COUNT(*) ORDER BY a",
+        "FROM record:task AT VALID 1 KNOWN HEAD PROJECT COUNT(*) OFFSET 1",
+        "FROM record:task AT VALID 1 KNOWN HEAD PROJECT COUNT(id)",
+        "FROM record:task AT VALID 1 KNOWN HEAD WHERE (title MATCH \"x\" OR a = 1) PROJECT *",
+        "FROM record:task AT VALID 1 KNOWN HEAD WHERE NOT title MATCH \"x\" PROJECT *",
+        "FROM record:task AT VALID 1 KNOWN HEAD WHERE title MATCH \"x\" PROJECT * ORDER BY a",
+        "FROM record:task AT VALID 1 KNOWN HEAD WHERE a IN () PROJECT *",
+        "FROM record:task AT VALID 1 KNOWN HEAD WHERE (a = 1 PROJECT *",
+        "FROM record:task AT VALID 1 KNOWN HEAD WHERE a = 1) PROJECT *",
+        "FROM record:task AT VALID 1 KNOWN HEAD WHERE a NOT = 1 PROJECT *",
+        "FROM record:task AT VALID 1 KNOWN HEAD WHERE NOT PROJECT *",
+        "FROM record:task AT VALID 1 KNOWN HEAD PROJECT * ORDER BY a, a",
+        "FROM record:task AT VALID 1 KNOWN HEAD PROJECT * ORDER BY",
+        "FROM record:task AT VALID 1 KNOWN HEAD PROJECT * ORDER a",
+        "FROM record:task AT VALID 1 KNOWN HEAD PROJECT * ORDER BY a NULLS MIDDLE",
+        "FROM record:task AT VALID 1 KNOWN HEAD PROJECT * OFFSET",
+        &deep,
+        &negated,
+        &wide,
+    ] {
+        let error = parse(source).expect_err(source);
+        assert!(!error.message.is_empty(), "{source}");
+        assert!(error.offset <= source.len(), "{source}");
+    }
+}
+
+#[test]
+fn deterministic_condition_corpus_never_panics() {
+    let seed = "FROM record:task AT VALID 1 KNOWN HEAD WHERE NOT (a = 1 OR b IN (2, null)) PROJECT COUNT(*)";
+    let alphabet = ['(', ')', ' ', ',', 'N', 'O', '*', '$', '\"', '='];
+    for index in 0..4096usize {
+        let mut candidate = seed.to_owned();
+        let boundary = candidate
+            .char_indices()
+            .nth(index % candidate.chars().count())
+            .map_or(candidate.len(), |(offset, _)| offset);
+        candidate.insert(boundary, alphabet[index % alphabet.len()]);
+        if let Ok(query) = parse(&candidate) {
+            assert_eq!(parse(&query.canonical()).unwrap(), query, "{candidate}");
+        }
+    }
+}
 
 #[test]
 fn traversal_start_ids_round_trip_exactly_when_quoted() {

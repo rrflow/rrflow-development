@@ -173,8 +173,11 @@ pub fn lower_graphql(request: &GraphqlRequest, catalog: &Catalog) -> Result<Lowe
         join,
         temporal,
         filters,
+        conditions: Vec::new(),
         projection,
+        order: Vec::new(),
         limit,
+        offset: None,
         explain_contract,
         explain_analyze,
     };

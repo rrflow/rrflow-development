@@ -8,8 +8,11 @@ pub(super) struct PlanShape {
     pub(super) valid_at: u64,
     pub(super) known_at_cursor: u64,
     pub(super) filters: Vec<BoundFilter>,
+    pub(super) conditions: Vec<BoundCondition>,
     pub(super) projection: Projection,
+    pub(super) order: Vec<OrderKey>,
     pub(super) limit: Option<usize>,
+    pub(super) offset: Option<usize>,
     pub(super) schema_revision: u64,
     pub(super) source_cursor: u64,
 }
@@ -20,8 +23,11 @@ impl PlanShape {
         let mut temporal = None;
         let mut join = None;
         let mut filters = Vec::new();
+        let mut conditions = Vec::new();
         let mut projection = None;
+        let mut order = None;
         let mut limit = None;
+        let mut offset = None;
         for operator in &plan.logical.operators {
             match operator {
                 LogicalOperator::Scan { source: value } => {
@@ -50,6 +56,23 @@ impl PlanShape {
                     }
                 }
                 LogicalOperator::Filter { predicates } => filters.extend(predicates.clone()),
+                LogicalOperator::Condition { conditions: value } => {
+                    conditions.extend(value.iter().cloned())
+                }
+                LogicalOperator::Sort { keys } => {
+                    if order.replace(keys.clone()).is_some() {
+                        return Err(Error::Integrity(
+                            "logical plan contains more than one sort".into(),
+                        ));
+                    }
+                }
+                LogicalOperator::Offset { rows } => {
+                    if offset.replace(*rows).is_some() {
+                        return Err(Error::Integrity(
+                            "logical plan contains more than one offset".into(),
+                        ));
+                    }
+                }
                 LogicalOperator::Project { projection: value } => {
                     if projection.replace(value.clone()).is_some() {
                         return Err(Error::Integrity(
@@ -84,9 +107,12 @@ impl PlanShape {
             valid_at,
             known_at_cursor,
             filters,
+            conditions,
             projection: projection
                 .ok_or_else(|| Error::Integrity("logical plan has no projection".into()))?,
+            order: order.unwrap_or_default(),
             limit,
+            offset,
             schema_revision: plan.logical.schema_revision,
             source_cursor: plan.logical.source_cursor,
         })
