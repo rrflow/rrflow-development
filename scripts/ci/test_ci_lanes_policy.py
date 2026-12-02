@@ -14,6 +14,8 @@ from check_workflow import (
     job_blocks,
     verify_lane_selection,
     verify_full_caller,
+    verify_no_schedule,
+    workflow_sources,
 )
 
 
@@ -141,6 +143,15 @@ class LanePolicyTests(unittest.TestCase):
             verify_full_caller(self.full.replace("      scope: full\n", "      scope: auto\n", 1))
         with self.assertRaisesRegex(PolicyError, "cancel"):
             verify_full_caller(self.full.replace("  cancel-in-progress: false\n", "  cancel-in-progress: true\n", 1))
+
+    def test_no_workflow_runs_on_a_schedule(self):
+        # The owner took the nightly and then the weekly LSM benchmark off on 2026-12-02.
+        workflows = workflow_sources()
+        verify_no_schedule(workflows)
+        for path, workflow in workflows.items():
+            scheduled = workflow.replace("\non:\n", '\non:\n  schedule:\n    - cron: "17 6 * * 1"\n', 1)
+            with self.subTest(workflow=path.name), self.assertRaisesRegex(PolicyError, "must not run on a schedule"):
+                verify_no_schedule({path: scheduled})
 
 
 if __name__ == "__main__":

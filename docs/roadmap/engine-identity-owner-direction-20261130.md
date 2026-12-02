@@ -72,6 +72,24 @@ The history, read that day from every run and alarm issue:
 - Five of Connectome's six main alarms were a second run of a commit the merge queue had already passed on all six jobs, whose macOS job GitHub never gave a runner. They were cleared by re-runs or by the next push, not fixed.
 - Two causes were still open in the gate, a changed crate manifest and changed `eval/` data, and are fixed by [the routing package](../evidence/change-journals/repository/ci-route-data-and-manifests-20261202.md), which lists the rest.
 
+That evening the owner sent back two of the agent's questions, with an answer:
+
+> Remove Connectome's duplicate push-to-main run. That is lines 8–10 of connectome-ci.yml. The merge queue still tests every commit before it lands.
+> 3. The weekly Monday LSM benchmark (rrflow-lsm-benchmark.yml): should that schedule go too yes this was suppose to properly included in a full harness and workbench test that we can run our software and then have outside AI tools to test and b
+
+The two questions are the agent's words; "yes" and what follows it are the owner's. Read as yes to both, since the benchmark question asks whether it should "go too". The sentence continues in text the owner pasted. That text is kept here as context, not as the owner's words, until the owner says it is theirs:
+
+> them to drill down and have nested i.e frontend backend and each would have their own security boundary
+
+What it changed:
+- Connectome pull request 131 removes Connectome CI's push-to-`main` run, and closes alarm #130. The merge-queue run tests the commit `main` receives.
+- The LSM benchmark runs only when dispatched, and `check_workflow.py` refuses a schedule in any workflow ([journal](../evidence/change-journals/repository/lsm-benchmark-on-demand-20261202.md)).
+
+What is still open:
+- The benchmark belongs in a full harness and workbench test, and no roadmap item owns that test yet.
+  - J-04's evaluation harness owns the fixed-hardware benchmarks. Nothing yet runs the software for outside AI tools to test.
+  - The pasted part, nested projects such as a frontend and a backend each with its own security boundary, depends on [POAM-097](../poam/rrflow-1.0-alpha/poam-097.md): a live query ignores the caller's data policy.
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -193,6 +211,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Sixth change, 2026-12-02: the owner's answer on Connectome's push-to-`main` run and the weekly LSM benchmark. [CI operations](../operations/ci.md) and the [rrflowKV benchmark reference](../reference/storage/rrflowkv-benchmark-harness.md) say the benchmark runs on dispatch.
 - Fifth change, 2026-12-02: the owner disabled the nightly; it is removed from source and from [CI operations](../operations/ci.md), and the owner's order of work is recorded.
 - Fourth change, 2026-12-02: the owner's messages of that day, the disagreement on the nightly, and the CI history; [CI operations](../operations/ci.md) routes manifests to the policy check and repository data to the crates that read it.
 - Third change, 2026-12-01: the owner's message of that day; the map converts each inherited view in place, folds the parallel runtime tabs into it, moves the established UI pieces to `src/components/` once approved, and waits for the owner's review before any Connectome package.

@@ -8,12 +8,22 @@ use rrflow_core::digest::sha256_hex;
 use rrflow_db::filesystem::{AnchoredPath, SourceKind, SourceLeaf};
 use std::io::{ErrorKind, Read};
 
+/// One Git input as it was read: its observation and, for a file, the digest
+/// of the bytes read. An equal observation does not prove equal bytes: a
+/// rewrite of the same length inside one timestamp step leaves it unchanged
+/// (POAM-094), so revalidation also reads the file again and compares digests.
+struct Observed {
+    path: AnchoredPath,
+    leaf: Option<SourceLeaf>,
+    digest: Option<String>,
+}
+
 pub(super) struct GitInputs {
     config: Option<RepositoryConfig>,
     tracked: Option<TrackedPaths>,
     layers: Vec<(IgnoreOrigin, Vec<u8>)>,
     rules: IgnoreRules,
-    observations: Vec<(AnchoredPath, Option<SourceLeaf>)>,
+    observations: Vec<Observed>,
     identities: Vec<(String, Option<String>)>,
     bytes: u64,
     pub metadata_bytes: u64,
@@ -83,7 +93,11 @@ impl GitInputs {
             }
         };
         super::account_metadata(&marker, &mut input.metadata_bytes, input.metadata_ceiling)?;
-        input.observations.push((marker, observed));
+        input.observations.push(Observed {
+            path: marker,
+            leaf: observed,
+            digest: None,
+        });
         if !present {
             return Ok(input);
         }
@@ -247,11 +261,8 @@ impl GitInputs {
     }
 
     pub fn revalidate(&self, budget: &WorkBudget) -> Result<()> {
-        for (path, before) in &self.observations {
-            budget.check()?;
-            if observe(path)? != *before {
-                return Err(ServiceError::ProjectBindingMismatch);
-            }
+        if !self.unchanged(budget)? {
+            return Err(ServiceError::ProjectBindingMismatch);
         }
         Ok(())
     }
@@ -263,13 +274,29 @@ impl GitInputs {
         if !self.retry_observed_drift {
             return Err(unsupported("selected Git validation mode is absent"));
         }
-        for (path, before) in &self.observations {
-            budget.check()?;
-            if observe(path)? != *before {
-                return Err(ServiceError::AttunementSourceChanged);
-            }
+        if !self.unchanged(budget)? {
+            return Err(ServiceError::AttunementSourceChanged);
         }
         Ok(())
+    }
+
+    /// Whether every Git input still has the observation and the bytes it was
+    /// read with. Each file is read again under the same bounded, observed
+    /// read; the bytes are already admitted under the input byte bound.
+    fn unchanged(&self, budget: &WorkBudget) -> Result<bool> {
+        for observed in &self.observations {
+            budget.check()?;
+            if observe(&observed.path)? != observed.leaf {
+                return Ok(false);
+            }
+            if let (Some(leaf), Some(digest)) = (&observed.leaf, &observed.digest) {
+                match read_observed(&observed.path, leaf, budget, || Ok(()))? {
+                    Some(bytes) if sha256_hex(&bytes) == *digest => {}
+                    _ => return Ok(false),
+                }
+            }
+        }
+        Ok(true)
     }
 
     fn read_optional(
@@ -307,52 +334,29 @@ impl GitInputs {
         after_observation()?;
         let bytes = match &before {
             None => None,
-            Some(SourceLeaf::Ordinary(obs)) if obs.kind() == SourceKind::File => {
+            Some(leaf @ SourceLeaf::Ordinary(obs)) if obs.kind() == SourceKind::File => {
                 self.bytes = self
                     .bytes
                     .checked_add(obs.bytes())
                     .filter(|n| *n <= self.limits.parse.input_bytes as u64)
                     .ok_or_else(|| unsupported("Git input byte bound exceeded"))?;
-                let mut file = path.open_read().map_err(storage_error)?;
-                if path
-                    .source_observation_for_file(&file)
-                    .map_err(storage_error)?
-                    != *obs
-                {
-                    return Err(self.observed_drift_error());
+                match read_observed(path, leaf, budget, after_open)? {
+                    Some(bytes) => Some(bytes),
+                    None => return Err(self.observed_drift_error()),
                 }
-                after_open()?;
-                let mut bytes = vec![0; obs.bytes() as usize];
-                // Bound each read and recheck elapsed work between chunks.
-                for chunk in bytes.chunks_mut(64 * 1024) {
-                    budget.check()?;
-                    if let Err(error) = file.read_exact(chunk) {
-                        // A short read is retryable only when the anchored path
-                        // now positively observes a different Git input. Keep
-                        // stable I/O failures as storage errors.
-                        if observe(path)? != before {
-                            return Err(self.observed_drift_error());
-                        }
-                        return Err(storage_error(error));
-                    }
-                }
-                if path
-                    .source_observation_for_file(&file)
-                    .map_err(storage_error)?
-                    != *obs
-                {
-                    return Err(self.observed_drift_error());
-                }
-                Some(bytes)
             }
             _ => return Err(unsupported("Git input is not an admitted ordinary file")),
         };
         if observe(path)? != before {
             return Err(self.observed_drift_error());
         }
-        self.identities
-            .push((normalized(path)?, bytes.as_ref().map(|b| sha256_hex(b))));
-        self.observations.push((path.clone(), before));
+        let digest = bytes.as_ref().map(|b| sha256_hex(b));
+        self.identities.push((normalized(path)?, digest.clone()));
+        self.observations.push(Observed {
+            path: path.clone(),
+            leaf: before,
+            digest,
+        });
         Ok(bytes)
     }
 
@@ -363,6 +367,50 @@ impl GitInputs {
             ServiceError::ProjectBindingMismatch
         }
     }
+}
+
+/// Reads the ordinary file `leaf` observed at `path`, holding the observation
+/// around a bounded read. `None` means the file was seen to change.
+fn read_observed(
+    path: &AnchoredPath,
+    leaf: &SourceLeaf,
+    budget: &WorkBudget,
+    after_open: impl FnOnce() -> Result<()>,
+) -> Result<Option<Vec<u8>>> {
+    let SourceLeaf::Ordinary(obs) = leaf else {
+        return Err(unsupported("Git input is not an admitted ordinary file"));
+    };
+    let mut file = path.open_read().map_err(storage_error)?;
+    if path
+        .source_observation_for_file(&file)
+        .map_err(storage_error)?
+        != *obs
+    {
+        return Ok(None);
+    }
+    after_open()?;
+    let mut bytes = vec![0; obs.bytes() as usize];
+    // Bound each read and recheck elapsed work between chunks.
+    for chunk in bytes.chunks_mut(64 * 1024) {
+        budget.check()?;
+        if let Err(error) = file.read_exact(chunk) {
+            // A short read is drift only when the anchored path now positively
+            // observes a different Git input. Keep stable I/O failures as
+            // storage errors.
+            if observe(path)?.as_ref() != Some(leaf) {
+                return Ok(None);
+            }
+            return Err(storage_error(error));
+        }
+    }
+    if path
+        .source_observation_for_file(&file)
+        .map_err(storage_error)?
+        != *obs
+    {
+        return Ok(None);
+    }
+    Ok(Some(bytes))
 }
 
 fn observe(path: &AnchoredPath) -> Result<Option<SourceLeaf>> {
@@ -423,6 +471,59 @@ mod tests {
             })
             .unwrap_err();
         assert!(matches!(error, ServiceError::ProjectBindingMismatch));
+    }
+
+    /// POAM-094: a rewrite of the same length inside one timestamp step leaves
+    /// the observation equal. The recorded observation is replaced by the one
+    /// after the rewrite, which is that case made deterministic.
+    #[test]
+    fn revalidation_refuses_a_rewrite_whose_observation_is_unchanged() {
+        let directory = tempfile::tempdir().unwrap();
+        std::fs::create_dir(directory.path().join(".git")).unwrap();
+        std::fs::write(
+            directory.path().join(".git/config"),
+            b"[core]\nrepositoryFormatVersion=0\n",
+        )
+        .unwrap();
+        std::fs::write(directory.path().join(".gitignore"), b"alpha.txt\n").unwrap();
+        let root = AnchoredPath::open_root(directory.path()).unwrap();
+        let (profile, _) = DefaultInstallProfile::load("default").unwrap();
+        let policy = profile.inventory_policy.compile().unwrap();
+        let budget = WorkBudget::new(policy.source.limits.elapsed_ms);
+        let ignore = root.join(".gitignore");
+        let equal_observation = |git: &mut GitInputs| {
+            let now = observe(&ignore).unwrap();
+            for observed in &mut git.observations {
+                if normalized(&observed.path).unwrap() == ".gitignore" {
+                    observed.leaf = now.clone();
+                }
+            }
+        };
+
+        let mut ordinary = GitInputs::read(&root, &policy, &budget).unwrap();
+        ordinary.enter(&root, &policy, &budget).unwrap();
+        // The same bytes under a refreshed observation are still unchanged.
+        std::fs::write(directory.path().join(".gitignore"), b"alpha.txt\n").unwrap();
+        equal_observation(&mut ordinary);
+        ordinary.revalidate(&budget).unwrap();
+        std::fs::write(directory.path().join(".gitignore"), b"alpha.bak\n").unwrap();
+        equal_observation(&mut ordinary);
+        assert!(matches!(
+            ordinary.revalidate(&budget),
+            Err(ServiceError::ProjectBindingMismatch)
+        ));
+
+        std::fs::write(directory.path().join(".gitignore"), b"alpha.txt\n").unwrap();
+        let mut selected = GitInputs::read_for_selected_path(&root, &policy, &budget).unwrap();
+        selected
+            .enter_selected_path_directory(&root, &policy, &budget)
+            .unwrap();
+        std::fs::write(directory.path().join(".gitignore"), b"alpha.bak\n").unwrap();
+        equal_observation(&mut selected);
+        assert!(matches!(
+            selected.revalidate_selected(&budget),
+            Err(ServiceError::AttunementSourceChanged)
+        ));
     }
 
     #[test]

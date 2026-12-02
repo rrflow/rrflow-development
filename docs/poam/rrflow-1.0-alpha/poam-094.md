@@ -33,3 +33,14 @@ Roadmap owner: [Gate D](../../roadmap/rrflow-1.0/gate-d.md).
 ## Closure evidence
 
 Closed when revalidation of a Git input compares the content digest already recorded for it, or treats an observation whose modified time is not older than the comparison clock by more than the host's timestamp step as requiring a content comparison, and a deterministic test rewrites an input to the same length without advancing its timestamps and is refused.
+
+## Verified repair
+
+Repaired on 2026-12-02 ([journal](../../evidence/change-journals/gate-d/git-input-content-revalidation-20261202.md)):
+
+- **What changed.** Each Git input in `rrd/engine/src/engine/installation/inventory/git_inputs.rs` now keeps the SHA-256 of the bytes it was read with, the digest already recorded in the Git-input identity. `revalidate` and `revalidate_selected` compare the observation first, then read each file again through the same bounded, observed read (`read_observed`) and compare digests. A mismatch is drift: `ProjectBindingMismatch`, or `AttunementSourceChanged` for selected-path admission.
+- **The test.** `revalidation_refuses_a_rewrite_whose_observation_is_unchanged` rewrites `.gitignore` from `alpha.txt` to `alpha.bak` (same length) and replaces the recorded observation with the one taken after the rewrite. That is the equal observation a rewrite inside one timestamp step produces. Both modes refuse it, and the same bytes under a refreshed observation are still accepted.
+  - The timestamps are not rewound on disk because the changed time cannot be set on Unix. The substitution makes the equal observation deterministic on every platform.
+  - On the previous code the test fails at the first refusal.
+- **The cost.** One extra read of the Git inputs per walk, within the profile's `git_input_bytes` bound (16 MiB by default).
+- **Scope.** The inventory's project files keep their observation-only end check (`revalidate_observations` in `scan.rs`). Their bytes are digested when read, and the walk is a point-in-time read, not a snapshot. A rewrite after the read is outside it, as a rewrite after the walk is.
