@@ -174,7 +174,7 @@ class LaneSelectionTests(unittest.TestCase):
                                   f"{pinner} no longer depends on {owner}; remove it from PINNED_BY")
 
     def test_no_changed_path_selects_the_full_matrix(self):
-        # The full matrix is release qualification: nightly and on demand only.
+        # The full matrix is release qualification: on demand only.
         for path in (
             "rrflow/lsm/src/database.rs",
             "rrflow/core/src/lib.rs",

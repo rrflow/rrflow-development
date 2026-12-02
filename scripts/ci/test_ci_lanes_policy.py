@@ -4,30 +4,30 @@
 import unittest
 
 from check_workflow import (
+    FULL_CALLER,
     FULL_LANE_IF,
     FULL_LANE_JOBS,
     GATE_EXPECTATIONS,
     LANE_CONDITIONS,
-    NIGHTLY,
     REUSABLE,
     PolicyError,
     job_blocks,
     verify_lane_selection,
-    verify_nightly_caller,
+    verify_full_caller,
 )
 
 
 class LanePolicyTests(unittest.TestCase):
     def setUp(self):
         self.reusable = REUSABLE.read_text(encoding="utf-8")
-        self.nightly = NIGHTLY.read_text(encoding="utf-8")
+        self.full = FULL_CALLER.read_text(encoding="utf-8")
 
     def check(self, reusable):
         verify_lane_selection(job_blocks(reusable), reusable)
 
     def test_checked_in_workflow_is_admitted(self):
         self.check(self.reusable)
-        verify_nightly_caller(self.nightly)
+        verify_full_caller(self.full)
 
     def test_every_full_lane_job_declares_exactly_the_full_lane(self):
         for job in FULL_LANE_JOBS:
@@ -132,13 +132,15 @@ class LanePolicyTests(unittest.TestCase):
         self.assertNotIn('= success\n          test', gate.split("expect()", 1)[0].replace(
             'test "$CHANGES_RESULT" = success', ""), "no unconditional success tests remain")
 
-    def test_nightly_caller_runs_the_full_matrix_on_a_schedule_only(self):
-        with self.assertRaisesRegex(PolicyError, "schedule"):
-            verify_nightly_caller(self.nightly.replace("  schedule:\n", "  push:\n  schedule:\n", 1))
+    def test_full_caller_runs_the_full_matrix_on_manual_dispatch_only(self):
+        # The owner turned the nightly off on 2026-12-02; a schedule or a push is refused.
+        for added in ("  schedule:\n    - cron: \"17 5 * * *\"\n", "  push:\n"):
+            with self.subTest(added=added), self.assertRaisesRegex(PolicyError, "manual dispatch only"):
+                verify_full_caller(self.full.replace("  workflow_dispatch:\n", added + "  workflow_dispatch:\n", 1))
         with self.assertRaisesRegex(PolicyError, "full matrix"):
-            verify_nightly_caller(self.nightly.replace("      scope: full\n", "      scope: auto\n", 1))
+            verify_full_caller(self.full.replace("      scope: full\n", "      scope: auto\n", 1))
         with self.assertRaisesRegex(PolicyError, "cancel"):
-            verify_nightly_caller(self.nightly.replace("  cancel-in-progress: false\n", "  cancel-in-progress: true\n", 1))
+            verify_full_caller(self.full.replace("  cancel-in-progress: false\n", "  cancel-in-progress: true\n", 1))
 
 
 if __name__ == "__main__":

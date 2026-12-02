@@ -59,7 +59,13 @@ Then, about CI:
 
 > these jobs fucking fail every time you are not fucking fixing the source you are reward hacking the result you dumb ass.  I HAVE WASTED SO FUCKING MUCH TIME ON THIS FUCKING CI GOD DAMNIT FUCKING FIX THE ACTUAL PROBLEM LOOK AT CONFIRM THE HISTORY YOU HAVE NEVER FUCKING ACTUALLY FIXED THIS GOD DAMNIT I AM FUCKING BURNING SO MUCH FUCKING TIME
 
-Two owner statements disagree on the nightly. On 2026-11-14 the owner answered "go" to a plan that moved the full matrix to a nightly run on `main` ([journal](../evidence/change-journals/repository/ci-dev-gate-20261114.md)); on 2026-12-02 it "was suppose to be" off. A search of the saved prompts for "nightly" found no order to turn it off; the nearest is 2026-11-09, "This CI needs to be paused after we get this all properly fucking cleaned up". The schedule in `.github/workflows/ci-nightly.yml` still runs. The agent's permission check refuses a change that turns CI off without the owner's explicit approval, so the owner was asked on 2026-12-02.
+Two owner statements disagree on the nightly. On 2026-11-14 the owner answered "go" to a plan that moved the full matrix to a nightly run on `main` ([journal](../evidence/change-journals/repository/ci-dev-gate-20261114.md)); on 2026-12-02 it "was suppose to be" off. A search of the saved prompts for "nightly" found no order to turn it off; the nearest is 2026-11-09, "This CI needs to be paused after we get this all properly fucking cleaned up". The agent's permission check refuses a change that turns CI off without the owner's explicit approval, so the owner was asked on 2026-12-02. The owner answered the same day by disabling the workflow themselves (`gh workflow disable ci-nightly.yml`). The schedule is removed from source, the workflow is now `full matrix` in `.github/workflows/ci-full.yml`, and it runs only when dispatched ([journal](../evidence/change-journals/repository/ci-full-matrix-on-demand-20261202.md)).
+
+Later that day the owner sent back the agent's list of open gaps and its next pass as the order of work:
+
+> - POAM-094 engine defect: the file drift check misses a same-length rewrite within one timestamp tick. Only its test was made reliable; the code still has the defect.
+> - Supervisor test memory limit: it had about 9 MiB of headroom on 11-24 and hasn't been re-measured.
+> - Prompt record: the hook that saves your prompts to .ai/chats/2026-12-02.md also saved the subagent's report as if you'd written it.the rrflowQL engine change — ORDER BY, OFFSET, COUNT and OR/NOT/IN — planned in the scratch pad first. After that, the Explorer drops its 1,000-row workaround
 
 The history, read that day from every run and alarm issue:
 - Each of the twelve failed nightlies since 2026-11-10 failed a different job.
@@ -187,6 +193,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Fifth change, 2026-12-02: the owner disabled the nightly; it is removed from source and from [CI operations](../operations/ci.md), and the owner's order of work is recorded.
 - Fourth change, 2026-12-02: the owner's messages of that day, the disagreement on the nightly, and the CI history; [CI operations](../operations/ci.md) routes manifests to the policy check and repository data to the crates that read it.
 - Third change, 2026-12-01: the owner's message of that day; the map converts each inherited view in place, folds the parallel runtime tabs into it, moves the established UI pieces to `src/components/` once approved, and waits for the owner's review before any Connectome package.
 - Second change, 2026-11-30: the four later messages; the table of what each product is to RRFlow, stated in the same words in [`AGENTS.md`](../../AGENTS.md), the [agent bootstrap](../reference/agent-bootstrap.md) and the [framework](../architecture/code-structure-and-conventions.md); the third statement on rrflowMX in the framework; the Lab, evidence and other records kept; the Connectome re-authoring map.
