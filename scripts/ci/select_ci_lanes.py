@@ -14,7 +14,7 @@ compiled, whenever that crate changes: see `PINNED_BY`.
 
 No changed path selects the full matrix. The full matrix is release
 qualification (native installed lifecycle on three operating systems, crash
-injection, reopen and capacity): it runs nightly against main and on demand
+injection, reopen and capacity): it runs only when a person dispatches it
 (`scope: full`), and a failure there sounds the main alarm instead of holding
 a candidate.
 
@@ -41,8 +41,8 @@ from workspace_packages import member_directories, package_of
 ROOT = Path(__file__).resolve().parents[2]
 LANES = ("full", "docs", "scripts", "engine", "sdk")
 
-# Inputs every crate builds against: the whole workspace is compiled, and the
-# nightly full matrix tests it.
+# Inputs every crate builds against: the whole workspace is compiled, and a
+# full-matrix run tests it.
 WORKSPACE_PATTERNS = (
     "Cargo.toml",
     "Cargo.lock",

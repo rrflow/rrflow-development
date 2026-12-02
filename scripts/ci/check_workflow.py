@@ -17,7 +17,7 @@ WORKFLOW_DIRECTORY = ROOT / ".github/workflows"
 CALLER = ROOT / ".github/workflows/ci.yml"
 REUSABLE = ROOT / ".github/workflows/ci-reusable.yml"
 NATIVE_PREFLIGHT = ROOT / ".github/workflows/c07-native-preflight.yml"
-NIGHTLY = ROOT / ".github/workflows/ci-nightly.yml"
+FULL_CALLER = ROOT / ".github/workflows/ci-full.yml"
 
 # Candidate CI is proportional to the change. The `changes` job selects lanes
 # from the changed paths; every partition declares the lane that runs it, and
@@ -1118,17 +1118,17 @@ def verify_lane_selection(jobs: dict[str, str], reusable: str) -> None:
             "documentation and script lanes need complete history for the inventory and knowledge checks")
 
 
-def verify_nightly_caller(workflow: str) -> None:
-    """The complete matrix still runs against main every day, as evidence about main."""
+def verify_full_caller(workflow: str) -> None:
+    """The complete matrix runs only when a person dispatches it; the owner turned the
+    nightly schedule off on 2026-12-02."""
     trigger = re.search(r"(?ms)^on:\n(.*?)(?=^\S)", workflow)
-    require(trigger is not None and re.fullmatch(
-        r"  schedule:\n    - cron: \"[0-9 */,-]+\"\n  workflow_dispatch:\n\n", trigger.group(1)) is not None,
-        "nightly caller must run on a schedule and on manual dispatch only")
-    require("      scope: full\n" in workflow, "nightly caller must request the full matrix")
+    require(trigger is not None and trigger.group(1) == "  workflow_dispatch:\n\n",
+            "full-matrix caller must run on manual dispatch only")
+    require("      scope: full\n" in workflow, "full-matrix caller must request the full matrix")
     require(workflow.count("uses: ./.github/workflows/ci-reusable.yml") == 1,
-            "nightly caller must invoke exactly the reusable workflow")
-    require("github.event.pull_request" not in workflow, "nightly caller never runs proposed code")
-    require("  cancel-in-progress: false\n" in workflow, "a nightly result must not cancel another")
+            "full-matrix caller must invoke exactly the reusable workflow")
+    require("github.event.pull_request" not in workflow, "full-matrix caller never runs proposed code")
+    require("  cancel-in-progress: false\n" in workflow, "a full-matrix result must not cancel another")
 
 
 def main() -> None:
@@ -1210,9 +1210,9 @@ def main() -> None:
     ):
         once_in(command, ("verify", "scripts-policy"), "the J-04 capacity projection regression")
     verify_lane_selection(jobs, reusable)
-    nightly = workflows.get(NIGHTLY)
-    require(nightly is not None, "nightly full-matrix caller is absent")
-    verify_nightly_caller(nightly)
+    full = workflows.get(FULL_CALLER)
+    require(full is not None, "full-matrix caller is absent")
+    verify_full_caller(full)
 
     expected_jobs = {
         "changes",
