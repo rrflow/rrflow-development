@@ -23,15 +23,15 @@ RRFlow — AI governance, reasoning, recall, and context platform
 ├── RRD — embedded and daemon runtime
 │   └── RrdEngine — sole semantic, security, and mutation authority
 │
-├── rrflowQL — multimodal query plans and bounded DataFusion execution
-│   └── one TX read stamp → rrflowDB scan and pushdown traits
-├── rrflowTX — bitemporal visibility, transaction lifecycle and conflicts
 ├── rrflowDB — multi-model database: catalogue, records and tier placement
-├── rrflowMX — agent memory and knowledge on the same engine as rrflowDB
-├── rrflowKV — embedded, versioned, ACID key-value database beneath both
-│   ├── rrflowLSM — WAL, mutable frontier and recoverable versions
-│   └── rrflowCLD — immutable columnar generations behind a backend trait
+├── rrflowQL — multimodal query plans and bounded DataFusion execution
+│   └── one read stamp → rrflowDB scan and pushdown traits
 ├── rrflowCX — optional connections and distributed services for hosted scale
+├── rrflowKV — embedded, versioned, ACID key-value database beneath them
+│   ├── rrflowTX — transaction time, read stamps, commit and conflicts
+│   ├── rrflowLSM — hot disk: WAL, mutable frontier and recoverable versions
+│   ├── rrflowCLD — cold: immutable columnar generations behind a backend trait
+│   └── rrflowMX — in-memory working state (its meaning is an open owner decision)
 │
 ├── RRFlow vector subsystem
 │   └── canonical vectors → filtered candidates → HNSW/quantized indexes
@@ -48,7 +48,12 @@ RRFlow — AI governance, reasoning, recall, and context platform
 ```
 
 These are cooperating layers of one system. They are not separately
-authoritative databases or engines.
+authoritative databases or engines. The order above is the
+[framework's component table](code-structure-and-conventions.md#12-components-and-what-each-may-use).
+[The components running as one engine](../reference/components/one-engine.md)
+follows one query and one committed write through every layer on `main` and
+lists where the layers do not yet run as one; each component has
+[its own page](../reference/components/README.md).
 
 The [database semantics reference](../reference/data/database-semantics.md)
 spells out temporal coordinates, transaction and storage responsibilities,
@@ -62,15 +67,15 @@ record links/references versus edges, and current protocol gaps.
 | **RRD** | Reason Ready Daemon, the embedded/server runtime hosting RRFlow. | `rrd-server` plus embedded `RrdEngine` composition. |
 | **`RrdEngine`** | The only semantic coordinator and mutation authority. | `rrd/engine` |
 | **`rrflow-core`** | Canonical temporal values, identities, read stamps, mutations, and invariants that two or more crates below the engine share; transport and physical storage consume those types. There is no kernel: the owner ruled on 2026-11-26 that the running engine is `rrd-engine` alone. | [`rrflow/core`](../../rrflow/core/src/lib.rs). Storage and the planner depend on it directly so they use the same types without depending on the engine that composes them. The engine's `kernel` alias was removed on 2026-11-27. |
-| **canonical runtime log** | The ordered source of truth for committed RRFlow changes from which temporal snapshots are resolved. | Semantic types in `rrflow-core`, persistence mapping in `rrflow-db`, and durable bytes in rrflowKV. |
+| **canonical runtime log** | The ordered source of truth for committed RRFlow changes from which temporal snapshots are resolved. | Semantic types in `rrflow-core`, persistence mapping in `rrflow-db`, and durable bytes in rrflowLSM beneath rrflowKV. |
 | **rrflowDB** | The pure Rust multimodal database for each project's engram. Its facade owns the catalogue, schema and relationships, exposes scan and pushdown capabilities, and chooses placement for governed knowledge, reasoning state and indexes. PostgreSQL compatibility is a product requirement. | `RrdEngine` composes semantic state and rrflowKV supplies durability. PostgreSQL compatibility and a unified hot/cold scan remain unqualified. [DB capability record](../reference/data/rrflowdb-capability.md) |
-| **rrflowTX** | Under `RrdEngine`, assigns the knowledge cursor and read stamp, enforces valid-time and knowledge-time visibility, coordinates begin/commit/abort and rejects conflicting writes. | Session transactions and semantic commit planning implement parts of this responsibility today. Packaging and scheduling are implementation choices. [Database semantics](../reference/data/database-semantics.md) |
+| **rrflowTX** | Under `RrdEngine`, assigns the knowledge cursor and read stamp, enforces valid-time and knowledge-time visibility, coordinates begin/commit/abort and rejects conflicting writes. | [`rrflow/tx`](../../rrflow/tx/src/lib.rs) holds the transaction contract every store meets: one snapshot, staged writes, one publish, first committer wins. The read stamp is still issued by `rrflow-db`, and the client supplies a claim's transaction time ([POAM-096](../poam/rrflow-1.0-alpha/poam-096.md)). [Component page](../reference/components/rrflowtx.md) · [Database semantics](../reference/data/database-semantics.md) |
 | **rrflowKV** | A low-level, versioned, embedded, ACID-compliant key-value database for Rust (owner, 2026-11-24). It is usable on its own and gives rrflowDB and rrflowMX bounded, consistent persistence. DB owns placement and route selection. TX owns transaction visibility. | `rrflow-db` and `rrflow-lsm` supply the current durable path. rrflowKV is a module inside `rrflow-db`, not yet a crate that can be embedded alone, and it depends on the store's `access` layer in both directions. |
 | **rrflowLSM** | Mutable durable tier behind rrflowKV, responsible for WAL, memtable, immutable segments, flush, compaction and recovery. The design calls for deterministic export of a settled range for CLD publication. Fjall is the capability and performance baseline. | The native `rrflow-lsm` implementation has a [capability inventory](../reference/storage/rrflowlsm-fjall-parity.md) and open [configuration gaps](../poam/rrflow-1.0-alpha/poam-077.md). Full parity and superior performance remain unverified. |
 | **rrflowCLD** | Immutable columnar history with source coverage, bounded point reads and projected scans. rrflowDB selects the tier through rrflowKV. The target `ColdStorageBackend` supports Vortex as the primary candidate and Parquet as the archival/reference backend. Both must pass the same acceptance workload before selecting a default. | Generation publication and authenticated readback use the `rrflow-cld` storage crate. Receipts select the reader. Parquet is bundled and Vortex requires its build feature. A combined hot/cold QL scan remains open. [Storage gap](../poam/rrflow-1.0-alpha/poam-090.md) · [S9 lifecycle](../roadmap/kernel-contract.md#39-s9-memory-tiers-and-consolidation) |
 | **rrflowMX** | The memory and knowledge layer for AI agents (owner, 2026-11-24). It runs on the same engine as rrflowDB and stores persistent knowledge graphs, provenance and temporal facts there. It shares rrflowDB's document, graph, vector, full-text, time-series, geospatial and relational capabilities and is managed through clients such as Connectome. It was never folded into rrflowKV. | No crate or module carries this boundary. Its behavior is spread over `rrd-engine` (`engine/knowledge.rs`, `engine/memory_engram.rs`, `engine/context/`), `rrflow-db` (`repository/`, `access/proof_nodes.rs`, `access/semantic_commit/`) and `rrd-engram`. Time-series and geospatial capability have not been verified in code. The type named `RrflowMxStore` is the volatile storage profile below, not this layer. **Open conflict:** the owner's component table of 2026-11-26 defines rrflowMX as "In-memory working state, volatile buffers, vector/BM25 memory indexes", a leaf crate, and `rrflow/mx` was built to that table. The owner settles which meaning holds ([owner direction of 2026-11-29](../roadmap/engine-structure-owner-direction-20261129.md), conflict 1). |
 | **volatile storage profile** | The non-durable implementation of the semantic storage port, used for conformance and volatile execution. Records written before 2026-11-24 call this rrflowMX, and so does the owner's component table of 2026-11-26 (see the open conflict under rrflowMX). | `RrflowMxStore` in [`rrflow/mx`](../../rrflow/mx/src/store.rs) (crate `rrflow-mx`, since 2026-11-28), a process-local versioned map behind a mutex. The transaction over it is `MxTransaction` in [`rrflow/tx`](../../rrflow/tx/src/mx.rs) since 2026-11-30. |
-| **rrflowCX** | Connections and distributed services (owner, 2026-11-24): the optional layer that lets RRFlow scale onto the hosted offering with free and paid tiers. It is never required for local readiness and follows the internal Connectome build and developer tools in order. | `rrd-cluster` (replication and transfer, composed by `RrdEngine` behind a feature) and `rrd-kubernetes` (operator, no consumer yet). Neither is named or grouped as rrflowCX. [Structure record](code-structure-and-conventions.md) |
+| **rrflowCX** | Connections and distributed services (owner, 2026-11-24): the optional layer that lets RRFlow scale onto the hosted offering with free and paid tiers. It is never required for local readiness and follows the internal Connectome build and developer tools in order. | [`rrflow/cx`](../../rrflow/cx/src/lib.rs) (contracts, a failure simulator and, behind features, consensus and transport) and `rrflow/cx-operator` (the Kubernetes operator, no consumer yet). `RrdEngine` composes it behind a feature and no request passes through it. [Component page](../reference/components/rrflowcx.md) |
 | **RRFlow temporal graph** | Typed records and relations resolved from the canonical log at one runtime read stamp and valid-time coordinate; never a separate graph database. | Kernel graph values, persistence adjacency, native query operators, and `RrdEngine` authorization. |
 | **RRFlow memory** | Durable temporal claims, records, relations, schemas, vectors, and evidence owned by the same engine; never a separate memory store. rrflowMX is the layer that presents it to agents, on the same engine and storage as rrflowDB. | rrflowDB semantic data composed through `RrdEngine`. |
 | **RRO** | Reason Ready Object: one persisted, versioned unit of knowledge the engine reasons over, such as a record, relation, claim, vector, or reasoning node, read at one stamp with its evidence. The abbreviation names no component, role, or provisioning path. | Kernel values in `rrflow-core`; persistence through `rrflow-db`; no type carries this name. |
@@ -84,7 +89,7 @@ record links/references versus edges, and current protocol gaps.
 | **context assembly** | Bounded discovery and deterministic fusion owned by `RrdEngine`, returning a read-stamped `ContextPacket` with evidence. | `rrd-contract` operation and `rrd-engine` implementation. |
 | **prompt flight** | One durable, comparable record of a prompt crossing the runtime boundary: its context arm, engine-assembled context coordinates, an edge to every canonical record its context used, and append-only observable stage events at one read stamp; never hidden chain-of-thought. Each flight is a graph neighbourhood rrflowQL traverses; flights of one trimmed prompt share a cohort digest. | `flight-launch`/`flight-list`/`flight-read` in `rrd-contract`; lifecycle record, `rrflow-prompt-flight-used` edges, and events through `RrdEngine`. |
 | **task** | One named, durable unit of intended work (title, goal, and status) that prompt flights join through `rrflow-task-includes` edges written in each flight's own commit. It groups work and orchestrates nothing, unlike a routine. | `task-open`/`task-close`/`task-list`/`task-read` in `rrd-contract`; lifecycle record and edges through `RrdEngine`. |
-| **project-tree snapshot** | One deterministic, bounded, committed inventory of observed root-relative project entries, errors, containment, policy, and change evidence; it is required when RRFlow persists a project model, applies a reproducible project mutation, or claims snapshot-complete evidence, but not merely to inspect or reason about available files. | Pure proposal construction in planned `rrflow-attunement`; authorized durable reads and commit coordination in `RrdEngine`. |
+| **project-tree snapshot** | One deterministic, bounded, committed inventory of observed root-relative project entries, errors, containment, policy, and change evidence; it is required when RRFlow persists a project model, applies a reproducible project mutation, or claims snapshot-complete evidence, but not merely to inspect or reason about available files. | Pure proposal construction in `rrflow-attunement`; authorized durable reads and commit coordination in `RrdEngine`. |
 | **RRFlow vector subsystem** | Native vector-database capability inside rrflowDB: exact values, payload filters, candidate indexes, and exact reranking. | `rrflow-vector`, `rrflow-ql`, and `RrdEngine` |
 | **RRFlow inference** | Provider-neutral, manifest-gated execution of embedding and routing models, each reached through a configured endpoint so that a local or remote binding changes no behavior. | `rrflow-inference`; LFG and SWAG are the plug-in configurations below. |
 | **LFG** | A CPU-burstable, optional classifier: prompt assistance and data points for SWAG such as complexity (owner, 2026-11-11). Its internal design is owned by its own repository, which moves to a submodule of this one (owner, 2026-11-11). | Execution unimplemented; the [LFG/SWAG contract](../reference/inference/lfg-swag.md) separates analysis from controller dispatch, with Gate G delivery. The submodule follows the repository's submodule rule (a credential-free URL) and comes after the engine is shown working on `main`. |
@@ -197,8 +202,8 @@ new profile has real-client and installed-engine evidence.
 Compatibility must enter through RRFlow's public transport/query boundaries
 and preserve `RrdEngine` authorization, semantics, transactions, and receipts.
 rrflowKV remains rrflowDB's native physical storage engine; PostgreSQL is not a
-required server or persistence backend. The rrflowKV memtable is the hot
-mutable tier inside a persistent rrflowDB instance. The pure Rust identity is
+required server or persistence backend. The rrflowLSM memtable, beneath
+rrflowKV, is the hot mutable tier inside a persistent rrflowDB instance. The pure Rust identity is
 a database-engine requirement, not an audited claim that every optional adapter
 or transitive platform dependency is implemented in Rust.
 
@@ -234,13 +239,14 @@ structures are derived candidate indexes and cannot outrank their source data.
 
 ## Query and analytical boundary
 
-rrflowQL requests one TX stamp and plans against the rrflowDB scan and
-pushdown traits. DB owns physical placement and source coverage. QL sees
+rrflowQL plans at one read stamp against the rrflowDB scan and pushdown
+traits. That is the code today: `rrflow-ql` depends on `rrflow-db`, which the
+framework's table reverses and records as pending. DB owns physical placement and source coverage. QL sees
 capabilities, budgets and read evidence. Format codecs and filesystem access
 belong below the DB boundary. Fast point, range,
 CAS, and bounded graph navigation does not require DataFusion. Analytical work
 reads one authorized stamp, obtains native KV/graph/lexical/vector candidates,
-streams eligible rrflowKV state as Arrow batches, and evaluates bounded
+streams eligible rrflowLSM state as Arrow batches, and evaluates bounded
 DataFusion operators before deterministic exact reranking or reciprocal-rank
 fusion.
 

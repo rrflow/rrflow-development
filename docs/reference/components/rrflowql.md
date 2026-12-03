@@ -59,7 +59,7 @@ AT VALID <time> KNOWN <cursor|HEAD>
 | `MATCH` on more than one word; `MATCH` under `OR` or `NOT`; `ORDER BY` with `MATCH` | absent or refused |
 | A nearest-neighbour operator | absent; vector search is its own operation |
 
-Two records still say `ORDER BY`, `OFFSET` and `COUNT` are missing: the owner-direction record of 2026-11-30 and the title of [POAM-066](../../poam/rrflow-1.0-alpha/poam-066.md).
+The owner-direction record of 2026-11-30 says `ORDER BY`, `OFFSET` and `COUNT` are missing in its dated entries of 2026-12-01; they were built the next day.
 
 ## How a query passes through it
 

@@ -28,8 +28,12 @@ names describe cooperating layers, not independent products or stores:
 |---|---|
 | rrflowDB | One persistent AI engram containing governed knowledge, temporal graph state, reasoning state, evidence, and indexes. |
 | `RrdEngine` | Sole semantic transaction coordinator: authenticates, authorizes, binds read stamps, validates mutations and model proposals, and invokes the selected storage profile. |
-| rrflowKV | Durable physical profile: WAL, sequence allocation, MVCC snapshots, mutable memtable, immutable segments, manifests, flush, compaction, and recovery. |
+| rrflowKV | The versioned, ACID key-value store beneath rrflowDB. The framework has it route across memory, hot and cold; today it is a module of rrflowDB over rrflowLSM only. |
+| rrflowTX | The transaction contract: one snapshot, staged writes, one publish or none, first committer wins. |
+| rrflowLSM | Hot disk persistence: WAL, sequence allocation, MVCC snapshots, mutable memtable, immutable segments, manifests, flush, compaction, and recovery. |
+| rrflowCLD | Cold columnar history behind one backend trait. A background task writes it from the runtime log; no query reads it yet. |
 | rrflowMX | Non-durable physical profile implementing the same semantic storage port for volatile and conformance execution. |
+| rrflowCX | Cluster contracts, consensus and transport. No request passes through it; a clustered server is not available. |
 | rrflowQL | Query language and planning boundary selecting native fast operators or the analytical path. |
 | Arrow substrate | Shared columnar buffer model used by eligible immutable segment pages and streamed analytical batches. |
 | DataFusion | Bounded vectorized execution over stamped Arrow batches; it does not authorize or commit RRFlow state. |
@@ -37,6 +41,14 @@ names describe cooperating layers, not independent products or stores:
 | LFG | Optional CPU analysis that supplies bounded observations to SWAG; it neither dispatches models nor authorizes effects. |
 | SWAG and selected model adapter | Configured System One selection and engine-admitted dispatch; recipe, branch and context proposals remain constrained by the [LFG/SWAG contract](../reference/inference/lfg-swag.md). |
 | HTTP, WebSocket, SDK, MCP, CLI, Connectome | Transport and client surfaces invoking public `RrdEngine` capabilities without recreating engine logic. |
+
+The component names and their order are owned by the
+[framework's component table](code-structure-and-conventions.md#12-components-and-what-each-may-use).
+This record was written before rrflowLSM was named apart from rrflowKV: below
+this table, where it gives rrflowKV the WAL, memtable, segments, manifests,
+flush, compaction or page cache, read rrflowLSM. The flow on `main`, hop by
+hop with file names, is in
+[the components running as one engine](../reference/components/one-engine.md).
 
 ## Write and commit flow
 

@@ -12,6 +12,7 @@ A page describes `main` at the revision in its status line. It is corrected in t
 
 | Subject | Durable warp | Checkout record | State |
 |---|---|---|---|
+| The components running as one engine | [`rrflow://rrflow-instance/data/reference/components/one-engine`](rrflow://rrflow-instance/data/reference/components/one-engine) | [`one-engine.md`](one-engine.md) | one query and one write through every component; rrflowCLD, rrflowCX and rrflowMX are on neither path |
 | rrflowLSM, hot disk persistence | [`rrflow://rrflow-instance/data/reference/components/rrflowlsm`](rrflow://rrflow-instance/data/reference/components/rrflowlsm) | [`rrflowlsm.md`](rrflowlsm.md) | built; one writer; 43 of Fjall's 84 capabilities; behind Fjall at one million claims |
 | rrflowCLD, cold columnar storage | [`rrflow://rrflow-instance/data/reference/components/rrflowcld`](rrflow://rrflow-instance/data/reference/components/rrflowcld) | [`rrflowcld.md`](rrflowcld.md) | no format of its own: it writes Parquet or Vortex; read by no query |
 | rrflowMX, in-memory working state | [`rrflow://rrflow-instance/data/reference/components/rrflowmx`](rrflow://rrflow-instance/data/reference/components/rrflowmx) | [`rrflowmx.md`](rrflowmx.md) | a reference store for tests; what it is meant to be is undecided |
