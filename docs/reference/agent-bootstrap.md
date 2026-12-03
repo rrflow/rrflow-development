@@ -169,9 +169,12 @@ record does not duplicate those process-execution semantics.
 
 SurrealDB is the competitor whose capabilities RRFlow must have, faster;
 Qdrant is the reference for the search capabilities RRFlow authors itself;
-PostgreSQL's capabilities are the transaction bar. None is a model, and none
-of their code, dependencies or names enters RRFlow's or Connectome's code
-(owner, 2026-11-30). Lance, Fjall, and other Rust libraries are engineering
+neither is a model, and none of their code, dependencies or names enters
+RRFlow's or Connectome's code (owner, 2026-11-30). PostgreSQL is what RRFlow
+deconstructs: its capabilities are the transaction bar, and rrflowDB's
+PostgreSQL core profile (H-08) lets RRFlow work as PostgreSQL, optimized for
+AI and SQL scripts, properly ACID (owner, 2026-12-02); RRFlow authors it, with
+no PostgreSQL code or dependency. Lance, Fjall, and other Rust libraries are engineering
 references, not RRFlow module templates. Authorized source adaptation starts
 by recording the exact useful behavior, algorithm, failure semantics, and
 provenance in the execution map. The implementation is then authored at the
