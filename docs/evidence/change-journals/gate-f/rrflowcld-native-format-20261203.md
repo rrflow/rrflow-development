@@ -41,6 +41,8 @@ The installed restart test failed on the first run with "cold history generation
 
 The candidate then failed its gate (merge alarm 550): `check_generated_surfaces.py` found the TypeScript schema stale. The contract's new variant changes the OpenAPI document, and that check had not been run locally. The TypeScript schema was regenerated with `pnpm generate`, and the new digest was carried into the other four SDKs' generated files, the contract's digest constant and the six references that cite it. No check was changed.
 
+The next run failed one test further on: the Lab's storage qualification keeps golden copies of schemas that embed the engram configuration, in `eval/schemas/storage-manifest-v1.json`, `storage-campaign-v1.json` and `storage-segment-v1.json`. They were regenerated with the test's own switch, `RRFLOW_UPDATE_STORAGE_GOLDENS`. A search then found no other stored file that embeds the cold-history schema.
+
 ## Evidence
 
 | Command | Result |
@@ -55,6 +57,7 @@ The candidate then failed its gate (merge alarm 550): `check_generated_surfaces.
 | `python scripts/ci/check_architecture.py` | OK |
 | `python scripts/ci/check_generated_surfaces.py` | OK after regeneration: 88 operations, OpenAPI `f52a121e…` |
 | `cargo test --locked -p rrd-client --test generated_catalogue` | 5 passed |
+| `cargo test --locked -p rrflow-lab-qualification-storage` | passed after the goldens were regenerated |
 
 ## Not proven
 

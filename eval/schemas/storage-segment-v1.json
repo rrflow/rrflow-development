@@ -535,6 +535,20 @@
       "oneOf": [
         {
           "additionalProperties": false,
+          "description": "rrflowCLD's own format. It has no settings.",
+          "properties": {
+            "format": {
+              "const": "rrflow",
+              "type": "string"
+            }
+          },
+          "required": [
+            "format"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
           "properties": {
             "compression": {
               "$ref": "#/$defs/ColdHistoryCompression"
