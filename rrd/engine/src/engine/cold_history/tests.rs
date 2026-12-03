@@ -345,6 +345,11 @@ fn authenticated_generation_readback_reopens_and_rejects_corruption_and_limits()
         encoding: rrd_contract::ColdHistoryEncoding::Vortex,
         ..policy
     };
+    #[cfg(not(feature = "cld-vortex"))]
+    let policy = ColdHistoryPolicy {
+        encoding: rrd_contract::ColdHistoryEncoding::Rrflow,
+        ..policy
+    };
     engine.engram_configuration.storage.cold_history = Some(policy);
     let session = engine
         .create_session(

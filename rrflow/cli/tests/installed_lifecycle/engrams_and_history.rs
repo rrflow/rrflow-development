@@ -114,6 +114,7 @@ fn a_served_engram_is_found_proved_and_not_served_twice() {
 
 #[test]
 fn configured_cold_history_publishes_and_reads_after_process_restart() {
+    verify_cold_reopen(rrd_contract::ColdHistoryEncoding::Rrflow, "rrflow");
     verify_cold_reopen(
         rrd_contract::ColdHistoryEncoding::Parquet {
             compression: rrd_contract::ColdHistoryCompression::Zstd { level: 3 },
