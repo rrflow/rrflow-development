@@ -3,12 +3,14 @@ use crate::{Error, Result, WriteLimits};
 use rrflow_core::{ReadStamp, RuntimeChange, RuntimeChangePage};
 use std::time::Instant;
 
+mod native;
 #[cfg(feature = "cld-parquet")]
 mod parquet;
 mod rows;
 #[cfg(feature = "cld-vortex")]
 mod vortex;
 
+pub use native::RrflowHistory;
 #[cfg(feature = "cld-parquet")]
 pub use parquet::ParquetHistory;
 #[cfg(feature = "cld-vortex")]
@@ -24,6 +26,8 @@ pub struct HistoryArtifact {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum HistoryFormat {
+    /// rrflowCLD's own format. The other two are reference modules.
+    Rrflow,
     Parquet,
     Vortex,
 }
@@ -31,6 +35,7 @@ pub enum HistoryFormat {
 impl HistoryFormat {
     pub fn name(self) -> &'static str {
         match self {
+            Self::Rrflow => "rrflow",
             Self::Parquet => "parquet",
             Self::Vortex => "vortex",
         }
@@ -40,6 +45,7 @@ impl HistoryFormat {
     }
     pub fn reader(self) -> Result<Box<dyn ColdStorageBackend>> {
         match self {
+            Self::Rrflow => HistoryWriter::Rrflow.open(),
             Self::Parquet => HistoryWriter::Parquet(crate::Encoding::default()).open(),
             Self::Vortex => HistoryWriter::Vortex.open(),
         }
@@ -47,6 +53,7 @@ impl HistoryFormat {
 }
 
 pub enum HistoryWriter {
+    Rrflow,
     Parquet(crate::Encoding),
     Vortex,
 }
@@ -54,6 +61,7 @@ pub enum HistoryWriter {
 impl HistoryWriter {
     pub fn open(self) -> Result<Box<dyn ColdStorageBackend>> {
         match self {
+            Self::Rrflow => Ok(Box::new(RrflowHistory)),
             #[cfg(feature = "cld-parquet")]
             Self::Parquet(settings) => Ok(Box::new(ParquetHistory(settings))),
             #[cfg(feature = "cld-vortex")]

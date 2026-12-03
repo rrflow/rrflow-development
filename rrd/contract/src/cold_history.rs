@@ -99,7 +99,7 @@ impl ColdHistoryReadResult {
         match (request.generation, &self.generation) {
             (None, None) if self.changes.is_empty() => Ok(()),
             (Some(expected), Some(generation))
-                if matches!(generation.format.as_str(), "parquet" | "vortex")
+                if matches!(generation.format.as_str(), "rrflow" | "parquet" | "vortex")
                     && generation.generation == expected
                     && expected <= self.current_generation
                     && generation.requested_after_cursor < generation.through_cursor

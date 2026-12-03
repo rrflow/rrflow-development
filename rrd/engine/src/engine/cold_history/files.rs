@@ -98,6 +98,7 @@ pub(super) fn limits(policy: &ColdHistoryPolicy, deadline: Instant) -> Result<Wr
 
 pub(super) fn writer(policy: &ColdHistoryPolicy) -> Result<Box<dyn ColdStorageBackend>> {
     match policy.encoding {
+        rrd_contract::ColdHistoryEncoding::Rrflow => Ok(rrflow_cld::HistoryWriter::Rrflow.open()?),
         rrd_contract::ColdHistoryEncoding::Parquet {
             compression,
             dictionary,

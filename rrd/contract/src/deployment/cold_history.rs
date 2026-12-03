@@ -21,6 +21,8 @@ pub struct ColdHistoryPolicy {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "format", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ColdHistoryEncoding {
+    /// rrflowCLD's own format. It has no settings.
+    Rrflow,
     Parquet {
         compression: ColdHistoryCompression,
         dictionary: bool,

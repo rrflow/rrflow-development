@@ -96,7 +96,7 @@ Not on this path: rrflowCLD, rrflowCX, rrflowQL (except a transaction program, w
 |---|---|---|
 | rrflowKV routes across memory, hot and cold | rrflowKV is a module of rrflowDB over rrflowLSM only. Nothing routes | [rrflowKV](rrflowkv.md) |
 | rrflowDB is the coordinator on top, using all the others | Five crates sit above rrflowDB and use it, rrflowQL among them | [rrflowDB](rrflowdb.md) |
-| rrflowCLD is the cold tier | A copy of the log, in Parquet or Vortex, that no query reads | [rrflowCLD](rrflowcld.md) |
+| rrflowCLD is the cold tier | A copy of the log that no query reads. It has a format of its own; the installed engine still writes Parquet | [rrflowCLD](rrflowcld.md) |
 | rrflowMX is in-memory working state | The daemon never runs on it; tests do | [rrflowMX](rrflowmx.md) |
 | rrflowTX owns timestamps and read stamps | The read stamp is issued by rrflowDB, and the client supplies transaction time | [rrflowTX](rrflowtx.md) |
 | rrflowCX is the cluster | No request passes through it | [rrflowCX](rrflowcx.md) |

@@ -5838,6 +5838,7 @@ dependencies = [
  "arrow-cast",
  "arrow-schema",
  "bytes",
+ "lz4_flex 0.14.0",
  "parquet",
  "rrflow-arrow",
  "rrflow-core",

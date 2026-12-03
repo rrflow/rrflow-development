@@ -10,7 +10,6 @@ pub(super) struct PreparedRows {
     pub rows: Vec<QueryRow>,
     #[cfg(feature = "cld-parquet")]
     pub metadata: BTreeMap<String, String>,
-    #[cfg(feature = "cld-vortex")]
     pub input_bytes: usize,
 }
 
@@ -97,7 +96,6 @@ pub(super) fn prepare(
         rows,
         #[cfg(feature = "cld-parquet")]
         metadata,
-        #[cfg(feature = "cld-vortex")]
         input_bytes: limits.max_input_bytes - remaining,
     })
 }

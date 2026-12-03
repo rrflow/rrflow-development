@@ -23,6 +23,8 @@ The [database semantics audit](../../reference/data/database-semantics.md) at
 `b7def0fc7` confirms authenticated, bounded Parquet generation readback with
 artifact/source verification. A stamped query/context read spanning the eligible tiers remains outstanding.
 
+On 2026-12-03 rrflowCLD gained a format of its own behind the same trait: `RrflowHistory` (`rrflow/cld/src/history/native.rs`), always compiled, chosen by `storage.cold_history.encoding = { format = "rrflow" }` ([journal](../../evidence/change-journals/gate-f/rrflowcld-native-format-20261203.md)). It passes the stamped-history tests the other two pass and the installed restart test. Still open: the bundled install writes Parquet and Parquet is in the default build; the format is not in the comparison program and is unmeasured; no reader opens one group or one column.
+
 ## Impact
 
 The installed history reader can reopen either supported format when its

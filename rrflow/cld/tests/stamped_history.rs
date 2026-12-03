@@ -42,6 +42,11 @@ fn encoding() -> Encoding {
 }
 
 #[test]
+fn stamped_rrflow_generation() {
+    verify(&rrflow_cld::RrflowHistory);
+}
+
+#[test]
 #[cfg(feature = "cld-parquet")]
 fn stamped_parquet_generation() {
     verify(&ParquetHistory(encoding()));
