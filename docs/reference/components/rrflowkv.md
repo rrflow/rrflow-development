@@ -1,0 +1,84 @@
+# rrflowKV
+
+**Status:** active component reference; describes `main` at `5f6188257` on 2026-12-03 and claims no release evidence
+**Coordinate:** `rrflow://rrflow-instance/data/reference/components/rrflowkv`
+**Owner:** what rrflowKV is, what it owns, what is built and how it is proven; the [framework](../../architecture/code-structure-and-conventions.md) owns its place and the [roadmap](../../roadmap/rrflow-1.0.md) and [POA&M](../../poam/rrflow-1.0-alpha.md) own status
+
+## What it is
+
+The key-value store: ordered byte keys with versions, under transactions.
+
+- **Crate:** `rrflow/kv` in the framework. **It is not built.** The code is a module of another crate, `rrflow/db/src/rrflow_kv/`, with its key grammar beside it.
+- **The module's own words:** "Persistent rrflowKV implementation of the physical `StorageEngine` port. Semantic repositories encode logical keyspaces as stable byte prefixes and publish through this store's snapshot transaction." (`rrflow/db/src/rrflow_kv.rs`)
+- **The owner, 2026-11-25:** "rrflowKV is suppose to be properly pulled into this repo and truly be its own A low-level, versioned, embedded, ACID-compliant, key-value database for Rust."
+- **The owner's table, 2026-11-26:** "Unified key-value abstraction routing reads/writes across memory, hot LSM, and cold columnar tiers", depending on rrflowTX, rrflowLSM, rrflowCLD and rrflowMX.
+
+## What it owns and may use
+
+| | Framework, 1.2 | In the code |
+|---|---|---|
+| Owns | key-value routing across memory, hot and cold | the durable store over rrflowLSM, and the key grammar. It routes nothing: it is the hot tier only |
+| May use | rrflowTX, rrflowLSM, rrflowCLD, rrflowMX | `rrflow-lsm` and `rrflow-tx`. It does not use rrflowCLD. rrflowMX is a separate store chosen in its place, not a tier beneath it |
+| Used by | rrflowCX, rrflowQL, rrflowDB | everything that uses `rrflow-db` |
+
+It cannot be embedded alone. The module depends on the rest of `rrflow-db` (`access`, `control`, the repositories) and they depend on it.
+
+## Public surface
+
+All of it is exported from `rrflow-db`.
+
+| Purpose | Names |
+|---|---|
+| The store | `RrflowKvStore`: `create_new`, `open_existing`, `open`, and each with options |
+| Maintenance | `flush`, `try_maintenance_step`, `compact`, `garbage_collect` |
+| Evidence of what opening cost | `RrflowKvOpenEvidence`, `RrflowKvReconciliationEvidence` |
+| Inspection and repair, offline | `RrflowKvInspector`, `RrflowKvTailRepair`, `StorageInspectionCursor` |
+| For the cluster adapter, on the raw database | `create_rrflow_kv_database`, `prepare_rrflow_kv_commit`, `rrflow_kv_commit_outcome` |
+| Snapshot artifacts | `rrflow_kv_snapshot_artifact_view`, `rrflow_kv_snapshot_object_references` |
+
+**There is no public way to build a key.** The key grammar is private to the crate; its own words are "neither `rrflow-core` nor a client may construct rrflowKV keys".
+
+## How a write and a read pass through it
+
+1. Opening creates or opens an rrflowLSM database stamped with the format `RRKV0001` and refuses any other. It then matches live snapshot leases to physical checkpoints.
+2. Beginning a transaction takes the store's shared lock and opens an rrflowLSM transaction at the current sequence.
+3. A read takes the shared lock and reads through that transaction, which includes the transaction's own writes.
+4. A key arrives already encoded: a format tag, `RRKV0001`, a family byte, a subspace byte, then the fields in an encoding that sorts the same as the values. Version fields are inverted, so the newest version sorts first. Seventeen families and forty-seven spaces are defined (`key_codec.rs`, `keyspaces/space.rs`).
+5. A commit takes the store's **exclusive** lock, so one commit at a time. It makes a checkpoint for each snapshot the commit stages, commits through rrflowLSM at the durability asked for, and returns the sequences it was given.
+6. Maintenance is offered, never queued: it tries the lock and gives up if a reader or writer holds it.
+
+The physical sequence is separate from the logical cursor and the claim sequence the layers above keep.
+
+## Settings
+
+It has none of its own. It passes rrflowLSM's `DatabaseOptions` through, and the engine supplies them (`rrd/engine/src/engine/instance.rs`); see [rrflowLSM](rrflowlsm.md#settings). Durability is chosen for each commit.
+
+## What it is compared with
+
+Fjall, through the same storage port ([rrflowLSM](rrflowlsm.md#what-it-is-compared-with) has the numbers), and PostgreSQL as the transaction bar ([rrflowTX](rrflowtx.md#what-it-is-compared-with)).
+
+## How it is proven
+
+- **Its own tests:** opening fails closed on an empty or partial directory; maintenance stays within bounds; a soak of puts, updates and deletes against an exact model; typed keys persist; the read-only inspector; a child process killed with SIGKILL and reopened.
+- **Unit tests:** fifteen for the store, eight for the key grammar, ten for the keyspaces, with three frozen fixtures of keys and layout.
+- **Shared tests:** the conformance tests listed under [rrflowDB](rrflowdb.md#how-it-is-proven) each assert that rrflowKV's state survives a reopen.
+- **CI:** as for rrflowDB. The benchmarks and the Fjall comparison run only on dispatch.
+
+## Not built
+
+| Gap | Owner |
+|---|---|
+| The crate `rrflow/kv`, separate from `rrflow-db` and able to be embedded alone | framework, section 4, package 5 |
+| Routing across memory, hot and cold, which is what the owner's table says it is | not started; the cold half is today in `rrd-engine` |
+| More than one commit at a time | [owner direction, 2026-11-30](../../roadmap/engine-identity-owner-direction-20261130.md) |
+| Maintenance holds the exclusive lock across a flush and stalls every search ([POAM-087](../../poam/rrflow-1.0-alpha/poam-087.md)) | Gate E |
+| Direct versioned reads closed ([POAM-028](../../poam/rrflow-1.0-alpha/poam-028.md)) | Gate C, C-04 |
+| Recovery, backpressure, a full disk and durability proven on an installed store ([POAM-035](../../poam/rrflow-1.0-alpha/poam-035.md)) | Gate C, C-07 |
+
+One open question blocks the separation: whether the planning of a semantic commit can sit below rrflowKV without taking the key grammar with it.
+
+## Read for this page
+
+Read: `rrflow_kv.rs` and its `store`, `transaction`, `engine`, `commit` and `types` modules; `key_codec.rs`; `keyspaces.rs` and `keyspaces/space.rs`; the restructure plan in full; Gate C.
+
+Not read: the bodies of the snapshot, inspection and codec modules, test bodies, and the storage reference pages. Nothing was built or run.
