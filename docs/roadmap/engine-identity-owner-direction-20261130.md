@@ -90,6 +90,31 @@ What is still open:
   - J-04's evaluation harness owns the fixed-hardware benchmarks. Nothing yet runs the software for outside AI tools to test.
   - The pasted part, nested projects such as a frontend and a backend each with its own security boundary, depends on [POAM-097](../poam/rrflow-1.0-alpha/poam-097.md): a live query ignores the caller's data policy.
 
+Late that night, with the two Connectome packages that use the new rrflowQL still on local branches:
+
+> you have to get this pushed and merged that has to stop we are getting no where
+
+Both were pushed that night. Connectome pull request 132 (the editor, with the engine pin moved to `97bc9f9d7` and the goldens rewritten) was queued to merge. Pull request 133 (the Explorer's paging in the engine) is held until its native capture is done. The first capture showed every table empty: the shared pagination store held page 0 for an empty set, so the first read asked the engine for `OFFSET -25`. The smoke tests mock the engine and passed. The defect is fixed in 133.
+
+Then:
+
+> but you understand we are suppose to have postgres deconstructed where we can even have it work as postgres optimized for AI and sql scripts while having it properly ACID, and the connectome needs to have no regression the engine needs to support the capabilities that need to be authored as rrflow and rewritten since surrealdb should only be compared and competitor
+
+Each part, against the records and `main` at `97bc9f9d7`:
+
+| The owner's words | Where it is written | On `main` |
+|---|---|---|
+| "postgres deconstructed where we can even have it work as postgres optimized for AI and sql scripts" | The [rrflowDB PostgreSQL core profile](../reference/protocol/postgresql.md): "inspired by PostgreSQL and dedicated to AI knowledge, memory, reasoning, retrieval, and evidence", PostgreSQL 18 behaviour for the listed SQL over frontend/backend protocol 3.0. [Gate H, H-08](rrflow-1.0/gate-h.md#h-08-postgresql-compatibility-packages) owns it, in three packages: H-08a (executable specification), H-08b (relational values and catalogue) and H-08c (SQL transaction semantics) | Not started. No listener serves PostgreSQL clients, and rrflowQL is RRFlow's own language, not SQL. The contract's file table still names crate paths from before the restructure |
+| "while having it properly ACID" | The [table above](#each-part-against-main); H-08c | One commit at a time per store; snapshot isolation only, so write skew is not prevented. H-08c's acceptance says "SERIALIZABLE requests are explicitly rejected", which is an agent-written scope limit; PostgreSQL's SERIALIZABLE prevents write skew |
+| "the connectome needs to have no regression the engine needs to support the capabilities that need to be authored as rrflow and rewritten" | 2026-11-30 and 2026-12-02 above; the [re-authoring map](#connectome-re-authoring-map) | Engine capabilities still missing for converted views: retiring a table at once, line and polygon geometry, a live query that applies the caller's data policy ([POAM-097](../poam/rrflow-1.0-alpha/poam-097.md)), GROUP BY and SUM, nearest-neighbour search in rrflowQL |
+| "surrealdb should only be compared and competitor" | 2026-11-30 above | Engine product code names neither SurrealDB nor Qdrant, and `check_architecture.py` fails a file that does |
+
+One record was corrected. `AGENTS.md`, the agent bootstrap and the framework said of all three products, PostgreSQL included, that none of "their code, dependencies or names" enters RRFlow's code. The owner's words of 2026-11-30 kept SurrealDB and Qdrant out ("surrealdb, qdrant, these are not to be inside the codebase"). They never kept PostgreSQL's name out, and RRFlow cannot work as PostgreSQL without implementing its protocol under its name. `check_architecture.py` already bans only the two (`reference_products = ["surreal", "qdrant"]`). The three records now say that PostgreSQL is what RRFlow deconstructs, and that RRFlow authors the profile itself: no PostgreSQL code or dependency enters, only the protocol and SQL it implements.
+
+Asked, not decided:
+- Where H-08 goes in the order of work of 2026-12-02, which has retire-by-kind next and then line and polygon geometry.
+- Whether H-08c implements SERIALIZABLE or keeps rejecting it.
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -98,7 +123,7 @@ In one place, the relationship to each product:
 |---|---|---|
 | SurrealDB | The competitor. RRFlow must have its capabilities and be faster, with the same deep reasoning. It was never a model; the owner's words of 2026-11-25 and 2026-11-26 described how the owner envisioned RRFlow working | Nothing: no code, dependency or name |
 | Qdrant | The reference for search capabilities, which the owner rates "much better then surrealDB": HNSW, BM25, filtered and hybrid search. RRFlow authors them itself, on rrflowLSM, rrflowCLD, rrflowMX and rrflowQL, and the engine triggers them | Nothing: no code, dependency or name |
-| PostgreSQL | The transaction capability bar: concurrent writes, configurable isolation, and the rest of "its fully capabilities" | None today |
+| PostgreSQL | What RRFlow deconstructs. Its capabilities are the transaction bar: concurrent writes, configurable isolation, and the rest of "its fully capabilities". On 2026-12-02 the owner added that RRFlow can "work as postgres optimized for AI and sql scripts", which is the rrflowDB PostgreSQL core profile (H-08) | No code or dependency. The protocol and SQL it implements, authored by RRFlow (H-08, not started) |
 
 - **Records corrected.** Records written by agents had turned SurrealDB into a model to copy ("Modelled on SurrealDB's repository" in the restructure plan; a layout source in the framework) and read the owner's words of 2026-11-28 ("full permission to use their code to advance") as permission to bring Qdrant code into `rrflow-vector`. All are corrected. `AGENTS.md`, the agent bootstrap and the framework now state the table above in the same words.
 - **The engine's code is clean, with a check.** `check_architecture.py` fails any file in `rrflow/`, `rrd/` or the root `Cargo.toml` that names either product (`rules.reference_products` in `architecture.toml`).
@@ -211,6 +236,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Seventh change, 2026-12-02: the owner's last two messages of that day. `AGENTS.md`, the [agent bootstrap](../reference/agent-bootstrap.md) and the [framework](../architecture/code-structure-and-conventions.md) keep SurrealDB's and Qdrant's code, dependencies and names out, and say that PostgreSQL is what RRFlow deconstructs, with the PostgreSQL core profile authored by RRFlow.
 - Sixth change, 2026-12-02: the owner's answer on Connectome's push-to-`main` run and the weekly LSM benchmark. [CI operations](../operations/ci.md) and the [rrflowKV benchmark reference](../reference/storage/rrflowkv-benchmark-harness.md) say the benchmark runs on dispatch.
 - Fifth change, 2026-12-02: the owner disabled the nightly; it is removed from source and from [CI operations](../operations/ci.md), and the owner's order of work is recorded.
 - Fourth change, 2026-12-02: the owner's messages of that day, the disagreement on the nightly, and the CI history; [CI operations](../operations/ci.md) routes manifests to the policy check and repository data to the crates that read it.

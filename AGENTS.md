@@ -165,12 +165,17 @@ become another semantic, planning, lifecycle, or status authority.
 SurrealDB is the competitor: RRFlow must have its capabilities and be faster,
 with the same deep reasoning. Qdrant is the reference for search capabilities
 (HNSW, BM25, filtered and hybrid search), which RRFlow authors itself on
-rrflowLSM, rrflowCLD, rrflowMX and rrflowQL. PostgreSQL's capabilities are the
-transaction bar. None of them is a model, and none of their code, dependencies
-or names enters RRFlow's code or Connectome's (owner, 2026-11-30;
-`check_architecture.py` fails an engine product file that names one;
-Connectome's inherited client is re-authored view by view, with no
-regression). Upstream Rust libraries are reference inputs,
+rrflowLSM, rrflowCLD, rrflowMX and rrflowQL. Neither is a model, and none of
+their code, dependencies or names enters RRFlow's code or Connectome's (owner,
+2026-11-30; `check_architecture.py` fails an engine product file that names
+one; Connectome's inherited client is re-authored view by view, with no
+regression, on capabilities the engine authors first). PostgreSQL is what
+RRFlow deconstructs: its capabilities are the transaction bar, and rrflowDB's
+PostgreSQL core profile (Gate H, H-08) lets RRFlow work as PostgreSQL,
+optimized for AI and for SQL scripts, properly ACID (owner, 2026-11-30 and
+2026-12-02). RRFlow authors that profile itself: no PostgreSQL code or
+dependency enters, only the protocol and SQL it implements. Upstream Rust
+libraries are reference inputs,
 not architecture. Before adapting code from Lance, Fjall, or another library,
 map the useful behavior, algorithm, failure
 semantics, and provenance to one canonical RRFlow boundary and its owning
