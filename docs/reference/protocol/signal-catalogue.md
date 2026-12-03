@@ -19,7 +19,7 @@ becomes lifecycle, planning, status, or evidence authority.
 | Signal contract version | `1` |
 | Runtime trace contract version | `1` |
 | Signal catalogue SHA-256 | `239df2ced5974d4351ca01565369646964cb65c63d0fbae01dddccb4c3ac5a07` |
-| OpenAPI document SHA-256 | `7d118dcc05f099348810e08897edff472522c8e5ea2f5682cb09471a1cbf6e2b` |
+| OpenAPI document SHA-256 | `f52a121e060ff10b411338ab0547865ad9b36a86a749cea329b6b9818d9fb80d` |
 | Default diagnostic level | `normal` |
 | Default metric cardinality limit | `2000` points per collection cycle |
 
