@@ -89,6 +89,7 @@ Not on this path: rrflowCLD, rrflowCX, rrflowQL (except a transaction program, w
 - **One engine, one engram, one scope.** An installed engine has one storage root and one instance, and every key it writes carries the scope `instance:<id>` (`rrd/engine/src/engine/query.rs`, `rrflow/db/src/keyspaces/runtime.rs`).
 - **Domains are labels.** A schema can place a kind or a collection in a domain (`rrflow/core/src/schema/organisation.rs`). No key holds the domain and nothing enforces it; the code says isolation "arrives with its enforcement in H-11d".
 - **Namespace, database and tenant are names in the authorization list only** (`rrd/contract/src/identity.rs`). No storage code keys on them, and no operation creates or lists a namespace, a tenant or a domain ([POAM-020](../../poam/rrflow-1.0-alpha/poam-020.md)).
+- **One daemon serves one project.** It opens one installed project when it starts (`rrd/server/src/process.rs`); a second project needs a second daemon. On 2026-12-03 the owner asked for "a namespace system where we have different project able to work off the running engine", which disagrees with two earlier owner statements; all three are [recorded and asked](../../roadmap/engine-identity-owner-direction-20261130.md#the-owners-words), and nothing is built until the owner answers.
 
 ## Where it is not yet one
 

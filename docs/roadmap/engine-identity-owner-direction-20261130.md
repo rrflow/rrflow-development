@@ -162,8 +162,34 @@ The order is the owner's: the documentation first, then the code. Each part, aga
 | "any capability or surreealDB code that exists in connectome or the engine are properly converted and authored as rrflow" | 2026-11-30 above; the [map](#connectome-re-authoring-map) | The engine: no file in `rrflow/` or `rrd/` names it, and a check fails one that does. The Lab's adapter that starts it as an outside process to measure it is kept, as recorded above. Connectome: 39 files still import the inherited client (55 at the start), 4 dependencies remain, and 84 of 348 capabilities are native (35 at the start), by `docs/native-client-requirement.json` |
 
 Asked, not decided:
-- What rrflowVCX is: a new name for rrflowCX, or rrflowCX mistyped. Nothing is renamed until the owner says.
+- ~~What rrflowVCX is.~~ Answered the same day, below: rrflowCX, mistyped. Nothing is renamed.
 - Whether knowledge paths move to the cluster component. The owner's words of 2026-11-16 put them on rrflowKV and rrflowCLD, and today's put them with multi-node. Both are recorded.
+
+Later on 2026-12-03, after the one-engine page and rrflowCLD's own format had merged, answering the question above:
+
+> i kust meant rrflowCX that was a mistype, we have new ones connectome has connectomeML and then properly has all of the capabilities authored as rrflow and its engine if converting surrealDB code properly to rrflow and the engine is missing this to properly display we change it we should have a namespace system where we have different project able to work off the running engine
+
+Each part, against the records and `main` at `3eafbeb94`:
+
+| The owner's words | Where it is written | On `main` |
+|---|---|---|
+| "i kust meant rrflowCX that was a mistype" | The question above | Settled. The component is rrflowCX (`rrflow/cx`, `rrflow/cx-operator`). No record, crate or name changes |
+| "connectome has connectomeML" | The owner named it once before, on 2026-11-25: "I am expecting connectomeML connectomeSTUDIO where we have it built properly" ([2026-11-29 record](engine-structure-owner-direction-20261129.md)). The [dependency spine](rrflow-1.0/executable-dependency-spine.md) has one sentence: "For ConnectomeML, the UI selects an admitted model and presents engine-owned inference results" | Not built, and not defined beyond those two sentences. Nothing in this repository is named for it. Connectome's own tree was not searched for this entry |
+| "properly has all of the capabilities authored as rrflow and its engine" | 2026-11-30 and 2026-12-01 above; the [map](#connectome-re-authoring-map) | Unchanged since the entry above: 39 Connectome files import the inherited client and 84 of 348 capabilities are native, by Connectome's `docs/native-client-requirement.json` at `75521b13`. Not counted again for this entry |
+| "if converting surrealDB code properly to rrflow and the engine is missing this to properly display we change it" | The same rule as 2026-11-30 ("Where the engine lacks the capability, the engine is built first") and 2026-12-02 | The rule stands: an engine package first, then the Connectome view |
+| "we should have a namespace system where we have different project able to work off the running engine" | Two earlier owner statements say otherwise; see below | One daemon opens one installed project (`rrd/server/src/process.rs`: `RrdEngine::open_installed(&args.project, …)`) and holds one `RrdEngine` (`rrd/server/src/http/server.rs`). Every key carries the one scope `instance:<id>`. To work on a second project today, a second daemon is started; the per-user instance registry (`rrd/engine/src/engine/instance_registry.rs`) lists them and is "a candidate list and never authority". Namespace and database are names in the authorization list only, and [instance topology](../architecture/instance-topology.md) records them as "Superseded by domains" |
+
+**Three owner statements on projects and engines disagree.** All three are recorded; none is chosen here.
+
+| Date | The owner's words | What it gives |
+|---|---|---|
+| 2026-10-17 | One project, one engram (rrflowDB), one RRD instance (carried by the [engram organisation contract](../reference/data/engram-organisation.md) and [instance topology](../architecture/instance-topology.md)) | One engine for each project. A domain divides one engram and never spans two |
+| 2026-11-14 | Working on two projects means "two instances of rrflowDB running 2 pure instances of rrflowDB rrflowKV etc"; the noise of one must be silenced for the other | Two engines, nothing shared |
+| 2026-12-03 | "a namespace system where we have different project able to work off the running engine" | One running engine, several projects, a namespace for each |
+
+Asked, not decided:
+- Which holds. Either the one running engine serves several projects, each in its own namespace, and the statements of 2026-10-17 and 2026-11-14 are replaced; or each project keeps its own engine and the namespace system is something else (for example, one address that reaches every running engine). Under the first, what a namespace shares with its neighbours is also the owner's to say: only the process, with a storage root, log and backup for each project; or one store, with the namespace in every key.
+- What connectomeML is and does beyond choosing a model and showing the engine's inference results, and whether connectomeSTUDIO is still expected.
 
 ## What it changes
 
@@ -286,6 +312,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Tenth change, 2026-12-03: the owner's fourth message of that day. rrflowVCX is rrflowCX mistyped, and that question is closed. The three owner statements on projects and engines (2026-10-17, 2026-11-14, 2026-12-03) are set side by side and asked; [instance topology](../architecture/instance-topology.md) and the [engram organisation contract](../reference/data/engram-organisation.md) are not changed until the owner answers. connectomeML is recorded as named and undefined.
 - Ninth change, 2026-12-03: the owner's third message of that day. [The components running as one engine](../reference/components/one-engine.md) is added. The [system overview](../architecture/system-overview.md), the [engine data flow](../architecture/engine-data-flow.md) and the root [README](../../README.md) name the components as the framework's table does; the overview's rrflowCX and rrflowTX rows name their crates. [POAM-066](../poam/rrflow-1.0-alpha/poam-066.md)'s title no longer says ORDER BY is missing.
 - Eighth change, 2026-12-03: the owner's two messages of that day. The [reference-modules record](reference-modules-and-reasoning-fabric-owner-direction-20261120.md) marks its scratchpad question answered and points here for the UI-managed formats. The [2026-11-16 record](bitemporal-reasoning-owner-direction-20261116.md) no longer says three builds. One page for each component is added under [`docs/reference/components/`](../reference/components/README.md), and the [framework](../architecture/code-structure-and-conventions.md) names that place.
 - Seventh change, 2026-12-02: the owner's last two messages of that day. `AGENTS.md`, the [agent bootstrap](../reference/agent-bootstrap.md) and the [framework](../architecture/code-structure-and-conventions.md) keep SurrealDB's and Qdrant's code, dependencies and names out, and say that PostgreSQL is what RRFlow deconstructs, with the PostgreSQL core profile authored by RRFlow.
