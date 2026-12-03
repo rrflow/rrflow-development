@@ -39,6 +39,8 @@ Not read: `history/parquet.rs`, the engine's publication module, and the compari
 
 The installed restart test failed on the first run with "cold history generation does not match request". The contract checks a receipt's format name against a list, and the list held only `parquet` and `vortex`. The name was added. The format is text in the contract and an enum in the crate; that it is not one type is a defect this package does not fix.
 
+The candidate then failed its gate (merge alarm 550): `check_generated_surfaces.py` found the TypeScript schema stale. The contract's new variant changes the OpenAPI document, and that check had not been run locally. The TypeScript schema was regenerated with `pnpm generate`, and the new digest was carried into the other four SDKs' generated files, the contract's digest constant and the six references that cite it. No check was changed.
+
 ## Evidence
 
 | Command | Result |
@@ -51,6 +53,8 @@ The installed restart test failed on the first run with "cold history generation
 | `cargo test -p rrd-engine --test workspace_architecture` | 36 passed |
 | `cargo clippy -p rrflow-cld -p rrd-contract -p rrd-engine -p rrflow-cli --all-targets -- -D warnings` | clean |
 | `python scripts/ci/check_architecture.py` | OK |
+| `python scripts/ci/check_generated_surfaces.py` | OK after regeneration: 88 operations, OpenAPI `f52a121e…` |
+| `cargo test --locked -p rrd-client --test generated_catalogue` | 5 passed |
 
 ## Not proven
 
