@@ -115,6 +115,24 @@ Asked, not decided:
 - Where H-08 goes in the order of work of 2026-12-02, which has retire-by-kind next and then line and polygon geometry.
 - Whether H-08c implements SERIALIZABLE or keeps rejecting it.
 
+On 2026-12-03, answering a session that had reported its local Linux environment hung and had asked what the scratchpad is:
+
+> WSL was fixed, but why do we even need it?  We want paraquet to be managed by the UI where we have vortex and paraquet we can test with so they should be using the same adapter we have for this no?
+> scrtachpad is for each session of thinking and reasoning like codex and chatGPT
+
+Each part, against the records and `main` at `e18ca85bf`:
+
+| The owner's words | Where it is written | On `main` |
+|---|---|---|
+| "why do we even need it?" | No record requires WSL. [CI operations](../operations/ci.md) runs Linux on hosted runners | Nothing in the product or the gate needs it. A session used it for local Linux measurements: peak memory and allocated bytes are read from Linux only (`rrflow/db/examples/storage_comparison.rs`), and a memory-backed temporary directory there once made a write comparison meaningless ([journal](../evidence/change-journals/gate-c/rrflowkv-vs-fjall-comparison-20261120.md)). The Linux runner gives the same numbers on dispatch |
+| "they should be using the same adapter we have for this no?" | [Reference modules](reference-modules-and-reasoning-fabric-owner-direction-20261120.md); [POAM-090](../poam/rrflow-1.0-alpha/poam-090.md) | Yes. `rrflow/cld` has one port, `ColdStorageBackend` (`rrflow/cld/src/history.rs`), and Parquet and Vortex each implement it. The engine picks by the engram's `storage.cold_history.encoding` (`rrd/contract/src/deployment/cold_history.rs`), and a stored generation is read back with the format its receipt names |
+| "We want paraquet to be managed by the UI where we have vortex and paraquet we can test with" | Not written before today | Not built. Four gaps, all in the engine first: the default build contains Parquet only, and Vortex needs `--features cld-vortex` (`rrflow/cld/Cargo.toml`, `rrd/engine/Cargo.toml`); the encoding is set at install, and none of the eleven settings `project-configuration-apply` can change is the cold format (`rrd/contract/src/scoped_configuration.rs`); no engine answer says which formats a build holds; and Connectome names no Vortex and has no control for either |
+| "scrtachpad is for each session of thinking and reasoning like codex and chatGPT" | Answers open question 2 of the [reference-modules record](reference-modules-and-reasoning-fabric-owner-direction-20261120.md#open) | Not built. No record, type or operation holds a session's working notes. The nearest things are the task record and the prompt flight, and neither is a scratchpad |
+
+Asked, not decided:
+- Which builds offer the two formats to the UI. On 2026-11-19 the owner said Parquet "was only suppose to be used to test and compare later with the harness", and on 2026-11-16 named three builds: the development UI, the lab and the customer build. Today's default build, the one a customer would get, writes its cold tier as Parquet.
+- Whether a session's scratchpad is kept after the session ends, and whether the second brain may read it.
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -236,6 +254,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Eighth change, 2026-12-03: the owner's message of that day. The [reference-modules record](reference-modules-and-reasoning-fabric-owner-direction-20261120.md) marks its scratchpad question answered and points here for the UI-managed formats.
 - Seventh change, 2026-12-02: the owner's last two messages of that day. `AGENTS.md`, the [agent bootstrap](../reference/agent-bootstrap.md) and the [framework](../architecture/code-structure-and-conventions.md) keep SurrealDB's and Qdrant's code, dependencies and names out, and say that PostgreSQL is what RRFlow deconstructs, with the PostgreSQL core profile authored by RRFlow.
 - Sixth change, 2026-12-02: the owner's answer on Connectome's push-to-`main` run and the weekly LSM benchmark. [CI operations](../operations/ci.md) and the [rrflowKV benchmark reference](../reference/storage/rrflowkv-benchmark-harness.md) say the benchmark runs on dispatch.
 - Fifth change, 2026-12-02: the owner disabled the nightly; it is removed from source and from [CI operations](../operations/ci.md), and the owner's order of work is recorded.

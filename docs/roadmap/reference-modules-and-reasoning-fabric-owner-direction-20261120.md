@@ -65,4 +65,4 @@ The fabric rows are the kernel contract's K1, K4, S4 and S8. Nothing here change
 ## Open
 
 1. Whether the query export keeps a Parquet output. It is an interchange format a user asks for, not storage, but it is the product's other use of the Parquet crate.
-2. What the scratchpad holds, for how long, and whether it is the task record, the prompt flight, or a new record.
+2. What the scratchpad holds, for how long, and whether it is the task record, the prompt flight, or a new record. Answered on 2026-12-03: it "is for each session of thinking and reasoning like codex and chatGPT", so it is a session's own working space, neither of those records ([direction of that day](engine-identity-owner-direction-20261130.md#the-owners-words)). How long it is kept is asked there.
