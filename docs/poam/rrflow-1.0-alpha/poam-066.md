@@ -1,4 +1,4 @@
-# POAM-066 — rrflowQL has no GROUP BY, ORDER BY or SUM and MATCH takes one word
+# POAM-066 — rrflowQL has no GROUP BY or SUM and MATCH takes one word
 
 **Status:** active parent-owned POA&M detail
 **Coordinate:** `rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-066`

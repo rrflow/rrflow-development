@@ -4,8 +4,10 @@ RRFlow is a dynamic, bi-temporal reasoning engine: one reasoning-data engine
 for AI governance, reasoning, recall, and bounded context assembly. Every fact
 it holds carries the time it was true and the time it was known, and every
 query names both. RRD is its embedded and daemon runtime; rrflowDB,
-rrflowKV, rrflowMX, rrflowQL, Arrow/DataFusion, graph, lexical, vector,
-inference, and client capabilities remain parts of that one system.
+rrflowQL, rrflowKV, rrflowTX, rrflowLSM, rrflowCLD, rrflowMX, rrflowCX,
+Arrow/DataFusion, graph, lexical, vector, inference, and client capabilities
+remain parts of that one system. [The components running as one engine](docs/reference/components/one-engine.md)
+follows one query and one write through them.
 
 **Want to try it?** Start at [Try RRFlow](#try-rrflow): what works today, how to
 run it from source, and where to report what you find.
@@ -49,7 +51,7 @@ The [installed developer workflow and capability requirements](docs/roadmap/rrfl
 show how to judge the prototype from Connectome, including focus changes,
 multimodal ingestion, agent transactions, retrieval and optional hosting.
 The [database semantics reference](docs/reference/data/database-semantics.md)
-details the two temporal coordinates, DB/QL/KV/LSM/CLD responsibilities,
+details the two temporal coordinates, DB/QL/KV/TX/LSM/CLD responsibilities,
 transaction authority, record links versus graph edges, public protocols and
 the installed proof. It identifies missing behavior explicitly.
 The [PostgreSQL compatibility and independent database contract](docs/reference/protocol/postgresql.md)
@@ -57,7 +59,7 @@ defines the first SQL/client profile, native-engine integration, Turso exit,
 data portability and qualification. [H-08](docs/roadmap/rrflow-1.0/gate-h.md#h-08-postgresql-compatibility-packages)
 owns its implementation packages; compatibility is not yet implemented.
 
-rrflowKV supplies the native write-optimized durable state and recovery path;
+rrflowLSM, beneath rrflowKV, supplies the native write-optimized durable state and recovery path;
 prompt-local working state has a separate bounded lifetime. The engine publishes
 bounded, compressed Parquet copies of runtime history and exposes authenticated
 generation readback. These artifacts are derived: source history remains
@@ -250,7 +252,7 @@ definition; this portal does not reproduce those bodies.
 
 | Invariant | Owning section |
 |---|---|
-| Canonical names for RRFlow, RRD, `RrdEngine`, rrflowDB, rrflowKV, rrflowMX, rrflowQL, Arrow/DataFusion, vectors, inference, RRO, RROFLOW, LFG, SWAG, Governance, workspace, and Connectome | [Canonical component terminology](docs/architecture/system-overview.md#canonical-component-terminology) |
+| Canonical names for RRFlow, RRD, `RrdEngine`, rrflowDB, rrflowQL, rrflowKV, rrflowTX, rrflowLSM, rrflowCLD, rrflowMX, rrflowCX, Arrow/DataFusion, vectors, inference, RRO, RROFLOW, LFG, SWAG, Governance, workspace, and Connectome | [Canonical component terminology](docs/architecture/system-overview.md#canonical-component-terminology) |
 | One project ↔ one engram/rrflowDB ↔ one RRD instance; an account may own many engrams and a workspace groups engrams above the engine; deployment form, storage profile, endpoint presentation, security, and physical placement remain distinct | [Locked alpha topology](docs/architecture/instance-topology.md#locked-alpha-topology) and [deployment profiles](docs/reference/deployment/modes.md#independent-profile-coordinates) |
 | One semantic, security, transaction, mutation, and context authority | [ADR-0001 decision](docs/decisions/0001-single-engine-authority.md#decision) |
 | Adaptive exploration and model reasoning; closed contracts at durable state, external effect, replay, and evidence boundaries | [ADR-0002 decision](docs/decisions/0002-adaptive-reasoning-governed-effects.md#decision) |
@@ -352,7 +354,7 @@ the remaining [POAM-028](docs/poam/rrflow-1.0-alpha/poam-028.md) closure work. E
 rrflowMX/rrflowKV, rrflowKV reopen, and physical-counter evidence passes for
 the direct reads. C-05 is complete
 for the single-node alpha composition: retired physical readers are absent;
-`rrflow-lsm` is used only by the components the owner's table of 2026-11-26 lets use it (`rrflow-tx`, and `rrflow-db` until `rrflow-kv` exists); schemas require
+`rrflow-lsm` is used only by the components the owner's table of 2026-11-26 lets use it (`rrflow-tx`, and `rrflow-db` until `rrflow-kv` exists), and by `rrflow-cx` behind a feature, which `architecture.toml` records as pending removal; schemas require
 one explicit logical table map; and every persisted vector requires its
 canonical collection plus named-vector address. The generic vector artifact
 catalogue now admits only exact/compact and HNSW projections. Scalar, product,

@@ -44,7 +44,7 @@ all required profile cases pass against a real installed binary.
 | `rrflow-core/src/runtime.rs`, `schema.rs` | Canonical temporal records/relations, property values, schema catalogue | SQL type identity, typmods, nullability, defaults, constraints and relational schema evolution |
 | `rrflow-ql/src/syntax.rs`, `plan.rs` | Narrow rrflowQL grammar and stamped plans | PostgreSQL parsing, SQL binding/coercion/NULL semantics, relational DDL/DML and supported SELECT lowering |
 | `rrflow-ql/src/fusion.rs`, `arrow.rs` | DataFusion execution with materialized rows | Existing Gate F streaming work plus SQL semantic parity; parser dialect selection alone is insufficient |
-| `rrflow-db/src/transaction.rs` | Snapshot-isolated byte transaction and write-conflict detection | PostgreSQL statement snapshots, read/write overlay, savepoints, abort state, locks and constraint concurrency |
+| `rrflow/tx/src/transaction.rs` | Snapshot-isolated byte transaction and write-conflict detection | PostgreSQL statement snapshots, read/write overlay, savepoints, abort state, locks and constraint concurrency |
 | `rrd-engine/src/engine/transaction.rs` | Authorized leases, prepared mutations, idempotency and receipts | SQL session/transaction lifecycle mapped into that authority |
 | `rrd-server/src/http/` | RRD HTTP and WebSocket | Bounded PostgreSQL listener, authentication, wire state machine and codecs |
 | `rrflow-knowledge/src/pgvector_postgres.rs` | Outbound client to an external PostgreSQL/pgvector instance | No inbound PostgreSQL server capability is supplied by this adapter |

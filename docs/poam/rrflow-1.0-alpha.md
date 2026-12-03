@@ -79,7 +79,7 @@
 | POAM-063 | High | Open | [no SDK computes a commit's `operation_sha256`](rrflow-1.0-alpha/poam-063.md) |
 | POAM-064 | High | Open | [one record's properties are capped at 64 KiB with no engine chunking](rrflow-1.0-alpha/poam-064.md) |
 | POAM-065 | High | Open | [a physical write batch is capped at 16 MiB and reported only by failure](rrflow-1.0-alpha/poam-065.md) |
-| POAM-066 | High | Open | [rrflowQL has no GROUP BY, ORDER BY or SUM and MATCH takes one word](rrflow-1.0-alpha/poam-066.md) |
+| POAM-066 | High | Open | [rrflowQL has no GROUP BY or SUM and MATCH takes one word](rrflow-1.0-alpha/poam-066.md) |
 | POAM-067 | High | Open | [a budget truncation does not name its budget](rrflow-1.0-alpha/poam-067.md) |
 | POAM-068 | High | Open | [`rrflow install status` is documented but absent](rrflow-1.0-alpha/poam-068.md) |
 | POAM-069 | High | Open | [a first install is bounded by a fixed 30-second inventory limit](rrflow-1.0-alpha/poam-069.md) |
