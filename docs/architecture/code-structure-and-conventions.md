@@ -44,6 +44,8 @@ The owner's table of 2026-11-26. `rrflow-core` (shared types) may be used by all
 
 The daemon is `rrd/engine` (composition), `rrd/server` (network surface), `rrd/contract` and `rrd/client` (how a caller reaches it). Nothing else carries `rrd-`.
 
+Each component has one page under [`docs/reference/components/`](../reference/components/README.md): what it is, what it owns and may use beside what the code does, its public surface, how a write and a read pass through it, its settings, what it is compared with, how it is proven, and what is not built (owner, 2026-12-03). A pull request that changes what a page describes corrects the page.
+
 In the owner's words ([owner direction](../roadmap/engine-structure-owner-direction-20261129.md)):
 
 - rrflowKV: "A low-level, versioned, embedded, ACID-compliant, key-value database for Rust" (2026-11-25).

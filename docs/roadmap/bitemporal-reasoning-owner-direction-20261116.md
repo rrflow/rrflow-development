@@ -1,8 +1,8 @@
-# Bi-temporal reasoning and the three builds: owner direction of 2026-11-16
+# Bi-temporal reasoning and the two builds: owner direction of 2026-11-16
 
 **Status:** active owner direction record; not an accepted decision, plan or status. The [kernel contract](kernel-contract.md) remains the one active engineering plan, and promoting any item below to a package needs the owner's decision
 **Coordinate:** `rrflow://rrflow-instance/data/work-package/bitemporal-reasoning-owner-direction`
-**Owner:** records, verbatim, what the repository owner said on 2026-11-16 about the three builds, the engine's spine, bi-temporal reasoning and multi-session folding, and maps each part to the record that owns it or to none; the [roadmap](rrflow-1.0.md) and [POA&M](../poam/rrflow-1.0-alpha.md) keep status authority
+**Owner:** records, verbatim, what the repository owner said on 2026-11-16 about the two builds, the engine's spine, bi-temporal reasoning and multi-session folding, and maps each part to the record that owns it or to none; the [roadmap](rrflow-1.0.md) and [POA&M](../poam/rrflow-1.0-alpha.md) keep status authority
 **Verified against:** `main` at `cce43a20b` on 2026-11-16, by searching `docs/` and `crates/` for the terms named in each row
 
 This record continues the [DevWorld direction](devworld-owner-direction-20261116.md) and the [storage, concurrency and DevAssist direction](storage-and-devassist-owner-direction-20261116.md) of the same day.
@@ -11,7 +11,7 @@ This record continues the [DevWorld direction](devworld-owner-direction-20261116
 
 Typos are the owner's and are kept.
 
-On the three builds and the engine's spine:
+On the two builds and the engine's spine:
 
 > I should be able to have clear UI via connectome during devlopment that shows all of the latency, the individual dynamic links what schema for the task, the classifier code, and once I am absolutely proven that we have each one built so during development we have clear UI we have the private dev lab build and we have the customer build.  We have to be able to get rrflowDB completely optimized in rust while having acid, and other enhancements for rrflowLM rrflowCLD rrflowQL rrflowKV to flawlessly integrate to me it makes sense to have rrflowKV rrflowQL rrflowDB as the main dynamic aspect of the engine that then has clear pathways that allows for the rrflowLSM built to be optimized and first rival fjall and then surpass fjall, I need rrflowCLD to truly maximize its use to identify rrflowDB it should be able to bridge rrflowKV to its KV via RRflowQL and its transactional relationships right?  true machine language that are true triggers and dynamic optimized flows that are crystal clear, the knowledge paths are just extended resources that are optimized with rrflowKV/rrflowCLD and again we build it to properly have it offer to migrate into their primary.  the secondbrain has been discussed but i believe handwaving and all of my merges it was lost.  christ only knows what the fuck else.  I need this fucking cleaned up I need it crystal clear what the fuck it is and it needs to show true signs of challenging surrealDB so i can bring swag in have the same performance because we have it so each stage of thinking gets clear binary score choice guidance and then we have LFG become my dynamic engine for the prompt recipe system to help users always have prompts that start to get saved easily updated for that project and executed by clyffy my designated AI to work with frontierAI and for the developer and truly be their right hand assistant, i have other outside tools i hope the user will see and take advantage of devagotchi, nomen, shippinAI, etc
 
@@ -28,7 +28,7 @@ On the macOS retained-install test, the owner challenged its source. The refusal
 | Direction | Owner today | State |
 |---|---|---|
 | Connectome shows latency, each dynamic link, the schema chosen for the task and the classifier code during development | [Connectome client contract](../reference/client/connectome.md#development-loop) and kernel contract K12 | Direction exists; not verified here. Per-stage latency and classifier-code views have no record found |
-| Three builds: Connectome development UI, private development lab, customer build, each after its parts are proven | No record found | Open. No record defines the three builds or their separation |
+| Two builds: the private development lab build, with a clear Connectome UI during development, and the customer build, each after its parts are proven. This row said three until 2026-12-03; the owner's words above name two, and on 2026-12-03 the owner said "one build we have the customer version and the internal version" ([direction](engine-identity-owner-direction-20261130.md#the-owners-words)) | The framework, 1.3, gives internal code a `dev/` folder behind a `dev` feature | Open. No crate has the feature, and nothing separates the two versions |
 | rrflowDB optimized in Rust with ACID | [Kernel contract](kernel-contract.md), [system overview](../architecture/system-overview.md) | Named; no record states the optimization target or the ACID property to prove |
 | rrflowKV, rrflowQL and rrflowDB as the dynamic core, with pathways down to rrflowLSM | System overview terminology | Named. The pathways are not defined as a contract in any record found |
 | rrflowLSM first rivals Fjall, then surpasses it | K10 "LSM against Fjall" and the borrow-or-build floor check | Partly; see the [storage direction](storage-and-devassist-owner-direction-20261116.md#storage) for the measured and missing capabilities |
