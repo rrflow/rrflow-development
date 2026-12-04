@@ -17,6 +17,7 @@ measures it.
 |---|---|---|
 | 2026-10-17 | One project ↔ one engram (rrflowDB) ↔ one RRD instance. | Domains divide one engram. They never span engrams or create instances. |
 | 2026-10-18 | rrflowDB is "the pure Rust Postgres DB for AI". | A domain is the engram's catalogue namespace, and the PostgreSQL projection shows it as a SQL schema. |
+| 2026-12-03 | One running engine serves several projects, as a global catalogue, namespaces and a store for each project. It replaces the decision of 2026-10-17. | Not yet carried here. A domain still divides one project's store; where a namespace sits above the project, and whether a domain grant names it, is settled with the package that builds it ([owner direction record](../../roadmap/engine-identity-owner-direction-20261130.md#the-owners-two-answers-2026-12-03), [POAM-098](../../poam/rrflow-1.0-alpha/poam-098.md)). |
 | 2026-10-27 | Domains are configurable, with a default setup each project tunes; kinds are grouped; categories and tags can be created; data can be isolated; drill-down finds bottlenecks and what works; the design absorbs current research. | This record. |
 
 ## Terms
