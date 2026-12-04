@@ -29,6 +29,8 @@ One of, the owner's to choose because it changes what every engine candidate cos
 
 Recommended: 1.
 
+**Chosen by the owner, 2026-12-04:** 1. "Move the fast structural/taxonomy source walk into the scripts lane (zero-compile), and keep type-level and contract-boundary enforcement in the build lane via Rust's type system."
+
 ## Owning gates
 
 J-01 owns candidate CI.

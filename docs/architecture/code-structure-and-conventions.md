@@ -22,6 +22,7 @@ deploy/               deployment manifests
 scripts/              CI and repository tooling
 docs/                 owning records, reference, evidence
 connectome/           the UI, a submodule with its own repository
+connectome-ml/        ConnectomeML (planned, owner 2026-12-04): Connectome's own model orchestration, calling the engine's public contract
 architecture.toml     every crate, what it may use, and the limits
 ```
 
@@ -128,7 +129,7 @@ Features: `workspace`, `connections`, `knowledge`, `reasoning`, `user-configurat
 
 The owner, 2026-11-25: "separate clean processes and ability to pause services to patch or stop clearly".
 
-- One process per project instance, never a shared namespace (section 9). **Replaced by the owner on 2026-12-03, not yet rebuilt:** one running engine serves several projects, each in a namespace ([owner direction](../roadmap/engine-identity-owner-direction-20261130.md#the-owners-two-answers-2026-12-03), [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md)). Whether a process of its own stays as a choice is asked there. `main` still runs one process for each project.
+- One process per project instance, never a shared namespace (section 9). **Replaced by the owner on 2026-12-03, not yet rebuilt:** one running engine serves several projects, each in a namespace ([owner direction](../roadmap/engine-identity-owner-direction-20261130.md#the-owners-two-answers-2026-12-03), [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md)). A process of its own stays a choice for each project, behind one router (owner, 2026-12-04); each project has its own storage directory. `main` still runs one process for each project.
 - Every service has one lifecycle state type: `starting`, `serving`, `paused`, `draining`, `stopped`. Pause (to patch), resume, drain and stop are operations on it, and the only way a service changes state.
 - The lifecycle code lives in one `lifecycle` subject in `rrd/engine`; components do not start or stop themselves.
 

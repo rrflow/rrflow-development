@@ -27,16 +27,17 @@ Read on 2026-12-03 at `main` `9fecfafd0`. The owner's direction of that day is o
 
 ## Remediation
 
-In dependency order, each its own package, the engine before any client:
+Rewritten on 2026-12-04 for the owner's answers of that day ([record](../../roadmap/engine-identity-owner-direction-20261130.md#the-owners-answers-to-the-three-open-questions-2026-12-04)). In dependency order, each its own package, the engine before any client:
 
-1. A typed address of namespace and project fills the codec's two front slots for every key of rrflowDB, with the empty address kept for the global catalogue; each project then has its own log, cursor and digest chain in the one store. The text `instance:<id>` is retired.
-2. rrflowLSM holds physical keyspaces that compact apart and can be dropped whole. The parity record's build order places this ninth, after flush and compaction leave the write lock; until then a project is one key range of the one tree.
-3. The daemon opens a store that holds several projects; an operation creates, lists and drops a namespace and a project; every session names the one it works in.
-4. The global catalogue, read by every project and written only by an operator.
-5. Links between two projects, kept at the namespace level, behind a stated capability.
-6. A measurement of one project's latency while another writes, in one process, against a process each.
+1. **A decision engine for grants and blocks** in `rrflow/security`: blocked unless granted; six scopes (deny, allow once, per project with a direction, one command, a command pattern in one project, global); every grant and block reversible; a refused call returned as a typed interrupt that names who asked, what for and what would allow it.
+2. **A typed scope of namespace and project** replaces the text `instance:<id>`.
+3. **A storage directory and handle for each project** under one daemon, and **one router** that every read, write and graph hop passes through: in-process now, a process of its own later behind the same trait.
+4. **Operations** to create, list and drop a namespace and a project, to grant, block and revoke, and to answer an interrupt; every session names the project it works in.
+5. **The global catalogue** (the constraints database), read by every project and written only by an operator; tested alone, for one project, and joined.
+6. **Links between two projects**, each hop decided by step 1.
+7. **A measurement** of one project's latency while another writes, in one process against a process each.
 
-The install, the instance registry, backup and restore, cold history and the vector indexes each bind to one project today and each is carried with the package that reaches it.
+The install, the instance registry, backup and restore, cold history and the vector indexes each bind to one project today and each is carried with the package that reaches it. Physical keyspaces in rrflowLSM are no longer needed for this: a project is a directory.
 
 ## Owning gates
 
@@ -46,6 +47,6 @@ Roadmap owners: [Gate C](../../roadmap/rrflow-1.0/gate-c.md), [Gate D](../../roa
 
 ## Closure evidence
 
-**Progress, 2026-12-04, the first half of step 1** ([journal](../../evidence/change-journals/gate-c/project-address-in-store-20261204.md)): `AddressedEngine` (`rrflow/db/src/address.rs`) is the storage port seen from one namespace and project. It fills the codec's two front slots on every key that passes through a transaction, so two projects in one store each have their own log, cursor, digest chain and claim sequence, proven through the runtime repository in memory and on disk across a reopen. Nothing above `rrflow-db` uses it. Still open in step 1: the paths that read the store without a transaction (snapshot, backup, archive, inspection), and the text `instance:<id>`.
+**Progress, 2026-12-04, built for the remedy as it stood before the owner's answers of that day** ([journal](../../evidence/change-journals/gate-c/project-address-in-store-20261204.md)): `AddressedEngine` (`rrflow/db/src/address.rs`) is the storage port seen from one namespace and project. It fills the codec's two front slots on every key that passes through a transaction, so two projects in one store each have their own log, cursor, digest chain and claim sequence, proven through the runtime repository in memory and on disk across a reopen. Nothing above `rrflow-db` uses it. Under the rewritten remedy a project is a directory, so the address names a key's project and no longer separates projects on disk.
 
 Not closed. Closure needs: two projects in one running engine, each read and written through its own session; a test that one project's session cannot read, write or list the other's data on any read surface; a project dropped without a rewrite of its neighbour's files; the same results on rrflowMX and on disk after close and reopen; and item 6's measurement.
