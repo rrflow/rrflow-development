@@ -96,6 +96,33 @@ result shaping, explain output, errors, and caches must preserve the same
 authorized row/field boundary; F-05 caches must include the authorization
 digest and policy revision in identity and invalidation.
 
+## The wall between projects
+
+Owner, 2026-12-04 ([record](../../roadmap/engine-identity-owner-direction-20261130.md#the-owners-answers-to-the-three-open-questions-2026-12-04)): "Default all cross-project traversal and unauthorized operations to Blocked", with a typed interrupt "that pauses execution and forces a user decision in the UI", and grants that are "a general, reversible grant/constraint engine".
+
+`rrflow/security/src/boundary.rs` is that decision. It is a pure function over a list of rules, and **nothing calls it yet**: no operation crosses projects today, and the daemon serves one project ([POAM-098](../../poam/rrflow-1.0-alpha/poam-098.md)).
+
+- **A request** names the project the caller works in, the project it reaches into, the command, whether it reads or writes, the run, and the caller's context.
+- **With no rule it is blocked.** A request inside one project is not a crossing; the principal's grants decide it, as before.
+- **A block is an interrupt, not an error.** `BoundaryInterrupt::TraversalBlocked` carries `from`, `to`, `attempted_op`, `access`, `context`, the rule that stopped it if one did, and every allow that would let it through, narrowest first.
+- **A rule allows or blocks** at one of five reaches:
+
+| The owner's scope | In the code |
+|---|---|
+| Deny / Block | `BoundaryEffect::Block` on any persisted scope below |
+| Allow Once | `BoundaryScope::Once`: one command across one edge for one run; never written down, and it cannot block |
+| Per-Project | `BoundaryScope::Project` with `OneDirectionalRead`, `BiDirectional` or `BiDirectionalReadWrite` |
+| Specific Command | `BoundaryScope::Command`: one exact command across one directed edge |
+| Project Wildcard | `BoundaryScope::ProjectPattern`: a command name or prefix (`vector-*`) into one project from any other |
+| Global | `BoundaryScope::Global`: a command name or prefix between any two projects |
+
+- **A block always wins over an allow**, whatever their reaches.
+- **Every rule can be revoked.** A revoked rule decides nothing and stays as history. The rules a person has made are their profile (`BoundaryProfile`).
+
+Not built: storing a profile; operations to grant, block, revoke and answer an interrupt; the router that asks this before a call crosses; a pause and resume of the interrupted run; Connectome's cards. Wildcards other than a trailing `*` are not accepted.
+
+Proven by thirteen unit tests in `boundary/tests.rs`, among them: an empty profile blocks and each offered scope, once granted, allows exactly that request; each edge direction allows what it says and nothing else; a block beats a global allow and names itself; unblocking restores the allow beneath; allow-once ends with its run; the written form of a profile and an interrupt is frozen.
+
 ## Credentials, identity binding, and sessions
 
 The repository currently implements these concrete mechanisms:
