@@ -33,7 +33,8 @@ crate, which has no in-tree caller, rebuilds maintenance-run state the same
 way.
 
 C-04's source-closure test
-(`rrd/engine/tests/direct_read_source_closure.rs`) did not
+(then `rrd/engine/tests/direct_read_source_closure.rs`; since 2026-12-04
+`scripts/ci/check_read_closure.py`) did not
 search for `changes_since(` or `snapshot_changes(`, and it allowlisted the
 per-search `read_changes(` call as an explicit quantization
 projection-catalogue rebuild. The correction enumerated every public runtime

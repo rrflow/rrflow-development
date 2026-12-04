@@ -1,0 +1,311 @@
+{
+  "allowed": [
+    {
+      "path": "rrd/engine/src/engine/tests/attunement/inventory.rs",
+      "kind": "causal_log_page",
+      "count": 4,
+      "operation": "bounded Inventory mutation, partial-publication and resume-uniqueness oracles"
+    },
+    {
+      "path": "rrd/engine/src/engine/tests/attunement/adaptive_selection.rs",
+      "kind": "causal_log_page",
+      "count": 1,
+      "operation": "interrupted-reopen inventory snapshot record oracle"
+    },
+    {
+      "path": "rrflow/cx/src/artifact_transfer/session.rs",
+      "kind": "causal_log_page",
+      "count": 1,
+      "operation": "bounded cluster artifact-transfer replay"
+    },
+    {
+      "path": "rrflow/ql/tests/graph_traversal.rs",
+      "kind": "causal_log_page",
+      "count": 3,
+      "operation": "exact breadth-first graph traversal and durable-reopen oracles"
+    },
+    {
+      "path": "rrflow/ql/tests/query.rs",
+      "kind": "causal_log_page",
+      "count": 1,
+      "operation": "exact rrflowQL result oracle"
+    },
+    {
+      "path": "rrflow/ql/tests/query.rs",
+      "kind": "graph_snapshot_reducer",
+      "count": 1,
+      "operation": "exact rrflowQL graph reducer oracle"
+    },
+    {
+      "path": "rrd/engine/src/engine/rollback.rs",
+      "kind": "causal_log_page",
+      "count": 1,
+      "operation": "explicit forward-rollback planning replay"
+    },
+    {
+      "path": "rrd/engine/src/engine/rollback.rs",
+      "kind": "graph_snapshot_reducer",
+      "count": 2,
+      "operation": "explicit rollback current/target graph comparison"
+    },
+    {
+      "path": "rrd/engine/src/runtime/data_plane/attributes.rs",
+      "kind": "causal_log_page",
+      "count": 1,
+      "operation": "embedding trace-only conflict recovery verification"
+    },
+    {
+      "path": "rrflow/vector/tests/engine_differential.rs",
+      "kind": "causal_log_page",
+      "count": 1,
+      "operation": "exact vector candidate oracle"
+    },
+    {
+      "path": "rrflow/core/src/runtime/tests.rs",
+      "kind": "data_snapshot_reducer",
+      "count": 1,
+      "operation": "kernel data reducer missing-table rejection self-test"
+    },
+    {
+      "path": "rrflow/core/src/runtime/tests.rs",
+      "kind": "graph_snapshot_reducer",
+      "count": 1,
+      "operation": "kernel graph reducer self-test"
+    },
+    {
+      "path": "rrflow/core/src/runtime/referential/tests.rs",
+      "kind": "graph_snapshot_reducer",
+      "count": 5,
+      "operation": "interval sweep and before/after CASCADE compared to the graph reducer"
+    },
+    {
+      "path": "rrd/engine/src/engine/diagnostic/graph.rs",
+      "kind": "causal_log_page",
+      "count": 1,
+      "operation": "explicit bounded diagnostic replay"
+    },
+    {
+      "path": "rrd/engine/src/engine/diagnostic/graph.rs",
+      "kind": "graph_snapshot_reducer",
+      "count": 2,
+      "operation": "explicit diagnostic graph comparison"
+    },
+    {
+      "path": "rrflow/db/src/access/semantic_commit/retirements.rs",
+      "kind": "data_snapshot_reducer",
+      "count": 1,
+      "operation": "retirement validation over directly selected versions"
+    },
+    {
+      "path": "rrflow/db/src/access/semantic_commit/tests/temporal.rs",
+      "kind": "data_snapshot_reducer",
+      "count": 1,
+      "operation": "bounded versioned snapshot oracle for cascade and historical reopen checks"
+    },
+    {
+      "path": "rrflow/db/src/repository/runtime.rs",
+      "kind": "data_snapshot_reducer",
+      "count": 1,
+      "operation": "data snapshot over directly selected versions"
+    },
+    {
+      "path": "rrflow/db/src/repository/runtime/commits.rs",
+      "kind": "data_snapshot_reducer",
+      "count": 1,
+      "operation": "transaction data preview over directly selected versions"
+    },
+    {
+      "path": "rrflow/db/src/repository/runtime/commits.rs",
+      "kind": "graph_snapshot_reducer",
+      "count": 1,
+      "operation": "transaction graph preview over directly selected versions"
+    },
+    {
+      "path": "rrflow/db/tests/direct_read_paths.rs",
+      "kind": "causal_log_page",
+      "count": 1,
+      "operation": "exact all-model change-log oracle"
+    },
+    {
+      "path": "rrflow/db/tests/direct_read_paths.rs",
+      "kind": "data_snapshot_reducer",
+      "count": 1,
+      "operation": "exact all-model data reducer oracle"
+    },
+    {
+      "path": "rrflow/db/tests/adjacency_reads.rs",
+      "kind": "causal_log_page",
+      "count": 2,
+      "operation": "exact commit-path adjacency index oracle"
+    },
+    {
+      "path": "rrflow/db/tests/catalog_revision.rs",
+      "kind": "causal_log_page",
+      "count": 3,
+      "operation": "stale and fresh catalogue-revision log API characterization"
+    },
+    {
+      "path": "rrflow/db/tests/snapshot.rs",
+      "kind": "causal_log_page",
+      "count": 5,
+      "operation": "bounded authenticated change-page and stamp characterization"
+    },
+    {
+      "path": "rrflow/db/tests/snapshot.rs",
+      "kind": "graph_snapshot_reducer",
+      "count": 1,
+      "operation": "exact graph reducer oracle"
+    },
+    {
+      "path": "rrd/engine/src/engine/changefeed.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 1,
+      "operation": "public change-feed page at a caller-supplied cursor"
+    },
+    {
+      "path": "rrflow/db/src/backup/retention.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 1,
+      "operation": "explicit backup object-reference scan to the backup watermark"
+    },
+    {
+      "path": "rrflow/db/src/archive/export.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 1,
+      "operation": "explicit logical-archive export paging"
+    },
+    {
+      "path": "rrflow/db/src/archive/restore.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 2,
+      "operation": "explicit archive-restore commit and watermark verification"
+    },
+    {
+      "path": "rrd/engine/tests/runtime_cluster_transfer_trace.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 1,
+      "operation": "cluster-transfer trace oracle over committed changes"
+    },
+    {
+      "path": "rrd/engine/tests/runtime_data_plane_trace.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 2,
+      "operation": "data-plane trace and embedding-rebase oracles"
+    },
+    {
+      "path": "rrd/engine/tests/runtime_operator_knowledge_trace.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 2,
+      "operation": "operator-knowledge trace and outbox-retry oracles"
+    },
+    {
+      "path": "rrd/engine/tests/runtime_query_trace.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 1,
+      "operation": "query trace oracle over committed changes"
+    },
+    {
+      "path": "rrd/engine/tests/runtime_trace.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 2,
+      "operation": "runtime trace-phase oracle"
+    },
+    {
+      "path": "rrd/engine/src/engine/cold_history/tests.rs",
+      "kind": "causal_log_page",
+      "count": 1,
+      "operation": "cold-history publication test oracle"
+    },
+    {
+      "path": "rrflow/cld/tests/stamped_history.rs",
+      "kind": "snapshot_causal_log_page",
+      "count": 2,
+      "operation": "stamped cold-history page oracles"
+    },
+    {
+      "path": "rrflow/db/tests/project_address.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 1,
+      "operation": "oracle that two projects in one store keep separate logs"
+    },
+    {
+      "path": "rrflow/db/tests/cold_history_paging.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 1,
+      "operation": "cold-history paging oracle"
+    },
+    {
+      "path": "rrd/engine/tests/runtime_vector_artifact_catalog.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 2,
+      "operation": "vector artifact publication and named-source trace link oracles"
+    },
+    {
+      "path": "rrflow/cx/tests/openraft_process.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 1,
+      "operation": "OpenRaft process replication oracle"
+    },
+    {
+      "path": "rrflow/cx/tests/openraft_storage.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 1,
+      "operation": "OpenRaft storage transfer oracle"
+    },
+    {
+      "path": "rrflow/db/tests/durability.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 1,
+      "operation": "process-kill durability oracle"
+    },
+    {
+      "path": "rrflow/db/tests/logical_archive.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 2,
+      "operation": "archive export and restore log-coordinate oracle"
+    },
+    {
+      "path": "rrflow/db/tests/logical_archive_resilience.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 2,
+      "operation": "archive-resilience runtime equality oracle"
+    },
+    {
+      "path": "rrflow/db/tests/runtime.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 7,
+      "operation": "change-page, scope-filter, and reopen hash-chain characterization"
+    },
+    {
+      "path": "rrflow/db/tests/semantic_commit_atomicity.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 1,
+      "operation": "semantic commit atomicity oracle"
+    },
+    {
+      "path": "rrflow/db/tests/snapshot.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 3,
+      "operation": "live and mixed-scope change-page characterization"
+    },
+    {
+      "path": "rrflow/db/tests/snapshot.rs",
+      "kind": "snapshot_causal_log_page",
+      "count": 13,
+      "operation": "snapshot-lease change-page characterization"
+    },
+    {
+      "path": "rrflow/db/tests/trace.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 1,
+      "operation": "store trace oracle over committed changes"
+    },
+    {
+      "path": "rrd/server/tests/http_process/data_transaction.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 1,
+      "operation": "public data-transaction replay oracle after restart"
+    }
+  ],
+  "known_deficient": []
+}
