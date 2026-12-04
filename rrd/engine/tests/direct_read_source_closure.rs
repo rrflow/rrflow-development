@@ -266,6 +266,12 @@ const ALLOWED_USES: &[AllowedUse] = &[
         operation: "stamped cold-history page oracles",
     },
     AllowedUse {
+        path: "rrflow/db/tests/project_address.rs",
+        kind: SensitiveReadUse::UnstampedCausalLogPage,
+        count: 1,
+        operation: "oracle that two projects in one store keep separate logs",
+    },
+    AllowedUse {
         path: "rrflow/db/tests/cold_history_paging.rs",
         kind: SensitiveReadUse::UnstampedCausalLogPage,
         count: 1,

@@ -108,4 +108,5 @@
 - [POAM-096 — the client supplies a claim's transaction time](poam-096.md) — [`rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-096`](rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-096) — active parent-owned POA&M detail
 - [POAM-097 — a live query does not apply the grant's data policy](poam-097.md) — [`rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-097`](rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-097) — active parent-owned POA&M detail
 - [POAM-098 — one engine serves one project; no namespace or project store exists](poam-098.md) — [`rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-098`](rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-098) — active parent-owned POA&M detail
+- [POAM-099 — a crate change does not run the engine test that pins every crate's sources](poam-099.md) — [`rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-099`](rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-099) — active parent-owned POA&M detail
 <!-- rrflow:generated-index:end -->
