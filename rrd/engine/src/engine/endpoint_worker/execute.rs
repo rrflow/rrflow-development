@@ -470,7 +470,7 @@ impl RrdEngine {
                 ),
                 (
                     AttemptAuthorityGuard {
-                        key: super::super::session::session_key(&self.instance, session),
+                        key: super::super::session::state::session_key(&self.instance, session),
                         expected: session_bytes,
                     },
                     TaskAttemptInvalidation::AuthorizationChanged,

@@ -279,7 +279,7 @@ impl RrdEngine {
             principal: state.principal_id.ok_or(ServiceError::Unauthenticated)?,
             security_key,
             security_bytes,
-            session_key: super::super::session::session_key(&self.instance, session),
+            session_key: super::super::session::state::session_key(&self.instance, session),
             session_bytes,
         })
     }

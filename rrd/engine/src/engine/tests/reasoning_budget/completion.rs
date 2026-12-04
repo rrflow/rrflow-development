@@ -119,7 +119,7 @@ fn lfg_checkpoint_guard_conflict_cannot_publish_and_failure_preserves_prior_chec
     let cancellation = EmbeddingCancellation::default();
     let mut reservation = reserve(&engine, &lease, &request, &cancellation, 1_000).unwrap();
     let advisory = lfg_advisory(&request);
-    let key = crate::engine::session::session_key(&engine.instance, &lease.session_id);
+    let key = crate::engine::session::state::session_key(&engine.instance, &lease.session_id);
     assert!(engine
         .checkpoint_lfg_advisory(
             &mut reservation,
@@ -213,7 +213,7 @@ fn supplied_proposal_output_is_atomic_readable_after_reopen_and_never_reexecuted
     let (root, engine, lease, _, request, _, proposal) = proposal::tuple_fixture();
     let cancellation = EmbeddingCancellation::default();
     let reservation = reserve(&engine, &lease, &request, &cancellation, 1_000).unwrap();
-    let key = crate::engine::session::session_key(&engine.instance, &lease.session_id);
+    let key = crate::engine::session::state::session_key(&engine.instance, &lease.session_id);
     let expected = engine.storage.control().get(&key).unwrap().unwrap();
     engine
         .finish_admitted_task_attempt(
@@ -332,7 +332,7 @@ fn session_change_between_guard_read_and_commit_cannot_publish_accepted_output()
         1_000,
     )
     .unwrap();
-    let key = crate::engine::session::session_key(&engine.instance, &lease.session_id);
+    let key = crate::engine::session::state::session_key(&engine.instance, &lease.session_id);
     let expected = engine.storage.control().get(&key).unwrap().unwrap();
     let mut checks = 0;
     let result = engine.finish_admitted_task_attempt(

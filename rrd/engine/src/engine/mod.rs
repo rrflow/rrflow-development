@@ -195,7 +195,7 @@ pub use serving::{
     ServingPublisher, ServingRecord, ServingRegistration, ServingStopRequest, ServingStopState,
     DEFAULT_STOP_POLL_INTERVAL_MS, DEFAULT_STOP_WAIT_MS,
 };
-use session::*;
+use session::state::*;
 use token_key::load_or_create_token_key;
 pub use token_key::TOKEN_KEY_BYTES;
 pub use transaction_admission::TransactionAdmissionSnapshot;
