@@ -100,7 +100,7 @@ digest and policy revision in identity and invalidation.
 
 Owner, 2026-12-04 ([record](../../roadmap/engine-identity-owner-direction-20261130.md#the-owners-answers-to-the-three-open-questions-2026-12-04)): "Default all cross-project traversal and unauthorized operations to Blocked", with a typed interrupt "that pauses execution and forces a user decision in the UI", and grants that are "a general, reversible grant/constraint engine".
 
-`rrflow/security/src/boundary.rs` is that decision. It is a pure function over a list of rules, and **nothing calls it yet**: no operation crosses projects today, and the daemon serves one project ([POAM-098](../../poam/rrflow-1.0-alpha/poam-098.md)).
+`rrflow/security/src/boundary.rs` is that decision, a pure function over a list of rules. The engine's router asks it: `ProjectRouter::cross` in `rrd/engine/src/project_router.rs` hands over the project a caller reaches into only when a live rule allows the crossing, and otherwise returns the interrupt. **No operation crosses projects yet**, so no request reaches `cross`; the server uses the router's `enter`, a caller reaching the project it named ([POAM-098](../../poam/rrflow-1.0-alpha/poam-098.md)).
 
 - **A request** names the project the caller works in, the project it reaches into, the command, whether it reads or writes, the run, and the caller's context.
 - **With no rule it is blocked.** A request inside one project is not a crossing; the principal's grants decide it, as before.
@@ -119,7 +119,7 @@ Owner, 2026-12-04 ([record](../../roadmap/engine-identity-owner-direction-202611
 - **A block always wins over an allow**, whatever their reaches.
 - **Every rule can be revoked.** A revoked rule decides nothing and stays as history. The rules a person has made are their profile (`BoundaryProfile`).
 
-Not built: storing a profile; operations to grant, block, revoke and answer an interrupt; the router that asks this before a call crosses; a pause and resume of the interrupted run; Connectome's cards. Wildcards other than a trailing `*` are not accepted.
+Not built: storing a profile (the router holds it in memory and it is lost at restart); operations to grant, block, revoke and answer an interrupt; an operation that crosses; a pause and resume of the interrupted run; Connectome's cards. Wildcards other than a trailing `*` are not accepted.
 
 Proven by thirteen unit tests in `boundary/tests.rs`, among them: an empty profile blocks and each offered scope, once granted, allows exactly that request; each edge direction allows what it says and nothing else; a block beats a global allow and names itself; unblocking restores the allow beneath; allow-once ends with its run; the written form of a profile and an interrupt is frozen.
 

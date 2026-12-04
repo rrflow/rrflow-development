@@ -133,6 +133,22 @@ mutation batch that requires the original head, returns `conflict` with
 expected and actual cursors, and `abort-and-reexecute-transaction`. The caller
 aborts that transaction and repeats its reads and writes on a fresh snapshot.
 
+### Which project a request is for
+
+One listener can serve several projects (owner, 2026-12-04; [POAM-098](../../poam/rrflow-1.0-alpha/poam-098.md)). A request names its project in the `x-rrd-project` header as `namespace::project`, each name 1 to 64 bytes of lowercase letters, digits, `-` and `_`, beginning with a letter or digit.
+
+| The request | The answer |
+|---|---|
+| Names a served project | That project's engine answers; every operation behaves as it does on a server of one project |
+| Names none, and one project is served | That project answers. This is every client written before a server could serve more than one |
+| Names none, and more than one is served | `400`, `{"error":"project_required"}` |
+| A name that is not well formed, or the header given twice | `400`, `{"error":"project_malformed"}` |
+| A project not served here | `421`, `{"error":"project_not_served"}` |
+
+A refusal is sent before any project's engine sees the request. It names no project and no instance, and it is not a response envelope, because no instance has answered.
+
+The header is not yet in the generated OpenAPI document or any SDK: a generated client reaches only a server of one project. It applies to the WebSocket upgrade as to every other request.
+
 ## Deployment and capability discovery
 
 The accepted

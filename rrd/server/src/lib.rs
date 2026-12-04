@@ -5,5 +5,6 @@ mod stop;
 
 pub use http::{
     HttpError, RrdHttpServer, RrdJwtVerificationKey, RrdMutualTlsServerConfig, RRD_MAX_BODY_BYTES,
+    RRD_PROJECT_HEADER,
 };
 pub use stop::{serve_published, Interrupt, PublishedServingEnd};

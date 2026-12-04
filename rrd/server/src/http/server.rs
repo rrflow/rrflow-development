@@ -1,9 +1,10 @@
 use super::*;
+use rrd_engine::{InProcessRouter, LocalProjectHandle, ProjectBackend, StoreAddress};
 
 pub struct RrdHttpServer {
     listener: TcpListener,
     app: Router,
-    state: Arc<AppState>,
+    projects: Arc<ServedProjects>,
     tls: Option<TlsAcceptor>,
 }
 
@@ -112,26 +113,60 @@ impl RrdHttpServer {
         )
     }
 
+    /// Serves several projects on one loopback listener. Each engine keeps a
+    /// storage directory of its own; a request names its project in the
+    /// `x-rrd-project` header.
+    pub fn bind_projects(
+        projects: Vec<(StoreAddress, RrdEngine)>,
+        bind: SocketAddr,
+    ) -> Result<Self> {
+        if !bind.ip().is_loopback() {
+            return Err(HttpError::RemoteBindDenied(bind));
+        }
+        Self::bind_served(projects, bind, None, None)
+    }
+
     fn bind_inner(
         engine: RrdEngine,
         bind: SocketAddr,
         tls: Option<TlsAcceptor>,
         jwt_verification_key: Option<RrdJwtVerificationKey>,
     ) -> Result<Self> {
-        let instance = engine.instance_id().clone();
-        let security_enforced = engine
-            .security_enforced()
+        let sole = StoreAddress::new("default", "default")
             .map_err(|error| HttpError::Contract(error.to_string()))?;
-        if tls.is_some() && !security_enforced {
-            return Err(HttpError::RemoteSecurityRequired);
-        }
-        if jwt_verification_key.is_some() && !security_enforced {
+        Self::bind_served(vec![(sole, engine)], bind, tls, jwt_verification_key)
+    }
+
+    fn bind_served(
+        projects: Vec<(StoreAddress, RrdEngine)>,
+        bind: SocketAddr,
+        tls: Option<TlsAcceptor>,
+        jwt_verification_key: Option<RrdJwtVerificationKey>,
+    ) -> Result<Self> {
+        if projects.is_empty() {
             return Err(HttpError::Contract(
-                "RRD JWT verification requires an initialized security authority".into(),
+                "an RRD server serves at least one project".into(),
             ));
         }
         let tls_enabled = tls.is_some();
         let jwt_enabled = jwt_verification_key.is_some();
+        // Every project is checked before the listener is bound, so a
+        // refused composition leaves no port behind.
+        let mut checked = Vec::with_capacity(projects.len());
+        for (project, engine) in projects {
+            let security_enforced = engine
+                .security_enforced()
+                .map_err(|error| HttpError::Contract(error.to_string()))?;
+            if tls_enabled && !security_enforced {
+                return Err(HttpError::RemoteSecurityRequired);
+            }
+            if jwt_enabled && !security_enforced {
+                return Err(HttpError::Contract(
+                    "RRD JWT verification requires an initialized security authority".into(),
+                ));
+            }
+            checked.push((project, engine, security_enforced));
+        }
         let listener =
             TcpListener::bind(bind).map_err(|error| HttpError::Bind(error.to_string()))?;
         listener.set_nonblocking(true)?;
@@ -145,55 +180,28 @@ impl RrdHttpServer {
         } else {
             EndpointPresentation::NetworkHttpWebsocket
         };
-        let deployment = match engine.installed_deployment_profile() {
-            Some(installed)
-                if installed.deployment_form == DeploymentForm::SingleNodeServer
-                    && installed.storage_profile == engine.storage_profile_kind()
-                    && installed.endpoint_presentation == endpoint_presentation =>
-            {
-                installed.clone()
-            }
-            Some(_) => {
-                return Err(HttpError::Contract(
-                    "installed deployment profile does not match server composition".into(),
-                ));
-            }
-            None => DeploymentProfile {
-                contract_version: rrd_contract::DEPLOYMENT_PROFILE_CONTRACT_VERSION,
-                deployment_form: DeploymentForm::SingleNodeServer,
-                storage_profile: engine.storage_profile_kind(),
+        let mut router = InProcessRouter::default();
+        for (project, engine, security_enforced) in checked {
+            let storage_directory = engine.storage_directory().map(std::path::Path::to_path_buf);
+            let state = project_state(
+                &project,
+                engine,
                 endpoint_presentation,
-            },
-        };
-        let capabilities = capabilities(
-            &engine,
-            &instance,
-            deployment,
-            security_enforced,
-            tls_enabled,
-            jwt_enabled,
-        );
-        capabilities
-            .validate()
-            .map_err(|error| HttpError::Contract(error.to_string()))?;
-        tracing::debug!(
-            target: "rrflow::deployment",
-            instance_id = %instance,
-            deployment_form = ?capabilities.deployment.deployment_form,
-            storage_profile = ?capabilities.deployment.storage_profile,
-            endpoint_presentation = ?capabilities.deployment.endpoint_presentation,
-            configuration_revision = capabilities.configuration.revision,
-            configuration_sha256 = %capabilities.configuration.configuration_sha256,
-            security_enforced,
-            tls_enabled,
-            jwt_enabled,
-            "RRD server composition bound"
-        );
-        let state = Arc::new(AppState {
-            service: engine,
-            capabilities,
-            jwt_verification_key,
-        });
+                security_enforced,
+                tls_enabled,
+                jwt_verification_key.clone(),
+            )?;
+            router
+                .serve(
+                    project,
+                    ProjectBackend::InProcess(LocalProjectHandle::new(
+                        storage_directory,
+                        Arc::new(state),
+                    )),
+                )
+                .map_err(|refusal| HttpError::Contract(refusal.to_string()))?;
+        }
+        let projects = Arc::new(ServedProjects::new(router));
         let endpoint_catalogue = rrd_contract::endpoint_catalogue();
         let websocket_endpoint = endpoint_catalogue
             .websocket_endpoints
@@ -207,11 +215,11 @@ impl RrdHttpServer {
         let app = Router::new()
             .route(&websocket_endpoint.path, get(websocket_upgrade))
             .fallback(any(dispatch))
-            .with_state(Arc::clone(&state));
+            .with_state(Arc::clone(&projects));
         Ok(Self {
             listener,
             app,
-            state,
+            projects,
             tls,
         })
     }
@@ -235,8 +243,49 @@ impl RrdHttpServer {
         F: Future<Output = ()> + Send + 'static,
     {
         let listener = tokio::net::TcpListener::from_std(self.listener)?;
-        let state = self.state;
-        let mut cold_sweep = cold_maintenance_interval(
+        // Each project keeps its own maintenance, cold-history sweep and
+        // attunement follower: one project's work never waits on another's.
+        let mut upkeep = Vec::new();
+        for state in self.projects.states() {
+            let project: std::pin::Pin<Box<dyn Future<Output = Result<()>> + Send>> =
+                Box::pin(ProjectUpkeep::start(state)?.run());
+            upkeep.push(project);
+        }
+        let upkeep_failed = std::future::poll_fn(move |context| {
+            for project in &mut upkeep {
+                if let std::task::Poll::Ready(result) = project.as_mut().poll(context) {
+                    return std::task::Poll::Ready(result);
+                }
+            }
+            std::task::Poll::Pending
+        });
+        let serve = async move {
+            if let Some(acceptor) = self.tls {
+                return serve_mtls(listener, self.app, acceptor, shutdown).await;
+            }
+            axum::serve(listener, self.app)
+                .with_graceful_shutdown(shutdown)
+                .await
+                .map_err(HttpError::Io)
+        };
+        tokio::select! {
+            result = serve => result,
+            result = upkeep_failed => result,
+        }
+    }
+}
+
+/// What one served project keeps running beside its requests.
+struct ProjectUpkeep {
+    state: Arc<AppState>,
+    maintenance: super::maintenance::MaintenanceWorker,
+    cold_sweep: Option<tokio::time::Interval>,
+    _follower: FollowGuard,
+}
+
+impl ProjectUpkeep {
+    fn start(state: Arc<AppState>) -> Result<Self> {
+        let cold_sweep = cold_maintenance_interval(
             state
                 .service
                 .engram_configuration()
@@ -310,41 +359,103 @@ impl RrdHttpServer {
                     })
             })
             .transpose()?;
-        let _follow_guard = FollowGuard {
-            stop: Some(follow_stop),
-            thread: follower,
-        };
-        let serve = async move {
-            if let Some(acceptor) = self.tls {
-                return serve_mtls(listener, self.app, acceptor, shutdown).await;
-            }
-            axum::serve(listener, self.app)
-                .with_graceful_shutdown(shutdown)
-                .await
-                .map_err(HttpError::Io)
-        };
-        tokio::pin!(serve);
+        Ok(Self {
+            state,
+            maintenance,
+            cold_sweep,
+            _follower: FollowGuard {
+                stop: Some(follow_stop),
+                thread: follower,
+            },
+        })
+    }
+
+    /// Runs until it fails; a project's upkeep has no other end.
+    async fn run(mut self) -> Result<()> {
         let mut sweep = tokio::time::interval(std::time::Duration::from_secs(1));
         sweep.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         loop {
             tokio::select! {
-                result = &mut serve => return result,
                 _ = sweep.tick() => {
-                    state.service.reap_storage_cursors()
+                    self.state.service.reap_storage_cursors()
                         .map_err(|error| HttpError::Contract(error.to_string()))?;
-                    maintenance.offer(super::maintenance::MaintenanceWork::Native)?;
+                    self.maintenance.offer(super::maintenance::MaintenanceWork::Native)?;
                 }
                 _ = async {
-                    match cold_sweep.as_mut() {
+                    match self.cold_sweep.as_mut() {
                         Some(interval) => { interval.tick().await; }
                         None => std::future::pending::<()>().await,
                     }
                 } => {
-                    maintenance.offer(super::maintenance::MaintenanceWork::ColdHistory)?;
+                    self.maintenance.offer(super::maintenance::MaintenanceWork::ColdHistory)?;
                 }
             }
         }
     }
+}
+
+/// One project's state on a bound listener: its engine and the capabilities
+/// this server reports for it.
+fn project_state(
+    project: &StoreAddress,
+    engine: RrdEngine,
+    endpoint_presentation: EndpointPresentation,
+    security_enforced: bool,
+    tls_enabled: bool,
+    jwt_verification_key: Option<RrdJwtVerificationKey>,
+) -> Result<AppState> {
+    let instance = engine.instance_id().clone();
+    let jwt_enabled = jwt_verification_key.is_some();
+    let deployment = match engine.installed_deployment_profile() {
+        Some(installed)
+            if installed.deployment_form == DeploymentForm::SingleNodeServer
+                && installed.storage_profile == engine.storage_profile_kind()
+                && installed.endpoint_presentation == endpoint_presentation =>
+        {
+            installed.clone()
+        }
+        Some(_) => {
+            return Err(HttpError::Contract(
+                "installed deployment profile does not match server composition".into(),
+            ));
+        }
+        None => DeploymentProfile {
+            contract_version: rrd_contract::DEPLOYMENT_PROFILE_CONTRACT_VERSION,
+            deployment_form: DeploymentForm::SingleNodeServer,
+            storage_profile: engine.storage_profile_kind(),
+            endpoint_presentation,
+        },
+    };
+    let capabilities = capabilities(
+        &engine,
+        &instance,
+        deployment,
+        security_enforced,
+        tls_enabled,
+        jwt_enabled,
+    );
+    capabilities
+        .validate()
+        .map_err(|error| HttpError::Contract(error.to_string()))?;
+    tracing::debug!(
+        target: "rrflow::deployment",
+        project = %project,
+        instance_id = %instance,
+        deployment_form = ?capabilities.deployment.deployment_form,
+        storage_profile = ?capabilities.deployment.storage_profile,
+        endpoint_presentation = ?capabilities.deployment.endpoint_presentation,
+        configuration_revision = capabilities.configuration.revision,
+        configuration_sha256 = %capabilities.configuration.configuration_sha256,
+        security_enforced,
+        tls_enabled,
+        jwt_enabled,
+        "RRD server composition bound"
+    );
+    Ok(AppState {
+        service: engine,
+        capabilities,
+        jwt_verification_key,
+    })
 }
 
 /// Stops the attunement follower when serving ends, after its current pass.
