@@ -145,7 +145,7 @@ impl RrdEngine {
         let authority = ProposalAuthority {
             security_key,
             security_bytes,
-            session_key: super::session::session_key(&self.instance, session),
+            session_key: super::session::state::session_key(&self.instance, session),
             session_bytes: session_bytes.ok_or(ServiceError::PermissionDenied)?,
             configuration_key: self.endpoint_configuration_key(),
             configuration_bytes: configuration_bytes
