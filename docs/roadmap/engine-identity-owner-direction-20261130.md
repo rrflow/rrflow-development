@@ -250,7 +250,7 @@ And three rules: every key begins with the namespace and the project, with a res
 
 **Where the answer goes beyond `main`, read from the code:**
 
-- rrflowLSM has no keyspace, no column family and no range delete (searched `rrflow/lsm/src` for each; none found). "Dropping or snapshotting a project is a range-delete or manifest drop" needs one of them built first.
+- rrflowLSM is one tree with one sequence, one log and one memtable: no keyspace and no column family ([parity record](../reference/storage/rrflowlsm-fjall-parity.md), rows 1, 3, 4 and 5). Its `drop_range` removes whole segments inside a key range and leaves the memtable alone (`rrflow/lsm/src/database/drop.rs`), so it does not yet remove a project. "Dropping or snapshotting a project is a range-delete or manifest drop" needs one of them built first.
 - One daemon opens one project when it starts (`rrd/server/src/process.rs`) and no operation creates, lists or drops a namespace or a project.
 - "Zero impact on neighboring projects" is not measured for RRFlow. The one measurement on record is against it for a shared process: the [multi-project probe of 2026-11-13](../evidence/surreal-projects-20261113/README.md) found that another project's writes raised one project's p95 from 1.7 ms to 6.8 ms, and the [kernel contract](kernel-contract.md#36-s6-project-engram-instance-and-pod), S6, made a process of its own the default for that reason. That probe measured another product. RRFlow's own figure has to be measured once this is built.
 

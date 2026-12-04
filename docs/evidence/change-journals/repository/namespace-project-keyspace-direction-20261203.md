@@ -18,7 +18,8 @@ The [previous package](owner-direction-namespaces-20261203.md) recorded three ow
 - `rrd/contract/src/identity.rs`, the `ResourceKind` list.
 - `rrd/server/src/process.rs` and `rrd/server/src/http/server.rs`, by search for `RrdEngine`.
 - `rrd/engine/src/engine/query.rs`, by search for `instance:`.
-- `rrflow/lsm/src`, by search for keyspace, column family, range delete and range tombstone: none found.
+- `rrflow/lsm/src/database/drop.rs`, lines 1 to 60, and the [parity record](../../../reference/storage/rrflowlsm-fjall-parity.md)'s rows 1 to 5 and 40 to 44. A first search of `rrflow/lsm/src` for "range delete" found nothing and this package first said rrflowLSM had none; a delegated read of the crate found `drop_range`, and the three records were corrected before merge.
+- Two delegated reads, each returning a file and line for every claim: the scope type and every place it is built, the key layout of every family, the runtime log and cursor, how the engine is opened and how a request is authenticated; and the whole of `rrflow/lsm/src` with its users.
 - The [kernel contract](../../../roadmap/kernel-contract.md), S6; [instance topology](../../../architecture/instance-topology.md), lines 1 to 140; the [engram organisation contract](../../../reference/data/engram-organisation.md), lines 1 to 40; Gate H's rows.
 
 Not read: `rrflow/inference`; what reads the commit's outbox; the Connectome submodule; the rest of instance topology; the body of the multi-project probe beyond the figures the kernel contract quotes. The direction record marks the affected rows "not checked".

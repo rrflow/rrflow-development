@@ -12,10 +12,10 @@ priority or closure status.
 Read on 2026-12-03 at `main` `9fecfafd0`. The owner's direction of that day is one running engine that serves several projects, as a global catalogue, namespaces that group projects, and a store for each project ([owner direction record](../../roadmap/engine-identity-owner-direction-20261130.md#the-owners-two-answers-2026-12-03)). On `main`:
 
 - **One daemon, one project.** The daemon opens one installed project when it starts (`rrd/server/src/process.rs`, `RrdEngine::open_installed`) and holds one `RrdEngine` (`rrd/server/src/http/server.rs`). A second project needs a second daemon.
-- **The scope is not at the front of a key.** A key is its family, then the scope as text, then the kind and the id (`rrflow/db/src/keyspaces/runtime.rs`, `runtime_identity_key`). One project's keys are therefore not one range of the store.
+- **The scope is not at the front of a key.** A key is its family, then the scope as text, then the kind and the id (`rrflow/db/src/keyspaces/runtime.rs`, `runtime_identity_key`). One project's keys are therefore not one range of the store. The key codec already has two slots in front of the family, a tenant and a scope (`KeyAddress` in `rrflow/db/src/key_codec.rs`); product code always leaves them empty, and decoding refuses a key that fills one (`rrflow/db/src/keyspaces/space.rs`).
 - **The runtime log has no scope.** Its key is the family and a cursor (`runtime_change_key`), so a store has one log and one cursor.
 - **The scope is one value.** The engine writes and expects `instance:<id>` (`rrd/engine/src/engine/query.rs`).
-- **rrflowLSM cannot hold or drop a project apart from its neighbours.** It has no keyspace, no column family and no range delete (searched `rrflow/lsm/src`).
+- **rrflowLSM cannot hold or drop a project apart from its neighbours.** It is one tree with one sequence, one write-ahead log and one memtable: no keyspace and no column family ([parity record](../../reference/storage/rrflowlsm-fjall-parity.md), rows 1, 3, 4 and 5). `Database::drop_range` removes the segments that lie wholly inside a key range and leaves the memtable alone, so keys of the range can remain (`rrflow/lsm/src/database/drop.rs`); nothing deletes by prefix.
 - **No operation creates, lists or drops a namespace or a project,** and no session names the one it works in. `Namespace` and `Database` are resource kinds that no storage key holds (`rrd/contract/src/identity.rs`).
 - **No global catalogue.** Nothing is shared by every project and read-only to them.
 
@@ -29,8 +29,8 @@ Read on 2026-12-03 at `main` `9fecfafd0`. The owner's direction of that day is o
 
 In dependency order, each its own package, the engine before any client:
 
-1. rrflowLSM holds named keyspaces that compact apart and can be dropped whole.
-2. A typed scope of namespace and project replaces the text `instance:<id>`, with a reserved value for the global catalogue, and leads every key of rrflowDB; each project has its own log and cursor.
+1. A typed address of namespace and project fills the codec's two front slots for every key of rrflowDB, with the empty address kept for the global catalogue; each project then has its own log, cursor and digest chain in the one store. The text `instance:<id>` is retired.
+2. rrflowLSM holds physical keyspaces that compact apart and can be dropped whole. The parity record's build order places this ninth, after flush and compaction leave the write lock; until then a project is one key range of the one tree.
 3. The daemon opens a store that holds several projects; an operation creates, lists and drops a namespace and a project; every session names the one it works in.
 4. The global catalogue, read by every project and written only by an operator.
 5. Links between two projects, kept at the namespace level, behind a stated capability.
