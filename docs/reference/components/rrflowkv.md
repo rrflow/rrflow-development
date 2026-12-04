@@ -31,6 +31,7 @@ All of it is exported from `rrflow-db`.
 |---|---|
 | The store | `RrflowKvStore`: `create_new`, `open_existing`, `open`, and each with options |
 | Maintenance | `flush`, `try_maintenance_step`, `compact`, `garbage_collect` |
+| One store seen from one project | `StoreAddress` (a namespace and a project), `AddressedEngine` (`rrflow/db/src/address.rs`) |
 | Evidence of what opening cost | `RrflowKvOpenEvidence`, `RrflowKvReconciliationEvidence` |
 | Inspection and repair, offline | `RrflowKvInspector`, `RrflowKvTailRepair`, `StorageInspectionCursor` |
 | For the cluster adapter, on the raw database | `create_rrflow_kv_database`, `prepare_rrflow_kv_commit`, `rrflow_kv_commit_outcome` |
@@ -43,9 +44,18 @@ All of it is exported from `rrflow-db`.
 1. Opening creates or opens an rrflowLSM database stamped with the format `RRKV0001` and refuses any other. It then matches live snapshot leases to physical checkpoints.
 2. Beginning a transaction takes the store's shared lock and opens an rrflowLSM transaction at the current sequence.
 3. A read takes the shared lock and reads through that transaction, which includes the transaction's own writes.
-4. A key arrives already encoded: a format tag, `RRKV0001`, a family byte, a subspace byte, then the fields in an encoding that sorts the same as the values. Version fields are inverted, so the newest version sorts first. Seventeen families and forty-seven spaces are defined (`key_codec.rs`, `keyspaces/space.rs`).
+4. A key arrives already encoded: a format tag, `RRKV0001`, two address slots (a tenant and a scope), a family byte, a subspace byte, then the fields in an encoding that sorts the same as the values. Version fields are inverted, so the newest version sorts first. Seventeen families and forty-seven spaces are defined (`key_codec.rs`, `keyspaces/space.rs`).
 5. A commit takes the store's **exclusive** lock, so one commit at a time. It makes a checkpoint for each snapshot the commit stages, commits through rrflowLSM at the durability asked for, and returns the sequences it was given.
 6. Maintenance is offered, never queued: it tries the lock and gives up if a reader or writer holds it.
+
+**Several projects in one store.** The two address slots are empty in every key the repositories build. `AddressedEngine` is the same storage port seen from one `StoreAddress`: where a transaction meets the store it writes the namespace into the tenant slot and the project into the scope slot of every key, and takes them out of every key it returns. So:
+
+- one project's keys are one contiguous range of the store, and a scan from a project cannot leave it;
+- every repository works over it unchanged, and because the runtime log, its cursor, the digest chain, the audit chain and the claim sequence are keys, each project has its own;
+- a key with no address belongs to the store itself, the range kept for what every project shares;
+- a key that is not in the key format, or that already carries an address, is refused.
+
+Nothing above `rrflow-db` uses it yet: the daemon still opens one project for each process ([POAM-098](../../poam/rrflow-1.0-alpha/poam-098.md)). All projects of a store share its one write lock, one write-ahead log and one compaction.
 
 The physical sequence is separate from the logical cursor and the claim sequence the layers above keep.
 
@@ -61,6 +71,7 @@ Fjall, through the same storage port ([rrflowLSM](rrflowlsm.md#what-it-is-compar
 
 - **Its own tests:** opening fails closed on an empty or partial directory; maintenance stays within bounds; a soak of puts, updates and deletes against an exact model; typed keys persist; the read-only inspector; a child process killed with SIGKILL and reopened.
 - **Unit tests:** fifteen for the store, eight for the key grammar, ten for the keyspaces, with three frozen fixtures of keys and layout.
+- **Addresses:** five unit tests (`address/tests.rs`: a name that is not plain cannot be built; no address begins with another; a stored key decodes with its namespace and project; a project reads, scans and deletes only its own keys; a key outside the format is refused) and `tests/project_address.rs`, where two projects commit through the real runtime repository into one store, in memory and on disk across a reopen, each from cursor zero, with the store's own range untouched.
 - **Shared tests:** the conformance tests listed under [rrflowDB](rrflowdb.md#how-it-is-proven) each assert that rrflowKV's state survives a reopen.
 - **CI:** as for rrflowDB. The benchmarks and the Fjall comparison run only on dispatch.
 
@@ -70,6 +81,8 @@ Fjall, through the same storage port ([rrflowLSM](rrflowlsm.md#what-it-is-compar
 |---|---|
 | The crate `rrflow/kv`, separate from `rrflow-db` and able to be embedded alone | framework, section 4, package 5 |
 | Routing across memory, hot and cold, which is what the owner's table says it is | not started; the cold half is today in `rrd-engine` |
+| A project's address on the paths that do not go through a transaction: snapshot bundles, checkpoints, backup, archive, offline inspection, cold history, vector index files. Each still sees the whole store ([POAM-098](../../poam/rrflow-1.0-alpha/poam-098.md)) | Gates C and H |
+| Creating, listing and dropping a namespace or a project; the daemon serving more than one | [POAM-098](../../poam/rrflow-1.0-alpha/poam-098.md) |
 | More than one commit at a time | [owner direction, 2026-11-30](../../roadmap/engine-identity-owner-direction-20261130.md) |
 | Maintenance holds the exclusive lock across a flush and stalls every search ([POAM-087](../../poam/rrflow-1.0-alpha/poam-087.md)) | Gate E |
 | Direct versioned reads closed ([POAM-028](../../poam/rrflow-1.0-alpha/poam-028.md)) | Gate C, C-04 |
@@ -82,3 +95,5 @@ One open question blocks the separation: whether the planning of a semantic comm
 Read: `rrflow_kv.rs` and its `store`, `transaction`, `engine`, `commit` and `types` modules; `key_codec.rs`; `keyspaces.rs` and `keyspaces/space.rs`; the restructure plan in full; Gate C.
 
 Not read: the bodies of the snapshot, inspection and codec modules, test bodies, and the storage reference pages. Nothing was built or run.
+
+For the address section, added 2026-12-04: `address.rs` and its tests were written for it, `key_codec.rs` lines 195 to 260 and `keyspaces/space.rs` lines 205 to 253 were read, and the whole `rrflow-db` suite was run.

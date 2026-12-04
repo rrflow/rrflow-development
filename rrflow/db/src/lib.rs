@@ -9,6 +9,8 @@
 //! callers select a profile only at the engine composition root.
 
 mod access;
+mod address;
+pub use address::{AddressedEngine, StoreAddress};
 #[cfg(feature = "crash-test")]
 #[doc(hidden)]
 pub use rrflow_lsm::crash_test;
