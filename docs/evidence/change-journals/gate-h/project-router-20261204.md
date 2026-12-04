@@ -48,7 +48,7 @@ Not read: the 116 uses of `state.service` in the handlers, which are unchanged b
 | `cargo test -p rrd-server --lib --tests` and `cargo test -p rrd-client --lib --tests` | 75 passed, 0 failed, 1 ignored, across 18 test targets, the daemon process tests among them |
 | `python scripts/ci/check_read_closure.py`, `check_architecture.py` after `workspace_map.py`, `check_code_shape.py`, `check_selected_tests.py`, `check_documentation.py` | passed |
 
-The first run of both suites with examples built ran no test: the linker refused `rrd-client`'s example `sdk_conformance_server` with `LNK1140: limit exceeded for program database`. LINK_NOTE
+The first run of both suites with examples built ran no test: the linker refused `rrd-client`'s example `sdk_conformance_server` with `LNK1140: limit exceeded for program database`. The same example fails to link the same way on `main` at `c7676cbeb`, so it predates this package; it is recorded as [POAM-100](../../../poam/rrflow-1.0-alpha/poam-100.md). The suites were then run without examples.
 
 ## Not proven, and not built
 
