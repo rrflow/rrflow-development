@@ -31,7 +31,7 @@ folder directly under the crate's `src/`.
       - subjects: `error`, `mx/`, `transaction`, `write_set/`
     - `rrflow/db` (rrflow-db): RRFlow storage semantics for persistent rrflowKV and volatile rrflowMX.
       - uses: `rrflow-core`, `rrflow-lsm`, `rrflow-mx`, `rrflow-tx`
-      - subjects: `access/`, `archive/`, `backup/`, `bin/`, `control`, `ds`, `engine`, `error`, `fjall_baseline`, `footprint`, `gc`, `invocation`, `key_codec/`, `keyspaces/`, `lexical`, `object/`, `outcome`, `projection`, `repository/`, `rrflow_kv/`, `s3/`, `snapshot`, `writer`
+      - subjects: `access/`, `address/`, `archive/`, `backup/`, `bin/`, `control`, `ds`, `engine`, `error`, `fjall_baseline`, `footprint`, `gc`, `invocation`, `key_codec/`, `keyspaces/`, `lexical`, `object/`, `outcome`, `projection`, `repository/`, `rrflow_kv/`, `s3/`, `snapshot`, `writer`
     - `rrflow/vector` (rrflow-vector): Exact vector oracle, immutable projections, HNSW, and search planner for RRD.
       - uses: `rrflow-core`, `rrflow-db`
       - subjects: `accelerator`, `catalog/`, `collection/`, `compact/`, `contract`, `cost`, `exact`, `filter`, `hnsw/`, `plan`, `qjl`, `quantization`, `quantization_catalog`, `quantized_segment/`, `runtime/`, `segment`, `source`, `turbo_segment/`, `turboquant/`

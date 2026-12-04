@@ -198,16 +198,25 @@ impl KeyCodec {
         family: KeyFamily,
         parts: &[KeyPart<'_>],
     ) -> Vec<u8> {
-        let mut encoded = Vec::new();
-        encoded.push(TAG_FORMAT);
-        encoded.extend_from_slice(&APPLICATION_FORMAT.to_be_bytes());
-        encode_optional_text(&mut encoded, address.tenant);
-        encode_optional_text(&mut encoded, address.scope);
+        let mut encoded = self.address_head(address);
         encoded.push(TAG_FAMILY);
         encoded.push(family as u8);
         for part in parts {
             encode_part(&mut encoded, *part);
         }
+        encoded
+    }
+
+    /// The bytes every key of one address begins with: the format, the
+    /// tenant and the scope. Each text is self-delimiting, so the head of one
+    /// address is never a prefix of another's, and the keys of one address
+    /// are one contiguous range of the store.
+    pub(crate) fn address_head(self, address: KeyAddress<'_>) -> Vec<u8> {
+        let mut encoded = Vec::new();
+        encoded.push(TAG_FORMAT);
+        encoded.extend_from_slice(&APPLICATION_FORMAT.to_be_bytes());
+        encode_optional_text(&mut encoded, address.tenant);
+        encode_optional_text(&mut encoded, address.scope);
         encoded
     }
 
