@@ -173,3 +173,25 @@ fn a_key_outside_the_key_format_is_refused() {
     assert!(transaction.get(&foreign).is_err());
     assert!(transaction.put(foreign, Vec::new()).is_err());
 }
+
+#[test]
+fn an_address_is_written_as_two_names_and_checked_when_read_back() {
+    let written = serde_json::to_string(&address("team", "app")).unwrap();
+    assert_eq!(written, r#"{"namespace":"team","project":"app"}"#);
+    assert_eq!(
+        serde_json::from_str::<StoreAddress>(&written).unwrap(),
+        address("team", "app")
+    );
+    assert_eq!(address("team", "app").to_string(), "team::app");
+    for refused in [
+        r#"{"namespace":"Team","project":"app"}"#,
+        r#"{"namespace":"team","project":""}"#,
+        r#"{"namespace":"team","project":"app","extra":1}"#,
+        r#"{"namespace":"team"}"#,
+    ] {
+        assert!(
+            serde_json::from_str::<StoreAddress>(refused).is_err(),
+            "{refused}"
+        );
+    }
+}

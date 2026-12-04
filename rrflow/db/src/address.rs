@@ -24,6 +24,7 @@ use crate::engine::{PhysicalStoreEvidence, StorageEngine};
 use crate::error::{Error, Result};
 use crate::key_codec::{prefix_end, KeyAddress, KeyCodec};
 use rrflow_tx::{Durability, Rows, StorageTransaction, TransactionCommit, TransactionRollback};
+use serde::{Deserialize, Serialize};
 
 #[cfg(test)]
 mod tests;
@@ -36,10 +37,43 @@ pub const STORE_ADDRESS_NAME_MAX_BYTES: usize = 64;
 /// A name is 1 to 64 bytes of lowercase ASCII letters, digits, `-` and `_`,
 /// and begins with a letter or a digit. Nothing else can be constructed, so a
 /// name is safe in a key, a path and a log line.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(try_from = "StoreAddressRecord", into = "StoreAddressRecord")]
 pub struct StoreAddress {
     namespace: String,
     project: String,
+}
+
+/// The address as it is written down. Reading one back goes through
+/// [`StoreAddress::new`], so a stored address is checked like a typed one.
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StoreAddressRecord {
+    namespace: String,
+    project: String,
+}
+
+impl TryFrom<StoreAddressRecord> for StoreAddress {
+    type Error = Error;
+
+    fn try_from(record: StoreAddressRecord) -> Result<Self> {
+        Self::new(record.namespace, record.project)
+    }
+}
+
+impl From<StoreAddress> for StoreAddressRecord {
+    fn from(address: StoreAddress) -> Self {
+        Self {
+            namespace: address.namespace,
+            project: address.project,
+        }
+    }
+}
+
+impl std::fmt::Display for StoreAddress {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(formatter, "{}::{}", self.namespace, self.project)
+    }
 }
 
 impl StoreAddress {

@@ -21,6 +21,7 @@ use std::fmt;
 
 mod audit;
 mod authorization;
+mod boundary;
 mod codec;
 mod model;
 mod repository;
@@ -28,6 +29,7 @@ mod validation;
 
 pub use audit::*;
 pub use authorization::*;
+pub use boundary::*;
 use codec::*;
 pub use model::*;
 pub use repository::*;

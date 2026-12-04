@@ -31,7 +31,7 @@ All of it is exported from `rrflow-db`.
 |---|---|
 | The store | `RrflowKvStore`: `create_new`, `open_existing`, `open`, and each with options |
 | Maintenance | `flush`, `try_maintenance_step`, `compact`, `garbage_collect` |
-| One store seen from one project | `StoreAddress` (a namespace and a project), `AddressedEngine` (`rrflow/db/src/address.rs`) |
+| One store seen from one project | `StoreAddress` (a namespace and a project; written as two names and checked when read back), `AddressedEngine` (`rrflow/db/src/address.rs`) |
 | Evidence of what opening cost | `RrflowKvOpenEvidence`, `RrflowKvReconciliationEvidence` |
 | Inspection and repair, offline | `RrflowKvInspector`, `RrflowKvTailRepair`, `StorageInspectionCursor` |
 | For the cluster adapter, on the raw database | `create_rrflow_kv_database`, `prepare_rrflow_kv_commit`, `rrflow_kv_commit_outcome` |
