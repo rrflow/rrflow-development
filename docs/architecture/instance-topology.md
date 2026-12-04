@@ -22,6 +22,16 @@ record owns only the topology that those components inhabit.
 
 ## Locked alpha topology
 
+> **Replaced by the owner on 2026-12-03, not yet rebuilt.** The owner's direction is now one running
+> engine that serves several projects: a global catalogue, namespaces that group projects, and a store
+> for each project, with the namespace and the project at the front of every key. It replaces the rule
+> below that one instance serves exactly one engram for one project, and the row further down that
+> calls namespace and database superseded by domains. The owner's answer, what it settles and what is
+> still asked are in the [owner direction record](../roadmap/engine-identity-owner-direction-20261130.md#the-owners-two-answers-2026-12-03).
+> This record still describes what `main` builds: one daemon, one project, one store
+> ([POAM-098](../poam/rrflow-1.0-alpha/poam-098.md)). It is rewritten with the package that builds the
+> new topology, not before, so that it never describes an engine that does not exist.
+
 RRFlow 1.0 installs one independent AI engram for one project. One logical RRD
 instance serves exactly that engram through one `RrdEngine` authority. Embedded,
 single-node server, and clustered execution are deployment forms of that same
