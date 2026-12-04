@@ -161,7 +161,17 @@ http_dispatch_catalogue! {
     VectorSearch => ("vector-search", RrdOperation::VectorSearch),
 }
 
-pub(super) async fn dispatch(State(state): State<Arc<AppState>>, request: Request) -> HttpResponse {
+pub(super) async fn dispatch(
+    State(projects): State<Arc<ServedProjects>>,
+    request: Request,
+) -> HttpResponse {
+    match projects.select(request.headers()) {
+        Ok(state) => dispatch_project(state, request).await,
+        Err(refusal) => *refusal,
+    }
+}
+
+async fn dispatch_project(state: Arc<AppState>, request: Request) -> HttpResponse {
     let now = unix_time_ms();
     let (parts, body) = request.into_parts();
     let path = parts.uri.path().to_owned();

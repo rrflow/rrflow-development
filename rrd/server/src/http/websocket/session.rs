@@ -15,10 +15,14 @@ pub(super) enum SubscriptionInvocationError {
 }
 
 pub(in super::super) async fn websocket_upgrade(
-    State(state): State<Arc<AppState>>,
+    State(projects): State<Arc<ServedProjects>>,
     headers: HeaderMap,
     websocket: WebSocketUpgrade,
 ) -> HttpResponse {
+    let state = match projects.select(&headers) {
+        Ok(state) => state,
+        Err(refusal) => return *refusal,
+    };
     let now = unix_time_ms();
     let mut context = generated_context(now, "websocket-connect");
     context.idempotency_key = Some(context.operation_id.clone());

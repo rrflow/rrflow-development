@@ -15,6 +15,8 @@ mod engine;
 #[cfg(feature = "full")]
 mod operator;
 #[cfg(feature = "full")]
+mod project_router;
+#[cfg(feature = "full")]
 pub mod runtime;
 
 #[cfg(feature = "full")]
@@ -59,6 +61,19 @@ pub use operator::{
     digest, BackupCatalogue, BackupEntry, Claim, ClaimReader, LogicalArchiveInventory,
     LogicalRestoreReport, Millis, OperatorInvocation, OperatorInvocationInput, OperatorResult,
     Outcome, Predicate, Producer, Reader, RemovalReport, ScopeId, Subject, Trigger,
+};
+#[cfg(feature = "full")]
+pub use project_router::{
+    InProcessRouter, IpcHandle, LocalProjectHandle, ProjectBackend, ProjectRouter, RouteRefusal,
+};
+/// The name of a project, and the wall between two, as the router's callers
+/// need to name them.
+#[cfg(feature = "full")]
+pub use rrflow_db::StoreAddress;
+#[cfg(feature = "full")]
+pub use rrflow_security::{
+    BoundaryAccess, BoundaryDecision, BoundaryEffect, BoundaryInterrupt, BoundaryProfile,
+    BoundaryRequest, BoundaryRule, BoundaryScope, CommandPattern, EdgeDirection,
 };
 #[cfg(feature = "full")]
 pub use runtime::*;

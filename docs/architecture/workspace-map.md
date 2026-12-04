@@ -76,7 +76,7 @@ folder directly under the crate's `src/`.
       - subjects: `attunement/`, `audit`, `backup`, `bin/`, `capability_surface`, `catalogue/`, `changefeed`, `cold_history`, `commit`, `conformance`, `data`, `deployment/`, `diagnostic/`, `endpoint_binding`, `endpoint_configuration`, `endpoint_generation`, `endpoint_policy`, `endpoint_proposal`, `endpoint_selection`, `endpoint_worker`, `engram_authority`, `envelope`, `error`, `flight`, `function/`, `generated/`, `health`, `identity`, `inference`, `knowledge`, `knowledge_tree/`, `memory_context`, `memory_engram`, `model_manifest`, `observation_delivery`, `observation_source`, `openapi`, `operation_reference`, `platform`, `points`, `protocol`, `query`, `query_export`, `read`, `reasoning_budget`, `reasoning_tree`, `restore_publication`, `retrieval`, `router/`, `scoped_configuration/`, `sdk_conformance`, `session`, `storage_cursor`, `task`, `task_assessment`, `transaction`, `validation`, `vector`, `vector_search`, `websocket/`
     - `rrd/engine` (rrd-engine): RRFlow composition root and authoritative embedded RRD engine API.
       - uses: `rrd-contract`, `rrflow-attunement`, `rrflow-cld`, `rrflow-core`, `rrflow-cx`, `rrflow-db`, `rrflow-engram`, `rrflow-inference`, `rrflow-knowledge`, `rrflow-observability`, `rrflow-ql`, `rrflow-security`, `rrflow-tx`, `rrflow-vector`
-      - subjects: `capabilities`, `edge`, `engine/`, `operator`, `runtime/`
+      - subjects: `capabilities`, `edge`, `engine/`, `operator`, `project_router/`, `runtime/`
     - `rrd/server` (rrd-server): RRD loopback server lifecycle and persistent session/transaction coordinator.
       - uses: `rrd-contract`, `rrd-engine`
       - subjects: `cli/`, `http/`, `process`, `stop`

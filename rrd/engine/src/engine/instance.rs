@@ -485,6 +485,15 @@ impl RrdEngine {
         Ok(())
     }
 
+    /// The directory this engine keeps its store in, or `None` when it runs in
+    /// memory. A daemon that serves several projects uses it to refuse two
+    /// that would share files.
+    pub fn storage_directory(&self) -> Option<&Path> {
+        self.storage_root
+            .as_ref()
+            .map(AnchoredPath::diagnostic_path)
+    }
+
     pub(in crate::engine) fn require_persistent_root(
         &self,
         operation: &str,

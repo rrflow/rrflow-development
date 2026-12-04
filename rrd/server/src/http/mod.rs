@@ -49,6 +49,7 @@ mod capabilities;
 mod envelope;
 mod handlers;
 mod maintenance;
+mod projects;
 mod response;
 mod router;
 mod server;
@@ -60,6 +61,7 @@ use capabilities::{
     transaction_id, unix_time_ms,
 };
 use envelope::{invocation_completion, required_idempotency};
+use projects::ServedProjects;
 use response::{
     api_error, failure, generated_context, instance_resource, sha256_hex, success, websocket_error,
     ApiError, HttpResponse, ResponseDigest,
@@ -68,6 +70,7 @@ use router::dispatch;
 use server::AppState;
 use websocket::websocket_upgrade;
 
+pub use projects::RRD_PROJECT_HEADER;
 pub use server::{RrdHttpServer, RrdJwtVerificationKey, RrdMutualTlsServerConfig};
 
 pub const RRD_MAX_BODY_BYTES: usize = 1024 * 1024;
