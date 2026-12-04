@@ -280,8 +280,8 @@ And three rules: every key begins with the namespace and the project, with a res
 | Connectome: live subscriptions; clickable record pointers; an event log; a "simulate this caller" switch; a function registry; and four views (graph and lineage, time travel, schema and storage tiers, a query sandbox) | Connectome's tree was not read for this entry. The time-travel, graph and query views are in the [map](#connectome-re-authoring-map) |
 
 Asked, not decided:
-- Whether the model code named ConnectomeML is built in the engine under an engine name, with Connectome showing it, or the rule that Connectome supplies no engine source changes.
-- Whether a project in the one engine keeps a process of its own as a choice (`pod.placement`, S6), now that one process for several projects is the model.
+- ~~Whether the model code named ConnectomeML is built in the engine under an engine name.~~ Answered 2026-12-04, below: `connectome-ml/`, beside `connectome/`, calling the engine's public contract; generic primitives stay in the engine.
+- ~~Whether a project keeps a process of its own as a choice.~~ Answered 2026-12-04, below: yes, behind one router, not built in this pass.
 
 ### The owner's message after the answers, 2026-12-04 by the prompt log's clock
 
@@ -300,6 +300,77 @@ Sent while the answers above were being recorded. The owner pasted the second an
 | "enhanced vectorDB that smokes neo4j" | Neo4j was named once before, on 2026-11-16: "We know that neo4j is slow and probably ruined now" ([record](storage-and-devassist-owner-direction-20261116.md)). It is now a product RRFlow must beat; like the others, no code, dependency or name of it enters. Whether it is measured for graph traversal, for vector search or both is not said | No run against it. The comparison program's systems were not checked for it |
 | "fully manageable by connectome" | Every setting and every operation below has an engine operation first, then a Connectome control | Connectome's tree was not read for this entry |
 | "test our dedicated contraints DB globally and then per project and how we will weave them together" | The global catalogue of the first answer is a constraints database of its own: tested alone, tested for one project, and tested joined to a project's data | Not built. Constraints today are numeric project rules in [scoped configuration](../reference/deployment/scoped-configuration.md), bound to one project |
+
+### The owner's answers to the three open questions, 2026-12-04
+
+The record asked where ConnectomeML's code lives, whether a project keeps a process of its own, and how the gate should catch what pull request #553 slipped past ([POAM-099](../poam/rrflow-1.0-alpha/poam-099.md)). The owner's reply arrived as one pasted text with no words typed around it. It is written in the first person ("Correct your memory of my rule", "I did not ban") and answers the three questions in order, so it is recorded as the owner's direction. It is kept whole:
+
+```text
+1. ConnectomeML Placement & Rule Correction
+Correct your memory of my rule: I did not ban engine-driving source from Connectome. Connectome should clearly drive the engine, and any Connectome-specific logic must live in a cleanly taxonomy-nested folder and code structure built to senior engineering standards.
+
+Placement: Follow the SurrealDB sibling pattern—place ConnectomeML at connectome-ml/ (connectome_ml/ for Rust crates/modules) as a lowercase sibling to connectome/ (safe across Windows/Linux; ConnectomeML remains the canonical name in docs and types). Generic reusable primitives stay in the engine; Connectome-specific ML orchestration lives in connectome-ml/, strictly calling the engine's typed public contract.
+
+2. Per-Project Isolation, Machine-Code Wall & Reusable Scoped Grant Pattern
+Keep the option for a dedicated process per project via architecture, without blocking this pass:
+
+Physical isolation now: Serve multiple projects from the shared daemon, but give each Namespace::Project its own isolated storage directory and handle (preventing shared-file write/compaction contention).
+
+Router seam: Route all reads, writes, and graph hops through a single ProjectRouter trait with Backend::InProcess(LocalProjectHandle) implemented now and Backend::DedicatedProcess(IpcHandle) stubbed for future opt-in isolation.
+
+Default-Block Machine-Code Wall: Default all cross-project traversal and unauthorized operations to Blocked (strict zero-trust). When the AI hits a wall, the compiled router rejects the call with a typed interrupt (TraversalBlocked { from, to, attempted_op, context } or generalized policy interrupt) that pauses execution and forces a user decision in the UI.
+
+Reusable Scoped Grant & Profile Pattern: Model this as a general, reversible grant/constraint engine—not a one-off for project edges—so slightly adapted UI cards in Connectome can drive the same backend contract across contexts. Grants and blocks must be reversible later (a user can unblock or revoke at any time) and support these scopes:
+
+Deny / Block (persisted constraint, reversible later)
+
+Allow Once (ephemeral grant for the current run)
+
+Per-Project (directed edge: OneDirectionalRead, BiDirectional, BiDirectionalReadWrite)
+
+Specific Command (exact operation/command grant)
+
+Project Wildcard (wildcarded command/pattern scoped to a specific project)
+
+Global (system-wide rule/exception)
+
+Over time, these persisted grants, constraints, and exceptions accumulate into the user's governance profile so the system and AI learn the user's boundaries through intuitive UI configuration.
+
+3. POAM-099 Gate (#553)
+Move the fast structural/taxonomy source walk into the scripts lane (zero-compile), and keep type-level and contract-boundary enforcement in the build lane via Rust's type system.
+
+4. Session-End Check, Next Pass & Two-Layer Memory
+
+Leave the uncommitted Connectome submodule pointer untouched (another session's work).
+
+Proceed with plan-one-engine-many-projects.md, splitting session.rs and transaction.rs by subject while wiring in the typed Namespace::Project scope, per-project isolated storage handles, ProjectRouter trait, and the default-block scoped-grant / interrupt contract.
+
+Memory update (Two Layers):
+
+Global scope: Save the corrected taxonomy-nesting rule, the decoupled logical/physical isolation pattern, and the reusable default-block → UI interrupt → reversible scoped-grant/profile-building pattern.
+
+Project scope: Save the connectome-ml/ (connectome_ml/) sibling layout, ProjectRouter + per-project directory handles, Namespace::Project policy store, and the POAM-099 scripts-lane gate split.
+```
+
+| The answer | What it settles | On `main` at `1132a21b3` |
+|---|---|---|
+| "I did not ban engine-driving source from Connectome. Connectome should clearly drive the engine" | Connectome drives the engine; what is specific to Connectome lives in folders nested by subject. `AGENTS.md` says Connectome "must not supply engine or bundled-adapter source, build inputs, installation, or default readiness". The two agree as long as driving means calling the engine's public contract, which the answer says ("strictly calling the engine's typed public contract"). `AGENTS.md` is not changed | Connectome calls the engine over HTTP. Its tree was not read for this entry |
+| ConnectomeML at `connectome-ml/` (`connectome_ml` for Rust), a sibling of `connectome/`; generic primitives in the engine, Connectome's own orchestration there | Answers the first question. The [framework](../architecture/code-structure-and-conventions.md)'s repository layout gains the folder as planned | Not built. No such folder. Whether it is tracked in this repository or is a submodule with its own repository, as `connectome/` is, is not said |
+| "Follow the SurrealDB sibling pattern" | A layout reference only. The owner's rule of 2026-11-30 stands beside it: "surrealDB was never a model in my framework" and none of its code, dependencies or names enters. Both are recorded | Nothing |
+| "give each Namespace::Project its own isolated storage directory and handle (preventing shared-file write/compaction contention)" | Answers the second question, and changes the first answer of 2026-12-03, which put every project in one store behind a key prefix ("or using isolated keyspaces"). Projects share the daemon and nothing on disk | Not built. One daemon opens one store. Pull request #553 built the other reading: several projects in one store, apart by address (`rrflow/db/src/address.rs`). See below |
+| "a single ProjectRouter trait with Backend::InProcess(LocalProjectHandle) implemented now and Backend::DedicatedProcess(IpcHandle) stubbed" | A process of its own stays possible for each project and is not built in this pass | Not built |
+| "Default all cross-project traversal and unauthorized operations to Blocked"; a typed interrupt "that pauses execution and forces a user decision in the UI" | Zero trust between projects. A refused call is a value the client can show and answer, not only an error | Not built. Authorization answers allow or deny for one instance (`rrflow/security/src/authorization.rs`); no call names two projects |
+| A "general, reversible grant/constraint engine" with six scopes: deny, allow once, per project (one-way read, two-way read, two-way read and write), one command, a command pattern in one project, global | One engine for every such decision, driven by the same cards in Connectome; every grant and block can be taken back; what the user decides accumulates as their governance profile | Not built. A grant today is an action on a resource prefix with a data policy (`rrflow/security/src/model.rs`) |
+| "Move the fast structural/taxonomy source walk into the scripts lane (zero-compile), and keep type-level and contract-boundary enforcement in the build lane" | Answers the third question: remedy 1 of POAM-099 | Not built. The walk is a test of `rrd-engine` (`rrd/engine/tests/direct_read_source_closure.rs`) |
+| "Leave the uncommitted Connectome submodule pointer untouched" | Done as said | Untouched |
+| "Memory update (Two Layers)" | The assistant's notes, outside this repository | Not a repository record |
+
+**What pull request #553 built, against this answer.** `AddressedEngine` holds several projects in one store, apart by a namespace and a project at the front of every key. The owner now wants a storage directory for each project. The address is kept and its job changes: it no longer separates projects on disk; it names, inside every key, the namespace and project the key belongs to, which a pointer from one project to another needs, and it refuses a key that names another project. Each project's own store is opened at its own address. This reading is the assistant's, not the owner's words; if the owner wants the address removed, it is removed.
+
+**What the global catalogue becomes** under a directory for each project is not said. The first answer placed it "in the same rrflowDB address space" so that a query joins it without crossing a socket. With one handle for each project in one process that still holds, as a store of its own beside the projects'.
+
+Asked, not decided:
+- Whether `connectome-ml/` is tracked in this repository or is a submodule with its own repository.
 
 ## What it changes
 
@@ -422,6 +493,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Twelfth change, 2026-12-04: the owner's answers to the three open questions. [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md)'s remedy is rewritten for a storage directory for each project, one router, and blocked-by-default grants; [POAM-099](../poam/rrflow-1.0-alpha/poam-099.md) records the chosen remedy; the [framework](../architecture/code-structure-and-conventions.md)'s layout names `connectome-ml/` as planned, and its section 1.6 and the [kernel contract](kernel-contract.md)'s S6 say a process of its own stays a choice; the [rrflowKV page](../reference/components/rrflowkv.md) says what the address is now for.
 - Eleventh change, 2026-12-03 and 2026-12-04: the owner's two answers, and the message that followed them (the pasted requirements are the owner's; files found by a search are read and split by subject; Neo4j is named; the constraints database is tested globally, for one project, and joined). One running engine serves several projects, as a global catalogue, namespaces and project stores; [instance topology](../architecture/instance-topology.md), the [engram organisation contract](../reference/data/engram-organisation.md), the [kernel contract](kernel-contract.md)'s S6, the [framework](../architecture/code-structure-and-conventions.md)'s section 1.6 and the [one-engine page](../reference/components/one-engine.md) each say that their one-project rule is replaced and not yet rebuilt. [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md) is opened for it.
 - Tenth change, 2026-12-03: the owner's fourth message of that day. rrflowVCX is rrflowCX mistyped, and that question is closed. The three owner statements on projects and engines (2026-10-17, 2026-11-14, 2026-12-03) are set side by side and asked; [instance topology](../architecture/instance-topology.md) and the [engram organisation contract](../reference/data/engram-organisation.md) are not changed until the owner answers. connectomeML is recorded as named and undefined.
 - Ninth change, 2026-12-03: the owner's third message of that day. [The components running as one engine](../reference/components/one-engine.md) is added. The [system overview](../architecture/system-overview.md), the [engine data flow](../architecture/engine-data-flow.md) and the root [README](../../README.md) name the components as the framework's table does; the overview's rrflowCX and rrflowTX rows name their crates. [POAM-066](../poam/rrflow-1.0-alpha/poam-066.md)'s title no longer says ORDER BY is missing.

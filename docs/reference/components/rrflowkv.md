@@ -55,6 +55,8 @@ All of it is exported from `rrflow-db`.
 - a key with no address belongs to the store itself, the range kept for what every project shares;
 - a key that is not in the key format, or that already carries an address, is refused.
 
+On 2026-12-04 the owner gave each project a storage directory of its own ([record](../../roadmap/engine-identity-owner-direction-20261130.md#the-owners-answers-to-the-three-open-questions-2026-12-04)). The address then no longer separates projects on disk: it names the namespace and project inside every key and refuses a key that names another. Whether it stays is the owner's to say.
+
 Nothing above `rrflow-db` uses it yet: the daemon still opens one project for each process ([POAM-098](../../poam/rrflow-1.0-alpha/poam-098.md)). All projects of a store share its one write lock, one write-ahead log and one compaction.
 
 The physical sequence is separate from the logical cursor and the claim sequence the layers above keep.
