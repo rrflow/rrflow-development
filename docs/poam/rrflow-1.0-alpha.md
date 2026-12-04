@@ -111,3 +111,4 @@
 | POAM-095 | High | Open | [no lexicon exists; terms are defined in five unconnected places](rrflow-1.0-alpha/poam-095.md) |
 | POAM-096 | High | Open | [the client supplies a claim's transaction time](rrflow-1.0-alpha/poam-096.md) |
 | POAM-097 | High | Open | [a live query does not apply the grant's data policy](rrflow-1.0-alpha/poam-097.md) |
+| POAM-098 | High | Open | [one engine serves one project; no namespace or project store exists](rrflow-1.0-alpha/poam-098.md) |

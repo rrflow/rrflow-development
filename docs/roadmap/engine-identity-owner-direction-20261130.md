@@ -191,6 +191,98 @@ Asked, not decided:
 - Which holds. Either the one running engine serves several projects, each in its own namespace, and the statements of 2026-10-17 and 2026-11-14 are replaced; or each project keeps its own engine and the namespace system is something else (for example, one address that reaches every running engine). Under the first, what a namespace shares with its neighbours is also the owner's to say: only the process, with a storage root, log and backup for each project; or one store, with the namespace in every key.
 - What connectomeML is and does beyond choosing a model and showing the engine's inference results, and whether connectomeSTUDIO is still expected.
 
+### The owner's two answers, 2026-12-03
+
+Both questions were put to the owner the same day. The owner answered each with a text, kept whole below. Each text addresses the owner as "you" ("your engine", "your Connectome / rrflow stack"), so it reads as another assistant's output that the owner gave as the answer. It is recorded as the answer the owner gave, not as the owner's wording, and where a detail of it disagrees with the owner's own earlier words, both are listed and neither is chosen.
+
+To "which holds now", on projects and engines:
+
+```text
+Logical Hierarchy: Global Catalog → Namespace → Project Keyspace
+
+Map your isolation model directly onto how PostgreSQL catalogs and modern LSM engines structure multi-tenancy:
+
+Layer	Role in Your Engine	Storage & Isolation Mechanism
+sys_global (Control Plane)	Global operator constraints, system rules, shared ontologies, and cross-project schemas.	Dedicated high-priority rrflowLSM keyspace + pinned in-memory cache (rrflowMX). Read-only to project agents; writable by operator passes.
+Namespace (Workspace/Org)	Logical boundary grouping related projects (maps to Postgres DATABASE or top-level SCHEMA).	Catalog prefix in rrflow-kernel digests/IDs. Enforces RBAC and default query scope.
+Project Store (Instance)	Isolated short-term working memory, local vectors, and AST/plan state per project.	Dedicated rrflowLSM Column Family / Keyspace + isolated HNSW/TurboQuant segment + dedicated Vortex/Parquet cold partition (rrflowCLD).• Zero-Cost Isolation & Instant Tear-Down: In an LSM engine (rrflowLSM), prefixing keys with [NamespaceID (u64) | ProjectID (u64) | TableID (u32) | Key] (or using isolated keyspaces/column families) gives you hard physical compaction boundaries. Dropping or snapshotting a project is a range-delete or manifest drop—zero impact on neighboring projects.
+• Sub-Millisecond Global Constraint Injection: Because sys_global lives in the same rrflowDB address space as the active project keyspace, your query planner (rrflowQL / DataFusion TableProvider) can union or join sys_global rules with project context via zero-copy Arrow RecordBatch pointers rather than serializing across sockets.
+• Selective Cross-Project Relationships: By default, queries bind to a single (NamespaceID, ProjectID) context. When an agent needs cross-project recall or dependency tracing, your graph/edge layer (rrflowMX) resolves explicit cross-boundary pointers (ProjectA:NodeID -> ProjectB:NodeID) only when authorized by the namespace policy.• Catalog-Driven Virtual Tables (DataFusion + Postgres Wire): Expose sys_global and project_* as distinct schemas over the PostgreSQL wire protocol (pgwire), backed by custom Apache DataFusion TableProvider implementations. DataFusion pushes predicates down directly into your rrflowLSM prefix scans (hot memory) and Vortex file footers (cold memory) in a single execution plan.
+• Tiered Compaction & Quantization per Project: Run your vector compression (TurboQuant) and cold-tier flushing (rrflowCLD → Vortex) independently per project keyspace. Active projects stay uncompressed/high-precision in rrflowMX, while idle projects automatically quantize and flush to Vortex without evicting hot projects.
+• Deterministic Pass Snapshotting (MVCC / Bitemporal): Leverage your transaction layer (rrflowTX) to tag every AI reasoning pass with a lightweight MVCC snapshot ID per project keyspace. Agents can branch, test a multi-pass plan, and either commit or roll back a project's state in microseconds without locking sys_global or other projects.1. Enforce Composite Key Prefixing in rrflow-kernel: Make (namespace_id, project_id) a mandatory 128-bit prefix on all rrflowLSM and rrflowKV keys, reserving 0x0000... for sys_global.
+2. Bind rrflowQL Session Context: Require every connection/agent session to declare an active (namespace_id, project_id) plus an optional allow_cross_project: bool capability flag.
+3. Implement Cross-Boundary Edge Resolution in rrflowMX: Store project-local edges inside the project keyspace, and store cross-project links in a dedicated namespace-level adjacency index so graph traversals stay fast without polluting isolated project scans.
+```
+
+To "what is connectomeML":
+
+```text
+ConnectomeML is an embedded, Rust-native machine learning execution and model-packaging crate for your Connectome / rrflow stack that runs trained models directly inside the database engine over zero-copy Arrow/Vortex tensors
+Vectorized Batch Execution directly on rrflow Apache Arrow RecordBatch slices and Vortex columns.
+.cml (Connectome Model Artifact) stored as a content-addressed blob in rrflowCLD with rrflow-kernel digest verification.
+Pluggable Rust Runtime (candle / burn / ort) with zero-copy tensor views—CPU-burstable for small classifiers (LFG) and GPU/vLLM-offloaded for heavy neural passes.
+Subgraph & Temporal Tensor Projection—feeds Connectome edge neighborhoods and MVCC snapshots directly into GNNs, cross-encoders, or rerankers.
+rrflow Requirement (rrflowTX / rrflowQL): Hook your MVCC commit pipeline (rrflowTX) to an async pub/sub event bus. When a transaction commits in a project keyspace, evaluate active subscription filters against the post-commit RecordBatch and emit typed delta frames.
+Connectome Requirement: Maintain persistent WebSocket/IPC live-query subscriptions in the native Connectome client so agent reasoning traces, memory updates, and knowledge-tree mutations stream live into the workspace without manual refreshes.
+• rrflow Requirement (rrflow-kernel / rrflowMX): Standardize a deterministic RecordId primitive ([NamespaceID | ProjectID | Table | Key]) so any document, vector chunk, or cold Vortex row can embed direct pointers to other records. Pair this with an automatic reverse-reference index in rrflowMX so deleting or rebasing a node never leaves dangling pointers.
+• Connectome Requirement: Make RecordId pills interactive in the UI—clicking any record pointer or edge ID should immediately preview or traverse into the linked target record.
+rrflow Requirement (rrflowQL / rrflowTX): Support both synchronous assertions (validation guards before commit) and asynchronous post-commit event hooks (ASYNC events) so writes can trigger background TurboQuant re-indexing, cold-tier flushing (rrflowCLD), or agent wake-ups without blocking write latency.
+Connectome Requirement: Surface event execution logs, trigger latencies, and incremental view health inside the Connectome operator panel so developers can debug cascading agent side-effects.
+rrflow Requirement (rrflowQL): Inject $auth (tenant, user, or agent capability token from your Nomen IdP) directly into the DataFusion logical query planner so row-level and column-level security predicates are compiled into every scan automatically.
+Connectome Requirement: Add a "Simulate Principal / Agent Role" switcher in the Connectome query sandbox so operators can test exact visibility boundaries for a specific agent or user seat.
+rrflow Requirement: Alongside your ConnectomeML UDFs, expose a deterministic WASM / Rust plugin trait in rrflowQL for custom tokenizers, domain-specific scoring formulas, and schema validators.
+Connectome Requirement: Provide a function registry inspector showing registered UDFs, WASM extensions, input/output schemas, and execution benchmarks.• onnectome Requirement: Ensure Connectome covers four core views on top of your guided plain-language agent workflows:
+	1. Interactive Graph & Lineage Explorer: Visual node-and-edge canvas to inspect rrflowMX relationships, knowledge trees, and cross-project links.
+	2. Temporal Pass / Time-Travel Scrubber: A slider bound to rrflowTX MVCC sequence numbers/timestamps (VERSION AT ...) so operators can inspect exact database and agent memory states at any prior reasoning pass.
+	3. Visual Schema & Storage Tier Inspector: A unified view showing table definitions, ASSERT constraints, hot rrflowLSM memory footprint, TurboQuant vector index stats, and cold Vortex partitions.
+	4. Multi-Protocol Sandbox: Raw rrflowQL / SQL query tabs with typed row inspection and live-query stream monitors.
+```
+
+**What the first answer settles.** One running engine serves several projects. The statements of 2026-10-17 (one project, one engram, one instance) and 2026-11-14 (two pure instances for two projects) are replaced by a hierarchy of three levels:
+
+| Level | What it is | On `main` at `9fecfafd0` |
+|---|---|---|
+| The global catalogue (`sys_global`) | Operator rules and schemas shared by every project. Projects read it; only an operator writes it. It lives in the same store, so a query can join it with a project's rows | Not built. The nearest thing is the engine-owned private control source of [scoped configuration](../reference/deployment/scoped-configuration.md), which is bound to one project |
+| Namespace | Groups related projects; carries access rules and the default scope of a query. It is PostgreSQL's database or top-level schema | Not built. `Namespace` and `Database` are resource kinds in the authorization list (`rrd/contract/src/identity.rs`) that no storage key holds |
+| Project store | One project's records, vectors, plans and cold history, apart from every other project's | One store for one project. The scope is the text `instance:<id>`, placed after the key's family, not in front of it (`rrflow/db/src/keyspaces/runtime.rs`). The runtime log's keys hold no scope at all, so one store has one log and one cursor |
+
+And three rules: every key begins with the namespace and the project, with a reserved value for the global catalogue; every session names the one namespace and project it works in, and reaches another project only with a stated capability; a link between two projects is kept at the namespace level, not inside either project.
+
+**Where the answer goes beyond `main`, read from the code:**
+
+- rrflowLSM has no keyspace, no column family and no range delete (searched `rrflow/lsm/src` for each; none found). "Dropping or snapshotting a project is a range-delete or manifest drop" needs one of them built first.
+- One daemon opens one project when it starts (`rrd/server/src/process.rs`) and no operation creates, lists or drops a namespace or a project.
+- "Zero impact on neighboring projects" is not measured for RRFlow. The one measurement on record is against it for a shared process: the [multi-project probe of 2026-11-13](../evidence/surreal-projects-20261113/README.md) found that another project's writes raised one project's p95 from 1.7 ms to 6.8 ms, and the [kernel contract](kernel-contract.md#36-s6-project-engram-instance-and-pod), S6, made a process of its own the default for that reason. That probe measured another product. RRFlow's own figure has to be measured once this is built.
+
+**Where a detail of the answers disagrees with the owner's own words or the records.** Recorded, not chosen:
+
+| In the answers | The owner's words or the record |
+|---|---|
+| "rrflow-kernel" holds the key prefix, the ids and the digests | No such crate. The framework forbids the name ("Never `utils`, `common`, `helpers`, `misc`, `kernel` …", section 1); ids and digests are in `rrflow/core` |
+| The cold tier is Vortex ("cold Vortex partitions", "rrflowCLD → Vortex", "Vortex file footers") | Owner, 2026-12-03: "paraquet/vortex work are going to be tested for our rrflowCLD". Parquet and Vortex are reference modules for testing; rrflowCLD has a format of its own since the same day ([page](../reference/components/rrflowcld.md)) |
+| rrflowMX is the "graph/edge layer", holds the reverse-reference index, and keeps active projects' vectors | What rrflowMX is was already an open owner decision (framework, section 1). On `main` edges are adjacency keys of rrflowDB, vectors are `rrflow/vector`, and the daemon never runs on rrflowMX |
+| ConnectomeML is a crate that "runs trained models directly inside the database engine" | `AGENTS.md`: Connectome "must not supply engine or bundled-adapter source". The dependency spine's one sentence had it as UI: "the UI selects an admitted model and presents engine-owned inference results". The engine's model code today is `rrflow/inference` |
+| A runtime of "candle / burn / ort" | No record chooses a model runtime library. Each is a third-party dependency that would enter the engine |
+| "your Nomen IdP" | The name is in no record or code |
+| "PostgreSQL wire protocol (pgwire)" | H-08: RRFlow authors the protocol itself, with no PostgreSQL code or dependency. Whether "pgwire" means the protocol or the library of that name is not said |
+| `$auth`, `ASSERT`, "ASYNC events", "RecordId", "VERSION AT", live queries | These are the competitor's names for capabilities. The capabilities are wanted (2026-11-30: "any capability or surreealDB code … properly converted and authored as rrflow"); the names do not enter RRFlow's code or Connectome's |
+
+**The requirements in the second answer**, each against `main`. "Not checked" means the code was not read for this entry.
+
+| Requirement | On `main` |
+|---|---|
+| ConnectomeML: models run in the engine on Arrow batches; a `.cml` model file kept in rrflowCLD by digest; a runtime chosen for the processor or a graphics card; graph neighbourhoods and snapshots fed to a model | Not built as described. `rrflow/inference` exists; what it covers was not checked. rrflowCLD stores change history only |
+| A committed transaction feeds subscriptions and sends typed deltas | Live queries compare two snapshots (Gate H, H-03, open: "Replace two-snapshot live-query diffing with commit-impact evaluation"). No event bus on the commit path |
+| A record pointer of namespace, project, table and key, with a reverse index so nothing is left pointing at a deleted record | Not built. A reference is a kind and an id inside one scope |
+| Checks that run before a commit, and events that run after it without holding it up | Validation runs before a commit. Events after a commit: the commit writes an outbox; what reads it was not checked |
+| The caller's identity compiled into every scan, down to rows and columns | Authorization is checked once for the operation and its resource (`rrd/engine/src/engine/query.rs`). No row or column rule |
+| Functions a user adds to rrflowQL, in WebAssembly or Rust | Not built |
+| Connectome: live subscriptions; clickable record pointers; an event log; a "simulate this caller" switch; a function registry; and four views (graph and lineage, time travel, schema and storage tiers, a query sandbox) | Connectome's tree was not read for this entry. The time-travel, graph and query views are in the [map](#connectome-re-authoring-map) |
+
+Asked, not decided:
+- Whether the model code named ConnectomeML is built in the engine under an engine name, with Connectome showing it, or the rule that Connectome supplies no engine source changes.
+- Whether a project in the one engine keeps a process of its own as a choice (`pod.placement`, S6), now that one process for several projects is the model.
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -312,6 +404,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Eleventh change, 2026-12-03: the owner's two answers. One running engine serves several projects, as a global catalogue, namespaces and project stores; [instance topology](../architecture/instance-topology.md), the [engram organisation contract](../reference/data/engram-organisation.md), the [kernel contract](kernel-contract.md)'s S6 and the [one-engine page](../reference/components/one-engine.md) each say that their one-project rule is replaced and not yet rebuilt. [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md) is opened for it.
 - Tenth change, 2026-12-03: the owner's fourth message of that day. rrflowVCX is rrflowCX mistyped, and that question is closed. The three owner statements on projects and engines (2026-10-17, 2026-11-14, 2026-12-03) are set side by side and asked; [instance topology](../architecture/instance-topology.md) and the [engram organisation contract](../reference/data/engram-organisation.md) are not changed until the owner answers. connectomeML is recorded as named and undefined.
 - Ninth change, 2026-12-03: the owner's third message of that day. [The components running as one engine](../reference/components/one-engine.md) is added. The [system overview](../architecture/system-overview.md), the [engine data flow](../architecture/engine-data-flow.md) and the root [README](../../README.md) name the components as the framework's table does; the overview's rrflowCX and rrflowTX rows name their crates. [POAM-066](../poam/rrflow-1.0-alpha/poam-066.md)'s title no longer says ORDER BY is missing.
 - Eighth change, 2026-12-03: the owner's two messages of that day. The [reference-modules record](reference-modules-and-reasoning-fabric-owner-direction-20261120.md) marks its scratchpad question answered and points here for the UI-managed formats. The [2026-11-16 record](bitemporal-reasoning-owner-direction-20261116.md) no longer says three builds. One page for each component is added under [`docs/reference/components/`](../reference/components/README.md), and the [framework](../architecture/code-structure-and-conventions.md) names that place.
