@@ -56,6 +56,13 @@ Not read: the bodies of the snapshot, backup, archive and inspection modules. Th
 - **The payload ceiling of a commit** now counts the address in every key; the difference was not measured.
 - This branch holds the records branch of pull request #552 by merge, because it links [POAM-098](../../../poam/rrflow-1.0-alpha/poam-098.md), which that pull request opens. GitHub had not started CI for #552 when this was pushed (GitHub reported degraded service); no job was re-run.
 
+## After the merge: `main` failed an engine test
+
+Pull request #553 merged this package at 2026-12-04T01:35Z. The next candidate that ran the engine lane (#555, an unrelated move of code) failed `rrd-engine`'s `direct_read_source_closure` test: it walks every Rust file under `rrflow/`, `rrd/` and `lab/` and requires each read of the runtime log to be on an explicit list with its purpose, test oracles included. `tests/project_address.rs` reads the log with `changes_since` once and was not on the list.
+
+- **Why the gate passed #553:** its lane tested `rrflow-db` and only compiled `rrd-engine`, so the test that pins `rrflow-db`'s sources never ran. Locally the whole `rrflow-db` suite was run and `rrd-engine`'s was not. [POAM-099](../../../poam/rrflow-1.0-alpha/poam-099.md) records the gap in lane selection.
+- **Repair:** one entry in the test's list, naming the read as the oracle that two projects in one store keep separate logs. No check is removed or loosened, and no job was re-run. `cargo test -p rrd-engine --test direct_read_source_closure` passes with it.
+
 ## Roadmap and POA&M
 
 [POAM-098](../../../poam/rrflow-1.0-alpha/poam-098.md) gains a progress note and stays open. No roadmap status change.
