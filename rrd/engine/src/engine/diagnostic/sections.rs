@@ -159,7 +159,7 @@ pub(super) fn diagnostic_query_indexes(
         indexes: catalogue
             .entries
             .values()
-            .map(super::super::query::public_query_index)
+            .map(super::super::query::index::public_query_index)
             .collect::<Result<_>>()?,
     })
 }
