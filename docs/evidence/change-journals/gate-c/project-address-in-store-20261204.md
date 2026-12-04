@@ -54,8 +54,8 @@ Not read: the bodies of the snapshot, backup, archive and inspection modules. Th
 - **Projects share one write lock, one write-ahead log, one memtable and one compaction.** One project's load on another is not measured.
 - **A project cannot be dropped.** Its keys are one range, but rrflowLSM's range drop removes whole segments only.
 - **The payload ceiling of a commit** now counts the address in every key; the difference was not measured.
-- [POAM-098](../../../poam/rrflow-1.0-alpha/poam-098.md) is opened by pull request #552, which had not merged when this was written; its progress note follows that merge.
+- This branch holds the records branch of pull request #552 by merge, because it links [POAM-098](../../../poam/rrflow-1.0-alpha/poam-098.md), which that pull request opens. GitHub had not started CI for #552 when this was pushed (GitHub reported degraded service); no job was re-run.
 
 ## Roadmap and POA&M
 
-No status change.
+[POAM-098](../../../poam/rrflow-1.0-alpha/poam-098.md) gains a progress note and stays open. No roadmap status change.
