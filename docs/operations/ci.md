@@ -216,6 +216,13 @@ main failing two of them for every engine-lane candidate. The job costs one
 cached `rrd-engine` test build; the full matrix already runs the same tests
 inside `engine-suites`, so it skips there.
 
+The same job runs the read-closure check (`python3 scripts/ci/check_read_closure.py`), which compiles
+nothing. It reads every tracked Rust file under `rrflow/`, `rrd/` and `lab/` and fails when a read of
+the runtime log or a snapshot reducer is not listed, with its operation, in
+`scripts/ci/read_closure_allowances.json`. It was a test of `rrd-engine` until 2026-12-04; a change to
+another crate did not run it, and #553 left `main` failing it
+([POAM-099](../poam/rrflow-1.0-alpha/poam-099.md)). What the type system can hold stays in the build.
+
 A `full` run absorbs the light lanes, so their jobs skip and the full
 partitions carry their checks.
 

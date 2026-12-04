@@ -9,7 +9,7 @@ priority or closure status.
 
 ## Observed deficiency
 
-Observed on 2026-12-04. `rrd/engine/tests/direct_read_source_closure.rs` walks every Rust file under `rrflow/`, `rrd/` and `lab/` and fails when a read of the runtime log or a snapshot reducer appears that is not on its list. It is a test of `rrd-engine`, so it runs only when the engine lane tests `rrd-engine`.
+Observed on 2026-12-04. `rrd/engine/tests/direct_read_source_closure.rs` (removed on 2026-12-04, see the progress note) walked every Rust file under `rrflow/`, `rrd/` and `lab/` and fails when a read of the runtime log or a snapshot reducer appears that is not on its list. It is a test of `rrd-engine`, so it runs only when the engine lane tests `rrd-engine`.
 
 The lane selector (`scripts/ci/select_ci_lanes.py`) tests the crates a change touches and only compiles the crates that depend on them. A change to `rrflow-db`, `rrflow-ql`, `rrflow-vector`, `rrflow-core`, `rrflow-cx`, `rrd-server` or a Lab crate therefore passes its gate without the test that reads its files. `PINNED_BY` exists for this kind of dependency and lists only `rrd-contract`.
 
@@ -39,4 +39,6 @@ Roadmap owner: [Gate J](../../roadmap/rrflow-1.0/gate-j.md).
 
 ## Closure evidence
 
-None yet. Closure needs a candidate that adds an unlisted log read in a crate other than `rrd-engine` to fail its own gate.
+**Progress, 2026-12-04** ([journal](../../evidence/change-journals/gate-j/read-closure-scripts-lane-20261204.md)): the walk is `scripts/ci/check_read_closure.py`, run by the `repository-invariants` job on every candidate with no compile; the Rust test is removed. Locally, an unlisted read added to `rrflow-ql` makes it exit 1. Not yet seen failing a candidate in CI.
+
+Not closed. Closure needs a candidate that adds an unlisted log read in a crate other than `rrd-engine` to fail its own gate.

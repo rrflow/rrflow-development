@@ -688,7 +688,6 @@ C04_DIRECT_READ_PATHS = {
     "rrd/engine/src/runtime/data_plane.rs",
     "rrd/engine/src/runtime/operator_knowledge.rs",
     "rrd/engine/src/runtime/query.rs",
-    "rrd/engine/tests/direct_read_source_closure.rs",
     "rrd/engine/tests/engine_authority.rs",
     "rrd/engine/tests/runtime_query_trace.rs",
     "rrflow/core/src/trace.rs",
