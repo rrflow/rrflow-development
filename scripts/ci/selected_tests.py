@@ -46,6 +46,7 @@ NATIVE_SAMPLE_HELPER = "sustained::native_worker::native_sample_helper"
 RUST_SDK_CONFORMANCE_CASE = "rust_sdk_passes_shared_real_daemon_conformance"
 MOUNT_CROSSING_LINUX = "bind_mount_crossing_is_denied_before_any_effect"
 MOUNT_CROSSING_OTHER = "mounted_volume_crossing_is_denied_before_any_effect"
+PARSER_CGROUP_CASE = "delegated_cgroup_limits_parse_worker_memory"
 
 
 @dataclass(frozen=True)
@@ -69,6 +70,8 @@ SELECTORS: tuple[Selector, ...] = (
     Selector("rrflow-cli", "installed_reopen", NATIVE_SAMPLE_HELPER, owner="native sample tests"),
     Selector("rrflow-lsm", "filesystem", MOUNT_CROSSING_LINUX, owner="run_filesystem_containment.py"),
     Selector("rrflow-lsm", "filesystem", MOUNT_CROSSING_OTHER, owner="run_filesystem_containment.py"),
+    Selector("rrd-engine", "lib", f"engine::attunement::linux_supervisor::tests::{PARSER_CGROUP_CASE}",
+             owner="run_parser_cgroup.py"),
 )
 
 # Targets whose complete test set CI requires to equal a declared set.

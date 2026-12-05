@@ -1,9 +1,18 @@
 //! Linux direct-child containment for the Parse worker: `/proc/self/exe` runs
-//! the exact image this engine started from, the environment is cleared, the
-//! address space is capped and the child dies with its supervising thread. It
-//! is not a filesystem sandbox.
+//! the exact image this engine started from, the environment is cleared, its
+//! memory is capped and the child dies with its supervising thread. It is not
+//! a filesystem sandbox.
+//!
+//! The memory cap is a per-worker cgroup v2 `memory.max` when the engine has a
+//! delegated cgroup (see `cgroup`), so it counts the pages the worker uses.
+//! Otherwise it is `RLIMIT_DATA`: writable private memory the worker maps
+//! (heap, stacks, data), still virtual but without the read-only image that
+//! made `RLIMIT_AS` refuse a large engine executable before it ran.
+
+mod cgroup;
 
 use super::WORKER_FLAG;
+use cgroup::WorkerCgroup;
 use std::ffi::OsStr;
 use std::io;
 use std::os::unix::process::{CommandExt, ExitStatusExt};
@@ -13,13 +22,16 @@ use std::sync::mpsc;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-/// Owns one direct child. RLIMIT_AS is virtual address space, not RSS or a
-/// process-tree memory limit; parent-death signal is not a filesystem sandbox.
+/// Owns one direct child and, under a delegated cgroup, its memory cgroup.
+/// `RLIMIT_DATA`, the fallback, is per process and virtual; parent-death
+/// signal is not a filesystem sandbox.
 #[allow(dead_code)] // The Parse executor launches the worker.
 pub(super) struct ManagedChild {
     child: Option<Child>,
     keep_alive: Option<mpsc::Sender<()>>,
     _keeper: JoinHandle<()>,
+    // Declared last: it is removed only after the child is reaped.
+    cgroup: Option<WorkerCgroup>,
 }
 
 #[allow(dead_code)] // The Parse executor launches the worker.
@@ -60,11 +72,18 @@ impl ManagedChild {
             ));
         }
         let bound = libc::rlim_t::try_from(limit)
-            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "address limit overflow"))?;
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "memory limit overflow"))?;
         let limits = libc::rlimit {
             rlim_cur: bound,
             rlim_max: bound,
         };
+        let cgroup = match cgroup::hierarchy() {
+            Some(hierarchy) => Some(hierarchy.worker(limit)?),
+            None => None,
+        };
+        // The cgroup's open `cgroup.procs`; it stays open until the child is
+        // spawned because `cgroup` outlives the launch below.
+        let entry = cgroup.as_ref().map(WorkerCgroup::entry);
         // SAFETY: getpid has no arguments and cannot invalidate memory.
         let expected_parent = unsafe { libc::getpid() };
         let mut command = Command::new(executable);
@@ -86,8 +105,19 @@ impl ManagedChild {
                 if libc::getppid() != expected_parent {
                     return Err(io::Error::from_raw_os_error(libc::ESRCH));
                 }
-                if libc::setrlimit(libc::RLIMIT_AS, &limits) != 0 {
-                    return Err(io::Error::last_os_error());
+                match entry {
+                    // Writing 0 moves the writing process: the child joins its
+                    // cgroup before exec, so the whole image is charged there.
+                    Some(procs) => {
+                        if libc::write(procs, b"0".as_ptr().cast(), 1) != 1 {
+                            return Err(io::Error::last_os_error());
+                        }
+                    }
+                    None => {
+                        if libc::setrlimit(libc::RLIMIT_DATA, &limits) != 0 {
+                            return Err(io::Error::last_os_error());
+                        }
+                    }
                 }
                 Ok(())
             });
@@ -122,7 +152,14 @@ impl ManagedChild {
             child: Some(child),
             keep_alive: Some(keep_alive),
             _keeper: keeper,
+            cgroup,
         })
+    }
+
+    /// The worker's memory cgroup, or `None` under `RLIMIT_DATA`.
+    #[cfg(test)]
+    pub(super) fn memory_cgroup(&self) -> Option<&Path> {
+        self.cgroup.as_ref().map(WorkerCgroup::path)
     }
 
     pub(super) fn wait(&mut self, timeout: Duration) -> io::Result<Option<u32>> {
@@ -166,10 +203,12 @@ impl Drop for ManagedChild {
         // A noninterruptible kernel wait can outlast the bound. The child is
         // already killed; this thread reaps it whenever the kernel lets it go.
         if let (false, Some(mut child)) = (exited, self.child.take()) {
+            let cgroup = self.cgroup.take();
             let _ = std::thread::Builder::new()
                 .name("rrflow-parser-reaper".into())
                 .spawn(move || {
                     let _ = child.wait();
+                    drop(cgroup);
                 });
         }
         // Disconnecting releases the keeper only after the termination attempt.
