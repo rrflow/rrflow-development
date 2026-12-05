@@ -451,6 +451,18 @@ pub(super) fn source_identity(source: &Source) -> (&'static str, String) {
                 ),
             },
         ),
+        // The canonical digest beside this attribute tells edge filters apart.
+        Source::Pattern { start, steps } => (
+            "pattern",
+            std::iter::once(format!("{}:{}", start.kind, start.id))
+                .chain(
+                    steps
+                        .iter()
+                        .map(|step| format!("{}:{:?}", step.relation, step.direction)),
+                )
+                .collect::<Vec<_>>()
+                .join(">"),
+        ),
         Source::Claim { predicate } => (
             "claim",
             predicate

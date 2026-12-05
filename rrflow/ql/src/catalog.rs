@@ -190,10 +190,10 @@ impl SourceWatermarks {
                 self.geo.get(kind).copied(),
                 known_at_cursor,
             ),
-            // No family-wide watermark is captured for a traversal: its
+            // No family-wide watermark is captured for a graph walk: its
             // source is the neighbourhood visited at execution, current
             // through the requested known cursor.
-            Source::Traversal { .. } => known_at_cursor,
+            Source::Traversal { .. } | Source::Pattern { .. } => known_at_cursor,
             Source::Claim {
                 predicate: Some(predicate),
             } => historical(
@@ -389,9 +389,10 @@ fn version_sources_for_source(source: &Source) -> Vec<RuntimeVersionedSource> {
         Source::Geo { kind } => vec![RuntimeVersionedSource::Geo {
             kind: Some(kind.clone()),
         }],
-        // A bounded traversal reads its start identity and the adjacency of
-        // the nodes it visits at execution; its catalogue needs only schema.
-        Source::Traversal { .. } => Vec::new(),
+        // A bounded traversal or pattern reads its start identity and the
+        // adjacency of the nodes it visits at execution; its catalogue needs
+        // only schema.
+        Source::Traversal { .. } | Source::Pattern { .. } => Vec::new(),
         Source::Claim { predicate } => vec![RuntimeVersionedSource::Claims {
             predicate: predicate.clone(),
         }],

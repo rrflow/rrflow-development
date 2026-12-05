@@ -37,14 +37,11 @@ impl Parser {
             None
         };
         if selected_projection.is_some()
-            && (matches!(source, Source::Traversal { .. })
-                || join
-                    .as_ref()
-                    .is_some_and(|join| matches!(join.source, Source::Traversal { .. })))
+            && (source.walks_graph() || join.as_ref().is_some_and(|join| join.source.walks_graph()))
         {
             return Err(ParseError::new(
                 0,
-                "SELECT requires relational sources; traversal is not a table source",
+                "SELECT requires relational sources; a traversal or pattern is not a table source",
             ));
         }
         self.keyword("AT")?;
@@ -148,6 +145,9 @@ impl Parser {
         if family == "claim" && !self.peek_is(TokenKind::Colon) {
             return Ok(Source::Claim { predicate: None });
         }
+        if family == "pattern" {
+            return self.pattern_source(token.offset);
+        }
         self.punctuation(TokenKind::Colon, "':' after source family")?;
         let name = self.word("source type")?;
         match family.as_str() {
@@ -182,12 +182,7 @@ impl Parser {
     fn traversal_source(&mut self, relation: String, offset: usize) -> Result<Source, ParseError> {
         let relation = RuntimeType::new(relation)
             .map_err(|error| ParseError::new(offset, error.to_string()))?;
-        self.keyword("START")?;
-        let start_kind = self.word("traversal start kind")?;
-        self.punctuation(TokenKind::Colon, "':' in traversal start")?;
-        let start_id = self.traversal_id()?;
-        let start = RuntimeRef::parse(start_kind, start_id)
-            .map_err(|error| ParseError::new(offset, error.to_string()))?;
+        let start = self.walk_start(offset)?;
         let target = if self.peek().is_some_and(|token| token.is_keyword("TO")) {
             self.cursor += 1;
             let target_offset = self.peek().map_or(offset, |token| token.offset);
@@ -207,24 +202,7 @@ impl Parser {
             None
         };
         self.keyword("DIRECTION")?;
-        let direction_token = self.next("traversal direction")?;
-        let TokenKind::Word(direction) = &direction_token.kind else {
-            return Err(ParseError::new(
-                direction_token.offset,
-                "expected OUTGOING, INCOMING, or BOTH",
-            ));
-        };
-        let direction = match direction.to_ascii_lowercase().as_str() {
-            "outgoing" => TraversalDirection::Outgoing,
-            "incoming" => TraversalDirection::Incoming,
-            "both" => TraversalDirection::Both,
-            _ => {
-                return Err(ParseError::new(
-                    direction_token.offset,
-                    "expected OUTGOING, INCOMING, or BOTH",
-                ))
-            }
-        };
+        let direction = self.direction()?;
         self.keyword("DEPTH")?;
         let depth_offset = self.peek().map_or(offset, |token| token.offset);
         let depth = self.number("traversal depth")?;
@@ -240,27 +218,7 @@ impl Parser {
                 format!("traversal depth must be in 1..={MAX_TRAVERSAL_DEPTH}"),
             ));
         }
-        let mut edge_filters = Vec::new();
-        if self.peek().is_some_and(|token| token.is_keyword("EDGE")) {
-            self.cursor += 1;
-            self.keyword("WHERE")?;
-            loop {
-                let field = self.word("edge filter field")?;
-                validate_field(&field, self.previous_offset())?;
-                let comparison = self.comparison()?;
-                let value = self.value_expr()?;
-                edge_filters.push(Filter {
-                    field,
-                    comparison,
-                    value,
-                });
-                if self.peek().is_some_and(|token| token.is_keyword("AND")) {
-                    self.cursor += 1;
-                } else {
-                    break;
-                }
-            }
-        }
+        let edge_filters = self.edge_filters()?;
         Ok(Source::Traversal {
             relation,
             start,
@@ -269,6 +227,83 @@ impl Parser {
             max_depth,
             edge_filters,
         })
+    }
+
+    /// `pattern START kind:id STEP relation direction [EDGE WHERE ...] ...`
+    fn pattern_source(&mut self, offset: usize) -> Result<Source, ParseError> {
+        let start = self.walk_start(offset)?;
+        let mut steps = Vec::new();
+        while self.peek().is_some_and(|token| token.is_keyword("STEP")) {
+            self.cursor += 1;
+            let relation_offset = self.peek().map_or(offset, |token| token.offset);
+            let relation = RuntimeType::new(self.word("pattern step relation")?)
+                .map_err(|error| ParseError::new(relation_offset, error.to_string()))?;
+            let direction = self.direction()?;
+            let edge_filters = self.edge_filters()?;
+            steps.push(PatternStep {
+                relation,
+                direction,
+                edge_filters,
+            });
+        }
+        if !(1..=MAX_PATTERN_STEPS).contains(&steps.len()) {
+            return Err(ParseError::new(
+                offset,
+                format!("a pattern takes 1 to {MAX_PATTERN_STEPS} steps"),
+            ));
+        }
+        Ok(Source::Pattern { start, steps })
+    }
+
+    /// `START kind:id`, the node a traversal or pattern walks from.
+    fn walk_start(&mut self, offset: usize) -> Result<RuntimeRef, ParseError> {
+        self.keyword("START")?;
+        let start_kind = self.word("traversal start kind")?;
+        self.punctuation(TokenKind::Colon, "':' in traversal start")?;
+        let start_id = self.traversal_id()?;
+        RuntimeRef::parse(start_kind, start_id)
+            .map_err(|error| ParseError::new(offset, error.to_string()))
+    }
+
+    fn direction(&mut self) -> Result<TraversalDirection, ParseError> {
+        let token = self.next("traversal direction")?;
+        let direction = match &token.kind {
+            TokenKind::Word(word) => match word.to_ascii_lowercase().as_str() {
+                "outgoing" => Some(TraversalDirection::Outgoing),
+                "incoming" => Some(TraversalDirection::Incoming),
+                "both" => Some(TraversalDirection::Both),
+                _ => None,
+            },
+            _ => None,
+        };
+        direction
+            .ok_or_else(|| ParseError::new(token.offset, "expected OUTGOING, INCOMING, or BOTH"))
+    }
+
+    /// An optional `EDGE WHERE field op value [AND ...]`.
+    fn edge_filters(&mut self) -> Result<Vec<Filter>, ParseError> {
+        let mut edge_filters = Vec::new();
+        if !self.peek().is_some_and(|token| token.is_keyword("EDGE")) {
+            return Ok(edge_filters);
+        }
+        self.cursor += 1;
+        self.keyword("WHERE")?;
+        loop {
+            let field = self.word("edge filter field")?;
+            validate_field(&field, self.previous_offset())?;
+            let comparison = self.comparison()?;
+            let value = self.value_expr()?;
+            edge_filters.push(Filter {
+                field,
+                comparison,
+                value,
+            });
+            if self.peek().is_some_and(|token| token.is_keyword("AND")) {
+                self.cursor += 1;
+            } else {
+                return Ok(edge_filters);
+            }
+        }
     }
 
     fn time_expr(&mut self) -> Result<TimeExpr, ParseError> {

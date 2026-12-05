@@ -66,12 +66,15 @@ fn deep_expansion_reduces_each_supplied_change_once() {
             u64::MAX,
             &[],
             &[TraversalPlan {
-                relation: RuntimeType::new("link").unwrap(),
                 start: node(0),
                 target: None,
-                direction: TraversalDirection::Outgoing,
+                steps: vec![WalkStep {
+                    relation: RuntimeType::new("link").unwrap(),
+                    direction: TraversalDirection::Outgoing,
+                    edge_filters: Vec::new(),
+                }],
                 max_depth: depth,
-                edge_filters: Vec::new(),
+                pattern: false,
             }],
         );
         assert_eq!(expansion.next(&[start()]).len(), 1);
@@ -107,12 +110,15 @@ fn a_target_stops_expansion_at_the_level_that_reaches_it() {
         u64::MAX,
         &[],
         &[TraversalPlan {
-            relation: RuntimeType::new("link").unwrap(),
             start: node(0),
             target: Some(target.clone()),
-            direction: TraversalDirection::Outgoing,
+            steps: vec![WalkStep {
+                relation: RuntimeType::new("link").unwrap(),
+                direction: TraversalDirection::Outgoing,
+                edge_filters: Vec::new(),
+            }],
             max_depth: 32,
-            edge_filters: Vec::new(),
+            pattern: false,
         }],
     );
     assert_eq!(expansion.next(&[start()]).len(), 1);

@@ -71,7 +71,7 @@ pub fn plan(bound: &BoundQuery) -> Result<PhysicalPlan> {
     );
     let traversal = std::iter::once(&bound.source)
         .chain(bound.join.as_ref().map(|join| &join.source))
-        .any(|source| matches!(source, Source::Traversal { .. }));
+        .any(Source::walks_graph);
     let match_field = bound
         .filters
         .iter()

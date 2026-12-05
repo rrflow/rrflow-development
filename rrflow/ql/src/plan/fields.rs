@@ -317,29 +317,7 @@ pub(crate) fn fields_for_source(
                     start.kind
                 )));
             }
-            for filter in edge_filters {
-                let Some(property) = definition.properties.get(&filter.field) else {
-                    return Err(Error::Binding(format!(
-                        "edge filter field {:?} is not a declared property of relation {relation}",
-                        filter.field
-                    )));
-                };
-                let ValueExpr::Literal(value) = &filter.value else {
-                    return Err(Error::Binding("EDGE WHERE takes literal values".into()));
-                };
-                ensure_value_type(
-                    &filter.field,
-                    value,
-                    &[property.value_type, RuntimeValueType::Null],
-                )?;
-                ensure_comparison(&filter.field, filter.comparison, value)?;
-                if filter.comparison.is_ordering() && matches!(value, RuntimeValue::Null) {
-                    return Err(Error::Binding(format!(
-                        "ordering comparison against null is not supported for {:?}",
-                        filter.field
-                    )));
-                }
-            }
+            bind_edge_filters(relation, definition, edge_filters)?;
             if let Some(target) = target {
                 if !definition.from.contains(&target.kind) && !definition.to.contains(&target.kind)
                 {
@@ -365,6 +343,19 @@ pub(crate) fn fields_for_source(
                 Vec::new(),
             )
         }
+        Source::Pattern { start, steps } => {
+            bind_pattern(schema, start, steps)?;
+            (
+                &[
+                    ("depth", &[RuntimeValueType::Unsigned]),
+                    ("node_kind", &[RuntimeValueType::String]),
+                    ("node_id", &[RuntimeValueType::String]),
+                    ("path", &[RuntimeValueType::List]),
+                    ("relations", &[RuntimeValueType::List]),
+                ],
+                Vec::new(),
+            )
+        }
         Source::Claim { .. } => (
             &[
                 ("subject", &[RuntimeValueType::String]),
@@ -386,6 +377,96 @@ pub(crate) fn fields_for_source(
         .map(|(field, accepted)| ((*field).to_owned(), accepted.to_vec()))
         .chain(properties)
         .collect())
+}
+
+/// Each EDGE WHERE field is a declared property of the relation and each
+/// value one of its type, compared as WHERE compares.
+fn bind_edge_filters(
+    relation: &rrflow_core::RuntimeType,
+    definition: &rrflow_core::RuntimeRelationSchema,
+    edge_filters: &[crate::Filter],
+) -> Result<()> {
+    for filter in edge_filters {
+        let Some(property) = definition.properties.get(&filter.field) else {
+            return Err(Error::Binding(format!(
+                "edge filter field {:?} is not a declared property of relation {relation}",
+                filter.field
+            )));
+        };
+        let ValueExpr::Literal(value) = &filter.value else {
+            return Err(Error::Binding("EDGE WHERE takes literal values".into()));
+        };
+        ensure_value_type(
+            &filter.field,
+            value,
+            &[property.value_type, RuntimeValueType::Null],
+        )?;
+        ensure_comparison(&filter.field, filter.comparison, value)?;
+        if filter.comparison.is_ordering() && matches!(value, RuntimeValue::Null) {
+            return Err(Error::Binding(format!(
+                "ordering comparison against null is not supported for {:?}",
+                filter.field
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// A pattern binds when its start is a record-like table and every step can
+/// follow the one before: some kind the previous step reaches is a kind its
+/// relation leaves from in its direction. A pattern that can never match
+/// fails here rather than returning no rows.
+fn bind_pattern(
+    schema: &rrflow_core::RuntimeSchemaRegistry,
+    start: &rrflow_core::RuntimeRef,
+    steps: &[crate::PatternStep],
+) -> Result<()> {
+    let start_is_record = schema.records.contains_key(&start.kind)
+        || schema
+            .tables
+            .get(&start.kind)
+            .is_some_and(|table| table.model.is_record_like());
+    if !start_is_record {
+        return Err(Error::Binding(format!(
+            "pattern start type {} is not registered at this cursor",
+            start.kind
+        )));
+    }
+    let mut reached = std::collections::BTreeSet::from([start.kind.clone()]);
+    for (index, step) in steps.iter().enumerate() {
+        let relation = &step.relation;
+        let definition = schema.relations.get(relation).ok_or_else(|| {
+            Error::Binding(format!(
+                "relation type {relation} is not registered at this cursor"
+            ))
+        })?;
+        bind_edge_filters(relation, definition, &step.edge_filters)?;
+        let (leaves, arrives) = match step.direction {
+            crate::TraversalDirection::Outgoing => (definition.from.clone(), definition.to.clone()),
+            crate::TraversalDirection::Incoming => (definition.to.clone(), definition.from.clone()),
+            crate::TraversalDirection::Both => {
+                let both = definition
+                    .from
+                    .union(&definition.to)
+                    .cloned()
+                    .collect::<std::collections::BTreeSet<_>>();
+                (both.clone(), both)
+            }
+        };
+        if reached.is_disjoint(&leaves) {
+            return Err(Error::Binding(format!(
+                "pattern step {} cannot follow from {}: relation {relation} does not leave any of them in that direction",
+                index + 1,
+                reached
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )));
+        }
+        reached = arrives;
+    }
+    Ok(())
 }
 
 /// The values a property holds: an optional property is absent, so null, in

@@ -64,7 +64,7 @@ pub(super) fn bound_version_sources(
     for source in std::iter::once(&query.source).chain(query.join.as_ref().map(|join| &join.source))
     {
         match source {
-            Source::Traversal { start, .. } => {
+            Source::Traversal { start, .. } | Source::Pattern { start, .. } => {
                 let model = schema
                     .logical_model(&start.kind)
                     .map_err(|error| Error::Binding(error.to_string()))?;

@@ -73,7 +73,10 @@ The current established source families are:
 - `traverse:<relation> START <kind>:<id> [TO <kind>:<id>] DIRECTION
   <OUTGOING|INCOMING|BOTH> DEPTH <1..32> [EDGE WHERE <field> <op> <value>
   [AND ...]]` for bounded recursive graph expansion, or, with `TO`, a
-  shortest-path search.
+  shortest-path search; and
+- `pattern START <kind>:<id> STEP <relation> <OUTGOING|INCOMING|BOTH>
+  [EDGE WHERE ...] [STEP ...]` for every path that takes one edge per step,
+  in order, over 1 to 8 steps.
 
 Traversal start IDs that begin with a digit or contain query punctuation or
 whitespace must be double-quoted, for example `START node:"123abc"`. Existing
@@ -119,6 +122,25 @@ refused. Binding refuses a field the relation does not declare and a value of
 the wrong type. `EDGE WHERE` combines with `TO`: the shortest path is the
 fewest hops over the admitted edges. It does not take parameters, `OR`, `NOT`,
 `IN` or `MATCH`; a node filter during the walk is not implemented.
+
+A `pattern` returns one row for every path from its start that takes one
+edge of each step's relation, in that step's direction and passing that
+step's `EDGE WHERE`, in order. A path never takes the same edge twice, but
+it may reach a node again over a different edge, so two `knows` steps from
+`ann` can return to `ann`. Unlike a traversal, a pattern does not keep only
+the first path to each node: two paths to the same node are two rows. Each
+row exposes `depth` (the number of steps), the end node's `node_kind` and
+`node_id`, the `path` of nodes and the `relations` it took, in order. Rows
+come in relation-reference order at each step. Binding refuses a start that
+is not a record-like table, an unregistered relation, an `EDGE WHERE` as for
+a traversal, and a step that cannot follow the one before: its relation must
+leave, in its direction, from a kind the previous step can reach. A pattern
+reads its start and, step by step, the adjacency of the nodes the previous
+step reached, as a traversal does. If it matches more paths than the
+input-row budget allows, it fails rather than returning some of them. A
+pattern cannot be a SELECT or index source, and GraphQL does not lower to
+one. Branching patterns, filters on the nodes a step reaches, variable-length
+steps and a target are not implemented.
 
 Filters preserve a typed comparison operator through parsing, binding, plan
 digests, and execution. The grammar supports `=`, `!=`, `<`, `<=`, `>`, and

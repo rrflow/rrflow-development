@@ -252,6 +252,40 @@ fn edge_filters_parse_canonically_and_take_only_literals() {
 }
 
 #[test]
+fn patterns_parse_canonically_and_take_one_to_eight_steps() {
+    let text = "from pattern start person:ann step works_at outgoing edge where since < 2020 step located_in outgoing at valid 1 known head project node_id, path";
+    let query = parse(text).unwrap();
+    let Source::Pattern { start, steps } = &query.source else {
+        panic!("expected pattern")
+    };
+    assert_eq!(start.id.as_str(), "ann");
+    assert_eq!(steps.len(), 2);
+    assert_eq!(steps[0].edge_filters.len(), 1);
+    let canonical = query.canonical();
+    assert_eq!(
+        canonical,
+        "FROM pattern START person:ann STEP works_at OUTGOING EDGE WHERE since < 2020 STEP located_in OUTGOING AT VALID 1 KNOWN HEAD PROJECT node_id, path"
+    );
+    assert_eq!(parse(&canonical).unwrap(), query);
+    let nine = " STEP knows BOTH".repeat(9);
+    let eight = " STEP knows BOTH".repeat(8);
+    assert!(parse(&format!(
+        "FROM pattern START person:ann{eight} AT VALID 1 KNOWN HEAD PROJECT node_id"
+    ))
+    .is_ok());
+    for invalid in [
+        "FROM pattern START person:ann AT VALID 1 KNOWN HEAD PROJECT node_id".to_owned(),
+        format!("FROM pattern START person:ann{nine} AT VALID 1 KNOWN HEAD PROJECT node_id"),
+        "FROM pattern START person:ann STEP knows SIDEWAYS AT VALID 1 KNOWN HEAD PROJECT node_id".to_owned(),
+        "FROM pattern START person:ann STEP knows BOTH EDGE WHERE since < $year AT VALID 1 KNOWN HEAD PROJECT node_id".to_owned(),
+        "FROM pattern:knows START person:ann STEP knows BOTH AT VALID 1 KNOWN HEAD PROJECT node_id".to_owned(),
+        "SELECT node_id FROM pattern START person:ann STEP knows BOTH AT VALID 1 KNOWN HEAD".to_owned(),
+    ] {
+        assert!(parse(&invalid).is_err(), "{invalid}");
+    }
+}
+
+#[test]
 fn traversal_start_ids_round_trip_exactly_when_quoted() {
     let ids = [
         "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",

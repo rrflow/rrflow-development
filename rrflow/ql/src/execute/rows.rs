@@ -11,8 +11,9 @@ pub(super) fn rows_for_source(
     source: &Source,
     valid_at: u64,
     known_at_cursor: u64,
-) -> Vec<QueryRow> {
-    match source {
+    max_input_rows: usize,
+) -> Result<Vec<QueryRow>> {
+    Ok(match source {
         Source::Record { kind } => active_graph_values(changes, scope, valid_at, known_at_cursor)
             .0
             .into_values()
@@ -175,6 +176,15 @@ pub(super) fn rows_for_source(
             valid_at,
             known_at_cursor,
         ),
+        Source::Pattern { start, steps } => crate::physical::graph::pattern::pattern_rows(
+            changes,
+            scope,
+            start,
+            steps,
+            valid_at,
+            known_at_cursor,
+            max_input_rows,
+        )?,
         Source::Claim { predicate } => claim_rows(
             changes,
             scope,
@@ -182,7 +192,7 @@ pub(super) fn rows_for_source(
             valid_at,
             known_at_cursor,
         ),
-    }
+    })
 }
 
 pub(crate) fn active_graph_values<'a>(

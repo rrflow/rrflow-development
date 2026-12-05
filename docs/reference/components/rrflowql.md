@@ -56,6 +56,7 @@ AT VALID <time> KNOWN <cursor|HEAD>
 | Traversal, depth 1 to 32, one relation, one start | built |
 | Shortest path: traversal `TO` a target, fewest hops, stops at the target's level | built on 2026-12-05 |
 | Edge filters: traversal `EDGE WHERE` on declared relation properties, literal values joined with `AND` | built on 2026-12-05 |
+| Graph patterns: `pattern START ... STEP rel dir ...`, every path of 1 to 8 steps over different relations, no edge twice | built on 2026-12-05 (linear chains only) |
 | `BEGIN; MUTATE …; COMMIT` transaction program | built |
 | `TABLE …` and `DROP TABLE …` schema statements in a transaction program | built on 2026-12-05 |
 | `GROUP BY`, `SUM` | absent; a test asserts the parser refuses `GROUP BY` |

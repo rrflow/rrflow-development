@@ -90,8 +90,10 @@ impl Query {
         }
         for source in std::iter::once(&self.source).chain(self.join.iter().map(|join| &join.source))
         {
-            if let Source::Traversal { edge_filters, .. } = source {
-                validate_edge_filters(edge_filters)?;
+            match source {
+                Source::Traversal { edge_filters, .. } => validate_edge_filters(edge_filters)?,
+                Source::Pattern { steps, .. } => validate_pattern(steps)?,
+                _ => {}
             }
         }
         if let Some(join) = &self.join {
@@ -260,6 +262,12 @@ pub enum Source {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         edge_filters: Vec<Filter>,
     },
+    /// Every path from `start` that takes each step's edge in order, never
+    /// the same edge twice.
+    Pattern {
+        start: RuntimeRef,
+        steps: Vec<PatternStep>,
+    },
     Claim {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         predicate: Option<Predicate>,
@@ -267,6 +275,11 @@ pub enum Source {
 }
 
 impl Source {
+    /// A traversal or a pattern: a source read by walking edges from a start.
+    pub fn walks_graph(&self) -> bool {
+        matches!(self, Self::Traversal { .. } | Self::Pattern { .. })
+    }
+
     fn canonical(&self) -> String {
         match self {
             Self::Record { kind } => format!("record:{kind}"),
@@ -294,47 +307,29 @@ impl Source {
                     ))
                     .unwrap_or_default(),
                 direction.canonical(),
-                if edge_filters.is_empty() {
-                    String::new()
-                } else {
-                    let mut out = " EDGE WHERE ".to_owned();
-                    for (index, filter) in edge_filters.iter().enumerate() {
-                        if index > 0 {
-                            out.push_str(" AND ");
-                        }
-                        filter.canonical_into(&mut out);
-                    }
+                {
+                    let mut out = String::new();
+                    edge_filters_into(edge_filters, &mut out);
                     out
                 }
             ),
+            Self::Pattern { start, steps } => {
+                let mut out = format!(
+                    "pattern START {}:{}",
+                    start.kind,
+                    traversal_id(start.id.as_str())
+                );
+                for step in steps {
+                    step.canonical_into(&mut out);
+                }
+                out
+            }
             Self::Claim {
                 predicate: Some(predicate),
             } => format!("claim:{predicate}"),
             Self::Claim { predicate: None } => "claim".into(),
         }
     }
-}
-
-/// At most this many comparisons in one traversal's EDGE WHERE.
-pub const MAX_EDGE_FILTERS: usize = 16;
-
-fn validate_edge_filters(filters: &[Filter]) -> Result<(), ParseError> {
-    if filters.len() > MAX_EDGE_FILTERS {
-        return Err(ParseError::new(
-            0,
-            format!("EDGE WHERE holds at most {MAX_EDGE_FILTERS} comparisons"),
-        ));
-    }
-    for filter in filters {
-        filter.validate()?;
-        if filter.comparison.is_match() {
-            return Err(ParseError::new(0, "EDGE WHERE does not take MATCH"));
-        }
-        if matches!(filter.value, ValueExpr::Parameter(_)) {
-            return Err(ParseError::new(0, "EDGE WHERE takes literal values"));
-        }
-    }
-    Ok(())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -346,7 +341,7 @@ pub enum TraversalDirection {
 }
 
 impl TraversalDirection {
-    fn canonical(self) -> &'static str {
+    pub(super) fn canonical(self) -> &'static str {
         match self {
             Self::Outgoing => "OUTGOING",
             Self::Incoming => "INCOMING",
@@ -404,12 +399,12 @@ pub struct Filter {
 }
 
 impl Filter {
-    fn validate(&self) -> Result<(), ParseError> {
+    pub(super) fn validate(&self) -> Result<(), ParseError> {
         validate_field(&self.field, 0)?;
         self.value.validate()
     }
 
-    fn canonical_into(&self, out: &mut String) {
+    pub(super) fn canonical_into(&self, out: &mut String) {
         out.push_str(&self.field);
         out.push(' ');
         out.push_str(self.comparison.canonical());

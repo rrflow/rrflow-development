@@ -633,10 +633,24 @@
           "group": "graph",
           "capability": "Match a pattern of nodes and edges",
           "reference_term": "graph pattern matching",
-          "status": "missing",
-          "rrflow_form": "",
-          "proof": [],
-          "closes_in": "I6"
+          "status": "partial",
+          "rrflow_form": "pattern START k:id STEP rel dir [EDGE WHERE ...] STEP ...",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/graph_traversal.rs",
+              "test": "patterns_match_every_path_of_the_exact_graph_oracle_on_every_engine"
+            },
+            {
+              "file": "rrflow/ql/tests/graph_traversal.rs",
+              "test": "patterns_chain_steps_over_different_relations_on_every_engine"
+            },
+            {
+              "file": "rrflow/ql/tests/syntax_parser.rs",
+              "test": "patterns_parse_canonically_and_take_one_to_eight_steps"
+            }
+          ],
+          "closes_in": "I6",
+          "note": "Increment I6: linear chains of 1 to 8 steps, every path, no edge twice. Branching patterns, node filters during the walk, variable-length steps and a target are not built."
         },
         {
           "id": "graph.shortest-path",

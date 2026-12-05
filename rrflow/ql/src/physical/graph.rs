@@ -20,21 +20,45 @@ use rrflow_core::{
 use rrflow_db::{RuntimeAdjacencyDirection, RuntimeVersionedSource};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
+pub(crate) mod pattern;
 pub(crate) mod state;
 use state::GraphState;
 
 #[cfg(test)]
 mod tests;
 
-/// One bounded traversal source.
+/// One edge-walking step: a relation, a direction and the comparisons each
+/// walked edge passes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct WalkStep {
+    pub(crate) relation: RuntimeType,
+    pub(crate) direction: TraversalDirection,
+    pub(crate) edge_filters: Vec<Filter>,
+}
+
+impl WalkStep {
+    fn adjacency_directions(&self) -> &'static [RuntimeAdjacencyDirection] {
+        match self.direction {
+            TraversalDirection::Outgoing => &[RuntimeAdjacencyDirection::Outgoing],
+            TraversalDirection::Incoming => &[RuntimeAdjacencyDirection::Incoming],
+            TraversalDirection::Both => &[
+                RuntimeAdjacencyDirection::Outgoing,
+                RuntimeAdjacencyDirection::Incoming,
+            ],
+        }
+    }
+}
+
+/// One bounded traversal or pattern source. A traversal repeats its one step
+/// to `max_depth` and visits each node once; a pattern takes each of its
+/// steps once, in order, and may reach a node again at a later step.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct TraversalPlan {
-    pub(crate) relation: RuntimeType,
     pub(crate) start: RuntimeRef,
     pub(crate) target: Option<RuntimeRef>,
-    pub(crate) direction: TraversalDirection,
+    pub(crate) steps: Vec<WalkStep>,
     pub(crate) max_depth: u16,
-    pub(crate) edge_filters: Vec<Filter>,
+    pub(crate) pattern: bool,
 }
 
 impl TraversalPlan {
@@ -48,25 +72,40 @@ impl TraversalPlan {
                 max_depth,
                 edge_filters,
             } => Some(Self {
-                relation: relation.clone(),
                 start: start.clone(),
                 target: target.clone(),
-                direction: *direction,
+                steps: vec![WalkStep {
+                    relation: relation.clone(),
+                    direction: *direction,
+                    edge_filters: edge_filters.clone(),
+                }],
                 max_depth: *max_depth,
-                edge_filters: edge_filters.clone(),
+                pattern: false,
+            }),
+            Source::Pattern { start, steps } => Some(Self {
+                start: start.clone(),
+                target: None,
+                steps: steps
+                    .iter()
+                    .map(|step| WalkStep {
+                        relation: step.relation.clone(),
+                        direction: step.direction,
+                        edge_filters: step.edge_filters.clone(),
+                    })
+                    .collect(),
+                max_depth: u16::try_from(steps.len()).unwrap_or(u16::MAX),
+                pattern: true,
             }),
             _ => None,
         }
     }
 
-    fn adjacency_directions(&self) -> &'static [RuntimeAdjacencyDirection] {
-        match self.direction {
-            TraversalDirection::Outgoing => &[RuntimeAdjacencyDirection::Outgoing],
-            TraversalDirection::Incoming => &[RuntimeAdjacencyDirection::Incoming],
-            TraversalDirection::Both => &[
-                RuntimeAdjacencyDirection::Outgoing,
-                RuntimeAdjacencyDirection::Incoming,
-            ],
+    /// The step taken from the nodes reached at `depth`.
+    fn step(&self, depth: u16) -> &WalkStep {
+        if self.pattern {
+            &self.steps[usize::from(depth)]
+        } else {
+            &self.steps[0]
         }
     }
 }
@@ -74,7 +113,7 @@ impl TraversalPlan {
 /// The node a traversal reaches from `current` across `relation`. A relation
 /// whose endpoints are both `current` yields `current`, which is already
 /// visited.
-fn successor<'a>(
+pub(crate) fn successor<'a>(
     relation: &'a RuntimeRelation,
     current: &RuntimeRef,
     direction: TraversalDirection,
@@ -242,12 +281,13 @@ impl<'a> AdjacencyExpansion<'a> {
     fn adjacency_requests(&mut self) -> Vec<RuntimeVersionedSource> {
         let mut requests = Vec::new();
         for walk in self.walks.iter().filter(|walk| !walk.done) {
+            let step = walk.plan.step(walk.depth);
             for node in &walk.frontier {
-                for direction in walk.plan.adjacency_directions() {
-                    let key = (walk.plan.relation.clone(), node.clone(), *direction);
+                for direction in step.adjacency_directions() {
+                    let key = (step.relation.clone(), node.clone(), *direction);
                     if self.adjacency_read.insert(key) {
                         requests.push(RuntimeVersionedSource::Adjacency {
-                            relation: walk.plan.relation.clone(),
+                            relation: step.relation.clone(),
                             node: node.clone(),
                             direction: *direction,
                         });
@@ -263,9 +303,9 @@ impl<'a> AdjacencyExpansion<'a> {
         walk: &'w Walk,
         node: &'w RuntimeRef,
     ) -> impl Iterator<Item = &'w RuntimeRef> + 'w {
-        let key = (walk.plan.relation.clone(), node.clone());
-        walk.plan
-            .adjacency_directions()
+        let step = walk.plan.step(walk.depth);
+        let key = (step.relation.clone(), node.clone());
+        step.adjacency_directions()
             .iter()
             .filter_map(move |direction| match direction {
                 RuntimeAdjacencyDirection::Outgoing => self.outgoing.get(&key),
@@ -305,16 +345,20 @@ impl<'a> AdjacencyExpansion<'a> {
         for walk in walks.iter_mut().filter(|walk| !walk.done) {
             let mut next = Vec::new();
             let mut reached = BTreeSet::new();
+            let step = walk.plan.step(walk.depth);
             for node in &walk.frontier {
                 for reference in self.incident(walk, node) {
                     let Some(relation) = self.state.relation(reference) else {
                         continue;
                     };
-                    if !edge_admitted(relation, &walk.plan.edge_filters) {
+                    if !edge_admitted(relation, &step.edge_filters) {
                         continue;
                     }
-                    if let Some(successor) = successor(relation, node, walk.plan.direction) {
-                        if !walk.visited.contains(successor) && reached.insert(successor.clone()) {
+                    if let Some(successor) = successor(relation, node, step.direction) {
+                        // A pattern may reach a node again at a later step,
+                        // so only a traversal skips visited nodes.
+                        let unvisited = walk.plan.pattern || !walk.visited.contains(successor);
+                        if unvisited && reached.insert(successor.clone()) {
                             next.push(successor.clone());
                         }
                     }

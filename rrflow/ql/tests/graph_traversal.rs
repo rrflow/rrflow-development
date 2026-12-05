@@ -7,6 +7,8 @@
 //! log. It shares no code with the native adjacency reader.
 
 use rrflow_db::Repositories;
+#[path = "graph_traversal/patterns.rs"]
+mod patterns;
 #[path = "query/transactions.rs"]
 mod transactions;
 

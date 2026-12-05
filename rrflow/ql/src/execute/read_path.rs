@@ -174,6 +174,7 @@ impl ReadPath {
         stamp: &rrflow_core::ReadStamp,
         shape: &PlanShape,
         budget: RuntimeReadBudget,
+        max_input_rows: usize,
     ) -> Result<LoadedAccess> {
         if let Self::CommitIndex {
             id,
@@ -252,7 +253,7 @@ impl ReadPath {
                 return Self::Versioned {
                     sources: fallback.clone(),
                 }
-                .load(engine, stamp, shape, budget);
+                .load(engine, stamp, shape, budget, max_input_rows);
             };
             if references.is_empty() {
                 let validation = engine.runtime().read_versioned(
@@ -279,7 +280,8 @@ impl ReadPath {
                     reference,
                 })
                 .collect::<Vec<_>>();
-            let mut loaded = Self::Versioned { sources }.load(engine, stamp, shape, budget)?;
+            let mut loaded =
+                Self::Versioned { sources }.load(engine, stamp, shape, budget, max_input_rows)?;
             loaded.ranked = ranked;
             return Ok(loaded);
         }
@@ -636,16 +638,22 @@ impl ReadPath {
             &shape.source,
             shape.valid_at,
             shape.known_at_cursor,
-        );
-        let right_rows = shape.join.as_ref().map(|join| {
-            rows_for_source(
-                &selected.changes,
-                &stamp.scope,
-                &join.source,
-                shape.valid_at,
-                shape.known_at_cursor,
-            )
-        });
+            max_input_rows,
+        )?;
+        let right_rows = shape
+            .join
+            .as_ref()
+            .map(|join| {
+                rows_for_source(
+                    &selected.changes,
+                    &stamp.scope,
+                    &join.source,
+                    shape.valid_at,
+                    shape.known_at_cursor,
+                    max_input_rows,
+                )
+            })
+            .transpose()?;
         Ok(LoadedAccess {
             rows,
             right_rows,

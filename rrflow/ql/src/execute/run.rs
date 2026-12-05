@@ -22,6 +22,7 @@ pub fn execute<E: StorageEngine>(
         &plan.logical.read,
         &shape,
         RuntimeReadBudget::new(budget.max_storage_keys)?,
+        budget.max_input_rows,
     )?;
     let input_rows = loaded
         .rows
