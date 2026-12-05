@@ -173,11 +173,11 @@ impl ExecuteQueryTransaction {
                 "query transaction program length must be in 1..={MAX_QUERY_BYTES} bytes"
             ));
         }
-        if self.mutation_bindings.is_empty()
-            || self.mutation_bindings.len() > MAX_QUERY_TRANSACTION_MUTATIONS
-        {
+        // A program of schema statements alone binds no mutation; the program
+        // parser requires at least one statement and every MUTATE to resolve.
+        if self.mutation_bindings.len() > MAX_QUERY_TRANSACTION_MUTATIONS {
             return invalid(format!(
-                "query transaction binding count must be in 1..={MAX_QUERY_TRANSACTION_MUTATIONS}"
+                "query transaction binding count must be at most {MAX_QUERY_TRANSACTION_MUTATIONS}"
             ));
         }
         if self.mutation_bindings.keys().any(|name| {

@@ -279,8 +279,17 @@ pub(super) fn query_transaction_contract_reuses_typed_mutations_and_is_bounded()
     let mut invalid = request.clone();
     invalid.timeout_ms = 0;
     assert!(invalid.validate().is_err());
+    // A program of schema statements alone binds no mutation.
+    let mut schema_only = request.clone();
+    schema_only.mutation_bindings.clear();
+    schema_only.validate().unwrap();
     let mut invalid = request;
-    invalid.mutation_bindings.clear();
+    let mutation = invalid.mutation_bindings.values().next().unwrap().clone();
+    for index in 0..=rrd_contract::MAX_QUERY_TRANSACTION_MUTATIONS {
+        invalid
+            .mutation_bindings
+            .insert(format!("binding_{index}"), mutation.clone());
+    }
     assert!(invalid.validate().is_err());
 }
 

@@ -399,3 +399,67 @@ fn deterministic_mutation_corpus_never_panics() {
         let _ = parse(&candidate);
     }
 }
+
+#[test]
+fn schema_statements_parse_canonically_and_lower_into_one_revision() {
+    let program = parse_transaction_program(
+        "begin; table prompt document ( text string required unique , score decimal ); \
+         TABLE caused graph_relation FROM prompt TO prompt|answer (weight decimal) UNIQUE PAIR MAX OUT 1 MAX IN 3; \
+         TABLE answer relational (body string required) OPEN; MUTATE $first; COMMIT;",
+    )
+    .unwrap();
+    assert_eq!(
+        program.canonical(),
+        "BEGIN; TABLE prompt document (text string REQUIRED UNIQUE, score decimal); \
+         TABLE caused graph_relation FROM prompt TO answer|prompt (weight decimal) UNIQUE PAIR MAX OUT 1 MAX IN 3; \
+         TABLE answer relational (body string REQUIRED) OPEN; MUTATE $first; COMMIT;"
+    );
+    assert_eq!(
+        parse_transaction_program(&program.canonical()).unwrap(),
+        program
+    );
+
+    let first = rrflow_ql::schema_revision(&program.schema, None).unwrap();
+    assert_eq!(first.revision, 1);
+    let kind = |name: &str| rrflow_core::RuntimeType::new(name).unwrap();
+    let prompt = &first.records[&kind("prompt")];
+    assert!(prompt.properties["text"].required);
+    assert!(!prompt.properties["score"].required);
+    assert_eq!(
+        prompt.unique_properties,
+        std::collections::BTreeSet::from(["text".to_owned()])
+    );
+    assert!(!prompt.allow_additional_properties);
+    assert!(first.records[&kind("answer")].allow_additional_properties);
+    let caused = &first.relations[&kind("caused")];
+    assert!(caused.unique_pair);
+    assert_eq!(
+        (caused.max_outgoing, caused.max_incoming),
+        (Some(1), Some(3))
+    );
+    assert_eq!(caused.to.len(), 2);
+
+    let dropped = parse_transaction_program("BEGIN; DROP TABLE caused; COMMIT;").unwrap();
+    assert!(dropped.mutation_bindings.is_empty());
+    let second = rrflow_ql::schema_revision(&dropped.schema, Some(&first)).unwrap();
+    assert_eq!(second.revision, 2);
+    assert_eq!(second.migration, "DROP TABLE caused");
+    assert!(!second.tables.contains_key(&kind("caused")));
+    assert!(!second.relations.contains_key(&kind("caused")));
+    assert!(rrflow_ql::schema_revision(&dropped.schema, Some(&second)).is_err());
+
+    for invalid in [
+        "BEGIN; TABLE prompt spreadsheet (text string); COMMIT;",
+        "BEGIN; TABLE prompt document (text text); COMMIT;",
+        "BEGIN; TABLE prompt document (text string, text string); COMMIT;",
+        "BEGIN; TABLE prompt document (text string; COMMIT;",
+        "BEGIN; TABLE caused graph_relation (weight decimal); COMMIT;",
+        "BEGIN; TABLE caused graph_relation FROM prompt TO prompt (weight decimal UNIQUE); COMMIT;",
+        "BEGIN; TABLE caused graph_relation FROM prompt TO prompt MAX OUT 0; COMMIT;",
+        "BEGIN; TABLE prompt document UNIQUE PAIR; COMMIT;",
+        "BEGIN; MUTATE $first; TABLE prompt document; COMMIT;",
+        "BEGIN; DROP prompt; COMMIT;",
+    ] {
+        assert!(parse_transaction_program(invalid).is_err(), "{invalid}");
+    }
+}

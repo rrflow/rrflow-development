@@ -55,6 +55,7 @@ AT VALID <time> KNOWN <cursor|HEAD>
 | One equality `JOIN` | built |
 | Traversal, depth 1 to 32, one relation, one start | built |
 | `BEGIN; MUTATE …; COMMIT` transaction program | built |
+| `TABLE …` and `DROP TABLE …` schema statements in a transaction program | built on 2026-12-05 |
 | `GROUP BY`, `SUM` | absent; a test asserts the parser refuses `GROUP BY` |
 | `MATCH` on more than one word; `MATCH` under `OR` or `NOT`; `ORDER BY` with `MATCH` | absent or refused |
 | A nearest-neighbour operator | absent; vector search is its own operation |

@@ -1,7 +1,7 @@
 {
   "contract_version": 1,
   "measured_at": {
-    "revision": "29e41a6",
+    "revision": "7e97ba9",
     "date": "2026-12-05"
   },
   "statuses": [
@@ -19,17 +19,17 @@
     {
       "id": "I2",
       "title": "This coverage list",
-      "state": "in_progress"
+      "state": "done"
     },
     {
       "id": "I3",
       "title": "Move the schema subject out of rrflow-core",
-      "state": "planned"
+      "state": "in_progress"
     },
     {
       "id": "I4",
       "title": "Declare schemas in rrflowQL",
-      "state": "planned"
+      "state": "done"
     },
     {
       "id": "I5",
@@ -366,31 +366,42 @@
           "group": "schema",
           "capability": "Field types and required fields",
           "reference_term": "DEFINE FIELD ... TYPE",
-          "status": "partial",
-          "rrflow_form": "schema registry properties, checked on commit",
+          "status": "built",
+          "rrflow_form": "TABLE <kind> <model> (<field> <type> REQUIRED, ...)",
           "proof": [
+            {
+              "file": "rrflow/ql/tests/syntax_parser.rs",
+              "test": "schema_statements_parse_canonically_and_lower_into_one_revision"
+            },
+            {
+              "file": "rrd/engine/src/engine/tests/query_transaction.rs",
+              "test": "declared_schema_commits_one_revision_and_constrains_its_own_program"
+            },
             {
               "file": "rrflow/db/src/access/semantic_commit/constraint_tests.rs",
               "test": "required_properties_and_endpoint_types_fail_closed"
             }
           ],
-          "closes_in": "I4",
-          "note": "Enforced; not yet declared in rrflowQL."
+          "note": "Increment I4: declared in rrflowQL, lowered into one schema revision and enforced on commit."
         },
         {
           "id": "schema.strict",
           "group": "schema",
           "capability": "Strict and schemaless tables",
           "reference_term": "SCHEMAFULL, SCHEMALESS",
-          "status": "partial",
-          "rrflow_form": "logical model per table",
+          "status": "built",
+          "rrflow_form": "TABLE <kind> <model> [OPEN]",
           "proof": [
+            {
+              "file": "rrflow/ql/tests/syntax_parser.rs",
+              "test": "schema_statements_parse_canonically_and_lower_into_one_revision"
+            },
             {
               "file": "rrflow/core/src/schema/tests.rs",
               "test": "strict_and_schemaless_or_conflicting_model_families_cannot_be_confused"
             }
           ],
-          "closes_in": "I4"
+          "note": "Increment I4: closed by default; OPEN allows undeclared fields."
         },
         {
           "id": "schema.unique",
@@ -398,11 +409,15 @@
           "capability": "Unique values",
           "reference_term": "DEFINE INDEX ... UNIQUE",
           "status": "built",
-          "rrflow_form": "compound unique constraint",
+          "rrflow_form": "<field> <type> UNIQUE in TABLE, or a compound unique constraint",
           "proof": [
             {
               "file": "rrflow/ql/tests/index_catalogue.rs",
               "test": "compound_unique_constraint_rejects_a_prospective_commit_even_when_index_is_stale"
+            },
+            {
+              "file": "rrd/engine/src/engine/tests/query_transaction.rs",
+              "test": "declared_schema_commits_one_revision_and_constrains_its_own_program"
             }
           ]
         },
@@ -411,9 +426,13 @@
           "group": "schema",
           "capability": "Restrict which kinds an edge joins and how many",
           "reference_term": "TYPE RELATION IN ... OUT ...",
-          "status": "partial",
-          "rrflow_form": "relation endpoint types and cardinality",
+          "status": "built",
+          "rrflow_form": "TABLE <kind> graph_relation FROM <k|k> TO <k|k> [UNIQUE PAIR] [MAX OUT n] [MAX IN n]",
           "proof": [
+            {
+              "file": "rrflow/ql/tests/syntax_parser.rs",
+              "test": "schema_statements_parse_canonically_and_lower_into_one_revision"
+            },
             {
               "file": "rrflow/db/src/access/semantic_commit/constraint_tests.rs",
               "test": "required_properties_and_endpoint_types_fail_closed"
@@ -423,8 +442,7 @@
               "test": "cardinality_is_measured_across_temporal_overlap"
             }
           ],
-          "closes_in": "I4",
-          "note": "Enforced; not yet declared in rrflowQL."
+          "note": "Increment I4: the declaration is proven to lower into the registry; enforcement of that registry is proven by the commit tests. No single test yet runs an edge declared in rrflowQL end to end."
         },
         {
           "id": "schema.value-checks",
@@ -469,8 +487,8 @@
               "test": "reject_cascade_and_explicit_retirement_preserve_historical_truth"
             }
           ],
-          "closes_in": "I4",
-          "note": "Behaviour exists; not declared in rrflowQL."
+          "closes_in": "unassigned",
+          "note": "Behaviour exists; not declared in rrflowQL. Increment I4 did not add it."
         },
         {
           "id": "schema.indexes",

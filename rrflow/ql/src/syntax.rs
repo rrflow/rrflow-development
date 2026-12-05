@@ -12,7 +12,9 @@ use std::fmt;
 mod ast;
 mod parse;
 mod parser;
+mod schema;
 
 pub use ast::*;
 pub use parse::*;
 use parser::*;
+pub use schema::*;

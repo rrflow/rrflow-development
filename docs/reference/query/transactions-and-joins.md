@@ -52,7 +52,7 @@ MUTATE $second;
 COMMIT;
 ```
 
-`CANCEL` may replace `COMMIT`. A program contains one to 256 unique mutation
+`CANCEL` may replace `COMMIT`. A program contains at most 256 unique mutation
 bindings and at most 64 KiB of text. It canonicalizes to one stable form and
 rejects malformed, empty, duplicate, or unbound statements. Bindings reuse the
 provider-neutral `TransactionMutation` contract for schema, claim, record,
@@ -68,6 +68,43 @@ or a rejected mutation publishes no data mutation. The begin record is bound
 to the canonical program and ordered-mutation digest. Exact retry returns the
 same transaction and receipt, while a changed program under the same key
 conflicts.
+
+### Schema statements
+
+Schema statements come before the first `MUTATE` and need no binding:
+
+```text
+BEGIN;
+TABLE prompt document (title string REQUIRED UNIQUE, score decimal);
+TABLE answer relational (body string REQUIRED) OPEN;
+TABLE caused graph_relation FROM prompt TO answer|prompt (weight decimal)
+  UNIQUE PAIR MAX OUT 1 MAX IN 3;
+DROP TABLE draft;
+MUTATE $first;
+COMMIT;
+```
+
+`TABLE <kind> <model>` declares or replaces one table. The model is
+`document`, `relational`, `graph_node`, `key_value`, `reasoning_record`,
+`lifecycle_record` or `graph_relation`. A field has one type (`null`, `bool`,
+`integer`, `unsigned`, `decimal`, `string`, `digest`, `list` or `map`) and
+may be `REQUIRED` or `UNIQUE`. A table refuses undeclared fields unless it is
+`OPEN`. A `graph_relation` names the kinds it joins with `FROM` and `TO`, and
+may limit pairs and counts with `UNIQUE PAIR`, `MAX OUT n` and `MAX IN n`;
+its fields cannot be `UNIQUE`. `DROP TABLE <kind>` removes a table and fails
+if the table is not declared.
+
+The engine lowers every schema statement in a program into one schema
+revision: the current schema with those changes applied, at the next revision
+number, with the canonical statements as its migration text. That revision is
+the first mutation of the same commit, so the program's own `MUTATE`
+statements are checked against it. The commit refuses the revision if another
+revision landed first or if current data breaks it, such as a new required
+field or a dropped table that still has rows.
+
+An exact retry of a schema program whose commit already landed returns the
+stored receipt, marked as a replay, without lowering the statements again;
+lowering again would build the revision after the one the program produced.
 
 The program deliberately uses typed mutation bindings instead of introducing
 a second data-mutation grammar. Direct textual create/update/delete forms and

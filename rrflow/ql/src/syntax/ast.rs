@@ -653,10 +653,13 @@ pub enum TransactionDisposition {
 
 /// A bounded rrflowQL transaction program. Mutation payloads remain typed
 /// bindings so the language never invents a second serialization contract for
-/// the canonical transaction mutation vocabulary.
+/// the canonical transaction mutation vocabulary. Schema statements come
+/// first and lower into the one schema revision the program commits.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TransactionProgram {
     pub contract_version: u16,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub schema: Vec<SchemaStatement>,
     pub mutation_bindings: Vec<String>,
     pub disposition: TransactionDisposition,
 }
@@ -672,12 +675,11 @@ impl TransactionProgram {
                 ),
             ));
         }
-        if self.mutation_bindings.is_empty()
-            || self.mutation_bindings.len() > MAX_TRANSACTION_STATEMENTS
-        {
+        let statements = self.schema.len() + self.mutation_bindings.len();
+        if statements == 0 || statements > MAX_TRANSACTION_STATEMENTS {
             return Err(ParseError::new(
                 0,
-                format!("transaction program requires 1..={MAX_TRANSACTION_STATEMENTS} mutations"),
+                format!("transaction program requires 1..={MAX_TRANSACTION_STATEMENTS} statements"),
             ));
         }
         let mut unique = std::collections::BTreeSet::new();
@@ -694,8 +696,10 @@ impl TransactionProgram {
     }
 
     pub fn canonical(&self) -> String {
-        let mut statements = Vec::with_capacity(self.mutation_bindings.len() + 2);
+        let mut statements =
+            Vec::with_capacity(self.schema.len() + self.mutation_bindings.len() + 2);
         statements.push("BEGIN".to_owned());
+        statements.extend(self.schema.iter().map(SchemaStatement::canonical));
         statements.extend(
             self.mutation_bindings
                 .iter()
