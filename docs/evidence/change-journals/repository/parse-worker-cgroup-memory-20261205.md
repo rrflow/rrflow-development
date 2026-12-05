@@ -1,6 +1,6 @@
 # The parse worker's memory limit becomes a cgroup v2 limit, and the supervisor tests run at 1 GiB
 
-**Status:** active change evidence; the delegated cgroup path is proven only by the full matrix's qualification step
+**Status:** active change evidence; both paths verified (fallback locally, the delegated cgroup in the full matrix's qualification step)
 
 **Coordinate:** `rrflow://rrflow-instance/data/evidence/change-journal/repository/parse-worker-cgroup-memory-20261205`
 
@@ -61,7 +61,9 @@ In a Linux container on this branch, cgroup v1 for memory, so every run took the
 
 Not run here: the cgroup path. This machine has no cgroup v2 memory controller. The qualification step, `scripts/ci/run_parser_cgroup.py`, runs `delegated_cgroup_limits_parse_worker_memory` alone in `sudo -n systemd-run --scope -p Delegate=yes`, as root, in the installed lifecycle job, which runs on the full matrix.
 
-- Full matrix run 47558469435 at `506c174`: the qualification failed with "the delegated cgroup was not used". It ran the case as the runner's user (`--uid`, `--gid`). A scope has no `User=`, so systemd leaves the delegated cgroup owned by root and the engine could not write its control files; the refusal was only logged. At `01d6da2` the case runs as root, and when the cgroup is refused it panics with the refusal (`cgroup::refusal`). Locally that prints "the memory controller is not available to /sys/fs/cgroup/unified/". The same run's `verify` and `engine suite (engine-authority)` jobs failed `retired_pre_release_identity_is_absent_from_the_active_repository`: the engine's leaf was named with the retired split-engine identity. The leaf is now `rrd`, the daemon's name, and the test reads it from `cgroup::ENGINE_LEAF`; `cargo test -p rrd-engine --test workspace_architecture` passes, 36 of 36. The next full matrix result is recorded below.
+- Full matrix run 47558469435 at `506c174`: the qualification failed with "the delegated cgroup was not used". It ran the case as the runner's user (`--uid`, `--gid`). A scope has no `User=`, so systemd leaves the delegated cgroup owned by root and the engine could not write its control files; the refusal was only logged. At `01d6da2` the case runs as root, and when the cgroup is refused it panics with the refusal (`cgroup::refusal`). Locally that prints "the memory controller is not available to /sys/fs/cgroup/unified/". The same run's `verify` and `engine suite (engine-authority)` jobs failed `retired_pre_release_identity_is_absent_from_the_active_repository`: the engine's leaf was named with the retired split-engine identity. The leaf is now `rrd`, the daemon's name, and the test reads it from `cgroup::ENGINE_LEAF`; `cargo test -p rrd-engine --test workspace_architecture` passes, 36 of 36. 
+
+- Full matrix run 47559607384 at `4e86726`: every job passed, `ci-gate` included. In the installed lifecycle job, `delegated_cgroup_limits_parse_worker_memory` passed inside the delegated scope: the engine moved into `rrd`, the worker ran under `memory.max` = 1 GiB with swap 0, was killed by the out-of-memory killer (exit 137, `oom_kill` counted), and its cgroup was removed.
 
 ## Not covered, and still open
 
