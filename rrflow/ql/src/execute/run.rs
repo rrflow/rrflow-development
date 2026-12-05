@@ -48,7 +48,7 @@ pub fn execute<E: StorageEngine>(
     // source snapshot, before relational predicates narrow the result set.
     let bm25_scores = match loaded.ranked.take() {
         Some(ranked) => ranked_scores(&loaded.rows, &shape, ranked)?,
-        None => bm25_scores(&loaded.rows, &shape, loaded.bm25)?,
+        None => bm25_scores(&loaded.rows, &shape, text_ranking(&shape)?, loaded.bm25)?,
     };
     let has_match = shape
         .filters
@@ -89,9 +89,27 @@ pub fn execute<E: StorageEngine>(
     )?;
     let analysis = plan.logical.explain_analyze.then_some(fusion.analysis);
     let mut rows = fusion.rows;
-    if let Some(distances) = &loaded.nearest {
-        rows = rank_nearest(rows, distances, shape.offset, shape.limit)?;
-    } else if shape.nearest.is_some() {
+    let fuse = shape
+        .nearest
+        .as_ref()
+        .and_then(|nearest| nearest.fuse.as_ref());
+    match (&loaded.nearest, fuse) {
+        (Some(distances), Some(fuse)) => {
+            rows = rank_hybrid(
+                rows,
+                distances,
+                &bm25_scores,
+                fuse.rank_constant,
+                shape.offset,
+                shape.limit,
+            )?;
+        }
+        (Some(distances), None) => {
+            rows = rank_nearest(rows, distances, shape.offset, shape.limit)?;
+        }
+        (None, _) => {}
+    }
+    if loaded.nearest.is_none() && shape.nearest.is_some() {
         return Err(Error::Integrity("NEAREST plan loaded no distances".into()));
     }
     if has_match {
@@ -111,34 +129,10 @@ pub fn execute<E: StorageEngine>(
                 rows.truncate(query_limit);
             }
         }
-        for row in rows
-            .iter_mut()
-            .filter(|row| bm25_scores.contains_key(&row.identity))
-        {
-            let evidence = &bm25_scores[&row.identity];
-            row.values.insert(
-                "_score".into(),
-                RuntimeValue::Decimal(format!("{:.17}", evidence.score)),
-            );
-            row.values.insert(
-                "_matched_terms".into(),
-                RuntimeValue::List(
-                    evidence
-                        .matched_terms
-                        .iter()
-                        .cloned()
-                        .map(RuntimeValue::String)
-                        .collect(),
-                ),
-            );
-            row.values.insert(
-                "_highlight_offsets".into(),
-                RuntimeValue::List(evidence.offsets.iter().map(public_bm25_offset).collect()),
-            );
-            row.values.insert(
-                "_highlight".into(),
-                RuntimeValue::String(evidence.highlight.clone()),
-            );
+        for row in &mut rows {
+            if let Some(evidence) = bm25_scores.get(&row.identity) {
+                annotate_text(row, evidence);
+            }
         }
     }
     let semantic_rows = rows.len();

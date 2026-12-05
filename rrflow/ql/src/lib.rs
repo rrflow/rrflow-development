@@ -19,6 +19,7 @@ mod physical {
 }
 mod pipeline;
 mod plan;
+mod rank;
 mod syntax;
 
 pub use bm25::{
@@ -48,7 +49,8 @@ pub use plan::{
     BoundQuery, CandidatePath, ExecutionContract, LogicalOperator, LogicalPlan, Parameters,
     PhysicalOperator, PhysicalPlan, PlanExplanation, QueryFieldTypes,
 };
-pub use plan::{BoundCommitIndex, CommitIndexProbe, MAX_COMMIT_INDEX_TOP_K};
+pub use plan::{BoundCommitIndex, BoundFuse, CommitIndexProbe, MAX_COMMIT_INDEX_TOP_K};
+pub use rank::{reciprocal_rank, HYBRID_FIELDS};
 pub use rrflow_arrow::{
     record_batch_to_rows, rows_to_arrow_snapshot, rows_to_record_batch, ArrowReadStamp,
     ArrowSnapshot,

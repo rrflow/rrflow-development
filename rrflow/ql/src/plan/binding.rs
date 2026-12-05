@@ -83,6 +83,14 @@ pub(crate) fn prepare_binding(
             if query.nearest.is_some() && matches!(field.as_str(), "_distance" | "_rank") {
                 continue;
             }
+            if query
+                .nearest
+                .as_ref()
+                .is_some_and(|nearest| nearest.fuse.is_some())
+                && crate::HYBRID_FIELDS.contains(&field.as_str())
+            {
+                continue;
+            }
             if !fields.contains_key(field) && is_schemaless_record_projection(field, query, schema)
             {
                 fields.insert(field.clone(), Vec::new());
@@ -246,6 +254,11 @@ pub(crate) fn prepare_binding(
     } else {
         source_cursor
     };
+    let nearest = query
+        .nearest
+        .as_ref()
+        .map(|nearest| bind_nearest(nearest, parameters, &fields))
+        .transpose()?;
     Ok((
         BoundQuery {
             contract_version: QUERY_CONTRACT_VERSION,
@@ -266,11 +279,7 @@ pub(crate) fn prepare_binding(
             explain_contract: query.explain_contract,
             explain_analyze: query.explain_analyze,
             schema_revision: schema.revision,
-            nearest: query
-                .nearest
-                .as_ref()
-                .map(|nearest| bind_nearest(nearest, parameters))
-                .transpose()?,
+            nearest,
             index_candidates,
             commit_indexes,
         },
@@ -280,7 +289,11 @@ pub(crate) fn prepare_binding(
 
 /// Resolves the query vector: a parameter becomes its `f32` components; a
 /// named vector is read with the source at execution.
-fn bind_nearest(nearest: &crate::Nearest, parameters: &Parameters) -> Result<BoundNearest> {
+fn bind_nearest(
+    nearest: &crate::Nearest,
+    parameters: &Parameters,
+    fields: &FieldCatalog,
+) -> Result<BoundNearest> {
     let target = match &nearest.to {
         crate::NearestTarget::Vector(reference) => BoundNearestTarget::Vector {
             reference: reference.clone(),
@@ -324,9 +337,20 @@ fn bind_nearest(nearest: &crate::Nearest, parameters: &Parameters) -> Result<Bou
             BoundNearestTarget::Dense { bits }
         }
     };
+    let fuse = nearest
+        .fuse
+        .as_ref()
+        .map(|fuse| -> Result<BoundFuse> {
+            Ok(BoundFuse {
+                text: bind_filter(&fuse.text, parameters, fields)?,
+                rank_constant: fuse.rank_constant,
+            })
+        })
+        .transpose()?;
     Ok(BoundNearest {
         target,
         metric: nearest.metric,
+        fuse,
     })
 }
 

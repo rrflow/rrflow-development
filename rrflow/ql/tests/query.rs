@@ -24,6 +24,8 @@ use std::collections::{BTreeMap, BTreeSet};
 mod adjacency_reads;
 #[path = "query/grouping.rs"]
 mod grouping;
+#[path = "query/hybrid.rs"]
+mod hybrid;
 #[path = "query/identity_consistency.rs"]
 mod identity_consistency;
 #[path = "query/identity_ranges.rs"]

@@ -323,6 +323,15 @@ pub(in crate::engine) fn apply_query_policy(
                     .iter()
                     .flat_map(rrflow_ql::Condition::fields),
             )
+            // A hybrid NEAREST ranks by a field's words, which reveals it as
+            // a MATCH in WHERE would.
+            .chain(
+                query
+                    .nearest
+                    .iter()
+                    .filter_map(|nearest| nearest.fuse.as_ref())
+                    .map(|fuse| fuse.text.field.as_str()),
+            )
             // A grouped query may order by a total's name; the total's own
             // field is checked with the projection below.
             .chain(

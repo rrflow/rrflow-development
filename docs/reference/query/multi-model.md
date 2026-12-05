@@ -214,6 +214,7 @@ Added on 2026-12-05 ([journal](../../evidence/change-journals/gate-f/nearest-in-
 ```text
 FROM vector:<kind> AT VALID <time> KNOWN <cursor|HEAD> [WHERE <condition>]
 NEAREST TO <$parameter|<kind>:<id>> [METRIC COSINE|DOT|EUCLIDEAN|MANHATTAN]
+  [FUSE <field> MATCH [ALL|ANY] <"words"|$parameter> [RRF <k>]]
 [PROJECT ...] LIMIT <k> [OFFSET <rows>]
 ```
 
@@ -231,7 +232,7 @@ NEAREST TO <$parameter|<kind>:<id>> [METRIC COSINE|DOT|EUCLIDEAN|MANHATTAN]
   stored 32-bit values. A sparse vector is measured as its dense form.
 - **Refusals.** A query vector of the wrong length, a zero vector under
   `COSINE`, a stored multi-vector, a missing `LIMIT`, `ORDER BY`, a total,
-  `GROUP BY`, `MATCH` or a `JOIN` alongside `NEAREST` are each refused.
+  `GROUP BY`, a `MATCH` in WHERE or a `JOIN` alongside `NEAREST` are each refused.
   `NEAREST` takes only a `vector:` source.
 - **Exact, not approximate.** The ranking measures every admitted vector. It
   does not use the HNSW index that the separate vector-search operation uses:
@@ -242,9 +243,22 @@ NEAREST TO <$parameter|<kind>:<id>> [METRIC COSINE|DOT|EUCLIDEAN|MANHATTAN]
   vector-search grant for a query with `NEAREST`. A data policy with allowed
   fields must name `_distance`, because the ranking reads every admitted
   vector even when the distance is not projected.
-- **Not built.** Hybrid ranking of `MATCH` with `NEAREST`; a distance
-  threshold in WHERE; joins after a ranking; `NEAREST` in a live query; the
-  late-interaction score of a multi-vector.
+- **Hybrid search.** `FUSE <field> MATCH <words>` ranks the same admitted
+  vectors twice, by distance and by the BM25 score of the words a vector holds
+  in `<field>`, and fuses the two lists by reciprocal rank: a row scores
+  `1 / (k + rank)` in each list that holds it, and the sum orders the result,
+  ties broken by identity. `k` is `RRF <k>`, from 1 to 10,000, and 60 when
+  not written. The text MATCH ranks and admits nothing, so a vector the words
+  miss still ranks by distance; a `MATCH` in WHERE, which filters, is refused
+  beside `NEAREST`. Each kept row gains `_fused`, `_vector_rank`,
+  `_text_rank` (null when the words miss it), and `_score`, `_matched_terms`,
+  `_highlight` and `_highlight_offsets` when they match it. BM25 statistics
+  come from every current vector of the kind, as for `MATCH`. A data policy
+  with allowed fields must also name the fused field. The engine's retrieval
+  and context paths fuse with the same formula (`rrflow_ql::reciprocal_rank`).
+- **Not built.** Weighted fusion; fusing a record's words with the vectors
+  whose subject it is; a distance threshold in WHERE; joins after a ranking;
+  `NEAREST` in a live query; the late-interaction score of a multi-vector.
 
 Exact record/relation ID equality and ordered ID intervals select complete
 authenticated identity histories. A uniquely typed relation endpoint selects

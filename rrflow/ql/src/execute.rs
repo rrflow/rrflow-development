@@ -21,6 +21,7 @@ use std::fmt;
 
 mod bm25;
 mod budget;
+mod hybrid;
 mod nearest;
 mod read_path;
 mod rows;
@@ -29,6 +30,7 @@ mod shape;
 
 pub(crate) use bm25::*;
 pub use budget::*;
+use hybrid::*;
 use nearest::*;
 pub(crate) use rows::*;
 pub use run::*;

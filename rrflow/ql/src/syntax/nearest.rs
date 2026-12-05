@@ -7,6 +7,14 @@
 //!
 //! The ranking owns order, OFFSET and LIMIT, as a MATCH ranking does: LIMIT
 //! is the number of neighbours.
+//!
+//! `FUSE field MATCH words [RRF k]` makes it a hybrid ranking: the distance
+//! ranking and the BM25 ranking of the same admitted vectors are fused by
+//! reciprocal rank, so a vector either ranking finds can be returned.
+//!
+//! ```text
+//! FROM vector chunk_embedding NEAREST TO $query FUSE text MATCH "parser" RRF 60 LIMIT 5
+//! ```
 
 use super::*;
 
@@ -43,13 +51,32 @@ pub enum NearestTarget {
     Vector(RuntimeRef),
 }
 
-/// `NEAREST TO target [METRIC metric]`.
+/// `NEAREST TO target [METRIC metric] [FUSE field MATCH words [RRF k]]`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Nearest {
     pub to: NearestTarget,
     #[serde(default)]
     pub metric: VectorMetric,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fuse: Option<Fuse>,
 }
+
+/// The text ranking a hybrid NEAREST fuses with its distance ranking. The
+/// MATCH here ranks; unlike a MATCH in WHERE, it admits no row and removes
+/// none.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Fuse {
+    pub text: Filter,
+    /// The `k` in `1 / (k + rank)`: larger values flatten the gap between
+    /// the top ranks of each list.
+    pub rank_constant: u32,
+}
+
+/// The reciprocal-rank constant when `RRF` is not written, as Cormack et al.
+/// (2009) chose it.
+pub const DEFAULT_RANK_CONSTANT: u32 = 60;
+/// The largest reciprocal-rank constant a query may name.
+pub const MAX_RANK_CONSTANT: u32 = 10_000;
 
 impl Nearest {
     pub(super) fn validate(&self, query: &Query) -> Result<(), ParseError> {
@@ -87,7 +114,22 @@ impl Nearest {
             .iter()
             .any(|filter| filter.comparison.is_match())
         {
-            return Err(ParseError::new(0, "NEAREST and MATCH are not combined yet"));
+            return Err(ParseError::new(
+                0,
+                "a MATCH in WHERE does not combine with NEAREST; FUSE ranks by both",
+            ));
+        }
+        if let Some(fuse) = &self.fuse {
+            if !fuse.text.comparison.is_match() {
+                return Err(ParseError::new(0, "FUSE takes a MATCH or MATCH ALL"));
+            }
+            if !(1..=MAX_RANK_CONSTANT).contains(&fuse.rank_constant) {
+                return Err(ParseError::new(
+                    0,
+                    format!("RRF takes a constant from 1 to {MAX_RANK_CONSTANT}"),
+                ));
+            }
+            fuse.text.validate()?;
         }
         Ok(())
     }
@@ -107,6 +149,11 @@ impl Nearest {
         }
         out.push_str(" METRIC ");
         out.push_str(self.metric.keyword());
+        if let Some(fuse) = &self.fuse {
+            out.push_str(" FUSE ");
+            fuse.text.canonical_into(out);
+            out.push_str(&format!(" RRF {}", fuse.rank_constant));
+        }
     }
 }
 
@@ -145,6 +192,55 @@ impl Parser {
         } else {
             VectorMetric::Cosine
         };
-        Ok(Nearest { to, metric })
+        let fuse = if self.peek().is_some_and(|token| token.is_keyword("FUSE")) {
+            self.cursor += 1;
+            Some(self.fuse()?)
+        } else {
+            None
+        };
+        Ok(Nearest { to, metric, fuse })
+    }
+
+    /// After the FUSE keyword: `field MATCH [ALL|ANY] words [RRF k]`.
+    fn fuse(&mut self) -> Result<Fuse, ParseError> {
+        let field = self.word("FUSE field")?;
+        validate_field(&field, self.previous_offset())?;
+        let offset = self.peek().map_or(0, |token| token.offset);
+        let comparison = self.comparison()?;
+        if !comparison.is_match() {
+            return Err(ParseError::new(offset, "FUSE takes a MATCH or MATCH ALL"));
+        }
+        let value = self.value_expr()?;
+        let rank_constant = if self.peek().is_some_and(|token| token.is_keyword("RRF")) {
+            self.cursor += 1;
+            let token = self.next("RRF constant")?;
+            match token.kind {
+                TokenKind::Number(value) => u32::try_from(value)
+                    .ok()
+                    .filter(|value| (1..=MAX_RANK_CONSTANT).contains(value))
+                    .ok_or_else(|| {
+                        ParseError::new(
+                            token.offset,
+                            format!("RRF takes a constant from 1 to {MAX_RANK_CONSTANT}"),
+                        )
+                    })?,
+                _ => {
+                    return Err(ParseError::new(
+                        token.offset,
+                        "expected the RRF constant, a whole number",
+                    ))
+                }
+            }
+        } else {
+            DEFAULT_RANK_CONSTANT
+        };
+        Ok(Fuse {
+            text: Filter {
+                field,
+                comparison,
+                value,
+            },
+            rank_constant,
+        })
     }
 }

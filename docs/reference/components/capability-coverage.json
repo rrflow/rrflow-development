@@ -776,10 +776,24 @@
           "group": "search",
           "capability": "Combine vector and full-text ranking",
           "reference_term": "search::rrf, hybrid search",
-          "status": "missing",
-          "rrflow_form": "",
-          "proof": [],
-          "closes_in": "I11"
+          "status": "partial",
+          "rrflow_form": "FROM vector:kind [WHERE ...] NEAREST TO $q [METRIC m] FUSE field MATCH [ALL] words [RRF k] LIMIT n",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/hybrid.rs",
+              "test": "hybrid_nearest_fuses_the_distance_and_text_rankings_on_every_engine"
+            },
+            {
+              "file": "rrflow/ql/tests/query/hybrid.rs",
+              "test": "hybrid_outputs_project_and_a_mismatched_fuse_is_refused"
+            },
+            {
+              "file": "rrd/engine/src/engine/tests/vector_index/nearest_query.rs",
+              "test": "nearest_needs_vector_search_and_a_policy_that_names_the_distance"
+            }
+          ],
+          "closes_in": "I11",
+          "note": "Exact reciprocal-rank fusion of one vector kind's distance and BM25 rankings, equal weights. Not built: weighted fusion, fusing a record's words with the vectors whose subject it is, or fusing arbitrary result lists."
         },
         {
           "id": "search.vector-functions",

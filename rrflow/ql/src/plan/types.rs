@@ -77,6 +77,17 @@ pub struct BoundQuery {
 pub struct BoundNearest {
     pub target: BoundNearestTarget,
     pub metric: crate::VectorMetric,
+    /// The text ranking fused with the distance ranking, when FUSE is used.
+    /// Absent, the plan and its digest are those of a plain NEAREST.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fuse: Option<BoundFuse>,
+}
+
+/// A FUSE text ranking with its words bound and type-checked.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BoundFuse {
+    pub text: BoundFilter,
+    pub rank_constant: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

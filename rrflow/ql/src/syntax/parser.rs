@@ -506,7 +506,7 @@ impl Parser {
         Ok(keys)
     }
 
-    fn comparison(&mut self) -> Result<ComparisonOperator, ParseError> {
+    pub(super) fn comparison(&mut self) -> Result<ComparisonOperator, ParseError> {
         let token = self.next("comparison operator")?;
         match token.kind {
             TokenKind::Equals => Ok(ComparisonOperator::Equal),
@@ -534,7 +534,7 @@ impl Parser {
         }
     }
 
-    fn value_expr(&mut self) -> Result<ValueExpr, ParseError> {
+    pub(super) fn value_expr(&mut self) -> Result<ValueExpr, ParseError> {
         let token = self.next("filter value")?;
         match &token.kind {
             TokenKind::String(value) => Ok(ValueExpr::Literal(RuntimeValue::String(value.clone()))),

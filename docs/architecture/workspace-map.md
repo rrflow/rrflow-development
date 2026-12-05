@@ -37,7 +37,7 @@ folder directly under the crate's `src/`.
       - subjects: `accelerator`, `catalog/`, `collection/`, `compact/`, `contract`, `cost`, `exact`, `filter`, `hnsw/`, `plan`, `qjl`, `quantization`, `quantization_catalog`, `quantized_segment/`, `runtime/`, `segment`, `source`, `turbo_segment/`, `turboquant/`
     - `rrflow/ql` (rrflow-ql): rrflowQL syntax, catalog binding, deterministic planning, and execution.
       - uses: `rrflow-arrow`, `rrflow-core`, `rrflow-db`, `rrflow-tx`
-      - subjects: `bm25`, `catalog`, `error`, `execute/`, `fusion/`, `graphql/`, `index/`, `live`, `physical/`, `pipeline/`, `plan/`, `syntax/`
+      - subjects: `bm25`, `catalog`, `error`, `execute/`, `fusion/`, `graphql/`, `index/`, `live`, `physical/`, `pipeline/`, `plan/`, `rank`, `syntax/`
     - `rrflow/cx` (rrflow-cx): Canonical Multi-AZ contracts and deterministic failure simulation for RRD.
       - uses: `rrflow-core`, `rrflow-db`, `rrflow-lsm`
       - subjects: `artifact_trace`, `artifact_transfer/`, `authority/`, `bin/`, `contract/`, `node_runtime/`, `openraft_adapter/`, `sim`, `telemetry`, `transport/`

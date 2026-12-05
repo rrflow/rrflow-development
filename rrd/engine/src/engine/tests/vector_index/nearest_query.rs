@@ -13,6 +13,8 @@ const NEAREST_UNNAMED: [&str; 2] = [
     "FROM vector:embedding AT VALID 1 KNOWN HEAD NEAREST TO $q LIMIT 2",
 ];
 const PLAIN: &str = "FROM vector:embedding AT VALID 1 KNOWN HEAD PROJECT id";
+/// A hybrid ranking by the words of a field the distance-only policy hides.
+const HYBRID: &str = "FROM vector:embedding AT VALID 1 KNOWN HEAD NEAREST TO $q FUSE subject_kind MATCH \"document\" PROJECT id, _distance LIMIT 2";
 
 /// Three documents at known cosine distances from [1, 0]: 0, 0.4 and 1.
 fn commit_fixture(engine: &RrdEngine) -> rrd_contract::SessionLease {
@@ -170,6 +172,16 @@ fn nearest_needs_vector_search_and_a_policy_that_names_the_distance() {
                             grant(SecurityAction::VectorSearch, None),
                         ],
                     ),
+                    principal(
+                        "names-text",
+                        vec![
+                            grant(
+                                SecurityAction::QueryExecute,
+                                Some(&["_distance", "id", "subject_kind"]),
+                            ),
+                            grant(SecurityAction::VectorSearch, None),
+                        ],
+                    ),
                 ]),
                 roles: Default::default(),
                 identity_bindings: Default::default(),
@@ -229,6 +241,20 @@ fn nearest_needs_vector_search_and_a_policy_that_names_the_distance() {
             "{text}"
         );
     }
+    // Ranking by a field's words reveals it, so FUSE needs the field too.
+    assert!(matches!(
+        run(&engine, &lease, HYBRID, "request-hybrid-hidden-field"),
+        Err(ServiceError::PermissionDenied)
+    ));
+    let lease_text = session("names-text");
+    let hybrid = run(&engine, &lease_text, HYBRID, "request-hybrid-named-field").unwrap();
+    assert_eq!(
+        identities(&hybrid),
+        ["vector:embedding:a", "vector:embedding:b"]
+    );
+    assert!(hybrid
+        .canonical_query
+        .contains("FUSE subject_kind MATCH \"document\" RRF 60"));
     let result = run(&engine, &lease, NEAREST, "request-names-distance").unwrap();
     assert_eq!(
         identities(&result),

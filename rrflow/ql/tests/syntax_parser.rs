@@ -472,6 +472,48 @@ fn nearest_is_a_canonical_ranking_over_a_vector_source() {
 }
 
 #[test]
+fn fuse_makes_nearest_a_hybrid_ranking_and_refuses_every_other_text_rule() {
+    let query = parse(
+        "FROM vector:chunk AT VALID 1 KNOWN HEAD WHERE lang = \"en\" NEAREST TO $q fuse text match all $words rrf 20 LIMIT 5",
+    )
+    .unwrap();
+    let fuse = query.nearest.as_ref().unwrap().fuse.as_ref().unwrap();
+    assert_eq!(fuse.text.field, "text");
+    assert_eq!(fuse.text.comparison, ComparisonOperator::MatchAll);
+    assert_eq!(fuse.text.value, ValueExpr::Parameter("words".into()));
+    assert_eq!(fuse.rank_constant, 20);
+    assert_eq!(
+        query.canonical(),
+        "FROM vector:chunk AT VALID 1 KNOWN HEAD WHERE lang = \"en\" NEAREST TO $q METRIC COSINE FUSE text MATCH ALL $words RRF 20 PROJECT * LIMIT 5"
+    );
+    assert_eq!(parse(&query.canonical()).unwrap(), query);
+    // RRF 60 is the default and is written out.
+    let default = parse(
+        "FROM vector:chunk AT VALID 1 KNOWN HEAD NEAREST TO $q METRIC DOT FUSE text MATCH \"parser\" LIMIT 3",
+    )
+    .unwrap();
+    assert!(default
+        .canonical()
+        .contains("NEAREST TO $q METRIC DOT FUSE text MATCH \"parser\" RRF 60 PROJECT"));
+    for source in [
+        // FUSE ranks by words; any other comparison is a WHERE filter.
+        "FROM vector:chunk AT VALID 1 KNOWN HEAD NEAREST TO $q FUSE text = \"parser\" LIMIT 3",
+        "FROM vector:chunk AT VALID 1 KNOWN HEAD NEAREST TO $q FUSE MATCH \"parser\" LIMIT 3",
+        "FROM vector:chunk AT VALID 1 KNOWN HEAD NEAREST TO $q FUSE text MATCH LIMIT 3",
+        "FROM vector:chunk AT VALID 1 KNOWN HEAD NEAREST TO $q FUSE text MATCH \"parser\" RRF 0 LIMIT 3",
+        "FROM vector:chunk AT VALID 1 KNOWN HEAD NEAREST TO $q FUSE text MATCH \"parser\" RRF 10001 LIMIT 3",
+        "FROM vector:chunk AT VALID 1 KNOWN HEAD NEAREST TO $q FUSE text MATCH \"parser\" RRF k LIMIT 3",
+        // A MATCH in WHERE filters; it does not also join the fusion.
+        "FROM vector:chunk AT VALID 1 KNOWN HEAD WHERE text MATCH \"parser\" NEAREST TO $q LIMIT 3",
+        "FROM vector:chunk AT VALID 1 KNOWN HEAD WHERE text MATCH \"parser\" NEAREST TO $q FUSE text MATCH \"lexer\" LIMIT 3",
+        // FUSE belongs to NEAREST.
+        "FROM vector:chunk AT VALID 1 KNOWN HEAD FUSE text MATCH \"parser\" LIMIT 3",
+    ] {
+        assert!(parse(source).is_err(), "{source} was accepted");
+    }
+}
+
+#[test]
 fn typed_sdk_and_text_construct_the_same_ast() {
     let mut typed = Query::new(
         Source::Record {
