@@ -106,3 +106,29 @@ fn a_measuring_transaction_cannot_commit() {
         Err(Error::MeasuringCommit)
     ));
 }
+
+#[test]
+fn a_reverse_scan_and_an_existence_check_see_the_same_snapshot_as_a_forward_scan() {
+    let store = RrflowMxStore::new();
+    commit(
+        &store,
+        &[("a", Some("1")), ("b", Some("2")), ("c", Some("3"))],
+    );
+    let mut transaction = begin(&store);
+    transaction.delete(b"b".to_vec()).unwrap();
+    transaction.put(b"d".to_vec(), b"4".to_vec()).unwrap();
+    let backward = transaction.scan_reverse(b"a", b"z", 2).unwrap();
+    assert_eq!(
+        backward,
+        vec![
+            (b"d".to_vec(), b"4".to_vec()),
+            (b"c".to_vec(), b"3".to_vec())
+        ]
+    );
+    let mut forward = transaction.scan(b"a", b"z", 10).unwrap();
+    forward.reverse();
+    assert_eq!(transaction.scan_reverse(b"a", b"z", 10).unwrap(), forward);
+    assert!(transaction.contains_key(b"d").unwrap());
+    assert!(!transaction.contains_key(b"b").unwrap());
+    assert!(begin(&store).contains_key(b"b").unwrap());
+}

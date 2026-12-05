@@ -17,7 +17,7 @@ The competitor's names appear only in `reference` and `reference_term`, as the t
 | Section | Component | Measured against | State |
 |---|---|---|---|
 | `rrflowql` | rrflowQL, `rrflow/ql` | SurrealQL 3.2.4 | 56 rows on 2026-12-05: 21 built, 16 partial, 17 missing, 2 rejected |
-| `rrflowmx` | rrflowMX, `rrflow/mx` | SurrealMX | not yet measured |
+| `rrflowmx` | rrflowMX, `rrflow/mx`, with its transaction in `rrflow/tx` | SurrealMX 1.3.0 | 29 rows on 2026-12-05: 10 built, 3 partial, 16 missing, 0 rejected |
 | `rrflowtx` | rrflowTX, `rrflow/tx` | not yet chosen | not yet measured |
 
 A new section is added by adding its object to `sections`; the format does not change.
@@ -35,7 +35,8 @@ A new section is added by adding its object to `sections`; the format does not c
     reference: { product, surface, version, source } | null,
     capabilities: [ {
       id,                                   // RRFlow's own, lower case, dotted: "graph.shortest-path"
-      group,                                // read | write | schema | graph | search | live | security | scope | language
+      group,                                // rrflowQL: read | write | schema | graph | search | live | security | scope | language
+                                            // rrflowMX: kv | range | version | transaction | concurrency | durability | operations
       capability,                           // what it does, in plain words
       reference_term,                       // what the competitor calls it
       status,
@@ -66,3 +67,6 @@ A change that breaks this format raises `contract_version` in the same pull requ
 ## What was read
 
 - The rrflowQL rows: `rrflow/ql/src/syntax.rs`, `rrflow/ql/src/syntax/ast.rs`, the tests named in each row, [rrflowQL](rrflowql.md), and the research inventory [SurrealDB capability inventory](../../research/surrealdb-capability-inventory.md), checked against SurrealQL's statement list at https://surrealdb.com/docs/surrealql on 2026-12-05.
+- The rrflowMX rows: `rrflow/mx/src/store.rs`, `rrflow/mx/src/store/tests.rs`, `rrflow/tx/src/mx.rs`, `rrflow/tx/src/mx/tests.rs`, `architecture.toml` and [the engine-structure owner direction](../../roadmap/engine-structure-owner-direction-20261129.md), measured against SurrealMX 1.3.0's README on docs.rs (https://docs.rs/crate/surrealmx/latest, read 2026-12-05) for its features, and its 0.19.0 `src/tx.rs` (https://docs.rs/crate/surrealmx/0.19.0/source/src/tx.rs) for the per-method transaction API (versioned reads, `getm`, `putc`, `delc`, cursors). The 1.3.0 README does not list the versioned and conditional methods; their rows assume they remain.
+- The durability rows are `missing` with `closes_in: unassigned`, not `rejected`: the 2026-11-26 crate table calls rrflowMX volatile and gives durability to rrflowLSM, while the owner said on 2026-12-05 that rrflowMX "will ensure it has all of surrealMX". Both statements are recorded; the owner decides which crate owns an in-memory store's own log and snapshots.
+- Vector and BM25 memory indexes, which the crate table also places in rrflowMX, are not SurrealMX capabilities and are not rows here.
