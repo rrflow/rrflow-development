@@ -122,6 +122,11 @@ pub(crate) struct RuntimeVectorHead {
 }
 
 impl RuntimeVectorHead {
+    /// The vector this head publishes.
+    pub(crate) fn vector(&self) -> &RuntimeVector {
+        &self.vector
+    }
+
     fn version(&self) -> Result<VectorSourceVersion> {
         Ok(VectorSourceVersion {
             reference: self.vector.reference.clone(),

@@ -1,6 +1,9 @@
 use super::*;
 use crate::{Repositories, RrflowKvStore, StorageEngine};
-use rrflow_core::{RuntimeLogicalModel, RuntimeRecordSchema, RuntimeRelationSchema, RuntimeType};
+use rrflow_core::{
+    RuntimeLogicalModel, RuntimePropertySchema, RuntimeRecordSchema, RuntimeRelationSchema,
+    RuntimeType, RuntimeValue,
+};
 use rrflow_mx::RrflowMxStore;
 use std::cell::Cell;
 
@@ -446,4 +449,122 @@ fn constraint_inputs_reject_misplaced_and_disagreeing_adjacency() {
         )
         .is_err());
     }
+}
+
+fn typed_schema(revision: u64, title: RuntimePropertySchema) -> RuntimeSchemaRegistry {
+    let mut registry = schema();
+    registry.revision = revision;
+    registry
+        .define_record_table(
+            RuntimeType::new("doc").unwrap(),
+            RuntimeLogicalModel::Document,
+            RuntimeRecordSchema {
+                properties: BTreeMap::from([("title".into(), title)]),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    registry
+}
+fn doc(id: &str, title: Option<RuntimeValue>) -> RuntimeMutation {
+    RuntimeMutation::Record {
+        record: RuntimeRecord {
+            reference: RuntimeRef::new("doc", id).unwrap(),
+            valid_from: 10,
+            valid_to: None,
+            properties: title
+                .into_iter()
+                .map(|value| ("title".to_owned(), value))
+                .collect(),
+        },
+    }
+}
+
+/// A schema revision is a constraint on every current version in the scope,
+/// not only on the versions committed with it: a revision that current data
+/// violates is refused, and nothing is published.
+fn tightened_revisions_check_current_data(store: &dyn StorageEngine) {
+    use rrflow_core::RuntimeValueType::{Integer, String as Text};
+    apply(
+        store,
+        vec![
+            RuntimeMutation::Schema {
+                registry: typed_schema(1, RuntimePropertySchema::optional(Text)),
+            },
+            doc("untitled", None),
+            doc("titled", Some(RuntimeValue::String("Notes".into()))),
+        ],
+    );
+    let cursor = store.runtime().cursor().unwrap();
+    for (label, property) in [
+        ("required", RuntimePropertySchema::required(Text)),
+        ("retyped", RuntimePropertySchema::optional(Integer)),
+    ] {
+        let refused = store.runtime().commit(&candidate(
+            store,
+            vec![RuntimeMutation::Schema {
+                registry: typed_schema(2, property),
+            }],
+        ));
+        assert!(
+            refused.is_err(),
+            "{label}: a revision that current data violates was published"
+        );
+        assert_eq!(store.runtime().cursor().unwrap(), cursor, "{label}");
+    }
+    // Fixing the data and the schema in one commit is accepted.
+    apply(
+        store,
+        vec![
+            RuntimeMutation::Schema {
+                registry: typed_schema(2, RuntimePropertySchema::required(Text)),
+            },
+            doc("untitled", Some(RuntimeValue::String("Draft".into()))),
+        ],
+    );
+}
+
+/// Dropping a table that still has current rows is refused; a revision that
+/// leaves a table's contract unchanged does not read that table's rows.
+fn dropped_and_unchanged_tables(store: &dyn StorageEngine) {
+    use rrflow_core::RuntimeValueType::String as Text;
+    let titled = || typed_schema(1, RuntimePropertySchema::optional(Text));
+    apply(
+        store,
+        vec![
+            RuntimeMutation::Schema { registry: titled() },
+            RuntimeMutation::Record { record: node("a") },
+            doc("one", Some(RuntimeValue::String("One".into()))),
+        ],
+    );
+    let mut dropped = schema();
+    dropped.revision = 2;
+    assert!(store
+        .runtime()
+        .commit(&candidate(
+            store,
+            vec![RuntimeMutation::Schema { registry: dropped }]
+        ))
+        .is_err());
+    let mut renamed = titled();
+    renamed.revision = 2;
+    renamed.migration = "only the migration note changes".into();
+    assert_eq!(
+        rows(store, RuntimeMutation::Schema { registry: renamed }),
+        0
+    );
+}
+
+#[test]
+fn dropped_tables_with_rows_are_refused_and_unchanged_tables_are_not_read() {
+    dropped_and_unchanged_tables(&RrflowMxStore::new());
+    let root = tempfile::tempdir().unwrap();
+    dropped_and_unchanged_tables(&RrflowKvStore::open(root.path()).unwrap());
+}
+
+#[test]
+fn tightened_schema_revisions_are_checked_against_current_data() {
+    tightened_revisions_check_current_data(&RrflowMxStore::new());
+    let root = tempfile::tempdir().unwrap();
+    tightened_revisions_check_current_data(&RrflowKvStore::open(root.path()).unwrap());
 }

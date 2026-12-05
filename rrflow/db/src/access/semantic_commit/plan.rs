@@ -367,7 +367,17 @@ pub(super) fn validate_schema_and_objects(
     };
     let (existing_records, existing_relations) =
         constraints::load(reader, commit, effective_schema, proposed_schema.is_some())?;
-    effective_schema.validate_objects(&commit.mutations, &existing_records, &existing_relations)?;
+    let heads = match proposed_schema {
+        Some(proposed) => {
+            constraints::constrained_heads(reader, commit, previous_schema.as_ref(), proposed)?
+        }
+        None => Vec::new(),
+    };
+    effective_schema.validate_objects(
+        commit.mutations.iter().chain(&heads),
+        &existing_records,
+        &existing_relations,
+    )?;
     Ok(Some(effective_schema.clone()))
 }
 

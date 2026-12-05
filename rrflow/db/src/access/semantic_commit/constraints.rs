@@ -1,6 +1,8 @@
 //! Select current constraint inputs; the kernel remains the verdict authority.
 use super::super::runtime_state::scan_space;
+use super::super::RuntimeVectorHead;
 use super::*;
+use rrflow_core::RuntimeLogicalModel;
 
 pub(super) fn load(
     reader: &(impl AccessRead + ?Sized),
@@ -125,4 +127,120 @@ pub(super) fn load(
     // are present above. Kernel validation overlays the mutations by identity,
     // preserving its existing batch ordering and retirement semantics.
     Ok((records, relations.into_values().collect()))
+}
+
+/// The current versions a schema revision constrains, as mutations the kernel
+/// validates beside the commit's own.
+///
+/// A revision is a contract on every current version in the scope, not only on
+/// the versions committed with it. For each table whose contract the revision
+/// changes or removes, every current head is loaded unless the commit replaces
+/// or retires it. History in the version spaces is not re-checked: a version
+/// that was valid under the revision in effect when it was committed stays
+/// readable at that coordinate. Events have no current head, so a revision
+/// does not re-check them.
+pub(super) fn constrained_heads(
+    reader: &(impl AccessRead + ?Sized),
+    commit: &RuntimeCommit,
+    previous: Option<&RuntimeSchemaRegistry>,
+    proposed: &RuntimeSchemaRegistry,
+) -> Result<Vec<RuntimeMutation>> {
+    let Some(previous) = previous else {
+        // The first revision: no data was written under an earlier contract.
+        return Ok(Vec::new());
+    };
+    let touched = commit
+        .mutations
+        .iter()
+        .filter_map(mutation_reference)
+        .collect::<BTreeSet<_>>();
+    let mut heads = Vec::new();
+    for (kind, table) in &previous.tables {
+        let unchanged = proposed.tables.get(kind) == Some(table)
+            && proposed.records.get(kind) == previous.records.get(kind)
+            && proposed.relations.get(kind) == previous.relations.get(kind);
+        if unchanged {
+            continue;
+        }
+        let space = match table.model.family_space() {
+            Some(space) => space,
+            None => continue,
+        };
+        let prefix = keyspaces::runtime_kind_prefix(space, &commit.scope, kind);
+        for (key, bytes) in scan_space(reader, space, &prefix)? {
+            let head = decode_head(space, &bytes)?;
+            let reference = mutation_reference(&head).expect("current heads carry an identity");
+            if &reference.kind != kind
+                || key != keyspaces::runtime_identity_key(space, &commit.scope, reference)
+            {
+                return Err(Error::Substrate(
+                    "constrained head key differs from its identity".into(),
+                ));
+            }
+            if !touched.contains(reference) {
+                heads.push(head);
+            }
+        }
+    }
+    Ok(heads)
+}
+
+fn mutation_reference(mutation: &RuntimeMutation) -> Option<&RuntimeRef> {
+    match mutation {
+        RuntimeMutation::Record { record } => Some(&record.reference),
+        RuntimeMutation::Relation { relation } => Some(&relation.reference),
+        RuntimeMutation::Vector { vector } => Some(&vector.reference),
+        RuntimeMutation::SeriesSample { sample } => Some(&sample.reference),
+        RuntimeMutation::Geo { geo } => Some(&geo.reference),
+        RuntimeMutation::Object { object } => Some(&object.reference),
+        RuntimeMutation::Retire { retirement } => Some(&retirement.reference),
+        RuntimeMutation::Claim { .. }
+        | RuntimeMutation::Event { .. }
+        | RuntimeMutation::Schema { .. } => None,
+    }
+}
+
+fn decode_head(space: Space, bytes: &[u8]) -> Result<RuntimeMutation> {
+    Ok(match space {
+        keyspaces::RUNTIME_RECORDS => RuntimeMutation::Record {
+            record: serde_json::from_slice(bytes)?,
+        },
+        keyspaces::RUNTIME_RELATIONS => RuntimeMutation::Relation {
+            relation: serde_json::from_slice(bytes)?,
+        },
+        keyspaces::RUNTIME_VECTORS => RuntimeMutation::Vector {
+            vector: serde_json::from_slice::<RuntimeVectorHead>(bytes)?
+                .vector()
+                .clone(),
+        },
+        keyspaces::RUNTIME_SERIES => RuntimeMutation::SeriesSample {
+            sample: serde_json::from_slice(bytes)?,
+        },
+        keyspaces::RUNTIME_GEO => RuntimeMutation::Geo {
+            geo: serde_json::from_slice(bytes)?,
+        },
+        keyspaces::RUNTIME_OBJECTS => RuntimeMutation::Object {
+            object: serde_json::from_slice(bytes)?,
+        },
+        _ => return Err(Error::Substrate("no current heads in this space".into())),
+    })
+}
+
+/// Where a logical model keeps its current heads.
+trait FamilySpace {
+    fn family_space(self) -> Option<Space>;
+}
+
+impl FamilySpace for RuntimeLogicalModel {
+    fn family_space(self) -> Option<Space> {
+        match self {
+            model if model.is_record_like() => Some(keyspaces::RUNTIME_RECORDS),
+            Self::GraphRelation => Some(keyspaces::RUNTIME_RELATIONS),
+            Self::Vector => Some(keyspaces::RUNTIME_VECTORS),
+            Self::TimeSeries => Some(keyspaces::RUNTIME_SERIES),
+            Self::Geo => Some(keyspaces::RUNTIME_GEO),
+            Self::Object => Some(keyspaces::RUNTIME_OBJECTS),
+            _ => None,
+        }
+    }
 }
