@@ -54,7 +54,7 @@
     {
       "id": "I9",
       "title": "Policy-aware live queries (POAM-097)",
-      "state": "planned"
+      "state": "done"
     },
     {
       "id": "I10",
@@ -782,10 +782,14 @@
             {
               "file": "rrflow/ql/tests/live_query.rs",
               "test": "semantic_deltas_are_identical_across_every_engine"
+            },
+            {
+              "file": "rrd/engine/src/engine/tests/security/live_policy.rs",
+              "test": "a_live_subscription_takes_its_policy_and_a_changefeed_still_refuses_one"
             }
           ],
-          "closes_in": "I9",
-          "note": "Not yet filtered by row and field policy."
+          "closes_in": "unassigned",
+          "note": "Row and field policy applies to every page and delta. Started by the engine operation, not by a statement in rrflowQL; NEAREST is refused."
         },
         {
           "id": "security.row-field",
@@ -798,9 +802,14 @@
             {
               "file": "rrd/engine/src/engine/tests/security/policy.rs",
               "test": "compiled_role_policy_injects_tenant_rows_and_fields_before_query_planning"
+            },
+            {
+              "file": "rrd/engine/src/engine/tests/security/live_policy.rs",
+              "test": "a_live_poll_holds_only_the_rows_and_fields_its_policy_admits"
             }
           ],
-          "closes_in": "I9"
+          "closes_in": "unassigned",
+          "note": "Reads only, one-shot and live: tenant and row equality predicates and allowed fields. No write permissions and no predicate expressions."
         },
         {
           "id": "security.users",

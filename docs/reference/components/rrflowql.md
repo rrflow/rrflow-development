@@ -122,7 +122,6 @@ The daemon builds the budget from its own contract, whose default output is 512 
 | `NEAREST` through the HNSW index; hybrid `MATCH` with `NEAREST`; `NEAREST` in a live query | Gates E and F |
 | Refusals a client can act on; checking a query without running it ([POAM-044](../../poam/rrflow-1.0-alpha/poam-044.md)) | Gates E and H |
 | BM25 changes written at commit are never applied ([POAM-075](../../poam/rrflow-1.0-alpha/poam-075.md)) | Gate E |
-| A live query applies the grant's data policy ([POAM-097](../../poam/rrflow-1.0-alpha/poam-097.md)) | Gate H |
 | A read that spans hot and cold history | Gate F, F-06 |
 | The dependency on `rrflow-db` removed | framework, section 4, package 6 |
 

@@ -69,7 +69,7 @@ impl RrdEngine {
             request_id,
             operation_id,
         )?;
-        self.authorize_session_policy(&session, stream_action(&request.stream), now)?;
+        self.authorize_stream(&session, &request.stream, now)?;
         ensure_subscription_scope(self, &request.stream)?;
 
         let result_identity_version = match &request.stream {
@@ -187,7 +187,7 @@ impl RrdEngine {
                 "subscription resume coordinates do not match durable state".into(),
             ));
         }
-        self.authorize_session_policy(&session, stream_action(&state.stream), now)?;
+        self.authorize_stream(&session, &state.stream, now)?;
         let head = self.storage.runtime().cursor()?;
         validate_resume_cursor(
             state.acknowledged_cursor,
@@ -246,7 +246,7 @@ impl RrdEngine {
         ensure_subscription_open(&state, now)?;
         ensure_live_identity_current(&state)?;
         ensure_generation(&state, connection_generation)?;
-        self.authorize_session_policy(&session, stream_action(&state.stream), now)?;
+        let data_policy = self.authorize_stream(&session, &state.stream, now)?;
         let head = self.storage.runtime().cursor()?;
         validate_resume_cursor(
             state.acknowledged_cursor,
@@ -290,16 +290,19 @@ impl RrdEngine {
                 max_delta_rows,
                 ..
             } => {
-                let delta = self.poll_live_query_page(&PollLiveQuery {
-                    scope: scope.clone(),
-                    query: query.clone(),
-                    parameters: parameters.clone(),
-                    after_cursor,
-                    result_identity_version: state.result_identity_version,
-                    budget: budget.clone(),
-                    max_delta_rows: *max_delta_rows,
-                    wait_timeout_ms: 0,
-                })?;
+                let delta = self.poll_live_query_page(
+                    &PollLiveQuery {
+                        scope: scope.clone(),
+                        query: query.clone(),
+                        parameters: parameters.clone(),
+                        after_cursor,
+                        result_identity_version: state.result_identity_version,
+                        budget: budget.clone(),
+                        max_delta_rows: *max_delta_rows,
+                        wait_timeout_ms: 0,
+                    },
+                    data_policy.as_ref(),
+                )?;
                 let through = delta.through_cursor;
                 (through, SubscriptionDelivery::LiveQuery { delta })
             }
@@ -369,7 +372,7 @@ impl RrdEngine {
         ensure_owner(&state, session_id)?;
         ensure_subscription_open(&state, now)?;
         ensure_live_identity_current(&state)?;
-        self.authorize_session_policy(&session, stream_action(&state.stream), now)?;
+        self.authorize_stream(&session, &state.stream, now)?;
         ensure_generation(&state, acknowledgement.connection_generation)?;
         let position = state.pending.iter().position(|delivery| {
             delivery.connection_generation == acknowledgement.connection_generation
@@ -430,7 +433,7 @@ impl RrdEngine {
         ensure_owner(&state, session_id)?;
         ensure_subscription_open(&state, now)?;
         ensure_live_identity_current(&state)?;
-        self.authorize_session_policy(&session, stream_action(&state.stream), now)?;
+        self.authorize_stream(&session, &state.stream, now)?;
         ensure_generation(&state, coordinate.connection_generation)?;
         if state.acknowledged_cursor != coordinate.acknowledged_cursor {
             return Err(ServiceError::Subscription(
@@ -513,6 +516,31 @@ impl RrdEngine {
             subscription: subscription_snapshot(&state, head),
             idempotent_replay: false,
         })
+    }
+}
+
+impl RrdEngine {
+    /// Authorizes a stream for the session. A changefeed cannot withhold rows
+    /// or fields, so a grant with a data policy refuses it. A live query takes
+    /// the policy as a one-shot query does; the query is checked against it
+    /// here so a filter or sort key on a hidden field fails at once.
+    fn authorize_stream(
+        &self,
+        session: &SessionState,
+        stream: &SubscriptionStream,
+        now: u64,
+    ) -> Result<Option<rrflow_security::DataPolicy>> {
+        let SubscriptionStream::LiveQuery { query, .. } = stream else {
+            self.authorize_session_policy(session, stream_action(stream), now)?;
+            return Ok(None);
+        };
+        let policy = self.session_data_policy(session, SecurityAction::QueryLivePoll, now)?;
+        if let Some(policy) = &policy {
+            let mut parsed =
+                rrflow_ql::parse(query).map_err(|error| ServiceError::Query(error.to_string()))?;
+            super::query::apply_query_policy(&mut parsed, policy)?;
+        }
+        Ok(policy)
     }
 }
 

@@ -31,3 +31,40 @@ Roadmap owner: [Gate H](../../roadmap/rrflow-1.0/gate-h.md).
 ## Closure evidence
 
 Closed when the live-poll path authorizes the resource and applies the same `apply_query_policy` as `execute_query`, and a test gives a live-poll grant a tenant, row and field policy and shows that rows, fields, filters and sort keys outside it are refused or withheld, on the first page and in later deltas.
+
+## Correction, 2026-12-05
+
+The impact above is wrong, and the deficiency is narrower. `authorize` calls
+`authorize_resource_without_data_policy`, which refuses any grant that carries
+a data policy (`rrd/engine/src/engine/session/authorization.rs`, added in
+`40a668243` on 2026-09-04, before this record). Live subscriptions do the same
+through `authorize_session_policy`. So a principal whose live-poll grant has a
+tenant, row or field policy was refused with `PermissionDenied`; it did not
+receive rows or fields outside the policy. This was confirmed by running the
+closure test below against the old authorization call: the first poll fails
+with `PermissionDenied`.
+
+What remains true: a live query does not apply the grant's data policy, so a
+policy-restricted principal cannot use live queries or live subscriptions at
+all, while the same grant works for one-shot queries.
+
+## Repair pending merge
+
+On branch `claude/project-thread-iuckna` (draft pull request #563, increment
+I9), not yet merged:
+
+- `poll_live_query` authorizes with policy support and passes the grant's data
+  policy to `poll_live_query_page`, which rewrites the query with the same
+  `apply_query_policy` as `execute_query`.
+- A live subscription takes the policy at open, connect, delivery,
+  acknowledgement and renewal; a query the policy refuses fails at open. A
+  changefeed subscription with a data policy is still refused, because a
+  changefeed cannot withhold rows or fields.
+- `a_live_poll_holds_only_the_rows_and_fields_its_policy_admits` and
+  `a_live_subscription_takes_its_policy_and_a_changefeed_still_refuses_one`
+  (`rrd/engine/src/engine/tests/security/live_policy.rs`) cover the first
+  page, later deltas, a hidden-field change that yields no delta, a row that
+  leaves the policy, and a refused filter, sort key and projection. With the
+  rewrite removed, both fail with rows outside the policy.
+
+The parent ledger is closed only when this merges through a green gate.

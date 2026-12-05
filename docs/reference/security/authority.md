@@ -75,9 +75,10 @@ with different data policies fail closed.
 Current data policy can express one tenant equality predicate, bounded row
 equality predicates, and an allowed-field set. Query execution applies those
 predicates and projection before binding and physical planning, and its public
-plan evidence carries the policy revision and authorization digest. An
-operation that cannot enforce a constrained policy denies it rather than
-silently widening access.
+plan evidence carries the policy revision and authorization digest. A live
+query and a live subscription apply the same rewrite to every page and delta.
+An operation that cannot enforce a constrained policy, such as a changefeed,
+denies it rather than silently widening access.
 
 The policy evaluator itself fails closed when authority is uninitialized, a
 principal is absent, disabled, or outside its validity window, a credential

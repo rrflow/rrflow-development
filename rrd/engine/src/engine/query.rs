@@ -187,20 +187,30 @@ impl RrdEngine {
         request
             .validate()
             .map_err(|error| ServiceError::Query(error.to_string()))?;
-        self.authorize(
+        let (_, _, authorization) = self.authorize_resource(
             session_id,
             token,
             SecurityAction::QueryLivePoll,
+            &self.instance_resource(),
             now,
             request_id,
             operation_id,
         )?;
-        self.poll_live_query_page(request)
+        self.poll_live_query_page(
+            request,
+            authorization
+                .as_ref()
+                .and_then(|authorization| authorization.data_policy.as_ref()),
+        )
     }
 
+    /// One live page. A grant's data policy rewrites the query exactly as it
+    /// does a one-shot query, so the page and every later delta hold only the
+    /// rows and fields the policy admits.
     pub(in crate::engine) fn poll_live_query_page(
         &self,
         request: &PollLiveQuery,
+        data_policy: Option<&rrflow_security::DataPolicy>,
     ) -> Result<LiveQueryDeltaResult> {
         request
             .validate()
@@ -212,8 +222,11 @@ impl RrdEngine {
         }
         let scope = ScopeId::new(request.scope.clone())
             .map_err(|error| ServiceError::Query(error.to_string()))?;
-        let query = rrflow_ql::parse(&request.query)
+        let mut query = rrflow_ql::parse(&request.query)
             .map_err(|error| ServiceError::Query(error.to_string()))?;
+        if let Some(policy) = data_policy {
+            apply_query_policy(&mut query, policy)?;
+        }
         let parameters = request
             .parameters
             .iter()
@@ -292,7 +305,7 @@ impl RrdEngine {
     }
 }
 
-fn apply_query_policy(
+pub(in crate::engine) fn apply_query_policy(
     query: &mut rrflow_ql::Query,
     policy: &rrflow_security::DataPolicy,
 ) -> Result<()> {
