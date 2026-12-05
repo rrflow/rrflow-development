@@ -7,7 +7,7 @@
 //! The engine needs a cgroup it may manage: its own, delegated to it, with the
 //! memory controller available. cgroup v2 lets a cgroup hand controllers to
 //! children only while it holds no processes itself, so when the engine is the
-//! only process in its cgroup it moves itself into a leaf, `rrflow-engine`,
+//! only process in its cgroup it moves itself into a leaf, `rrd`,
 //! and enables `memory` for its children. This is the arrangement systemd
 //! documents for a unit with `Delegate=yes`. When any step is refused, the
 //! engine leaves its cgroup as it found it and the supervisor uses
@@ -22,7 +22,7 @@ use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 /// The leaf the engine moves itself into so its cgroup can delegate memory.
-const ENGINE_LEAF: &str = "rrflow-engine";
+pub(super) const ENGINE_LEAF: &str = "rrd";
 /// Prefix of every worker cgroup; the engine's PID and a counter follow it.
 pub(super) const WORKER_PREFIX: &str = "rrflow-parse-";
 /// How long removal waits for a killed worker to leave its cgroup.

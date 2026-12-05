@@ -5,7 +5,7 @@ The ordinary supervisor tests run under whatever cgroup the runner gives them,
 which is not delegated, so they exercise the `RLIMIT_DATA` fallback. This runs
 the one delegated case alone in a transient systemd scope with `Delegate=yes`,
 as root, so the engine must adopt the scope, move itself into
-`rrflow-engine`, and kill a worker that touches pages past `memory.max`.
+`rrd`, and kill a worker that touches pages past `memory.max`.
 """
 import json
 from pathlib import Path

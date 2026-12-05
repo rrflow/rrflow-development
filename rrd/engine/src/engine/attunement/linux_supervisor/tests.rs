@@ -1,4 +1,4 @@
-use super::cgroup::{self, WORKER_PREFIX};
+use super::cgroup::{self, ENGINE_LEAF, WORKER_PREFIX};
 use super::ManagedChild;
 use std::ffi::OsStr;
 use std::path::Path;
@@ -127,10 +127,7 @@ fn delegated_cgroup_limits_parse_worker_memory() {
     let path = assert_memory_limit_enforced()
         .unwrap_or_else(|| panic!("the delegated cgroup was not used: {:?}", cgroup::refusal()));
     let own = cgroup::own_directory().unwrap();
-    assert!(
-        own.ends_with("rrflow-engine"),
-        "the engine stayed in {own:?}"
-    );
+    assert!(own.ends_with(ENGINE_LEAF), "the engine stayed in {own:?}");
     assert_eq!(path.parent(), own.parent());
 }
 
