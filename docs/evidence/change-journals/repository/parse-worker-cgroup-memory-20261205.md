@@ -59,7 +59,9 @@ In a Linux container on this branch, cgroup v1 for memory, so every run took the
 - `cargo clippy -p rrd-engine --lib --tests --locked`: no warnings. `cargo fmt --check`: clean.
 - `python3 scripts/ci/check_selected_tests.py`, `check_architecture.py`, `check_code_shape.py`: OK. `pytest scripts/ci/test_selected_tests.py test_select_ci_lanes.py test_ci_lanes_policy.py`: 43 passed.
 
-Not run here: the cgroup path. This machine has no cgroup v2 memory controller. The qualification step, `scripts/ci/run_parser_cgroup.py`, runs `delegated_cgroup_limits_parse_worker_memory` alone in `sudo -n systemd-run --scope -p Delegate=yes` as the runner's user, in the installed lifecycle job, which runs on the full matrix. Its result on this branch is recorded below when the run ends.
+Not run here: the cgroup path. This machine has no cgroup v2 memory controller. The qualification step, `scripts/ci/run_parser_cgroup.py`, runs `delegated_cgroup_limits_parse_worker_memory` alone in `sudo -n systemd-run --scope -p Delegate=yes`, as root, in the installed lifecycle job, which runs on the full matrix.
+
+- Full matrix run 47558469435 at `506c174`: the qualification failed with "the delegated cgroup was not used". It ran the case as the runner's user (`--uid`, `--gid`). A scope has no `User=`, so systemd leaves the delegated cgroup owned by root and the engine could not write its control files; the refusal was only logged. At `01d6da2` the case runs as root, and when the cgroup is refused it panics with the refusal (`cgroup::refusal`). Locally that prints "the memory controller is not available to /sys/fs/cgroup/unified/". The next full matrix result is recorded below.
 
 ## Not covered, and still open
 
