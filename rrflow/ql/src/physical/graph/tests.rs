@@ -66,7 +66,7 @@ fn deep_expansion_reduces_each_supplied_change_once() {
             u64::MAX,
             &[],
             &[TraversalPlan {
-                start: node(0),
+                start: WalkStart::One(node(0)),
                 target: None,
                 steps: vec![WalkStep {
                     relation: RuntimeType::new("link").unwrap(),
@@ -110,7 +110,7 @@ fn a_target_stops_expansion_at_the_level_that_reaches_it() {
         u64::MAX,
         &[],
         &[TraversalPlan {
-            start: node(0),
+            start: WalkStart::One(node(0)),
             target: Some(target.clone()),
             steps: vec![WalkStep {
                 relation: RuntimeType::new("link").unwrap(),
@@ -141,14 +141,16 @@ fn a_target_stops_expansion_at_the_level_that_reaches_it() {
             &changes,
             &scope,
             &RuntimeType::new("link").unwrap(),
-            &node(0),
+            &WalkStart::One(node(0)),
             Some(target),
             &[],
             TraversalDirection::Outgoing,
             32,
             100,
             u64::MAX,
+            1_000,
         )
+        .unwrap()
     };
     let found = rows(&target);
     assert_eq!(found.len(), 1);
@@ -285,4 +287,121 @@ fn temporal_reduction_matches_chronological_oracle_for_reordered_and_repeated_hi
             }
         }
     }
+}
+
+fn record_change(cursor: u64, index: u64) -> RuntimeChange {
+    change(
+        cursor,
+        RuntimeMutation::Record {
+            record: RuntimeRecord {
+                reference: node(index),
+                valid_from: 0,
+                valid_to: None,
+                properties: RuntimeProperties::new(),
+            },
+        },
+    )
+}
+
+/// A chain n0 -> n1 -> n2 -> n3 with every node a current record.
+fn chain() -> Vec<RuntimeChange> {
+    let mut changes = (0..3).map(edge).collect::<Vec<_>>();
+    changes.extend((0..4).map(|index| record_change(10 + index, index)));
+    changes
+}
+
+#[test]
+fn a_walk_from_each_record_opens_one_walk_per_current_record() {
+    let scope = scope();
+    let mut expansion = AdjacencyExpansion::new(
+        &scope,
+        100,
+        u64::MAX,
+        &[],
+        &[TraversalPlan {
+            start: WalkStart::Each {
+                each: RuntimeType::new("node").unwrap(),
+            },
+            target: None,
+            steps: vec![WalkStep {
+                relation: RuntimeType::new("link").unwrap(),
+                direction: TraversalDirection::Outgoing,
+                edge_filters: Vec::new(),
+            }],
+            max_depth: 3,
+            pattern: false,
+        }],
+    );
+    let records = (0..4)
+        .map(|index| record_change(10 + index, index))
+        .collect::<Vec<_>>();
+    // One adjacency range per start; a type with no records opens nothing.
+    assert_eq!(expansion.next(&records).len(), 4);
+    let starts = expansion
+        .walks
+        .iter()
+        .map(|walk| walk.plan.start.clone())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        starts,
+        (0..4)
+            .map(|index| WalkStart::One(node(index)))
+            .collect::<Vec<_>>()
+    );
+}
+
+#[test]
+fn rows_from_each_record_name_their_start_and_stay_within_the_input_bound() {
+    let scope = scope();
+    let changes = chain();
+    let rows = |max_rows| {
+        traversal_rows(
+            &changes,
+            &scope,
+            &RuntimeType::new("link").unwrap(),
+            &WalkStart::Each {
+                each: RuntimeType::new("node").unwrap(),
+            },
+            None,
+            &[],
+            TraversalDirection::Outgoing,
+            3,
+            100,
+            u64::MAX,
+            max_rows,
+        )
+    };
+    // n0 reaches three nodes, n1 two, n2 one and n3 none.
+    let found = rows(6).unwrap();
+    let starts = found
+        .iter()
+        .map(|row| row.values["start_id"].clone())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        starts,
+        ["n0", "n0", "n0", "n1", "n1", "n2"]
+            .map(|id| string(id.to_owned()))
+            .to_vec()
+    );
+    assert!(found
+        .iter()
+        .all(|row| row.values["start_kind"] == string("node".to_owned())));
+    assert!(rows(5).is_err());
+    // A walk from one record carries no start fields.
+    let one = traversal_rows(
+        &changes,
+        &scope,
+        &RuntimeType::new("link").unwrap(),
+        &WalkStart::One(node(1)),
+        None,
+        &[],
+        TraversalDirection::Outgoing,
+        3,
+        100,
+        u64::MAX,
+        6,
+    )
+    .unwrap();
+    assert_eq!(one.len(), 2);
+    assert!(one.iter().all(|row| !row.values.contains_key("start_id")));
 }

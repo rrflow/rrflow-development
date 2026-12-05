@@ -386,21 +386,20 @@ pub(crate) fn fields_for_source(
             })?;
             // A start is any record-like table in the catalogue; a schemaless
             // table is as much a graph node as one with a strict schema.
-            let start_is_record = schema.records.contains_key(&start.kind)
+            let start_kind = start.kind();
+            let start_is_record = schema.records.contains_key(start_kind)
                 || schema
                     .tables
-                    .get(&start.kind)
+                    .get(start_kind)
                     .is_some_and(|table| table.model.is_record_like());
             if !start_is_record {
                 return Err(Error::Binding(format!(
-                    "traversal start type {} is not registered at this cursor",
-                    start.kind
+                    "traversal start type {start_kind} is not registered at this cursor"
                 )));
             }
-            if !definition.from.contains(&start.kind) && !definition.to.contains(&start.kind) {
+            if !definition.from.contains(start_kind) && !definition.to.contains(start_kind) {
                 return Err(Error::Binding(format!(
-                    "traversal start type {} is not an endpoint of relation {relation}",
-                    start.kind
+                    "traversal start type {start_kind} is not an endpoint of relation {relation}"
                 )));
             }
             bind_edge_filters(relation, definition, edge_filters)?;
@@ -413,19 +412,38 @@ pub(crate) fn fields_for_source(
                     )));
                 }
             }
+            const WALK: &[(&str, &[RuntimeValueType])] = &[
+                ("depth", &[RuntimeValueType::Unsigned]),
+                ("node_kind", &[RuntimeValueType::String]),
+                ("node_id", &[RuntimeValueType::String]),
+                ("relation_kind", &[RuntimeValueType::String]),
+                ("relation_id", &[RuntimeValueType::String]),
+                ("from_kind", &[RuntimeValueType::String]),
+                ("from_id", &[RuntimeValueType::String]),
+                ("to_kind", &[RuntimeValueType::String]),
+                ("to_id", &[RuntimeValueType::String]),
+                ("path", &[RuntimeValueType::List]),
+            ];
+            // A walk from each record carries the record it began at.
+            const EACH_WALK: &[(&str, &[RuntimeValueType])] = &[
+                ("depth", &[RuntimeValueType::Unsigned]),
+                ("node_kind", &[RuntimeValueType::String]),
+                ("node_id", &[RuntimeValueType::String]),
+                ("relation_kind", &[RuntimeValueType::String]),
+                ("relation_id", &[RuntimeValueType::String]),
+                ("from_kind", &[RuntimeValueType::String]),
+                ("from_id", &[RuntimeValueType::String]),
+                ("to_kind", &[RuntimeValueType::String]),
+                ("to_id", &[RuntimeValueType::String]),
+                ("path", &[RuntimeValueType::List]),
+                ("start_kind", &[RuntimeValueType::String]),
+                ("start_id", &[RuntimeValueType::String]),
+            ];
             (
-                &[
-                    ("depth", &[RuntimeValueType::Unsigned]),
-                    ("node_kind", &[RuntimeValueType::String]),
-                    ("node_id", &[RuntimeValueType::String]),
-                    ("relation_kind", &[RuntimeValueType::String]),
-                    ("relation_id", &[RuntimeValueType::String]),
-                    ("from_kind", &[RuntimeValueType::String]),
-                    ("from_id", &[RuntimeValueType::String]),
-                    ("to_kind", &[RuntimeValueType::String]),
-                    ("to_id", &[RuntimeValueType::String]),
-                    ("path", &[RuntimeValueType::List]),
-                ],
+                match start {
+                    WalkStart::One(_) => WALK,
+                    WalkStart::Each { .. } => EACH_WALK,
+                },
                 Vec::new(),
             )
         }

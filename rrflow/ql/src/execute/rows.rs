@@ -176,7 +176,8 @@ pub(super) fn rows_for_source(
             *max_depth,
             valid_at,
             known_at_cursor,
-        ),
+            max_input_rows,
+        )?,
         Source::Pattern { start, steps } => crate::physical::graph::pattern::pattern_rows(
             changes,
             scope,

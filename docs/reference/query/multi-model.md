@@ -114,6 +114,18 @@ the same one the full traversal returns for that node. The target must differ
 from the start and be an endpoint type of the relation. Paths are counted in
 hops; a path weighted by an edge field is not implemented.
 
+`START EACH <kind>` walks once from every current record of the type and is
+allowed only as a join's right side, as `FROM record:<kind> JOIN
+traverse:<relation> START EACH <kind> DIRECTION … DEPTH <n> ON id =
+start_id`. Each walk returns the rows the same traversal from that one record
+returns, plus `start_kind` and `start_id`, so the join pairs every record with
+the rows of its own walk, in record order. The left side must read the start
+type, the join must be `ON id = start_id`, and `TO` is refused, so a walk is
+never paired with a record it did not begin at. Every current record of the
+type is walked: a `WHERE` on the left record's fields filters the joined rows
+afterwards and does not narrow the walks. All the walks together count
+against the query's input-row budget. Patterns still take one start.
+
 `EDGE WHERE` decides which edges the traversal walks. Each comparison names a
 declared property of the relation and a literal value; up to 16 comparisons
 join with `AND`. An edge that fails any comparison is not walked, so the nodes

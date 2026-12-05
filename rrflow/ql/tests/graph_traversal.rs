@@ -677,6 +677,96 @@ fn traversal_joins_expand_beside_static_family_ranges() {
     assert!(joined_rows > 0);
 }
 
+/// `START EACH` on a join's right side walks once from every left record and
+/// equals the hand join of one single-start oracle traversal per current
+/// record: the same rows, each naming the record it began at.
+fn each_start_joins<E: StorageEngine>(engine: &E, seed: u64) -> Vec<QueryExecution> {
+    let cursors = commit_random_graph(engine, seed);
+    let head = engine.runtime().read_stamp(&scope()).unwrap();
+    let log = engine
+        .runtime()
+        .read_changes(&head, 0, usize::MAX)
+        .unwrap()
+        .changes;
+    let middle = cursors[cursors.len() / 2];
+    let mut executions = Vec::new();
+    let mut joined_rows = 0;
+    for direction in ["OUTGOING", "INCOMING", "BOTH"] {
+        for depth in [1_u16, 3] {
+            for valid_at in [0_u64, 120, 260] {
+                for (known, known_at) in [
+                    ("HEAD".to_owned(), head.commit_cursor),
+                    (middle.to_string(), middle),
+                ] {
+                    let text = format!(
+                        "FROM record:node JOIN traverse:link START EACH node DIRECTION {direction} DEPTH {depth} ON id = start_id AT VALID {valid_at} KNOWN {known} PROJECT *"
+                    );
+                    let execution = run(engine, &head, &text);
+                    let mut expected = Rows::new();
+                    for start in active_nodes(&log, valid_at, known_at) {
+                        let record = format!("record:node:{start}");
+                        for (identity, values) in oracle_rows(
+                            &log,
+                            &kind("link"),
+                            &node(&start),
+                            direction,
+                            depth,
+                            valid_at,
+                            known_at,
+                        ) {
+                            let mut walk = values
+                                .into_iter()
+                                .map(|(field, value)| (format!("right.{field}"), value))
+                                .collect::<BTreeMap<_, _>>();
+                            walk.insert(
+                                "right.start_kind".into(),
+                                RuntimeValue::String("node".into()),
+                            );
+                            walk.insert(
+                                "right.start_id".into(),
+                                RuntimeValue::String(start.clone()),
+                            );
+                            expected
+                                .insert(format!("join:{}:{record}{identity}", record.len()), walk);
+                        }
+                    }
+                    let actual = rows(&execution)
+                        .into_iter()
+                        .map(|(identity, values)| {
+                            assert_eq!(values["left.id"], values["right.start_id"], "{text}");
+                            let walk = values
+                                .into_iter()
+                                .filter(|(field, _)| field.starts_with("right."))
+                                .collect::<BTreeMap<_, _>>();
+                            (identity, walk)
+                        })
+                        .collect::<Rows>();
+                    assert_eq!(actual, expected, "seed {seed}: {text}");
+                    joined_rows += expected.len();
+                    executions.push(execution);
+                }
+            }
+        }
+    }
+    assert!(
+        joined_rows > 0,
+        "seed {seed} walked no edge from any record"
+    );
+    executions
+}
+
+#[test]
+fn each_start_joins_every_record_to_its_own_walk_on_every_engine() {
+    for seed in 1..=3 {
+        each_start_joins(&RrflowMxStore::new(), seed);
+    }
+    let memory = each_start_joins(&RrflowMxStore::new(), 4);
+    let directory = tempfile::tempdir().unwrap();
+    let kv = RrflowKvStore::open(directory.path()).unwrap();
+    let durable = each_start_joins(&kv, 4);
+    assert_eq!(memory, durable);
+}
+
 /// A chain `a -> b -> c -> d` of `link` relations in an engram that also
 /// holds `noise` disconnected `link` relations, `noise` `other` relations
 /// leaving `a`, and `noise` unrelated nodes.

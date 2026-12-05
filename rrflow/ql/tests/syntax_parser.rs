@@ -2,7 +2,7 @@ use rrflow_core::{RuntimeType, RuntimeValue};
 use rrflow_ql::{
     parse, parse_transaction_program, ComparisonOperator, Condition, CursorExpr, Filter,
     NearestTarget, OrderKey, Projection, Query, Source, TemporalSelector, TimeExpr,
-    TransactionDisposition, ValueExpr, VectorMetric,
+    TransactionDisposition, ValueExpr, VectorMetric, WalkStart,
 };
 
 fn compare(field: &str, comparison: ComparisonOperator, value: RuntimeValue) -> Filter {
@@ -333,8 +333,12 @@ fn traversal_start_ids_round_trip_exactly_when_quoted() {
         let encoded = serde_json::to_string(id).unwrap();
         let text = format!("FROM traverse:edge START node:{encoded} DIRECTION OUTGOING DEPTH 1 AT VALID 1 KNOWN HEAD PROJECT node_id");
         let query = parse(&text).unwrap_or_else(|error| panic!("{text}: {error}"));
-        let Source::Traversal { start, .. } = &query.source else {
-            panic!("expected traversal")
+        let Source::Traversal {
+            start: WalkStart::One(start),
+            ..
+        } = &query.source
+        else {
+            panic!("expected a traversal from one record")
         };
         assert_eq!(start.id.as_str(), id);
         let canonical = query.canonical();
@@ -630,5 +634,48 @@ fn schema_statements_parse_canonically_and_lower_into_one_revision() {
         "BEGIN; DROP prompt; COMMIT;",
     ] {
         assert!(parse_transaction_program(invalid).is_err(), "{invalid}");
+    }
+}
+
+#[test]
+fn a_join_walks_from_each_left_record_and_refuses_every_other_pairing() {
+    let text = "FROM record:person JOIN traverse:knows START EACH person DIRECTION OUTGOING DEPTH 2 ON id = start_id AT VALID 1 KNOWN HEAD PROJECT left.id, right.node_id";
+    let query = parse(text).unwrap();
+    let join = query.join.as_ref().expect("join");
+    let Source::Traversal {
+        start: WalkStart::Each { each },
+        ..
+    } = &join.source
+    else {
+        panic!("expected a walk from each person")
+    };
+    assert_eq!(each.as_str(), "person");
+    assert_eq!(query.canonical(), text);
+    assert_eq!(parse(&query.canonical()).unwrap(), query);
+    let json = serde_json::to_string(&query).unwrap();
+    assert_eq!(serde_json::from_str::<Query>(&json).unwrap(), query);
+    // A record type named `each` still starts at one record.
+    let named = parse("FROM traverse:knows START each:ann DIRECTION OUTGOING DEPTH 1 AT VALID 1 KNOWN HEAD PROJECT node_id").unwrap();
+    let Source::Traversal {
+        start: WalkStart::One(start),
+        ..
+    } = &named.source
+    else {
+        panic!("expected a walk from one record")
+    };
+    assert_eq!((start.kind.as_str(), start.id.as_str()), ("each", "ann"));
+    for invalid in [
+        // EACH has no left rows outside a join.
+        "FROM traverse:knows START EACH person DIRECTION OUTGOING DEPTH 2 AT VALID 1 KNOWN HEAD PROJECT node_id",
+        // The left side must read the type the walks start from.
+        "FROM record:company JOIN traverse:knows START EACH person DIRECTION OUTGOING DEPTH 2 ON id = start_id AT VALID 1 KNOWN HEAD PROJECT left.id",
+        "FROM relation:knows JOIN traverse:knows START EACH person DIRECTION OUTGOING DEPTH 2 ON id = start_id AT VALID 1 KNOWN HEAD PROJECT left.id",
+        // Only ON id = start_id pairs a record with its own walk.
+        "FROM record:person JOIN traverse:knows START EACH person DIRECTION OUTGOING DEPTH 2 ON id = node_id AT VALID 1 KNOWN HEAD PROJECT left.id",
+        "FROM record:person JOIN traverse:knows START EACH person DIRECTION OUTGOING DEPTH 2 ON name = start_id AT VALID 1 KNOWN HEAD PROJECT left.id",
+        // A shortest-path search names one start.
+        "FROM record:person JOIN traverse:knows START EACH person TO person:bo DIRECTION OUTGOING DEPTH 2 ON id = start_id AT VALID 1 KNOWN HEAD PROJECT left.id",
+    ] {
+        assert!(parse(invalid).is_err(), "{invalid}");
     }
 }

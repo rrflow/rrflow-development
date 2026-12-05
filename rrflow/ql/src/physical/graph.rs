@@ -11,7 +11,7 @@
 
 use crate::catalog::version_source_covers;
 use crate::execute::{active_graph_values, string, QueryRow};
-use crate::{ComparisonOperator, Filter, Source, TraversalDirection, ValueExpr};
+use crate::{ComparisonOperator, Filter, Source, TraversalDirection, ValueExpr, WalkStart};
 use rrflow_core::result_identity::{self, ResultIdentityFamily};
 use rrflow_core::{
     RuntimeChange, RuntimeLogicalModel, RuntimeMutation, RuntimeRef, RuntimeRelation, RuntimeType,
@@ -54,7 +54,7 @@ impl WalkStep {
 /// steps once, in order, and may reach a node again at a later step.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct TraversalPlan {
-    pub(crate) start: RuntimeRef,
+    pub(crate) start: WalkStart,
     pub(crate) target: Option<RuntimeRef>,
     pub(crate) steps: Vec<WalkStep>,
     pub(crate) max_depth: u16,
@@ -83,7 +83,7 @@ impl TraversalPlan {
                 pattern: false,
             }),
             Source::Pattern { start, steps } => Some(Self {
-                start: start.clone(),
+                start: WalkStart::One(start.clone()),
                 target: None,
                 steps: steps
                     .iter()
@@ -267,13 +267,35 @@ impl<'a> AdjacencyExpansion<'a> {
         }
     }
 
+    /// Opens one walk per start: the named record, or each current record of
+    /// the type. A walk from a missing record, or of depth zero, is done.
     fn begin(&mut self) {
-        for walk in &mut self.walks {
-            if self.state.has_record(&walk.plan.start) && walk.plan.max_depth > 0 {
-                walk.frontier = vec![walk.plan.start.clone()];
-                walk.visited = BTreeSet::from([walk.plan.start.clone()]);
-            } else {
-                walk.done = true;
+        let planned = std::mem::take(&mut self.walks);
+        for walk in planned {
+            let starts = match &walk.plan.start {
+                WalkStart::One(start) => vec![start.clone()],
+                WalkStart::Each { each } => self.state.records_of(each),
+            };
+            for start in starts {
+                let live = self.state.has_record(&start) && walk.plan.max_depth > 0;
+                self.walks.push(Walk {
+                    plan: TraversalPlan {
+                        start: WalkStart::One(start.clone()),
+                        ..walk.plan.clone()
+                    },
+                    frontier: if live {
+                        vec![start.clone()]
+                    } else {
+                        Vec::new()
+                    },
+                    visited: if live {
+                        BTreeSet::from([start])
+                    } else {
+                        BTreeSet::new()
+                    },
+                    depth: 0,
+                    done: !live,
+                });
             }
         }
     }
@@ -391,18 +413,28 @@ pub(crate) fn traversal_rows(
     changes: &[RuntimeChange],
     scope: &ScopeId,
     relation_kind: &RuntimeType,
-    start: &RuntimeRef,
+    start: &WalkStart,
     target: Option<&RuntimeRef>,
     edge_filters: &[Filter],
     direction: TraversalDirection,
     max_depth: u16,
     valid_at: u64,
     known_at_cursor: u64,
-) -> Vec<QueryRow> {
+    max_rows: usize,
+) -> crate::Result<Vec<QueryRow>> {
     let (records, relations) = active_graph_values(changes, scope, valid_at, known_at_cursor);
-    if !records.contains_key(start) {
-        return Vec::new();
-    }
+    let starts = match start {
+        WalkStart::One(start) => records
+            .contains_key(start)
+            .then(|| start.clone())
+            .into_iter()
+            .collect::<Vec<_>>(),
+        WalkStart::Each { each } => records
+            .keys()
+            .filter(|reference| &reference.kind == each)
+            .cloned()
+            .collect(),
+    };
     let mut incident = BTreeMap::<RuntimeRef, Vec<&RuntimeRelation>>::new();
     for relation in relations
         .values()
@@ -419,82 +451,127 @@ pub(crate) fn traversal_rows(
             incident.entry(endpoint.clone()).or_default().push(relation);
         }
     }
-    let mut visited = BTreeSet::from([start.clone()]);
-    let mut queue = VecDeque::from([(start.clone(), 0_u16, vec![start.clone()])]);
+    let walker = Walker {
+        incident: &incident,
+        relation_kind,
+        target,
+        direction,
+        max_depth,
+        each: matches!(start, WalkStart::Each { .. }),
+    };
     let mut rows = Vec::new();
-    while let Some((current, depth, path)) = queue.pop_front() {
-        if depth >= max_depth {
-            continue;
-        }
-        for relation in incident.get(&current).into_iter().flatten() {
-            let Some(next) = successor(relation, &current, direction) else {
-                continue;
-            };
-            if !visited.insert(next.clone()) {
-                continue;
-            }
-            let next_depth = depth + 1;
-            // A shortest-path search yields only the row that reaches its
-            // target; breadth-first order makes it a fewest-hops path.
-            let reached_target = target == Some(next);
-            if target.is_some() && !reached_target {
-                queue.push_back((next.clone(), next_depth, {
-                    let mut next_path = path.clone();
-                    next_path.push(next.clone());
-                    next_path
-                }));
-                continue;
-            }
-            let mut next_path = path.clone();
-            next_path.push(next.clone());
-            let mut values = BTreeMap::new();
-            values.insert(
-                "depth".into(),
-                RuntimeValue::Unsigned(u64::from(next_depth)),
-            );
-            values.insert("node_kind".into(), string(next.kind.to_string()));
-            values.insert("node_id".into(), string(next.id.to_string()));
-            values.insert(
-                "relation_kind".into(),
-                string(relation.reference.kind.to_string()),
-            );
-            values.insert(
-                "relation_id".into(),
-                string(relation.reference.id.to_string()),
-            );
-            values.insert("from_kind".into(), string(relation.from.kind.to_string()));
-            values.insert("from_id".into(), string(relation.from.id.to_string()));
-            values.insert("to_kind".into(), string(relation.to.kind.to_string()));
-            values.insert("to_id".into(), string(relation.to.id.to_string()));
-            values.insert(
-                "path".into(),
-                RuntimeValue::List(
-                    next_path
-                        .iter()
-                        .map(|node| string(result_identity::reference(node)))
-                        .collect(),
-                ),
-            );
-            rows.push(QueryRow {
-                identity: result_identity::encode(
-                    ResultIdentityFamily::Traversal,
-                    &[
-                        relation_kind.as_str(),
-                        start.kind.as_str(),
-                        start.id.as_str(),
-                        &next_depth.to_string(),
-                        relation.reference.id.as_str(),
-                        next.kind.as_str(),
-                        next.id.as_str(),
-                    ],
-                ),
-                values,
-            });
-            if reached_target {
-                return rows;
-            }
-            queue.push_back((next.clone(), next_depth, next_path));
+    for start in &starts {
+        walker.rows_from(start, &mut rows);
+        if rows.len() > max_rows {
+            return Err(crate::Error::Budget(format!(
+                "traversal produces more than the {max_rows}-row input budget"
+            )));
         }
     }
-    rows
+    Ok(rows)
+}
+
+/// One traversal's edges and bounds, walked from one start at a time.
+struct Walker<'a> {
+    incident: &'a BTreeMap<RuntimeRef, Vec<&'a RuntimeRelation>>,
+    relation_kind: &'a RuntimeType,
+    target: Option<&'a RuntimeRef>,
+    direction: TraversalDirection,
+    max_depth: u16,
+    /// A walk from each record also names its start on every row.
+    each: bool,
+}
+
+impl Walker<'_> {
+    /// Breadth-first rows of one walk from `start`, appended to `rows`.
+    fn rows_from(&self, start: &RuntimeRef, rows: &mut Vec<QueryRow>) {
+        let Self {
+            incident,
+            relation_kind,
+            target,
+            direction,
+            max_depth,
+            each,
+        } = *self;
+        let mut visited = BTreeSet::from([start.clone()]);
+        let mut queue = VecDeque::from([(start.clone(), 0_u16, vec![start.clone()])]);
+        while let Some((current, depth, path)) = queue.pop_front() {
+            if depth >= max_depth {
+                continue;
+            }
+            for relation in incident.get(&current).into_iter().flatten() {
+                let Some(next) = successor(relation, &current, direction) else {
+                    continue;
+                };
+                if !visited.insert(next.clone()) {
+                    continue;
+                }
+                let next_depth = depth + 1;
+                // A shortest-path search yields only the row that reaches its
+                // target; breadth-first order makes it a fewest-hops path.
+                let reached_target = target == Some(next);
+                if target.is_some() && !reached_target {
+                    queue.push_back((next.clone(), next_depth, {
+                        let mut next_path = path.clone();
+                        next_path.push(next.clone());
+                        next_path
+                    }));
+                    continue;
+                }
+                let mut next_path = path.clone();
+                next_path.push(next.clone());
+                let mut values = BTreeMap::new();
+                values.insert(
+                    "depth".into(),
+                    RuntimeValue::Unsigned(u64::from(next_depth)),
+                );
+                values.insert("node_kind".into(), string(next.kind.to_string()));
+                values.insert("node_id".into(), string(next.id.to_string()));
+                values.insert(
+                    "relation_kind".into(),
+                    string(relation.reference.kind.to_string()),
+                );
+                values.insert(
+                    "relation_id".into(),
+                    string(relation.reference.id.to_string()),
+                );
+                values.insert("from_kind".into(), string(relation.from.kind.to_string()));
+                values.insert("from_id".into(), string(relation.from.id.to_string()));
+                values.insert("to_kind".into(), string(relation.to.kind.to_string()));
+                values.insert("to_id".into(), string(relation.to.id.to_string()));
+                if each {
+                    values.insert("start_kind".into(), string(start.kind.to_string()));
+                    values.insert("start_id".into(), string(start.id.to_string()));
+                }
+                values.insert(
+                    "path".into(),
+                    RuntimeValue::List(
+                        next_path
+                            .iter()
+                            .map(|node| string(result_identity::reference(node)))
+                            .collect(),
+                    ),
+                );
+                rows.push(QueryRow {
+                    identity: result_identity::encode(
+                        ResultIdentityFamily::Traversal,
+                        &[
+                            relation_kind.as_str(),
+                            start.kind.as_str(),
+                            start.id.as_str(),
+                            &next_depth.to_string(),
+                            relation.reference.id.as_str(),
+                            next.kind.as_str(),
+                            next.id.as_str(),
+                        ],
+                    ),
+                    values,
+                });
+                if reached_target {
+                    return;
+                }
+                queue.push_back((next.clone(), next_depth, next_path));
+            }
+        }
+    }
 }

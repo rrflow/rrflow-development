@@ -160,7 +160,7 @@ fn catalog() -> Catalog {
             },
             Source::Traversal {
                 relation: RuntimeType::new("depends_on").unwrap(),
-                start: RuntimeRef::new("document", "a").unwrap(),
+                start: rrflow_ql::WalkStart::One(RuntimeRef::new("document", "a").unwrap()),
                 target: None,
                 direction: TraversalDirection::Outgoing,
                 max_depth: 4,

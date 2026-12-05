@@ -84,15 +84,18 @@ impl ReadPath {
                 && sources == &plan.logical.version_sources
                 && selected[0].name == "adjacency_traversal"
                 && traversals.iter().all(|traversal| {
-                    sources.iter().any(|source| match source {
-                        RuntimeVersionedSource::Identity { model, reference } => {
-                            model.is_record_like() && reference == &traversal.start
-                        }
-                        RuntimeVersionedSource::Records { kind } => kind
-                            .as_ref()
-                            .is_none_or(|kind| kind == &traversal.start.kind),
-                        _ => false,
-                    })
+                    sources
+                        .iter()
+                        .any(|source| match (source, &traversal.start) {
+                            (
+                                RuntimeVersionedSource::Identity { model, reference },
+                                WalkStart::One(start),
+                            ) => model.is_record_like() && reference == start,
+                            (RuntimeVersionedSource::Records { kind }, start) => {
+                                kind.as_ref().is_none_or(|kind| kind == start.kind())
+                            }
+                            _ => false,
+                        })
                 }) =>
             {
                 Ok(Self::Adjacency {

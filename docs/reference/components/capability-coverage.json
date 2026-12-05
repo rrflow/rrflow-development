@@ -604,14 +604,23 @@
           "capability": "Feed a traversal into joins and projections",
           "reference_term": "traversal inside SELECT",
           "status": "partial",
-          "rrflow_form": "traversal joined beside family ranges",
+          "rrflow_form": "FROM record:k JOIN traverse:rel START EACH k DIRECTION .. DEPTH n ON id = start_id",
           "proof": [
             {
               "file": "rrflow/ql/tests/graph_traversal.rs",
               "test": "traversal_joins_expand_beside_static_family_ranges"
+            },
+            {
+              "file": "rrflow/ql/tests/graph_traversal.rs",
+              "test": "each_start_joins_every_record_to_its_own_walk_on_every_engine"
+            },
+            {
+              "file": "rrflow/ql/tests/syntax_parser.rs",
+              "test": "a_join_walks_from_each_left_record_and_refuses_every_other_pairing"
             }
           ],
-          "closes_in": "I6"
+          "closes_in": "I6",
+          "note": "Increment I6: one traversal per record of the left side, its rows joined to that record. Not built: a pattern from each record, a traversal inside WHERE, a list of reached nodes nested in each record's row, and a left WHERE that narrows which records are walked."
         },
         {
           "id": "graph.join-links",

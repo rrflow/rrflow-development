@@ -16,6 +16,7 @@ mod parser;
 mod pattern;
 mod projection;
 mod schema;
+mod walk;
 
 pub use ast::*;
 pub use nearest::*;
@@ -24,3 +25,4 @@ use parser::*;
 pub use pattern::*;
 pub use projection::*;
 pub use schema::*;
+pub use walk::*;

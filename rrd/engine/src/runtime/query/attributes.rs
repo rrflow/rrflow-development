@@ -439,19 +439,22 @@ pub(super) fn source_identity(source: &Source) -> (&'static str, String) {
             max_depth,
             // The canonical digest beside this attribute tells filtered walks apart.
             edge_filters: _,
-        } => (
-            "traversal",
-            match target {
-                Some(target) => format!(
-                    "{relation}:{}:{}:{}:{}:{direction:?}:{max_depth}",
-                    start.kind, start.id, target.kind, target.id
-                ),
-                None => format!(
-                    "{relation}:{}:{}:{direction:?}:{max_depth}",
-                    start.kind, start.id
-                ),
-            },
-        ),
+        } => {
+            let start = match start {
+                rrflow_ql::WalkStart::One(start) => format!("{}:{}", start.kind, start.id),
+                rrflow_ql::WalkStart::Each { each } => format!("each:{each}"),
+            };
+            (
+                "traversal",
+                match target {
+                    Some(target) => format!(
+                        "{relation}:{start}:{}:{}:{direction:?}:{max_depth}",
+                        target.kind, target.id
+                    ),
+                    None => format!("{relation}:{start}:{direction:?}:{max_depth}"),
+                },
+            )
+        }
         // The canonical digest beside this attribute tells edge filters apart.
         Source::Pattern { start, steps } => (
             "pattern",

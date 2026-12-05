@@ -104,6 +104,7 @@ impl Query {
             validate_field(&join.left_field, 0)?;
             validate_field(&join.right_field, 0)?;
         }
+        validate_walk_starts(&self.source, self.join.as_ref())?;
         if let Projection::Fields(fields) = &self.projection {
             if fields.is_empty() {
                 return Err(ParseError::new(0, "PROJECT requires at least one field"));
@@ -254,7 +255,7 @@ pub enum Source {
     },
     Traversal {
         relation: RuntimeType,
-        start: RuntimeRef,
+        start: WalkStart,
         /// With a target the traversal is a shortest-path search: it stops
         /// expanding once the target is reached and yields only its row.
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -300,9 +301,8 @@ impl Source {
                 max_depth,
                 edge_filters,
             } => format!(
-                "traverse:{relation} START {}:{}{} DIRECTION {} DEPTH {max_depth}{}",
-                start.kind,
-                traversal_id(start.id.as_str()),
+                "traverse:{relation} START {}{} DIRECTION {} DEPTH {max_depth}{}",
+                start.canonical(),
                 target
                     .as_ref()
                     .map(|target| format!(

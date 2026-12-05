@@ -6,7 +6,7 @@ use crate::{
     IndexMaintenanceEvidence, LogicalOperator, PhysicalOperator, PhysicalPlan, Result,
     INDEX_ARTIFACT_CONTRACT_VERSION,
 };
-use crate::{Join, OrderKey, Projection, Source};
+use crate::{Join, OrderKey, Projection, Source, WalkStart};
 use rrflow_core::result_identity::{self, ResultIdentityFamily, RESULT_IDENTITY_VERSION};
 use rrflow_core::{
     Claim, GeoValue, RuntimeChange, RuntimeGeo, RuntimeMutation, RuntimeRecord, RuntimeRelation,

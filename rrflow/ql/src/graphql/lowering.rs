@@ -76,11 +76,11 @@ pub fn derive_graphql_schema(catalog: &Catalog, known_at_cursor: u64) -> Result<
             Some(relation.as_str()),
             Source::Traversal {
                 relation: relation.clone(),
-                start: RuntimeRef {
+                start: WalkStart::One(RuntimeRef {
                     kind: start_kind.clone(),
                     id: RuntimeId::new("graphql-schema-start")
                         .map_err(|error| Error::Graphql(error.to_string()))?,
-                },
+                }),
                 target: None,
                 direction: TraversalDirection::Both,
                 max_depth: 1,
@@ -390,8 +390,10 @@ pub(super) fn lower_source(
             let depth = resolve_u64(required_argument(arguments, "depth")?, parameters, "depth")?;
             Ok(Source::Traversal {
                 relation,
-                start: RuntimeRef::parse(start_kind, start_id)
-                    .map_err(|error| Error::Graphql(error.to_string()))?,
+                start: WalkStart::One(
+                    RuntimeRef::parse(start_kind, start_id)
+                        .map_err(|error| Error::Graphql(error.to_string()))?,
+                ),
                 target: None,
                 direction,
                 max_depth: u16::try_from(depth)

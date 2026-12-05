@@ -199,7 +199,26 @@ impl Parser {
     fn traversal_source(&mut self, relation: String, offset: usize) -> Result<Source, ParseError> {
         let relation = RuntimeType::new(relation)
             .map_err(|error| ParseError::new(offset, error.to_string()))?;
-        let start = self.walk_start(offset)?;
+        let start = if self.peek().is_some_and(|token| token.is_keyword("START"))
+            && self
+                .tokens
+                .get(self.cursor + 1)
+                .is_some_and(|token| token.is_keyword("EACH"))
+            && self
+                .tokens
+                .get(self.cursor + 2)
+                .is_some_and(|token| !matches!(token.kind, TokenKind::Colon))
+        {
+            // `START EACH kind`: a record type named `each` is still
+            // spelled `START each:id`, which the colon tells apart.
+            self.cursor += 2;
+            let kind_offset = self.peek().map_or(offset, |token| token.offset);
+            let each = RuntimeType::new(self.word("traversal start kind")?)
+                .map_err(|error| ParseError::new(kind_offset, error.to_string()))?;
+            WalkStart::Each { each }
+        } else {
+            WalkStart::One(self.walk_start(offset)?)
+        };
         let target = if self.peek().is_some_and(|token| token.is_keyword("TO")) {
             self.cursor += 1;
             let target_offset = self.peek().map_or(offset, |token| token.offset);
@@ -208,7 +227,7 @@ impl Parser {
             let target_id = self.traversal_id()?;
             let target = RuntimeRef::parse(target_kind, target_id)
                 .map_err(|error| ParseError::new(target_offset, error.to_string()))?;
-            if target == start {
+            if start == WalkStart::One(target.clone()) {
                 return Err(ParseError::new(
                     target_offset,
                     "traversal target must differ from its start",
