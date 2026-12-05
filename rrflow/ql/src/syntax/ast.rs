@@ -88,6 +88,12 @@ impl Query {
                 format!("traversal depth must be in 1..={MAX_TRAVERSAL_DEPTH}"),
             ));
         }
+        for source in std::iter::once(&self.source).chain(self.join.iter().map(|join| &join.source))
+        {
+            if let Source::Traversal { edge_filters, .. } = source {
+                validate_edge_filters(edge_filters)?;
+            }
+        }
         if let Some(join) = &self.join {
             validate_field(&join.left_field, 0)?;
             validate_field(&join.right_field, 0)?;
@@ -249,6 +255,10 @@ pub enum Source {
         target: Option<RuntimeRef>,
         direction: TraversalDirection,
         max_depth: u16,
+        /// Comparisons every edge must pass to be walked, joined by AND.
+        /// Values are literals; a failing edge is not followed.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        edge_filters: Vec<Filter>,
     },
     Claim {
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -270,8 +280,9 @@ impl Source {
                 target,
                 direction,
                 max_depth,
+                edge_filters,
             } => format!(
-                "traverse:{relation} START {}:{}{} DIRECTION {} DEPTH {max_depth}",
+                "traverse:{relation} START {}:{}{} DIRECTION {} DEPTH {max_depth}{}",
                 start.kind,
                 traversal_id(start.id.as_str()),
                 target
@@ -282,7 +293,19 @@ impl Source {
                         traversal_id(target.id.as_str())
                     ))
                     .unwrap_or_default(),
-                direction.canonical()
+                direction.canonical(),
+                if edge_filters.is_empty() {
+                    String::new()
+                } else {
+                    let mut out = " EDGE WHERE ".to_owned();
+                    for (index, filter) in edge_filters.iter().enumerate() {
+                        if index > 0 {
+                            out.push_str(" AND ");
+                        }
+                        filter.canonical_into(&mut out);
+                    }
+                    out
+                }
             ),
             Self::Claim {
                 predicate: Some(predicate),
@@ -290,6 +313,28 @@ impl Source {
             Self::Claim { predicate: None } => "claim".into(),
         }
     }
+}
+
+/// At most this many comparisons in one traversal's EDGE WHERE.
+pub const MAX_EDGE_FILTERS: usize = 16;
+
+fn validate_edge_filters(filters: &[Filter]) -> Result<(), ParseError> {
+    if filters.len() > MAX_EDGE_FILTERS {
+        return Err(ParseError::new(
+            0,
+            format!("EDGE WHERE holds at most {MAX_EDGE_FILTERS} comparisons"),
+        ));
+    }
+    for filter in filters {
+        filter.validate()?;
+        if filter.comparison.is_match() {
+            return Err(ParseError::new(0, "EDGE WHERE does not take MATCH"));
+        }
+        if matches!(filter.value, ValueExpr::Parameter(_)) {
+            return Err(ParseError::new(0, "EDGE WHERE takes literal values"));
+        }
+    }
+    Ok(())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

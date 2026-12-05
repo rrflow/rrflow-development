@@ -164,6 +164,7 @@ fn catalog() -> Catalog {
                 target: None,
                 direction: TraversalDirection::Outgoing,
                 max_depth: 4,
+                edge_filters: Vec::new(),
             },
             Source::Claim {
                 predicate: Some(Predicate::new("status").unwrap()),

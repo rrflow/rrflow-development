@@ -228,6 +228,30 @@ fn traversal_targets_parse_canonically_and_must_differ_from_the_start() {
 }
 
 #[test]
+fn edge_filters_parse_canonically_and_take_only_literals() {
+    let text = "from traverse:road start town:a direction outgoing depth 3 edge where weight < 5 and label != \"toll\" at valid 1 known head project node_id";
+    let query = parse(text).unwrap();
+    let Source::Traversal { edge_filters, .. } = &query.source else {
+        panic!("expected traversal")
+    };
+    assert_eq!(edge_filters.len(), 2);
+    let canonical = query.canonical();
+    assert_eq!(
+        canonical,
+        "FROM traverse:road START town:a DIRECTION OUTGOING DEPTH 3 EDGE WHERE weight < 5 AND label != \"toll\" AT VALID 1 KNOWN HEAD PROJECT node_id"
+    );
+    assert_eq!(parse(&canonical).unwrap(), query);
+    for invalid in [
+        "FROM traverse:road START town:a DIRECTION OUTGOING DEPTH 3 EDGE WHERE weight < $limit AT VALID 1 KNOWN HEAD PROJECT node_id",
+        "FROM traverse:road START town:a DIRECTION OUTGOING DEPTH 3 EDGE WHERE label MATCH \"toll\" AT VALID 1 KNOWN HEAD PROJECT node_id",
+        "FROM traverse:road START town:a DIRECTION OUTGOING DEPTH 3 EDGE WHERE AT VALID 1 KNOWN HEAD PROJECT node_id",
+        "FROM traverse:road START town:a DIRECTION OUTGOING DEPTH 3 EDGE weight < 5 AT VALID 1 KNOWN HEAD PROJECT node_id",
+    ] {
+        assert!(parse(invalid).is_err(), "{invalid}");
+    }
+}
+
+#[test]
 fn traversal_start_ids_round_trip_exactly_when_quoted() {
     let ids = [
         "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",

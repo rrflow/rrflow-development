@@ -240,12 +240,34 @@ impl Parser {
                 format!("traversal depth must be in 1..={MAX_TRAVERSAL_DEPTH}"),
             ));
         }
+        let mut edge_filters = Vec::new();
+        if self.peek().is_some_and(|token| token.is_keyword("EDGE")) {
+            self.cursor += 1;
+            self.keyword("WHERE")?;
+            loop {
+                let field = self.word("edge filter field")?;
+                validate_field(&field, self.previous_offset())?;
+                let comparison = self.comparison()?;
+                let value = self.value_expr()?;
+                edge_filters.push(Filter {
+                    field,
+                    comparison,
+                    value,
+                });
+                if self.peek().is_some_and(|token| token.is_keyword("AND")) {
+                    self.cursor += 1;
+                } else {
+                    break;
+                }
+            }
+        }
         Ok(Source::Traversal {
             relation,
             start,
             target,
             direction,
             max_depth,
+            edge_filters,
         })
     }
 

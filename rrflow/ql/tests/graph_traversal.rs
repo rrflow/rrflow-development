@@ -963,3 +963,183 @@ fn shortest_path_reads_no_level_past_its_target() {
             < path_keys(&full, RuntimeReadAccessPath::AdjacencyVersions)
     );
 }
+
+fn road_schema() -> RuntimeSchemaRegistry {
+    let mut registry = RuntimeSchemaRegistry::empty(1, "edge filters");
+    registry
+        .define_record_table(
+            kind("node"),
+            RuntimeLogicalModel::Relational,
+            RuntimeRecordSchema::default(),
+        )
+        .unwrap();
+    let property = |value_type| rrflow_core::RuntimePropertySchema {
+        value_type,
+        required: true,
+    };
+    registry
+        .define_relation_table(
+            kind("road"),
+            RuntimeRelationSchema {
+                from: BTreeSet::from([kind("node")]),
+                to: BTreeSet::from([kind("node")]),
+                properties: BTreeMap::from([
+                    (
+                        "weight".to_owned(),
+                        property(rrflow_core::RuntimeValueType::Unsigned),
+                    ),
+                    (
+                        "label".to_owned(),
+                        property(rrflow_core::RuntimeValueType::String),
+                    ),
+                ]),
+                ..RuntimeRelationSchema::default()
+            },
+        )
+        .unwrap();
+    registry
+}
+
+fn road(
+    id: &str,
+    from: &str,
+    to: &str,
+    weight: u64,
+    label: &str,
+    valid: (u64, Option<u64>),
+) -> RuntimeMutation {
+    RuntimeMutation::Relation {
+        relation: RuntimeRelation {
+            reference: RuntimeRef::new("road", id).unwrap(),
+            from: node(from),
+            to: node(to),
+            valid_from: valid.0,
+            valid_to: valid.1,
+            properties: RuntimeProperties::from([
+                ("weight".to_owned(), RuntimeValue::Unsigned(weight)),
+                ("label".to_owned(), RuntimeValue::String(label.to_owned())),
+            ]),
+        },
+    }
+}
+
+/// a -r1(1, toll)-> b, a -r2(9 until 200, then 1; free)-> c, b -r3-> d,
+/// c -r4-> d, d -r5-> e.
+fn road_engram<E: StorageEngine>(engine: &E) -> ReadStamp {
+    let mut mutations = vec![RuntimeMutation::Schema {
+        registry: road_schema(),
+    }];
+    mutations.extend(["a", "b", "c", "d", "e"].map(|id| record(id, None)));
+    mutations.extend([
+        road("r1", "a", "b", 1, "toll", (0, None)),
+        road("r2", "a", "c", 9, "free", (0, Some(200))),
+        road("r3", "b", "d", 2, "free", (0, None)),
+        road("r4", "c", "d", 3, "free", (0, None)),
+        road("r5", "d", "e", 1, "free", (0, None)),
+    ]);
+    commit(engine, 1, mutations);
+    commit(
+        engine,
+        2,
+        vec![road("r2", "a", "c", 1, "free", (200, None))],
+    );
+    engine.runtime().read_stamp(&scope()).unwrap()
+}
+
+fn reached(execution: &QueryExecution) -> BTreeMap<String, RuntimeValue> {
+    rows(execution)
+        .into_values()
+        .map(|values| {
+            let RuntimeValue::String(id) = &values["node_id"] else {
+                panic!("node_id is a string");
+            };
+            (id.clone(), values["depth"].clone())
+        })
+        .collect()
+}
+
+/// An EDGE WHERE clause, the valid time it reads at, and the nodes it reaches with their depth.
+type EdgeCase = (&'static str, u64, &'static [(&'static str, u64)]);
+
+fn edge_filtered<E: StorageEngine>(engine: &E) -> Vec<BTreeMap<String, RuntimeValue>> {
+    let read = road_engram(engine);
+    let depth = |value: u64| RuntimeValue::Unsigned(value);
+    let cases: [EdgeCase; 7] = [
+        ("", 100, &[("b", 1), ("c", 1), ("d", 2), ("e", 3)]),
+        (
+            " EDGE WHERE weight < 5",
+            100,
+            &[("b", 1), ("d", 2), ("e", 3)],
+        ),
+        (
+            " EDGE WHERE weight < 5",
+            300,
+            &[("b", 1), ("c", 1), ("d", 2), ("e", 3)],
+        ),
+        (
+            " EDGE WHERE label != \"toll\"",
+            100,
+            &[("c", 1), ("d", 2), ("e", 3)],
+        ),
+        (" EDGE WHERE weight < 5 AND label = \"free\"", 100, &[]),
+        (
+            " EDGE WHERE weight < 5 AND label = \"free\"",
+            300,
+            &[("c", 1), ("d", 2), ("e", 3)],
+        ),
+        (" EDGE WHERE weight >= 2", 100, &[("c", 1), ("d", 2)]),
+    ];
+    let mut results = Vec::new();
+    for (filter, valid_at, expected) in cases {
+        let text = format!(
+            "FROM traverse:road START node:a DIRECTION OUTGOING DEPTH 4{filter} AT VALID {valid_at} KNOWN HEAD PROJECT node_id, depth"
+        );
+        let found = reached(&run(engine, &read, &text));
+        let expected = expected
+            .iter()
+            .map(|(id, value)| ((*id).to_owned(), depth(*value)))
+            .collect::<BTreeMap<_, _>>();
+        assert_eq!(found, expected, "{text}");
+        results.push(found);
+    }
+    let shortest = run(
+        engine,
+        &read,
+        "FROM traverse:road START node:a TO node:e DIRECTION OUTGOING DEPTH 4 EDGE WHERE label != \"toll\" AT VALID 100 KNOWN HEAD PROJECT node_id, depth, path",
+    );
+    let shortest = rows(&shortest);
+    let (_, values) = shortest
+        .iter()
+        .next()
+        .expect("e is reachable without tolls");
+    assert_eq!(shortest.len(), 1);
+    assert_eq!(
+        values["path"],
+        RuntimeValue::List(
+            ["node:a", "node:c", "node:d", "node:e"]
+                .iter()
+                .map(|step| RuntimeValue::String((*step).to_owned()))
+                .collect()
+        )
+    );
+    for invalid in [
+        "FROM traverse:road START node:a DIRECTION OUTGOING DEPTH 4 EDGE WHERE colour = \"red\" AT VALID 100 KNOWN HEAD PROJECT node_id",
+        "FROM traverse:road START node:a DIRECTION OUTGOING DEPTH 4 EDGE WHERE weight = \"heavy\" AT VALID 100 KNOWN HEAD PROJECT node_id",
+        "FROM traverse:road START node:a DIRECTION OUTGOING DEPTH 4 EDGE WHERE weight < null AT VALID 100 KNOWN HEAD PROJECT node_id",
+    ] {
+        let query = parse(invalid).unwrap();
+        let refused = StampedQueryPipeline::new(engine, read.clone())
+            .unwrap()
+            .run(&query, &Parameters::new(), &ExecutionBudget::default());
+        assert!(refused.is_err(), "{invalid}");
+    }
+    results
+}
+
+#[test]
+fn edge_filters_decide_which_edges_a_traversal_walks_on_every_engine() {
+    let memory = edge_filtered(&RrflowMxStore::new());
+    let directory = tempfile::tempdir().unwrap();
+    let kv = RrflowKvStore::open(directory.path()).unwrap();
+    assert_eq!(memory, edge_filtered(&kv));
+}

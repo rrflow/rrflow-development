@@ -71,8 +71,9 @@ The current established source families are:
 - `series:<kind>` where `<kind>` is the referenced series-record kind;
 - `geo:<kind>` where `<kind>` is the geospatial value's reference kind; and
 - `traverse:<relation> START <kind>:<id> [TO <kind>:<id>] DIRECTION
-  <OUTGOING|INCOMING|BOTH> DEPTH <1..32>` for bounded recursive graph
-  expansion, or, with `TO`, a shortest-path search.
+  <OUTGOING|INCOMING|BOTH> DEPTH <1..32> [EDGE WHERE <field> <op> <value>
+  [AND ...]]` for bounded recursive graph expansion, or, with `TO`, a
+  shortest-path search.
 
 Traversal start IDs that begin with a digit or contain query punctuation or
 whitespace must be double-quoted, for example `START node:"123abc"`. Existing
@@ -104,6 +105,20 @@ returns no row when the target is not reached within the depth. The row is
 the same one the full traversal returns for that node. The target must differ
 from the start and be an endpoint type of the relation. Paths are counted in
 hops; a path weighted by an edge field is not implemented.
+
+`EDGE WHERE` decides which edges the traversal walks. Each comparison names a
+declared property of the relation and a literal value; up to 16 comparisons
+join with `AND`. An edge that fails any comparison is not walked, so the nodes
+beyond it are reached only through other edges, at the depth and by the path
+those edges give. This is different from a `WHERE` on the result rows, which
+drops rows after the walk and cannot open a path the walk did not take. The
+comparisons follow `WHERE` semantics: a missing or null property is unequal to
+every value and fails every ordering, ordering takes integer, unsigned-integer
+or string values of the property's own type, and an ordering against `null` is
+refused. Binding refuses a field the relation does not declare and a value of
+the wrong type. `EDGE WHERE` combines with `TO`: the shortest path is the
+fewest hops over the admitted edges. It does not take parameters, `OR`, `NOT`,
+`IN` or `MATCH`; a node filter during the walk is not implemented.
 
 Filters preserve a typed comparison operator through parsing, binding, plan
 digests, and execution. The grammar supports `=`, `!=`, `<`, `<=`, `>`, and

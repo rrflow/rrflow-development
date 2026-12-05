@@ -614,10 +614,19 @@
           "group": "graph",
           "capability": "Filter on edges while walking",
           "reference_term": "->edge[WHERE ...]->",
-          "status": "missing",
-          "rrflow_form": "",
-          "proof": [],
-          "closes_in": "I6"
+          "status": "built",
+          "rrflow_form": "traverse:rel START k:id DIRECTION .. DEPTH n EDGE WHERE f op v [AND ...]",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/graph_traversal.rs",
+              "test": "edge_filters_decide_which_edges_a_traversal_walks_on_every_engine"
+            },
+            {
+              "file": "rrflow/ql/tests/syntax_parser.rs",
+              "test": "edge_filters_parse_canonically_and_take_only_literals"
+            }
+          ],
+          "note": "Increment I6: literal comparisons on declared relation properties joined with AND, decided while walking. Parameters, OR, NOT, IN, MATCH and node filters during the walk are not built."
         },
         {
           "id": "graph.patterns",

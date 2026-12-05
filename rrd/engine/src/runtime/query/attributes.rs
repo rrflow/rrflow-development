@@ -436,6 +436,8 @@ pub(super) fn source_identity(source: &Source) -> (&'static str, String) {
             target,
             direction,
             max_depth,
+            // The canonical digest beside this attribute tells filtered walks apart.
+            edge_filters: _,
         } => (
             "traversal",
             match target {

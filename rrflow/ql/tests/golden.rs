@@ -110,6 +110,7 @@ fn physical_plan_matches_golden_vector() {
                 target: None,
                 direction: TraversalDirection::Outgoing,
                 max_depth: 2,
+                edge_filters: Vec::new(),
             },
         ],
         RuntimeReadBudget::new(ExecutionBudget::default().max_storage_keys).unwrap(),

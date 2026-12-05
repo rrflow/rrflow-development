@@ -84,6 +84,7 @@ pub fn derive_graphql_schema(catalog: &Catalog, known_at_cursor: u64) -> Result<
                 target: None,
                 direction: TraversalDirection::Both,
                 max_depth: 1,
+                edge_filters: Vec::new(),
             },
             registry,
         )?);
@@ -391,6 +392,7 @@ pub(super) fn lower_source(
                 direction,
                 max_depth: u16::try_from(depth)
                     .map_err(|_| Error::Graphql("GraphQL depth exceeds u16".into()))?,
+                edge_filters: Vec::new(),
             })
         }
         _ => graphql_error(format!("unknown RRFlow GraphQL root field {root:?}")),

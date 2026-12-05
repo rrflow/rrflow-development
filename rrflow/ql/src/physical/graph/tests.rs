@@ -71,6 +71,7 @@ fn deep_expansion_reduces_each_supplied_change_once() {
                 target: None,
                 direction: TraversalDirection::Outgoing,
                 max_depth: depth,
+                edge_filters: Vec::new(),
             }],
         );
         assert_eq!(expansion.next(&[start()]).len(), 1);
@@ -111,6 +112,7 @@ fn a_target_stops_expansion_at_the_level_that_reaches_it() {
             target: Some(target.clone()),
             direction: TraversalDirection::Outgoing,
             max_depth: 32,
+            edge_filters: Vec::new(),
         }],
     );
     assert_eq!(expansion.next(&[start()]).len(), 1);
@@ -135,6 +137,7 @@ fn a_target_stops_expansion_at_the_level_that_reaches_it() {
             &RuntimeType::new("link").unwrap(),
             &node(0),
             Some(target),
+            &[],
             TraversalDirection::Outgoing,
             32,
             100,

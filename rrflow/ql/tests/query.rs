@@ -245,6 +245,7 @@ fn fixture_sources() -> Vec<Source> {
             target: None,
             direction: rrflow_ql::TraversalDirection::Outgoing,
             max_depth: 3,
+            edge_filters: Vec::new(),
         },
         Source::Event {
             kind: RuntimeType::new("tool_result").unwrap(),
@@ -1232,6 +1233,7 @@ fn a_schemaless_record_table_can_start_a_traversal() {
             target: None,
             direction: rrflow_ql::TraversalDirection::Incoming,
             max_depth: 1,
+            edge_filters: Vec::new(),
         }],
         read_budget(),
     )

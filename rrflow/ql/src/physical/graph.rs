@@ -11,7 +11,7 @@
 
 use crate::catalog::version_source_covers;
 use crate::execute::{active_graph_values, string, QueryRow};
-use crate::{Source, TraversalDirection};
+use crate::{ComparisonOperator, Filter, Source, TraversalDirection, ValueExpr};
 use rrflow_core::result_identity::{self, ResultIdentityFamily};
 use rrflow_core::{
     RuntimeChange, RuntimeLogicalModel, RuntimeMutation, RuntimeRef, RuntimeRelation, RuntimeType,
@@ -34,6 +34,7 @@ pub(crate) struct TraversalPlan {
     pub(crate) target: Option<RuntimeRef>,
     pub(crate) direction: TraversalDirection,
     pub(crate) max_depth: u16,
+    pub(crate) edge_filters: Vec<Filter>,
 }
 
 impl TraversalPlan {
@@ -45,12 +46,14 @@ impl TraversalPlan {
                 target,
                 direction,
                 max_depth,
+                edge_filters,
             } => Some(Self {
                 relation: relation.clone(),
                 start: start.clone(),
                 target: target.clone(),
                 direction: *direction,
                 max_depth: *max_depth,
+                edge_filters: edge_filters.clone(),
             }),
             _ => None,
         }
@@ -83,6 +86,36 @@ fn successor<'a>(
         TraversalDirection::Both if relation.to == *current => Some(&relation.from),
         _ => None,
     }
+}
+
+/// Whether an edge passes every EDGE WHERE comparison. The semantics are
+/// WHERE's: a missing or null property is unequal to every value and fails
+/// every ordering; binding admits only values of the property's own type.
+pub(crate) fn edge_admitted(relation: &RuntimeRelation, filters: &[Filter]) -> bool {
+    filters.iter().all(|filter| {
+        let ValueExpr::Literal(expected) = &filter.value else {
+            return false;
+        };
+        let actual = relation
+            .properties
+            .get(&filter.field)
+            .unwrap_or(&RuntimeValue::Null);
+        let ordering = match (actual, expected) {
+            (RuntimeValue::Integer(a), RuntimeValue::Integer(b)) => Some(a.cmp(b)),
+            (RuntimeValue::Unsigned(a), RuntimeValue::Unsigned(b)) => Some(a.cmp(b)),
+            (RuntimeValue::String(a), RuntimeValue::String(b)) => Some(a.cmp(b)),
+            _ => None,
+        };
+        match filter.comparison {
+            ComparisonOperator::Equal => actual == expected,
+            ComparisonOperator::NotEqual => actual != expected,
+            ComparisonOperator::LessThan => ordering.is_some_and(|order| order.is_lt()),
+            ComparisonOperator::LessThanOrEqual => ordering.is_some_and(|order| order.is_le()),
+            ComparisonOperator::GreaterThan => ordering.is_some_and(|order| order.is_gt()),
+            ComparisonOperator::GreaterThanOrEqual => ordering.is_some_and(|order| order.is_ge()),
+            ComparisonOperator::Match => false,
+        }
+    })
 }
 
 struct Walk {
@@ -277,6 +310,9 @@ impl<'a> AdjacencyExpansion<'a> {
                     let Some(relation) = self.state.relation(reference) else {
                         continue;
                     };
+                    if !edge_admitted(relation, &walk.plan.edge_filters) {
+                        continue;
+                    }
                     if let Some(successor) = successor(relation, node, walk.plan.direction) {
                         if !walk.visited.contains(successor) && reached.insert(successor.clone()) {
                             next.push(successor.clone());
@@ -313,6 +349,7 @@ pub(crate) fn traversal_rows(
     relation_kind: &RuntimeType,
     start: &RuntimeRef,
     target: Option<&RuntimeRef>,
+    edge_filters: &[Filter],
     direction: TraversalDirection,
     max_depth: u16,
     valid_at: u64,
@@ -326,6 +363,7 @@ pub(crate) fn traversal_rows(
     for relation in relations
         .values()
         .filter(|relation| &relation.reference.kind == relation_kind)
+        .filter(|relation| edge_admitted(relation, edge_filters))
     {
         let mut endpoints = match direction {
             TraversalDirection::Outgoing => vec![&relation.from],

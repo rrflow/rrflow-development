@@ -290,6 +290,7 @@ pub(crate) fn fields_for_source(
             relation,
             start,
             target,
+            edge_filters,
             ..
         } => {
             let definition = schema.relations.get(relation).ok_or_else(|| {
@@ -315,6 +316,29 @@ pub(crate) fn fields_for_source(
                     "traversal start type {} is not an endpoint of relation {relation}",
                     start.kind
                 )));
+            }
+            for filter in edge_filters {
+                let Some(property) = definition.properties.get(&filter.field) else {
+                    return Err(Error::Binding(format!(
+                        "edge filter field {:?} is not a declared property of relation {relation}",
+                        filter.field
+                    )));
+                };
+                let ValueExpr::Literal(value) = &filter.value else {
+                    return Err(Error::Binding("EDGE WHERE takes literal values".into()));
+                };
+                ensure_value_type(
+                    &filter.field,
+                    value,
+                    &[property.value_type, RuntimeValueType::Null],
+                )?;
+                ensure_comparison(&filter.field, filter.comparison, value)?;
+                if filter.comparison.is_ordering() && matches!(value, RuntimeValue::Null) {
+                    return Err(Error::Binding(format!(
+                        "ordering comparison against null is not supported for {:?}",
+                        filter.field
+                    )));
+                }
             }
             if let Some(target) = target {
                 if !definition.from.contains(&target.kind) && !definition.to.contains(&target.kind)
