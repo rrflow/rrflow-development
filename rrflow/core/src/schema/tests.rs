@@ -1,12 +1,4 @@
 use super::*;
-use crate::{RuntimeId, RuntimeRef};
-
-fn reference(kind: &str, id: &str) -> RuntimeRef {
-    RuntimeRef {
-        kind: RuntimeType::new(kind).unwrap(),
-        id: RuntimeId::new(id).unwrap(),
-    }
-}
 
 #[test]
 fn canonical_table_map_is_required_and_never_inferred() {
@@ -65,100 +57,6 @@ fn paired_table_authoring_rejects_cross_family_reclassification() {
             RuntimeType::new("vector").unwrap(),
             RuntimeLogicalModel::Vector,
             RuntimeRecordSchema::default(),
-        )
-        .is_err());
-}
-
-#[test]
-fn required_properties_and_endpoint_types_fail_closed() {
-    let mut registry = RuntimeSchemaRegistry::empty(1, "bootstrap");
-    let prompt = RuntimeType::new("prompt").unwrap();
-    registry
-        .define_record_table(
-            prompt.clone(),
-            RuntimeLogicalModel::Relational,
-            RuntimeRecordSchema {
-                properties: BTreeMap::from([(
-                    "text".into(),
-                    RuntimePropertySchema::required(RuntimeValueType::String),
-                )]),
-                ..RuntimeRecordSchema::default()
-            },
-        )
-        .unwrap();
-    registry
-        .define_relation_table(
-            RuntimeType::new("caused").unwrap(),
-            RuntimeRelationSchema {
-                from: BTreeSet::from([prompt.clone()]),
-                to: BTreeSet::from([prompt]),
-                unique_pair: true,
-                ..RuntimeRelationSchema::default()
-            },
-        )
-        .unwrap();
-    let record = RuntimeRecord {
-        reference: reference("prompt", "p1"),
-        valid_from: 1,
-        valid_to: None,
-        properties: RuntimeProperties::new(),
-    };
-    assert!(registry
-        .validate_objects(
-            [&RuntimeMutation::Record { record }],
-            std::iter::empty(),
-            std::iter::empty()
-        )
-        .unwrap_err()
-        .to_string()
-        .contains("missing required property"));
-}
-
-#[test]
-fn cardinality_is_measured_across_temporal_overlap() {
-    let mut registry = RuntimeSchemaRegistry::empty(1, "bootstrap");
-    let prompt = RuntimeType::new("prompt").unwrap();
-    registry
-        .define_record_table(
-            prompt.clone(),
-            RuntimeLogicalModel::Relational,
-            RuntimeRecordSchema::default(),
-        )
-        .unwrap();
-    registry
-        .define_relation_table(
-            RuntimeType::new("next").unwrap(),
-            RuntimeRelationSchema {
-                from: BTreeSet::from([prompt.clone()]),
-                to: BTreeSet::from([prompt]),
-                max_outgoing: Some(1),
-                ..RuntimeRelationSchema::default()
-            },
-        )
-        .unwrap();
-    let relation = |id: &str, to: &str, from: u64, until: Option<u64>| RuntimeRelation {
-        reference: reference("next", id),
-        from: reference("prompt", "p1"),
-        to: reference("prompt", to),
-        valid_from: from,
-        valid_to: until,
-        properties: RuntimeProperties::new(),
-    };
-    let first = relation("a", "p2", 1, Some(5));
-    let non_overlapping = relation("b", "p3", 5, None);
-    registry
-        .validate_objects(
-            std::iter::empty(),
-            std::iter::empty(),
-            [&first, &non_overlapping],
-        )
-        .unwrap();
-    let overlapping = relation("c", "p4", 4, None);
-    assert!(registry
-        .validate_objects(
-            std::iter::empty(),
-            std::iter::empty(),
-            [&first, &overlapping]
         )
         .is_err());
 }

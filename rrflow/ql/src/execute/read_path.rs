@@ -84,15 +84,18 @@ impl ReadPath {
                 && sources == &plan.logical.version_sources
                 && selected[0].name == "adjacency_traversal"
                 && traversals.iter().all(|traversal| {
-                    sources.iter().any(|source| match source {
-                        RuntimeVersionedSource::Identity { model, reference } => {
-                            model.is_record_like() && reference == &traversal.start
-                        }
-                        RuntimeVersionedSource::Records { kind } => kind
-                            .as_ref()
-                            .is_none_or(|kind| kind == &traversal.start.kind),
-                        _ => false,
-                    })
+                    sources
+                        .iter()
+                        .any(|source| match (source, &traversal.start) {
+                            (
+                                RuntimeVersionedSource::Identity { model, reference },
+                                WalkStart::One(start),
+                            ) => model.is_record_like() && reference == start,
+                            (RuntimeVersionedSource::Records { kind }, start) => {
+                                kind.as_ref().is_none_or(|kind| kind == start.kind())
+                            }
+                            _ => false,
+                        })
                 }) =>
             {
                 Ok(Self::Adjacency {
@@ -174,6 +177,7 @@ impl ReadPath {
         stamp: &rrflow_core::ReadStamp,
         shape: &PlanShape,
         budget: RuntimeReadBudget,
+        max_input_rows: usize,
     ) -> Result<LoadedAccess> {
         if let Self::CommitIndex {
             id,
@@ -201,6 +205,7 @@ impl ReadPath {
                 }
                 crate::plan::CommitIndexProbe::Bm25 {
                     query,
+                    terms,
                     config,
                     top_k,
                 } => match engine.runtime().lexical_search(
@@ -208,6 +213,7 @@ impl ReadPath {
                     rrflow_db::LexicalQuery {
                         index: id,
                         text: query,
+                        terms: *terms,
                         valid_at: shape.valid_at,
                         top_k: *top_k,
                         max_keys,
@@ -252,7 +258,7 @@ impl ReadPath {
                 return Self::Versioned {
                     sources: fallback.clone(),
                 }
-                .load(engine, stamp, shape, budget);
+                .load(engine, stamp, shape, budget, max_input_rows);
             };
             if references.is_empty() {
                 let validation = engine.runtime().read_versioned(
@@ -268,6 +274,7 @@ impl ReadPath {
                         hits: BTreeMap::new(),
                         ..ranked
                     }),
+                    nearest: None,
                     selected_versions: 0,
                     read_evidence: validation.evidence,
                 });
@@ -279,7 +286,8 @@ impl ReadPath {
                     reference,
                 })
                 .collect::<Vec<_>>();
-            let mut loaded = Self::Versioned { sources }.load(engine, stamp, shape, budget)?;
+            let mut loaded =
+                Self::Versioned { sources }.load(engine, stamp, shape, budget, max_input_rows)?;
             loaded.ranked = ranked;
             return Ok(loaded);
         }
@@ -315,7 +323,7 @@ impl ReadPath {
             let row_limit = if shape.filters.is_empty()
                 && shape.conditions.is_empty()
                 && shape.order.is_empty()
-                && shape.projection != Projection::Count
+                && !shape.projection.is_aggregate()
                 && !matches!(kind, IndexKind::Bm25 { .. })
                 && shape.join.is_none()
             {
@@ -349,6 +357,7 @@ impl ReadPath {
                 right_rows: None,
                 bm25: artifact.bm25,
                 ranked: None,
+                nearest: None,
                 selected_versions: 0,
                 read_evidence: validation.evidence,
             });
@@ -636,21 +645,42 @@ impl ReadPath {
             &shape.source,
             shape.valid_at,
             shape.known_at_cursor,
-        );
-        let right_rows = shape.join.as_ref().map(|join| {
-            rows_for_source(
+            max_input_rows,
+        )?;
+        let right_rows = shape
+            .join
+            .as_ref()
+            .map(|join| {
+                rows_for_source(
+                    &selected.changes,
+                    &stamp.scope,
+                    &join.source,
+                    shape.valid_at,
+                    shape.known_at_cursor,
+                    max_input_rows,
+                )
+            })
+            .transpose()?;
+        let nearest = match (&shape.nearest, &shape.source) {
+            (Some(nearest), Source::Vector { kind }) => Some(nearest_distances(
                 &selected.changes,
                 &stamp.scope,
-                &join.source,
+                kind,
                 shape.valid_at,
                 shape.known_at_cursor,
-            )
-        });
+                nearest,
+            )?),
+            (Some(_), _) => {
+                return Err(Error::Integrity("NEAREST ranks a vector source".into()));
+            }
+            (None, _) => None,
+        };
         Ok(LoadedAccess {
             rows,
             right_rows,
             bm25: None,
             ranked: None,
+            nearest,
             selected_versions,
             read_evidence: selected.evidence,
         })

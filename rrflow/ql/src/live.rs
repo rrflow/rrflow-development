@@ -70,6 +70,11 @@ pub fn poll_live_query<E: StorageEngine>(
             "live queries require KNOWN HEAD; the resume cursor is supplied separately".into(),
         ));
     }
+    if query.nearest.is_some() {
+        return Err(Error::Binding(
+            "live queries do not take a NEAREST ranking yet".into(),
+        ));
+    }
     if budget.max_delta_rows == 0 {
         return Err(Error::Budget(
             "live query delta budget must be greater than zero".into(),

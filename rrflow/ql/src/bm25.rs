@@ -9,7 +9,7 @@ use crate::{Error, Result};
 use rrflow_core::digest;
 pub use rrflow_db::lexical::{
     analyze, analyze_with_offsets, bm25_contribution, Bm25Analyzer, Bm25Config, Bm25Identifiers,
-    Bm25Offset, Bm25Stemmer, Bm25Tokenizer, MAX_TOKEN_CHARS,
+    Bm25Offset, Bm25Stemmer, Bm25Tokenizer, TermMatch, MAX_TOKEN_CHARS,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -257,7 +257,9 @@ impl Bm25Artifact {
         Ok(digest::sha256_hex(&self.encode()?))
     }
 
-    pub fn search(&self, query: &str, top_k: usize) -> Result<Vec<Bm25Hit>> {
+    /// The `top_k` best documents for `query`, admitting a document with any
+    /// of its terms or, with [`TermMatch::All`], only one with every term.
+    pub fn search(&self, query: &str, terms: TermMatch, top_k: usize) -> Result<Vec<Bm25Hit>> {
         self.validate()?;
         if top_k == 0 {
             return Err(Error::Budget("BM25 top_k must be greater than zero".into()));
@@ -265,6 +267,7 @@ impl Bm25Artifact {
         let query_terms = analyze(&self.config, query)
             .into_iter()
             .collect::<BTreeSet<_>>();
+        let term_count = query_terms.len();
         if query_terms.is_empty() || self.documents.is_empty() {
             return Ok(Vec::new());
         }
@@ -295,6 +298,7 @@ impl Bm25Artifact {
                 score.2.extend_from_slice(&posting.positions);
             }
         }
+        scores.retain(|_, (_, matched_terms, _)| terms.admits(matched_terms.len(), term_count));
         let mut hits = scores
             .into_iter()
             .map(|(ordinal, (score, matched_terms, mut offsets))| {
@@ -386,7 +390,10 @@ mod tests {
     #[test]
     fn bm25_equation_is_applied() {
         let artifact = artifact();
-        let hit = artifact.search("beta", 10).unwrap().remove(0);
+        let hit = artifact
+            .search("beta", TermMatch::Any, 10)
+            .unwrap()
+            .remove(0);
         let n = 3.0_f64;
         let df = 1.0_f64;
         let idf = ((n - df + 0.5) / (df + 0.5) + 1.0).ln();
@@ -399,6 +406,53 @@ mod tests {
         assert_eq!(hit.identity, "doc:a");
         assert!((hit.score - expected).abs() < 1e-12);
         assert_eq!(hit.matched_terms, ["beta"]);
+    }
+
+    #[test]
+    fn every_term_narrows_the_documents_but_keeps_their_scores() {
+        let artifact = artifact();
+        let any = artifact.search("alpha beta", TermMatch::Any, 10).unwrap();
+        let all = artifact.search("alpha beta", TermMatch::All, 10).unwrap();
+        assert_eq!(
+            any.iter()
+                .map(|hit| hit.identity.as_str())
+                .collect::<Vec<_>>(),
+            ["doc:a", "doc:b"]
+        );
+        assert_eq!(all, any[..1]);
+        // A repeated query word is one term, and a term no document holds
+        // leaves nothing to admit.
+        assert_eq!(
+            artifact
+                .search("beta beta alpha", TermMatch::All, 10)
+                .unwrap(),
+            all
+        );
+        assert!(artifact
+            .search("alpha omega", TermMatch::All, 10)
+            .unwrap()
+            .is_empty());
+        // The cut keeps k admitted documents, not k scored ones: the best
+        // document for either word lacks one of them.
+        let artifact = Bm25Artifact::build(
+            Bm25Config::default(),
+            7,
+            2,
+            100,
+            [
+                ("doc:x", "rare rare rare"),
+                ("doc:y", "rare common plus many other ordinary words in it"),
+                ("doc:z", "common filler words here"),
+            ],
+        )
+        .unwrap();
+        assert_eq!(
+            artifact.search("rare common", TermMatch::Any, 1).unwrap()[0].identity,
+            "doc:x"
+        );
+        let best = artifact.search("rare common", TermMatch::All, 1).unwrap();
+        assert_eq!(best.len(), 1);
+        assert_eq!(best[0].identity, "doc:y");
     }
 
     #[test]
@@ -442,7 +496,7 @@ mod tests {
             [("doc:b", "CAFÉ"), ("doc:a", "café")],
         )
         .unwrap();
-        let hits = artifact.search("Café", 10).unwrap();
+        let hits = artifact.search("Café", TermMatch::Any, 10).unwrap();
         assert_eq!(hits.len(), 2);
         assert_eq!(hits[0].identity, "doc:a");
         assert_eq!(hits[1].identity, "doc:b");
@@ -451,7 +505,7 @@ mod tests {
     #[test]
     fn empty_and_invalid_requests_fail_closed() {
         let artifact = artifact();
-        assert!(artifact.search("beta", 0).is_err());
+        assert!(artifact.search("beta", TermMatch::Any, 0).is_err());
         let schema_less = Bm25Artifact::build(
             Bm25Config::default(),
             1,
@@ -461,7 +515,13 @@ mod tests {
         )
         .unwrap();
         assert_eq!(schema_less.schema_revision, 0);
-        assert_eq!(schema_less.search("claim", 1).unwrap().len(), 1);
+        assert_eq!(
+            schema_less
+                .search("claim", TermMatch::Any, 1)
+                .unwrap()
+                .len(),
+            1
+        );
         assert!(Bm25Artifact::build(
             Bm25Config {
                 analyzer: Bm25Analyzer::UnicodeLowercase,
@@ -497,7 +557,7 @@ mod tests {
             ],
         )
         .unwrap();
-        let hits = artifact.search("CAFÉ running", 10).unwrap();
+        let hits = artifact.search("CAFÉ running", TermMatch::Any, 10).unwrap();
         assert_eq!(hits[0].identity, "doc:a");
         let source_hit = hits.iter().find(|hit| hit.identity == "doc:a").unwrap();
         assert_eq!(source_hit.matched_terms, ["cafe", "runn"]);
@@ -527,7 +587,16 @@ mod tests {
             [("doc:a", "Alpha,beta Alpha,beta")],
         )
         .unwrap();
-        assert!(artifact.search("alpha,beta", 10).unwrap().is_empty());
-        assert_eq!(artifact.search("Alpha,beta", 10).unwrap().len(), 1);
+        assert!(artifact
+            .search("alpha,beta", TermMatch::Any, 10)
+            .unwrap()
+            .is_empty());
+        assert_eq!(
+            artifact
+                .search("Alpha,beta", TermMatch::Any, 10)
+                .unwrap()
+                .len(),
+            1
+        );
     }
 }

@@ -59,6 +59,7 @@ impl RrdEngine {
                 rrflow_db::LexicalQuery {
                     index: &entry.definition.id,
                     text: &request.query,
+                    terms: rrflow_db::lexical::TermMatch::Any,
                     valid_at: request.valid_at,
                     top_k,
                     max_keys: remaining,

@@ -10,7 +10,7 @@ use crate::plan::fields_for_source;
 use crate::{
     bind, BoundQuery, Catalog, ComparisonOperator, CursorExpr, Error, Filter, Join, Parameters,
     Projection, Query, Result, Source, TemporalSelector, TimeExpr, TraversalDirection, ValueExpr,
-    QUERY_CONTRACT_VERSION,
+    WalkStart, QUERY_CONTRACT_VERSION,
 };
 use async_graphql_parser::types::{
     BaseType, DocumentOperations, OperationDefinition, OperationType, Selection, Type,

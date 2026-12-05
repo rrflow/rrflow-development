@@ -31,6 +31,11 @@ pub fn plan(bound: &BoundQuery) -> Result<PhysicalPlan> {
             conditions: bound.conditions.clone(),
         });
     }
+    if let Some(nearest) = &bound.nearest {
+        operators.push(LogicalOperator::Nearest {
+            nearest: nearest.clone(),
+        });
+    }
     if !bound.order.is_empty() {
         operators.push(LogicalOperator::Sort {
             keys: bound.order.clone(),
@@ -71,7 +76,7 @@ pub fn plan(bound: &BoundQuery) -> Result<PhysicalPlan> {
     );
     let traversal = std::iter::once(&bound.source)
         .chain(bound.join.as_ref().map(|join| &join.source))
-        .any(|source| matches!(source, Source::Traversal { .. }));
+        .any(Source::walks_graph);
     let match_field = bound
         .filters
         .iter()
@@ -298,6 +303,21 @@ pub fn plan(bound: &BoundQuery) -> Result<PhysicalPlan> {
             exact: true,
             deterministic_order: if match_field.is_some() {
                 "bm25_score_desc_identity_ascending".into()
+            } else if bound.nearest.is_some() {
+                "nearest_distance_ascending_identity_ascending".into()
+            } else if let Projection::Aggregate(aggregation) = &bound.projection {
+                // One row per group, ordered after ORDER BY by its unique keys.
+                if aggregation.group_by.is_empty() {
+                    "single_row".into()
+                } else {
+                    bound
+                        .order
+                        .iter()
+                        .map(OrderKey::describe)
+                        .chain(std::iter::once("group_keys_ascending".into()))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                }
             } else if bound.order.is_empty() {
                 "identity_ascending".into()
             } else {

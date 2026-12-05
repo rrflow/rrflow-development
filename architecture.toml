@@ -48,7 +48,7 @@ digest_owner = { crate = "rrflow-core", file = "src/digest.rs" }
 [core]
 crate = "rrflow-core"
 modules = ["authenticated_log", "claim", "data", "digest", "error", "ident", "reasoning_tree", "reference", "result_identity", "runtime", "schema", "telemetry", "temporal", "trace"]
-max_lines = 12318
+max_lines = 11834
 
 [[group]]
 folder = "rrflow"

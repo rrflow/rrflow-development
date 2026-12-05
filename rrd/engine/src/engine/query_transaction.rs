@@ -54,9 +54,8 @@ impl RrdEngine {
             .collect::<Vec<_>>();
         let canonical_program = program.canonical();
         let program_sha256 = digest::sha256_hex(canonical_program.as_bytes());
-        let mutation_sha256 = transaction_operation_sha256(&mutations);
-        let intent_sha256 =
-            operation_digest(&(canonical_program.as_str(), mutation_sha256.as_str()))?;
+        let bound_sha256 = transaction_operation_sha256(&mutations);
+        let intent_sha256 = operation_digest(&(canonical_program.as_str(), bound_sha256.as_str()))?;
         let outer_idempotency = context
             .idempotency_key
             .as_ref()
@@ -78,8 +77,56 @@ impl RrdEngine {
             now,
             Some(&intent_sha256),
         )?;
-        let mutation_count = u64::try_from(mutations.len())
-            .map_err(|_| ServiceError::Query("mutation count exceeds u64".into()))?;
+        let mutation_count =
+            u64::try_from(mutations.len() + usize::from(!program.schema.is_empty()))
+                .map_err(|_| ServiceError::Query("mutation count exceeds u64".into()))?;
+        // Schema statements lower into the one next revision of the current
+        // schema; the commit refuses it if another revision lands first or if
+        // current data breaks it. A retry of a program that already committed
+        // replays its stored receipt instead of lowering again, because the
+        // current schema is then the revision this program produced.
+        let mutations = if program.schema.is_empty() {
+            mutations
+        } else {
+            if lease.state == TransactionState::Committed
+                && matches!(
+                    program.disposition,
+                    rrflow_ql::TransactionDisposition::Commit
+                )
+            {
+                let commit_key = query_transaction_id(
+                    "commit-key",
+                    &[outer_idempotency.as_str(), &program_sha256],
+                )?;
+                let receipt = self.committed_receipt(
+                    session_id,
+                    token,
+                    &lease.transaction_id,
+                    &commit_key,
+                    now,
+                )?;
+                return Ok(QueryTransactionResult {
+                    canonical_program,
+                    transaction_id: lease.transaction_id,
+                    read_cursor: lease.read_cursor,
+                    state: TransactionState::Committed,
+                    mutation_count,
+                    commit: Some(receipt),
+                });
+            }
+            let current = self
+                .storage
+                .runtime()
+                .schema(&self.query_scope(&request.scope)?)?;
+            let registry = rrflow_ql::schema_revision(&program.schema, current.as_ref())
+                .map_err(|error| ServiceError::Query(error.to_string()))?;
+            std::iter::once(TransactionMutation::PutSchema {
+                registry: public_schema(&registry)?,
+            })
+            .chain(mutations)
+            .collect()
+        };
+        let mutation_sha256 = transaction_operation_sha256(&mutations);
 
         match program.disposition {
             rrflow_ql::TransactionDisposition::Commit => {
@@ -143,6 +190,40 @@ impl RrdEngine {
                 })
             }
         }
+    }
+
+    /// The stored receipt of a transaction that already committed under
+    /// `idempotency_key`, marked as a replay. Used where a caller cannot
+    /// rebuild the exact mutation list it committed, such as a schema program
+    /// lowered against the schema that its own commit replaced.
+    fn committed_receipt(
+        &self,
+        session_id: &CorrelationId,
+        token: &CorrelationId,
+        transaction_id: &CorrelationId,
+        idempotency_key: &CorrelationId,
+        now: u64,
+    ) -> Result<CommitReceipt> {
+        let (_bytes, state) = self.load_authenticated(session_id, token)?;
+        self.authorize_session_policy(&state, SecurityAction::TransactionCommit, now)?;
+        let record = self
+            .transaction_record(&state, transaction_id)?
+            .ok_or(ServiceError::TransactionNotFound)?;
+        if record.lease.state != TransactionState::Committed {
+            return Err(ServiceError::TransactionClosed);
+        }
+        let intent = record
+            .commit_intent
+            .as_ref()
+            .ok_or(ServiceError::TransactionClosed)?;
+        if intent.idempotency_key != *idempotency_key {
+            return Err(ServiceError::IdempotencyConflict);
+        }
+        let mut stored = record
+            .commit_receipt
+            .ok_or(ServiceError::TransactionClosed)?;
+        stored.idempotent_replay = true;
+        Ok(stored)
     }
 }
 

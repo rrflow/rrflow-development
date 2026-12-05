@@ -292,7 +292,11 @@ fn reciprocal_rank_score(
     } = fusion;
     let contribution = |rank: Option<u64>, weight: u32| {
         rank.map_or(0.0, |rank| {
-            f64::from(weight) / 1_000_000.0 / (f64::from(rank_constant) + rank as f64)
+            rrflow_ql::reciprocal_rank(
+                f64::from(rank_constant),
+                f64::from(weight) / 1_000_000.0,
+                rank,
+            )
         })
     };
     contribution(text_rank, text_weight_millionths)

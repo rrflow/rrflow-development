@@ -146,7 +146,13 @@ Opening, attaching, acknowledging, and closing use distinct deny-by-default
 security actions. The generic upgrade requires `websocket_connect`; attaching
 a durable stream separately requires `subscription_connect`. Open, attach,
 delivery, ACK, and stream close also enforce the underlying
-`changefeed_follow` or `query_live_poll` permission. The stream scope must
+`changefeed_follow` or `query_live_poll` permission. A `query_live_poll`
+grant's data policy rewrites a live stream's query as it does a one-shot
+query: rows outside its tenant and row predicates and fields outside its
+allowed set never reach a delivery, and a filter, sort key or projection on a
+hidden field is refused when the stream is opened. A changefeed cannot
+withhold rows or fields, so a `changefeed_follow` grant with a data policy is
+refused. The stream scope must
 equal the configured instance, and current ownership is bound to the exact
 session rather than merely its principal. A real-server denial test proves a
 principal can establish the generic socket but cannot attach a subscription

@@ -423,6 +423,14 @@ pub(super) fn execution_attributes(execution: &QueryExecution) -> RuntimePropert
     ])
 }
 
+/// A walk's start as a trace attribute: `kind:id`, or `each:kind`.
+fn walk_start(start: &rrflow_ql::WalkStart) -> String {
+    match start {
+        rrflow_ql::WalkStart::One(start) => format!("{}:{}", start.kind, start.id),
+        rrflow_ql::WalkStart::Each { each } => format!("each:{each}"),
+    }
+}
+
 pub(super) fn source_identity(source: &Source) -> (&'static str, String) {
     match source {
         Source::Record { kind } => ("record", kind.to_string()),
@@ -430,17 +438,39 @@ pub(super) fn source_identity(source: &Source) -> (&'static str, String) {
         Source::Event { kind } => ("event", kind.to_string()),
         Source::Series { kind } => ("series", kind.to_string()),
         Source::Geo { kind } => ("geo", kind.to_string()),
+        Source::Vector { kind } => ("vector", kind.to_string()),
         Source::Traversal {
             relation,
             start,
+            target,
             direction,
             max_depth,
-        } => (
-            "traversal",
-            format!(
-                "{relation}:{}:{}:{direction:?}:{max_depth}",
-                start.kind, start.id
-            ),
+            // The canonical digest beside this attribute tells filtered walks apart.
+            edge_filters: _,
+        } => {
+            let start = walk_start(start);
+            (
+                "traversal",
+                match target {
+                    Some(target) => format!(
+                        "{relation}:{start}:{}:{}:{direction:?}:{max_depth}",
+                        target.kind, target.id
+                    ),
+                    None => format!("{relation}:{start}:{direction:?}:{max_depth}"),
+                },
+            )
+        }
+        // The canonical digest beside this attribute tells edge filters apart.
+        Source::Pattern { start, steps } => (
+            "pattern",
+            std::iter::once(walk_start(start))
+                .chain(
+                    steps
+                        .iter()
+                        .map(|step| format!("{}:{:?}", step.relation, step.direction)),
+                )
+                .collect::<Vec<_>>()
+                .join(">"),
         ),
         Source::Claim { predicate } => (
             "claim",

@@ -1,6 +1,9 @@
 use super::*;
 use crate::{Repositories, RrflowKvStore, StorageEngine};
-use rrflow_core::{RuntimeLogicalModel, RuntimeRecordSchema, RuntimeRelationSchema, RuntimeType};
+use rrflow_core::{
+    RuntimeLogicalModel, RuntimePropertySchema, RuntimeRecordSchema, RuntimeRelationSchema,
+    RuntimeType, RuntimeValue,
+};
 use rrflow_mx::RrflowMxStore;
 use std::cell::Cell;
 
@@ -171,9 +174,8 @@ fn differential(store: &dyn StorageEngine, mutations: Vec<RuntimeMutation>) -> b
             _ => None,
         })
         .unwrap_or(&stored);
-    let expected = registry
-        .validate_objects(&commit.mutations, &records, &relations)
-        .is_ok();
+    let expected =
+        schema_check::validate_objects(registry, &commit.mutations, &records, &relations).is_ok();
     let narrowed = validate_schema_and_objects(&*transaction, &commit);
     assert_eq!(
         narrowed.is_ok(),
@@ -446,4 +448,240 @@ fn constraint_inputs_reject_misplaced_and_disagreeing_adjacency() {
         )
         .is_err());
     }
+}
+
+fn typed_schema(revision: u64, title: RuntimePropertySchema) -> RuntimeSchemaRegistry {
+    let mut registry = schema();
+    registry.revision = revision;
+    registry
+        .define_record_table(
+            RuntimeType::new("doc").unwrap(),
+            RuntimeLogicalModel::Document,
+            RuntimeRecordSchema {
+                properties: BTreeMap::from([("title".into(), title)]),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    registry
+}
+fn doc(id: &str, title: Option<RuntimeValue>) -> RuntimeMutation {
+    RuntimeMutation::Record {
+        record: RuntimeRecord {
+            reference: RuntimeRef::new("doc", id).unwrap(),
+            valid_from: 10,
+            valid_to: None,
+            properties: title
+                .into_iter()
+                .map(|value| ("title".to_owned(), value))
+                .collect(),
+        },
+    }
+}
+
+/// A schema revision is a constraint on every current version in the scope,
+/// not only on the versions committed with it: a revision that current data
+/// violates is refused, and nothing is published.
+fn tightened_revisions_check_current_data(store: &dyn StorageEngine) {
+    use rrflow_core::RuntimeValueType::{Integer, String as Text};
+    apply(
+        store,
+        vec![
+            RuntimeMutation::Schema {
+                registry: typed_schema(1, RuntimePropertySchema::optional(Text)),
+            },
+            doc("untitled", None),
+            doc("titled", Some(RuntimeValue::String("Notes".into()))),
+        ],
+    );
+    let cursor = store.runtime().cursor().unwrap();
+    for (label, property) in [
+        ("required", RuntimePropertySchema::required(Text)),
+        ("retyped", RuntimePropertySchema::optional(Integer)),
+    ] {
+        let refused = store.runtime().commit(&candidate(
+            store,
+            vec![RuntimeMutation::Schema {
+                registry: typed_schema(2, property),
+            }],
+        ));
+        assert!(
+            refused.is_err(),
+            "{label}: a revision that current data violates was published"
+        );
+        assert_eq!(store.runtime().cursor().unwrap(), cursor, "{label}");
+    }
+    // Fixing the data and the schema in one commit is accepted.
+    apply(
+        store,
+        vec![
+            RuntimeMutation::Schema {
+                registry: typed_schema(2, RuntimePropertySchema::required(Text)),
+            },
+            doc("untitled", Some(RuntimeValue::String("Draft".into()))),
+        ],
+    );
+}
+
+/// Dropping a table that still has current rows is refused; a revision that
+/// leaves a table's contract unchanged does not read that table's rows.
+fn dropped_and_unchanged_tables(store: &dyn StorageEngine) {
+    use rrflow_core::RuntimeValueType::String as Text;
+    let titled = || typed_schema(1, RuntimePropertySchema::optional(Text));
+    apply(
+        store,
+        vec![
+            RuntimeMutation::Schema { registry: titled() },
+            RuntimeMutation::Record { record: node("a") },
+            doc("one", Some(RuntimeValue::String("One".into()))),
+        ],
+    );
+    let mut dropped = schema();
+    dropped.revision = 2;
+    assert!(store
+        .runtime()
+        .commit(&candidate(
+            store,
+            vec![RuntimeMutation::Schema { registry: dropped }]
+        ))
+        .is_err());
+    let mut renamed = titled();
+    renamed.revision = 2;
+    renamed.migration = "only the migration note changes".into();
+    assert_eq!(
+        rows(store, RuntimeMutation::Schema { registry: renamed }),
+        0
+    );
+}
+
+#[test]
+fn dropped_tables_with_rows_are_refused_and_unchanged_tables_are_not_read() {
+    dropped_and_unchanged_tables(&RrflowMxStore::new());
+    let root = tempfile::tempdir().unwrap();
+    dropped_and_unchanged_tables(&RrflowKvStore::open(root.path()).unwrap());
+}
+
+#[test]
+fn tightened_schema_revisions_are_checked_against_current_data() {
+    tightened_revisions_check_current_data(&RrflowMxStore::new());
+    let root = tempfile::tempdir().unwrap();
+    tightened_revisions_check_current_data(&RrflowKvStore::open(root.path()).unwrap());
+}
+
+fn schema_reference(kind: &str, id: &str) -> RuntimeRef {
+    RuntimeRef {
+        kind: RuntimeType::new(kind).unwrap(),
+        id: rrflow_core::RuntimeId::new(id).unwrap(),
+    }
+}
+
+#[test]
+fn required_properties_and_endpoint_types_fail_closed() {
+    let mut registry = RuntimeSchemaRegistry::empty(1, "bootstrap");
+    let prompt = RuntimeType::new("prompt").unwrap();
+    registry
+        .define_record_table(
+            prompt.clone(),
+            RuntimeLogicalModel::Relational,
+            RuntimeRecordSchema {
+                properties: BTreeMap::from([(
+                    "text".into(),
+                    RuntimePropertySchema::required(rrflow_core::RuntimeValueType::String),
+                )]),
+                ..RuntimeRecordSchema::default()
+            },
+        )
+        .unwrap();
+    registry
+        .define_relation_table(
+            RuntimeType::new("caused").unwrap(),
+            RuntimeRelationSchema {
+                from: BTreeSet::from([prompt.clone()]),
+                to: BTreeSet::from([prompt]),
+                unique_pair: true,
+                ..RuntimeRelationSchema::default()
+            },
+        )
+        .unwrap();
+    let record = RuntimeRecord {
+        reference: schema_reference("prompt", "p1"),
+        valid_from: 1,
+        valid_to: None,
+        properties: rrflow_core::RuntimeProperties::new(),
+    };
+    assert!(schema_check::validate_objects(
+        &registry,
+        [&RuntimeMutation::Record { record }],
+        std::iter::empty(),
+        std::iter::empty()
+    )
+    .unwrap_err()
+    .to_string()
+    .contains("missing required property"));
+    let relation = RuntimeRelation {
+        reference: schema_reference("caused", "c1"),
+        from: schema_reference("prompt", "p1"),
+        to: schema_reference("other", "o1"),
+        valid_from: 1,
+        valid_to: None,
+        properties: rrflow_core::RuntimeProperties::new(),
+    };
+    assert!(schema_check::validate_objects(
+        &registry,
+        [&RuntimeMutation::Relation { relation }],
+        std::iter::empty(),
+        std::iter::empty()
+    )
+    .unwrap_err()
+    .to_string()
+    .contains("rejects endpoint"));
+}
+
+#[test]
+fn cardinality_is_measured_across_temporal_overlap() {
+    let mut registry = RuntimeSchemaRegistry::empty(1, "bootstrap");
+    let prompt = RuntimeType::new("prompt").unwrap();
+    registry
+        .define_record_table(
+            prompt.clone(),
+            RuntimeLogicalModel::Relational,
+            RuntimeRecordSchema::default(),
+        )
+        .unwrap();
+    registry
+        .define_relation_table(
+            RuntimeType::new("next").unwrap(),
+            RuntimeRelationSchema {
+                from: BTreeSet::from([prompt.clone()]),
+                to: BTreeSet::from([prompt]),
+                max_outgoing: Some(1),
+                ..RuntimeRelationSchema::default()
+            },
+        )
+        .unwrap();
+    let relation = |id: &str, to: &str, from: u64, until: Option<u64>| RuntimeRelation {
+        reference: schema_reference("next", id),
+        from: schema_reference("prompt", "p1"),
+        to: schema_reference("prompt", to),
+        valid_from: from,
+        valid_to: until,
+        properties: rrflow_core::RuntimeProperties::new(),
+    };
+    let first = relation("a", "p2", 1, Some(5));
+    let non_overlapping = relation("b", "p3", 5, None);
+    schema_check::validate_objects(
+        &registry,
+        std::iter::empty(),
+        std::iter::empty(),
+        [&first, &non_overlapping],
+    )
+    .unwrap();
+    let overlapping = relation("c", "p4", 4, None);
+    assert!(schema_check::validate_objects(
+        &registry,
+        std::iter::empty(),
+        std::iter::empty(),
+        [&first, &overlapping]
+    )
+    .is_err());
 }

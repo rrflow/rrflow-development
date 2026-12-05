@@ -95,6 +95,18 @@ impl RrdEngine {
         Ok(())
     }
 
+    /// The data policy the session's grant attaches to `action`, if any.
+    pub(in crate::engine) fn session_data_policy(
+        &self,
+        state: &SessionState,
+        action: SecurityAction,
+        now: u64,
+    ) -> Result<Option<rrflow_security::DataPolicy>> {
+        Ok(self
+            .compile_session_authorization(state, action, &self.instance_resource(), now)?
+            .and_then(|authorization| authorization.data_policy))
+    }
+
     pub(in crate::engine) fn compile_session_authorization(
         &self,
         state: &SessionState,

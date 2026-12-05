@@ -76,6 +76,18 @@ impl RrdEngine {
             .map_err(|error| ServiceError::Query(error.to_string()))?;
         let mut query = rrflow_ql::parse(&request.query)
             .map_err(|error| ServiceError::Query(error.to_string()))?;
+        // A NEAREST ranking is a vector search, as the retrieval API's is.
+        if query.nearest.is_some() {
+            self.authorize_resource(
+                session_id,
+                token,
+                SecurityAction::VectorSearch,
+                resource,
+                now,
+                request_id,
+                operation_id,
+            )?;
+        }
         if let Some(policy) = &data_policy {
             apply_query_policy(&mut query, policy)?;
         }
@@ -175,20 +187,30 @@ impl RrdEngine {
         request
             .validate()
             .map_err(|error| ServiceError::Query(error.to_string()))?;
-        self.authorize(
+        let (_, _, authorization) = self.authorize_resource(
             session_id,
             token,
             SecurityAction::QueryLivePoll,
+            &self.instance_resource(),
             now,
             request_id,
             operation_id,
         )?;
-        self.poll_live_query_page(request)
+        self.poll_live_query_page(
+            request,
+            authorization
+                .as_ref()
+                .and_then(|authorization| authorization.data_policy.as_ref()),
+        )
     }
 
+    /// One live page. A grant's data policy rewrites the query exactly as it
+    /// does a one-shot query, so the page and every later delta hold only the
+    /// rows and fields the policy admits.
     pub(in crate::engine) fn poll_live_query_page(
         &self,
         request: &PollLiveQuery,
+        data_policy: Option<&rrflow_security::DataPolicy>,
     ) -> Result<LiveQueryDeltaResult> {
         request
             .validate()
@@ -200,8 +222,11 @@ impl RrdEngine {
         }
         let scope = ScopeId::new(request.scope.clone())
             .map_err(|error| ServiceError::Query(error.to_string()))?;
-        let query = rrflow_ql::parse(&request.query)
+        let mut query = rrflow_ql::parse(&request.query)
             .map_err(|error| ServiceError::Query(error.to_string()))?;
+        if let Some(policy) = data_policy {
+            apply_query_policy(&mut query, policy)?;
+        }
         let parameters = request
             .parameters
             .iter()
@@ -280,7 +305,7 @@ impl RrdEngine {
     }
 }
 
-fn apply_query_policy(
+pub(in crate::engine) fn apply_query_policy(
     query: &mut rrflow_ql::Query,
     policy: &rrflow_security::DataPolicy,
 ) -> Result<()> {
@@ -298,8 +323,32 @@ fn apply_query_policy(
                     .iter()
                     .flat_map(rrflow_ql::Condition::fields),
             )
-            .chain(query.order.iter().map(|key| key.field.as_str()));
+            // A hybrid NEAREST ranks by a field's words, which reveals it as
+            // a MATCH in WHERE would.
+            .chain(
+                query
+                    .nearest
+                    .iter()
+                    .filter_map(|nearest| nearest.fuse.as_ref())
+                    .map(|fuse| fuse.text.field.as_str()),
+            )
+            // A grouped query may order by a total's name; the total's own
+            // field is checked with the projection below.
+            .chain(
+                query
+                    .order
+                    .iter()
+                    .map(|key| key.field.as_str())
+                    .filter(|field| match &query.projection {
+                        Projection::Aggregate(aggregation) => aggregation.output(field).is_none(),
+                        _ => true,
+                    }),
+            );
         if named.any(|field| !allowed.contains(field)) {
+            return Err(ServiceError::PermissionDenied);
+        }
+        // The ranking reads each vector; the policy must name its distance.
+        if query.nearest.is_some() && !allowed.contains("_distance") {
             return Err(ServiceError::PermissionDenied);
         }
     }
@@ -318,8 +367,11 @@ fn apply_query_policy(
             Projection::Fields(requested)
                 if requested.iter().all(|field| allowed.contains(field)) => {}
             Projection::Fields(_) => return Err(ServiceError::PermissionDenied),
-            // A count reads no field; the row policy decides what it counts.
-            Projection::Count => {}
+            // Groups and totals read only the fields they name; the row
+            // policy decides which rows they cover. COUNT(*) reads none.
+            Projection::Aggregate(aggregation)
+                if aggregation.reads().all(|field| allowed.contains(field)) => {}
+            Projection::Aggregate(_) => return Err(ServiceError::PermissionDenied),
         }
     }
     query
