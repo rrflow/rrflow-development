@@ -373,7 +373,8 @@ pub(super) fn validate_schema_and_objects(
         }
         None => Vec::new(),
     };
-    effective_schema.validate_objects(
+    schema_check::validate_objects(
+        effective_schema,
         commit.mutations.iter().chain(&heads),
         &existing_records,
         &existing_relations,

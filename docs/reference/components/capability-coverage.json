@@ -370,7 +370,7 @@
           "rrflow_form": "schema registry properties, checked on commit",
           "proof": [
             {
-              "file": "rrflow/core/src/schema/tests.rs",
+              "file": "rrflow/db/src/access/semantic_commit/constraint_tests.rs",
               "test": "required_properties_and_endpoint_types_fail_closed"
             }
           ],
@@ -415,11 +415,11 @@
           "rrflow_form": "relation endpoint types and cardinality",
           "proof": [
             {
-              "file": "rrflow/core/src/schema/tests.rs",
+              "file": "rrflow/db/src/access/semantic_commit/constraint_tests.rs",
               "test": "required_properties_and_endpoint_types_fail_closed"
             },
             {
-              "file": "rrflow/core/src/schema/tests.rs",
+              "file": "rrflow/db/src/access/semantic_commit/constraint_tests.rs",
               "test": "cardinality_is_measured_across_temporal_overlap"
             }
           ],

@@ -174,9 +174,8 @@ fn differential(store: &dyn StorageEngine, mutations: Vec<RuntimeMutation>) -> b
             _ => None,
         })
         .unwrap_or(&stored);
-    let expected = registry
-        .validate_objects(&commit.mutations, &records, &relations)
-        .is_ok();
+    let expected =
+        schema_check::validate_objects(registry, &commit.mutations, &records, &relations).is_ok();
     let narrowed = validate_schema_and_objects(&*transaction, &commit);
     assert_eq!(
         narrowed.is_ok(),
@@ -567,4 +566,122 @@ fn tightened_schema_revisions_are_checked_against_current_data() {
     tightened_revisions_check_current_data(&RrflowMxStore::new());
     let root = tempfile::tempdir().unwrap();
     tightened_revisions_check_current_data(&RrflowKvStore::open(root.path()).unwrap());
+}
+
+fn schema_reference(kind: &str, id: &str) -> RuntimeRef {
+    RuntimeRef {
+        kind: RuntimeType::new(kind).unwrap(),
+        id: rrflow_core::RuntimeId::new(id).unwrap(),
+    }
+}
+
+#[test]
+fn required_properties_and_endpoint_types_fail_closed() {
+    let mut registry = RuntimeSchemaRegistry::empty(1, "bootstrap");
+    let prompt = RuntimeType::new("prompt").unwrap();
+    registry
+        .define_record_table(
+            prompt.clone(),
+            RuntimeLogicalModel::Relational,
+            RuntimeRecordSchema {
+                properties: BTreeMap::from([(
+                    "text".into(),
+                    RuntimePropertySchema::required(rrflow_core::RuntimeValueType::String),
+                )]),
+                ..RuntimeRecordSchema::default()
+            },
+        )
+        .unwrap();
+    registry
+        .define_relation_table(
+            RuntimeType::new("caused").unwrap(),
+            RuntimeRelationSchema {
+                from: BTreeSet::from([prompt.clone()]),
+                to: BTreeSet::from([prompt]),
+                unique_pair: true,
+                ..RuntimeRelationSchema::default()
+            },
+        )
+        .unwrap();
+    let record = RuntimeRecord {
+        reference: schema_reference("prompt", "p1"),
+        valid_from: 1,
+        valid_to: None,
+        properties: rrflow_core::RuntimeProperties::new(),
+    };
+    assert!(schema_check::validate_objects(
+        &registry,
+        [&RuntimeMutation::Record { record }],
+        std::iter::empty(),
+        std::iter::empty()
+    )
+    .unwrap_err()
+    .to_string()
+    .contains("missing required property"));
+    let relation = RuntimeRelation {
+        reference: schema_reference("caused", "c1"),
+        from: schema_reference("prompt", "p1"),
+        to: schema_reference("other", "o1"),
+        valid_from: 1,
+        valid_to: None,
+        properties: rrflow_core::RuntimeProperties::new(),
+    };
+    assert!(schema_check::validate_objects(
+        &registry,
+        [&RuntimeMutation::Relation { relation }],
+        std::iter::empty(),
+        std::iter::empty()
+    )
+    .unwrap_err()
+    .to_string()
+    .contains("rejects endpoint"));
+}
+
+#[test]
+fn cardinality_is_measured_across_temporal_overlap() {
+    let mut registry = RuntimeSchemaRegistry::empty(1, "bootstrap");
+    let prompt = RuntimeType::new("prompt").unwrap();
+    registry
+        .define_record_table(
+            prompt.clone(),
+            RuntimeLogicalModel::Relational,
+            RuntimeRecordSchema::default(),
+        )
+        .unwrap();
+    registry
+        .define_relation_table(
+            RuntimeType::new("next").unwrap(),
+            RuntimeRelationSchema {
+                from: BTreeSet::from([prompt.clone()]),
+                to: BTreeSet::from([prompt]),
+                max_outgoing: Some(1),
+                ..RuntimeRelationSchema::default()
+            },
+        )
+        .unwrap();
+    let relation = |id: &str, to: &str, from: u64, until: Option<u64>| RuntimeRelation {
+        reference: schema_reference("next", id),
+        from: schema_reference("prompt", "p1"),
+        to: schema_reference("prompt", to),
+        valid_from: from,
+        valid_to: until,
+        properties: rrflow_core::RuntimeProperties::new(),
+    };
+    let first = relation("a", "p2", 1, Some(5));
+    let non_overlapping = relation("b", "p3", 5, None);
+    schema_check::validate_objects(
+        &registry,
+        std::iter::empty(),
+        std::iter::empty(),
+        [&first, &non_overlapping],
+    )
+    .unwrap();
+    let overlapping = relation("c", "p4", 4, None);
+    assert!(schema_check::validate_objects(
+        &registry,
+        std::iter::empty(),
+        std::iter::empty(),
+        [&first, &overlapping]
+    )
+    .is_err());
 }

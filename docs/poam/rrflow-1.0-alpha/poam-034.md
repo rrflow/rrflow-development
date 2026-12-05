@@ -21,7 +21,8 @@ constraints against everything stored in the commit's scope:
   `max_incoming`, every commit in the scope loads every relation in the scope
   (`values_for_scope::<RuntimeRelation>` over `RUNTIME_RELATIONS`).
 
-`RuntimeSchemaRegistry::validate_objects` then checks the constraints over the
+`validate_objects` in `rrflow/db/src/access/semantic_commit/schema_check.rs`
+(in `rrflow-core` until 2026-12-05) then checks the constraints over the
 loaded set. The load is triggered by the registry rather than by the commit's
 own mutations, so a commit that writes no constrained table pays it too. The
 memory-engram seat-representation relation in `rrd-engine` declares
