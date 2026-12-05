@@ -165,6 +165,96 @@ fn patterns_match_every_path_of_the_exact_graph_oracle_on_every_engine() {
     assert_eq!(memory, patterns(&kv, 4));
 }
 
+/// A pattern from each record on a join's right side equals the hand join of
+/// one oracle pattern per current record, each row naming its start.
+fn each_record_patterns<E: StorageEngine>(engine: &E, seed: u64) -> Vec<QueryExecution> {
+    let cursors = commit_random_graph(engine, seed);
+    let head = engine.runtime().read_stamp(&scope()).unwrap();
+    let log = engine
+        .runtime()
+        .read_changes(&head, 0, usize::MAX)
+        .unwrap()
+        .changes;
+    let middle = cursors[cursors.len() / 2];
+    let shapes: [&[(&str, &str)]; 3] = [
+        &[("link", "OUTGOING"), ("other", "INCOMING")],
+        &[("link", "BOTH"), ("link", "BOTH")],
+        &[("other", "BOTH"), ("link", "OUTGOING")],
+    ];
+    let mut executions = Vec::new();
+    let mut matched = 0;
+    for steps in shapes {
+        for valid_at in [0_u64, 120, 260] {
+            for (known, known_at) in [
+                ("HEAD".to_owned(), head.commit_cursor),
+                (middle.to_string(), middle),
+            ] {
+                let pattern = steps
+                    .iter()
+                    .map(|(relation, direction)| format!(" STEP {relation} {direction}"))
+                    .collect::<String>();
+                let text = format!(
+                    "FROM record:node JOIN pattern START EACH node{pattern} ON id = start_id AT VALID {valid_at} KNOWN {known} PROJECT *"
+                );
+                let execution = run(engine, &head, &text);
+                let found = rows(&execution)
+                    .into_iter()
+                    .map(|(identity, values)| {
+                        assert_eq!(values["left.id"], values["right.start_id"], "{text}");
+                        assert_eq!(
+                            values["right.start_kind"],
+                            RuntimeValue::String("node".into())
+                        );
+                        let RuntimeValue::String(end) = &values["right.node_id"] else {
+                            panic!("node_id is a string");
+                        };
+                        let RuntimeValue::List(path) = &values["right.path"] else {
+                            panic!("path is a list");
+                        };
+                        let path = path
+                            .iter()
+                            .map(|step| match step {
+                                RuntimeValue::String(step) => step.clone(),
+                                other => panic!("path step {other:?}"),
+                            })
+                            .collect::<Vec<_>>();
+                        (identity, (end.clone(), path))
+                    })
+                    .collect::<BTreeMap<_, _>>();
+                let mut expected = BTreeMap::new();
+                for start in active_nodes(&log, valid_at, known_at) {
+                    let record = format!("record:node:{start}");
+                    for (identity, matched) in
+                        pattern_oracle(&log, &node(&start), steps, valid_at, known_at)
+                    {
+                        expected
+                            .insert(format!("join:{}:{record}{identity}", record.len()), matched);
+                    }
+                }
+                assert_eq!(found, expected, "seed {seed}: {text}");
+                matched += expected.len();
+                executions.push(execution);
+            }
+        }
+    }
+    assert!(
+        matched > 0,
+        "seed {seed} matched no pattern from any record"
+    );
+    executions
+}
+
+#[test]
+fn patterns_from_each_record_join_every_record_to_its_own_paths_on_every_engine() {
+    for seed in 1..=3 {
+        each_record_patterns(&RrflowMxStore::new(), seed);
+    }
+    let memory = each_record_patterns(&RrflowMxStore::new(), 4);
+    let directory = tempfile::tempdir().unwrap();
+    let kv = RrflowKvStore::open(directory.path()).unwrap();
+    assert_eq!(memory, each_record_patterns(&kv, 4));
+}
+
 fn work_schema() -> RuntimeSchemaRegistry {
     let mut registry = RuntimeSchemaRegistry::empty(1, "patterns");
     for table in ["person", "company", "city"] {

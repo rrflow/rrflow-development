@@ -199,26 +199,7 @@ impl Parser {
     fn traversal_source(&mut self, relation: String, offset: usize) -> Result<Source, ParseError> {
         let relation = RuntimeType::new(relation)
             .map_err(|error| ParseError::new(offset, error.to_string()))?;
-        let start = if self.peek().is_some_and(|token| token.is_keyword("START"))
-            && self
-                .tokens
-                .get(self.cursor + 1)
-                .is_some_and(|token| token.is_keyword("EACH"))
-            && self
-                .tokens
-                .get(self.cursor + 2)
-                .is_some_and(|token| !matches!(token.kind, TokenKind::Colon))
-        {
-            // `START EACH kind`: a record type named `each` is still
-            // spelled `START each:id`, which the colon tells apart.
-            self.cursor += 2;
-            let kind_offset = self.peek().map_or(offset, |token| token.offset);
-            let each = RuntimeType::new(self.word("traversal start kind")?)
-                .map_err(|error| ParseError::new(kind_offset, error.to_string()))?;
-            WalkStart::Each { each }
-        } else {
-            WalkStart::One(self.walk_start(offset)?)
-        };
+        let start = self.walk_start(offset)?;
         let target = if self.peek().is_some_and(|token| token.is_keyword("TO")) {
             self.cursor += 1;
             let target_offset = self.peek().map_or(offset, |token| token.offset);
@@ -291,13 +272,28 @@ impl Parser {
         Ok(Source::Pattern { start, steps })
     }
 
-    /// `START kind:id`, the node a traversal or pattern walks from.
-    fn walk_start(&mut self, offset: usize) -> Result<RuntimeRef, ParseError> {
+    /// `START kind:id` or `START EACH kind`, where a traversal or pattern walks from.
+    fn walk_start(&mut self, offset: usize) -> Result<WalkStart, ParseError> {
         self.keyword("START")?;
+        // `START EACH kind`: a record type named `each` is still spelled
+        // `START each:id`, which the colon tells apart.
+        if self.peek().is_some_and(|token| token.is_keyword("EACH"))
+            && self
+                .tokens
+                .get(self.cursor + 1)
+                .is_some_and(|token| !matches!(token.kind, TokenKind::Colon))
+        {
+            self.cursor += 1;
+            let kind_offset = self.peek().map_or(offset, |token| token.offset);
+            let each = RuntimeType::new(self.word("walk start kind")?)
+                .map_err(|error| ParseError::new(kind_offset, error.to_string()))?;
+            return Ok(WalkStart::Each { each });
+        }
         let start_kind = self.word("traversal start kind")?;
         self.punctuation(TokenKind::Colon, "':' in traversal start")?;
         let start_id = self.traversal_id()?;
         RuntimeRef::parse(start_kind, start_id)
+            .map(WalkStart::One)
             .map_err(|error| ParseError::new(offset, error.to_string()))
     }
 

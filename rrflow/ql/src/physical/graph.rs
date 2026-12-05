@@ -83,7 +83,7 @@ impl TraversalPlan {
                 pattern: false,
             }),
             Source::Pattern { start, steps } => Some(Self {
-                start: WalkStart::One(start.clone()),
+                start: start.clone(),
                 target: None,
                 steps: steps
                     .iter()

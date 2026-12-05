@@ -423,6 +423,14 @@ pub(super) fn execution_attributes(execution: &QueryExecution) -> RuntimePropert
     ])
 }
 
+/// A walk's start as a trace attribute: `kind:id`, or `each:kind`.
+fn walk_start(start: &rrflow_ql::WalkStart) -> String {
+    match start {
+        rrflow_ql::WalkStart::One(start) => format!("{}:{}", start.kind, start.id),
+        rrflow_ql::WalkStart::Each { each } => format!("each:{each}"),
+    }
+}
+
 pub(super) fn source_identity(source: &Source) -> (&'static str, String) {
     match source {
         Source::Record { kind } => ("record", kind.to_string()),
@@ -440,10 +448,7 @@ pub(super) fn source_identity(source: &Source) -> (&'static str, String) {
             // The canonical digest beside this attribute tells filtered walks apart.
             edge_filters: _,
         } => {
-            let start = match start {
-                rrflow_ql::WalkStart::One(start) => format!("{}:{}", start.kind, start.id),
-                rrflow_ql::WalkStart::Each { each } => format!("each:{each}"),
-            };
+            let start = walk_start(start);
             (
                 "traversal",
                 match target {
@@ -458,7 +463,7 @@ pub(super) fn source_identity(source: &Source) -> (&'static str, String) {
         // The canonical digest beside this attribute tells edge filters apart.
         Source::Pattern { start, steps } => (
             "pattern",
-            std::iter::once(format!("{}:{}", start.kind, start.id))
+            std::iter::once(walk_start(start))
                 .chain(
                     steps
                         .iter()

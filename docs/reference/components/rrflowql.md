@@ -41,7 +41,7 @@ FROM <record|relation|event|series|geo|vector>:<type>
    | traverse:<relation> START <kind>:<id> [TO <kind>:<id>] DIRECTION OUTGOING|INCOMING|BOTH DEPTH <n>
    | claim[:<predicate>]
 [JOIN <source> ON a = b
-   | JOIN traverse:<relation> START EACH <kind> DIRECTION … DEPTH <n> ON id = start_id]
+   | JOIN traverse:<relation>|pattern START EACH <kind> … ON id = start_id]
 AT VALID <time> KNOWN <cursor|HEAD>
 [WHERE …] [NEAREST TO $q|<kind>:<id> [METRIC …]] [PROJECT …] [GROUP BY …] [ORDER BY …] [OFFSET n] [LIMIT n] [EXPLAIN CONTRACT|ANALYZE]
 ```
@@ -55,7 +55,7 @@ AT VALID <time> KNOWN <cursor|HEAD>
 | `OFFSET`, `COUNT(*)` | built on 2026-12-02 |
 | One equality `JOIN` | built |
 | Traversal, depth 1 to 32, one relation, one start | built |
-| A walk from each row: `FROM record:<kind> JOIN traverse:… START EACH <kind> … ON id = start_id`, one walk per current record, each row naming its `start_kind` and `start_id` | built on 2026-12-05 (traversals only; the left side's `WHERE` filters rows after the walks, so every record of the type is walked) |
+| A walk from each row: `FROM record:<kind> JOIN traverse:… START EACH <kind> … ON id = start_id`, one walk per current record, each row naming its `start_kind` and `start_id` | built on 2026-12-05 for traversals and patterns (the left side's `WHERE` filters rows after the walks, so every record of the type is walked) |
 | Shortest path: traversal `TO` a target, fewest hops, stops at the target's level | built on 2026-12-05 |
 | Edge filters: traversal `EDGE WHERE` on declared relation properties, literal values joined with `AND` | built on 2026-12-05 |
 | Graph patterns: `pattern START ... STEP rel dir ...`, every path of 1 to 8 steps over different relations, no edge twice | built on 2026-12-05 (linear chains only) |

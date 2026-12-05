@@ -270,7 +270,7 @@ pub enum Source {
     /// Every path from `start` that takes each step's edge in order, never
     /// the same edge twice.
     Pattern {
-        start: RuntimeRef,
+        start: WalkStart,
         steps: Vec<PatternStep>,
     },
     Claim {
@@ -319,11 +319,7 @@ impl Source {
                 }
             ),
             Self::Pattern { start, steps } => {
-                let mut out = format!(
-                    "pattern START {}:{}",
-                    start.kind,
-                    traversal_id(start.id.as_str())
-                );
+                let mut out = format!("pattern START {}", start.canonical());
                 for step in steps {
                     step.canonical_into(&mut out);
                 }

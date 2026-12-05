@@ -124,7 +124,9 @@ type, the join must be `ON id = start_id`, and `TO` is refused, so a walk is
 never paired with a record it did not begin at. Every current record of the
 type is walked: a `WHERE` on the left record's fields filters the joined rows
 afterwards and does not narrow the walks. All the walks together count
-against the query's input-row budget. Patterns still take one start.
+against the query's input-row budget. A `pattern` takes `START EACH <kind>`
+the same way, under the same rules; its rows add `start_kind` and
+`start_id` to the pattern's own fields.
 
 `EDGE WHERE` decides which edges the traversal walks. Each comparison names a
 declared property of the relation and a literal value; up to 16 comparisons

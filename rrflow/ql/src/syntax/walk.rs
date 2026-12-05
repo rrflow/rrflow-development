@@ -1,5 +1,5 @@
-//! Where a graph walk begins: one named record, or each record a join's
-//! left side reads.
+//! Where a graph walk, a traversal or a pattern, begins: one named record,
+//! or each record a join's left side reads.
 //!
 //! ```text
 //! FROM record:person JOIN traverse:knows START EACH person DIRECTION OUTGOING DEPTH 2 ON id = start_id
@@ -37,33 +37,29 @@ impl WalkStart {
     }
 }
 
+/// A walk source's start, and its target if it searches for one.
+fn walk_of(source: &Source) -> Option<(&WalkStart, Option<&RuntimeRef>)> {
+    match source {
+        Source::Traversal { start, target, .. } => Some((start, target.as_ref())),
+        Source::Pattern { start, .. } => Some((start, None)),
+        _ => None,
+    }
+}
+
 /// `START EACH` has left rows only in a join, and each walk pairs only with
 /// the record it began at; any other pairing would join walks to records they
 /// did not start from.
 pub(super) fn validate_walk_starts(source: &Source, join: Option<&Join>) -> Result<(), ParseError> {
-    if matches!(
-        source,
-        Source::Traversal {
-            start: WalkStart::Each { .. },
-            ..
-        }
-    ) {
+    if matches!(walk_of(source), Some((WalkStart::Each { .. }, _))) {
         return Err(ParseError::new(
             0,
             "START EACH walks from the rows of a join's left side and belongs only in JOIN",
         ));
     }
-    let Some(Join {
-        source:
-            Source::Traversal {
-                start: WalkStart::Each { each },
-                target,
-                ..
-            },
-        left_field,
-        right_field,
-    }) = join
-    else {
+    let Some(join) = join else {
+        return Ok(());
+    };
+    let Some((WalkStart::Each { each }, target)) = walk_of(&join.source) else {
         return Ok(());
     };
     if !matches!(source, Source::Record { kind } if kind == each) {
@@ -72,7 +68,7 @@ pub(super) fn validate_walk_starts(source: &Source, join: Option<&Join>) -> Resu
             format!("START EACH {each} requires FROM record:{each}"),
         ));
     }
-    if left_field != "id" || right_field != "start_id" {
+    if join.left_field != "id" || join.right_field != "start_id" {
         return Err(ParseError::new(0, "START EACH joins ON id = start_id"));
     }
     if target.is_some() {

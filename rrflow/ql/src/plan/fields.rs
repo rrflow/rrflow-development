@@ -448,15 +448,29 @@ pub(crate) fn fields_for_source(
             )
         }
         Source::Pattern { start, steps } => {
-            bind_pattern(schema, start, steps)?;
+            bind_pattern(schema, start.kind(), steps)?;
+            const PATTERN: &[(&str, &[RuntimeValueType])] = &[
+                ("depth", &[RuntimeValueType::Unsigned]),
+                ("node_kind", &[RuntimeValueType::String]),
+                ("node_id", &[RuntimeValueType::String]),
+                ("path", &[RuntimeValueType::List]),
+                ("relations", &[RuntimeValueType::List]),
+            ];
+            // A pattern from each record carries the record it began at.
+            const EACH_PATTERN: &[(&str, &[RuntimeValueType])] = &[
+                ("depth", &[RuntimeValueType::Unsigned]),
+                ("node_kind", &[RuntimeValueType::String]),
+                ("node_id", &[RuntimeValueType::String]),
+                ("path", &[RuntimeValueType::List]),
+                ("relations", &[RuntimeValueType::List]),
+                ("start_kind", &[RuntimeValueType::String]),
+                ("start_id", &[RuntimeValueType::String]),
+            ];
             (
-                &[
-                    ("depth", &[RuntimeValueType::Unsigned]),
-                    ("node_kind", &[RuntimeValueType::String]),
-                    ("node_id", &[RuntimeValueType::String]),
-                    ("path", &[RuntimeValueType::List]),
-                    ("relations", &[RuntimeValueType::List]),
-                ],
+                match start {
+                    WalkStart::One(_) => PATTERN,
+                    WalkStart::Each { .. } => EACH_PATTERN,
+                },
                 Vec::new(),
             )
         }
@@ -522,21 +536,20 @@ fn bind_edge_filters(
 /// fails here rather than returning no rows.
 fn bind_pattern(
     schema: &rrflow_core::RuntimeSchemaRegistry,
-    start: &rrflow_core::RuntimeRef,
+    start_kind: &rrflow_core::RuntimeType,
     steps: &[crate::PatternStep],
 ) -> Result<()> {
-    let start_is_record = schema.records.contains_key(&start.kind)
+    let start_is_record = schema.records.contains_key(start_kind)
         || schema
             .tables
-            .get(&start.kind)
+            .get(start_kind)
             .is_some_and(|table| table.model.is_record_like());
     if !start_is_record {
         return Err(Error::Binding(format!(
-            "pattern start type {} is not registered at this cursor",
-            start.kind
+            "pattern start type {start_kind} is not registered at this cursor"
         )));
     }
-    let mut reached = std::collections::BTreeSet::from([start.kind.clone()]);
+    let mut reached = std::collections::BTreeSet::from([start_kind.clone()]);
     for (index, step) in steps.iter().enumerate() {
         let relation = &step.relation;
         let definition = schema.relations.get(relation).ok_or_else(|| {

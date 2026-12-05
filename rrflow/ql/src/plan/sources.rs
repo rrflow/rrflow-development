@@ -64,7 +64,7 @@ pub(super) fn bound_version_sources(
     for source in std::iter::once(&query.source).chain(query.join.as_ref().map(|join| &join.source))
     {
         match source {
-            Source::Traversal { start, .. } => {
+            Source::Traversal { start, .. } | Source::Pattern { start, .. } => {
                 let model = record_start_model(schema, start.kind())?;
                 sources.push(match start {
                     WalkStart::One(reference) => RuntimeVersionedSource::Identity {
@@ -76,13 +76,6 @@ pub(super) fn bound_version_sources(
                     WalkStart::Each { each } => RuntimeVersionedSource::Records {
                         kind: Some(each.clone()),
                     },
-                });
-            }
-            Source::Pattern { start, .. } => {
-                let model = record_start_model(schema, &start.kind)?;
-                sources.push(RuntimeVersionedSource::Identity {
-                    model,
-                    reference: start.clone(),
                 });
             }
             source => sources.extend(version_sources_for_sources(std::slice::from_ref(source))),

@@ -290,8 +290,12 @@ fn edge_filters_parse_canonically_and_take_only_literals() {
 fn patterns_parse_canonically_and_take_one_to_eight_steps() {
     let text = "from pattern start person:ann step works_at outgoing edge where since < 2020 step located_in outgoing at valid 1 known head project node_id, path";
     let query = parse(text).unwrap();
-    let Source::Pattern { start, steps } = &query.source else {
-        panic!("expected pattern")
+    let Source::Pattern {
+        start: WalkStart::One(start),
+        steps,
+    } = &query.source
+    else {
+        panic!("expected a pattern from one record")
     };
     assert_eq!(start.id.as_str(), "ann");
     assert_eq!(steps.len(), 2);
@@ -664,7 +668,21 @@ fn a_join_walks_from_each_left_record_and_refuses_every_other_pairing() {
         panic!("expected a walk from one record")
     };
     assert_eq!((start.kind.as_str(), start.id.as_str()), ("each", "ann"));
+    // A pattern walks from each record the same way.
+    let pattern = "FROM record:person JOIN pattern START EACH person STEP works_at OUTGOING STEP located_in OUTGOING ON id = start_id AT VALID 1 KNOWN HEAD PROJECT left.id, right.node_id";
+    let query = parse(pattern).unwrap();
+    assert!(matches!(
+        &query.join.as_ref().expect("join").source,
+        Source::Pattern {
+            start: WalkStart::Each { .. },
+            ..
+        }
+    ));
+    assert_eq!(query.canonical(), pattern);
+    assert_eq!(parse(&query.canonical()).unwrap(), query);
     for invalid in [
+        "FROM pattern START EACH person STEP works_at OUTGOING AT VALID 1 KNOWN HEAD PROJECT node_id",
+        "FROM record:person JOIN pattern START EACH person STEP works_at OUTGOING ON id = node_id AT VALID 1 KNOWN HEAD PROJECT left.id",
         // EACH has no left rows outside a join.
         "FROM traverse:knows START EACH person DIRECTION OUTGOING DEPTH 2 AT VALID 1 KNOWN HEAD PROJECT node_id",
         // The left side must read the type the walks start from.
