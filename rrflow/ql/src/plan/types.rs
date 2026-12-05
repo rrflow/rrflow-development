@@ -107,6 +107,8 @@ pub enum CommitIndexProbe {
     /// every current document and cut at `top_k`.
     Bm25 {
         query: String,
+        /// Whether a document needs any of the query's terms or every one.
+        terms: crate::TermMatch,
         config: crate::Bm25Config,
         top_k: usize,
     },

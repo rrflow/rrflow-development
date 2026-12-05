@@ -23,7 +23,7 @@ mod syntax;
 
 pub use bm25::{
     highlight_offsets, Bm25Analyzer, Bm25Artifact, Bm25Config, Bm25Document, Bm25Hit,
-    Bm25Identifiers, Bm25Offset, Bm25Posting, Bm25Stemmer, Bm25Tokenizer,
+    Bm25Identifiers, Bm25Offset, Bm25Posting, Bm25Stemmer, Bm25Tokenizer, TermMatch,
     BM25_ARTIFACT_CONTRACT_VERSION,
 };
 pub use catalog::{Catalog, SchemaVersion, SourceWatermarks};

@@ -27,6 +27,10 @@ pub(super) fn bm25_scores(
     let RuntimeValue::String(query) = &filter.value else {
         return Err(Error::Binding("MATCH requires a string query".into()));
     };
+    let terms = filter
+        .comparison
+        .term_match()
+        .ok_or_else(|| Error::Integrity("a MATCH filter has no term rule".into()))?;
     if rows.is_empty() {
         return Ok(BTreeMap::new());
     }
@@ -74,7 +78,7 @@ pub(super) fn bm25_scores(
         })
         .collect::<BTreeMap<_, _>>();
     artifact
-        .search(query, rows.len().max(1))?
+        .search(query, terms, rows.len().max(1))?
         .into_iter()
         .map(|hit| {
             let text = text_by_identity.get(hit.identity.as_str()).ok_or_else(|| {

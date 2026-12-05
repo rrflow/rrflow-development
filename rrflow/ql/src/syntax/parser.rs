@@ -501,7 +501,16 @@ impl Parser {
             TokenKind::GreaterThan => Ok(ComparisonOperator::GreaterThan),
             TokenKind::GreaterThanOrEqual => Ok(ComparisonOperator::GreaterThanOrEqual),
             TokenKind::Word(value) if value.eq_ignore_ascii_case("MATCH") => {
-                Ok(ComparisonOperator::Match)
+                // `MATCH ANY` is the plain `MATCH`; `MATCH ALL` needs every term.
+                let every = self.peek().is_some_and(|next| next.is_keyword("ALL"));
+                if every || self.peek().is_some_and(|next| next.is_keyword("ANY")) {
+                    self.cursor += 1;
+                }
+                Ok(if every {
+                    ComparisonOperator::MatchAll
+                } else {
+                    ComparisonOperator::Match
+                })
             }
             _ => Err(ParseError::new(
                 token.offset,

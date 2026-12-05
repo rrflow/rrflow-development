@@ -170,7 +170,8 @@ FROM <source> AT VALID <time> KNOWN <cursor|HEAD>
   - Precedence is SQL's: `NOT`, then `AND`, then `OR`. One `IN` lists 1 to 1,024 values, and a WHERE holds at most 256 condition nodes nested at most 32 deep.
   - Conditions are two-valued, like `!=`: a null field is unequal to every value, so `NOT (a = 1)` matches exactly what `a != 1` matches, nulls included. `IN (..., null)` also matches a null field.
   - An optional property accepts `null` in a comparison, so `owner = null` tests absence.
-  - `MATCH` stays a top-level `AND` condition; it is refused inside `OR`, `NOT` or parentheses.
+  - `<field> MATCH "words"` ranks by BM25 the rows whose text holds any of the analysed words; `MATCH ANY` is the same. `MATCH ALL "words"` ranks only the rows holding every distinct analysed word, with the same scores and order, and `LIMIT` keeps that many of those rows. A query whose words analyse to nothing returns no rows.
+  - `MATCH` stays a top-level `AND` condition; it is refused inside `OR`, `NOT` or parentheses, and a query holds one.
   - Plain comparisons joined by `AND` are kept as they were, so index, identity and commit-index planning read them unchanged. The other conditions only narrow what they admit, and every condition is evaluated in DataFusion.
 - **ORDER BY.**
   - Rows sort by the keys, then by identity, so every order is total and repeatable.

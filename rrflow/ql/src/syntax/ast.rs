@@ -622,7 +622,10 @@ pub enum ComparisonOperator {
     LessThanOrEqual,
     GreaterThan,
     GreaterThanOrEqual,
+    /// BM25 ranking of the documents holding any of the query's terms.
     Match,
+    /// BM25 ranking of only the documents holding every query term.
+    MatchAll,
 }
 
 impl ComparisonOperator {
@@ -638,7 +641,16 @@ impl ComparisonOperator {
     }
 
     pub fn is_match(self) -> bool {
-        self == Self::Match
+        matches!(self, Self::Match | Self::MatchAll)
+    }
+
+    /// The documents a MATCH admits; `None` for every other comparison.
+    pub fn term_match(self) -> Option<crate::TermMatch> {
+        match self {
+            Self::Match => Some(crate::TermMatch::Any),
+            Self::MatchAll => Some(crate::TermMatch::All),
+            _ => None,
+        }
     }
 
     fn canonical(self) -> &'static str {
@@ -650,6 +662,7 @@ impl ComparisonOperator {
             Self::GreaterThan => ">",
             Self::GreaterThanOrEqual => ">=",
             Self::Match => "MATCH",
+            Self::MatchAll => "MATCH ALL",
         }
     }
 }

@@ -411,6 +411,27 @@ fn match_is_a_typed_canonical_comparison() {
 }
 
 #[test]
+fn match_all_and_match_any_name_which_documents_a_ranking_admits() {
+    let prefix = "FROM record:document AT VALID 100 KNOWN HEAD WHERE title";
+    let all = parse(&format!("{prefix} match all \"Frontier AI\" PROJECT title")).unwrap();
+    assert_eq!(all.filters[0].comparison, ComparisonOperator::MatchAll);
+    assert_eq!(
+        all.canonical(),
+        format!("{prefix} MATCH ALL \"Frontier AI\" PROJECT title")
+    );
+    assert_eq!(parse(&all.canonical()).unwrap(), all);
+    // ANY is the plain MATCH, and its canonical text drops the word.
+    let any = parse(&format!("{prefix} MATCH ANY $q PROJECT title")).unwrap();
+    assert_eq!(any.filters[0].comparison, ComparisonOperator::Match);
+    assert_eq!(any.canonical(), format!("{prefix} MATCH $q PROJECT title"));
+    // MATCH ALL keeps MATCH's place: a top-level AND condition only.
+    assert!(parse(&format!(
+        "{prefix} MATCH ALL \"a b\" OR title = \"c\" PROJECT title"
+    ))
+    .is_err());
+}
+
+#[test]
 fn nearest_is_a_canonical_ranking_over_a_vector_source() {
     let query = parse(
         "FROM vector:chunk AT VALID 1 KNOWN HEAD WHERE lang = \"en\" nearest to $q metric euclidean PROJECT id LIMIT 5",

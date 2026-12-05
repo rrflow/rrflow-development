@@ -152,7 +152,7 @@ pub(crate) fn edge_admitted(relation: &RuntimeRelation, filters: &[Filter]) -> b
             ComparisonOperator::LessThanOrEqual => ordering.is_some_and(|order| order.is_le()),
             ComparisonOperator::GreaterThan => ordering.is_some_and(|order| order.is_gt()),
             ComparisonOperator::GreaterThanOrEqual => ordering.is_some_and(|order| order.is_ge()),
-            ComparisonOperator::Match => false,
+            ComparisonOperator::Match | ComparisonOperator::MatchAll => false,
         }
     })
 }

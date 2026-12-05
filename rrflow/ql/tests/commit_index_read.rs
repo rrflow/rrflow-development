@@ -171,12 +171,16 @@ fn answer<E: StorageEngine>(engine: &E, text: &str) -> Answer {
     }
 }
 
-fn queries(valid_at: u64) -> [String; 4] {
+fn queries(valid_at: u64) -> [String; 7] {
     [
         format!("FROM record:symbol AT VALID {valid_at} KNOWN HEAD WHERE name = \"control_attunement\" PROJECT name, text"),
         format!("FROM record:symbol AT VALID {valid_at} KNOWN HEAD WHERE name = \"helper_7\" PROJECT name"),
         format!("FROM record:symbol AT VALID {valid_at} KNOWN HEAD WHERE text MATCH \"parse checkpoint\" LIMIT 5"),
         format!("FROM record:symbol AT VALID {valid_at} KNOWN HEAD WHERE text MATCH \"call_3 helper_7\" LIMIT 10"),
+        format!("FROM record:symbol AT VALID {valid_at} KNOWN HEAD WHERE text MATCH ANY \"call_3 helper_7\" LIMIT 10"),
+        format!("FROM record:symbol AT VALID {valid_at} KNOWN HEAD WHERE text MATCH ALL \"parse checkpoint\" LIMIT 5"),
+        // One document holds all four terms; the plain MATCH fills its ten.
+        format!("FROM record:symbol AT VALID {valid_at} KNOWN HEAD WHERE text MATCH ALL \"call_3 helper_7\" LIMIT 10"),
     ]
 }
 
@@ -186,6 +190,9 @@ fn compare<E: StorageEngine>(indexed: &E, plain: &E, valid_at: u64, expect_index
         let without = answer(plain, &query);
         assert_eq!(with.rows, without.rows, "{query}");
         assert!(!with.rows.is_empty(), "{query} found nothing");
+        if query.contains("MATCH ALL") {
+            assert_every_term(&with.rows, &query);
+        }
         if query.contains("MATCH") {
             // Scores, matched terms and highlights are compared with the rows.
             assert!(with.rows[0].values.contains_key("_score"), "{query}");
@@ -206,6 +213,55 @@ fn compare<E: StorageEngine>(indexed: &E, plain: &E, valid_at: u64, expect_index
         }
         assert_eq!(without.selected, "versioned_source_read", "{query}");
     }
+}
+
+/// Each row a `MATCH ALL` returns holds every analysed query term.
+fn assert_every_term(rows: &[QueryRow], query: &str) {
+    let needed = if query.contains("parse checkpoint") {
+        ["checkpoint", "parse"].as_slice()
+    } else {
+        ["3", "7", "call", "helper"].as_slice()
+    };
+    for row in rows {
+        let RuntimeValue::List(terms) = &row.values["_matched_terms"] else {
+            panic!("{query}: no matched terms");
+        };
+        let mut held = terms
+            .iter()
+            .map(|term| match term {
+                RuntimeValue::String(term) => term.as_str(),
+                other => panic!("{query}: term {other:?}"),
+            })
+            .collect::<Vec<_>>();
+        held.sort_unstable();
+        held.dedup();
+        assert_eq!(held, needed, "{query}: {}", row.identity);
+    }
+}
+
+#[test]
+fn match_all_keeps_the_documents_holding_every_word_in_their_any_order() {
+    let store = RrflowMxStore::new();
+    seed(&store);
+    define(&store);
+    let query = |rule: &str| {
+        format!("FROM record:symbol AT VALID 100 KNOWN HEAD WHERE text MATCH {rule}\"call_3 helper_7\" LIMIT 500")
+    };
+    let any = answer(&store, &query(""));
+    assert_eq!(answer(&store, &query("ANY ")).rows, any.rows);
+    let all = answer(&store, &query("ALL "));
+    assert_every_term(&all.rows, &query("ALL "));
+    // The same rows, scores and order as the plain ranking, less the rows
+    // missing a word. Only helper_7 calling call_3 holds all four terms.
+    let kept = any
+        .rows
+        .iter()
+        .filter(|row| all.rows.iter().any(|kept| kept.identity == row.identity))
+        .cloned()
+        .collect::<Vec<_>>();
+    assert_eq!(all.rows, kept);
+    assert_eq!(all.rows.len(), 1);
+    assert!(any.rows.len() > 10);
 }
 
 fn exercise<E: StorageEngine>(indexed: &E, plain: &E) {

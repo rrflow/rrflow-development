@@ -453,7 +453,9 @@ fn filter_expression(filter: &BoundFilter) -> Result<Expr> {
         return match filter.comparison {
             ComparisonOperator::Equal => Ok(actual.is_null()),
             ComparisonOperator::NotEqual => Ok(actual.is_not_null()),
-            ComparisonOperator::Match => unreachable!("MATCH is not lowered to DataFusion"),
+            ComparisonOperator::Match | ComparisonOperator::MatchAll => {
+                unreachable!("MATCH is not lowered to DataFusion")
+            }
             _ => Err(Error::Binding(format!(
                 "ordering comparison against null is not supported for {:?}",
                 filter.field
@@ -471,7 +473,9 @@ fn filter_expression(filter: &BoundFilter) -> Result<Expr> {
         ComparisonOperator::LessThanOrEqual => actual.lt_eq(expected),
         ComparisonOperator::GreaterThan => actual.gt(expected),
         ComparisonOperator::GreaterThanOrEqual => actual.gt_eq(expected),
-        ComparisonOperator::Match => unreachable!("MATCH is not lowered to DataFusion"),
+        ComparisonOperator::Match | ComparisonOperator::MatchAll => {
+            unreachable!("MATCH is not lowered to DataFusion")
+        }
     })
 }
 

@@ -59,7 +59,7 @@
     {
       "id": "I10",
       "title": "Multi-word full-text MATCH (POAM-066)",
-      "state": "planned"
+      "state": "done"
     },
     {
       "id": "I11",
@@ -700,15 +700,23 @@
           "capability": "Full-text search with ranking",
           "reference_term": "@@ with BM25",
           "status": "partial",
-          "rrflow_form": "WHERE field MATCH 'word' ranked by BM25",
+          "rrflow_form": "WHERE field MATCH [ANY|ALL] 'words' ranked by BM25, with score, matched terms and highlights",
           "proof": [
             {
               "file": "rrflow/ql/tests/query/ordering_and_counting.rs",
               "test": "match_ranking_pages_with_offset_and_counts_its_matches"
+            },
+            {
+              "file": "rrflow/ql/tests/commit_index_read.rs",
+              "test": "match_all_keeps_the_documents_holding_every_word_in_their_any_order"
+            },
+            {
+              "file": "rrflow/db/tests/lexical_postings.rs",
+              "test": "postings_equal_a_full_rebuild_through_backfill_update_and_retirement"
             }
           ],
-          "closes_in": "I10",
-          "note": "One word only."
+          "closes_in": "unassigned",
+          "note": "Any word (MATCH, MATCH ANY) or every word (MATCH ALL), through the scan and the commit-time index. Not built: more than one MATCH in a query (two fields), MATCH under OR or NOT, phrase or proximity matching."
         },
         {
           "id": "search.analyzer",
@@ -723,7 +731,7 @@
               "test": "configurable_pipeline_scores_and_highlights_fixed_corpus"
             }
           ],
-          "closes_in": "I10",
+          "closes_in": "unassigned",
           "note": "Configured in the index, not in rrflowQL."
         },
         {

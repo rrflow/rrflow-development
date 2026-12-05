@@ -302,3 +302,24 @@ fn variable_defaults_are_typed_and_do_not_create_another_parameter_model() {
     );
     bind_graphql(&request, &catalog).unwrap();
 }
+
+#[test]
+fn graphql_match_all_binds_to_the_rrflowql_match_all() {
+    let catalog = catalog();
+    for (graphql, rrflowql) in [("MATCH", "MATCH"), ("MATCH_ALL", "MATCH ALL")] {
+        let request = GraphqlRequest {
+            contract_version: 1,
+            document: format!(
+                r#"query Text {{ record(kind: "document" validAt: 100 knownAt: HEAD where: [{{field: "status", comparison: {graphql}, value: "open review"}}]) {{ id status }} }}"#
+            ),
+            operation_name: Some("Text".into()),
+            variables: Parameters::new(),
+        };
+        let lowered = bind_graphql(&request, &catalog).unwrap();
+        let text = format!(
+            "FROM record:document AT VALID 100 KNOWN HEAD WHERE status {rrflowql} \"open review\" PROJECT id, status"
+        );
+        let parsed = bind(&parse(&text).unwrap(), &Parameters::new(), &catalog).unwrap();
+        assert_eq!(lowered, parsed, "{graphql}");
+    }
+}

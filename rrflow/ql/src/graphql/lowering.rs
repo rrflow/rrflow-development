@@ -508,6 +508,7 @@ pub(super) fn lower_filters(value: &Value, parameters: &Parameters) -> Result<Ve
                 "GT" => ComparisonOperator::GreaterThan,
                 "GTE" => ComparisonOperator::GreaterThanOrEqual,
                 "MATCH" => ComparisonOperator::Match,
+                "MATCH_ALL" => ComparisonOperator::MatchAll,
                 token => {
                     return graphql_error(format!("GraphQL comparison {token:?} is not supported"))
                 }

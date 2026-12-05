@@ -21,6 +21,8 @@ On 2026-12-02 ORDER BY moved into the engine, with OFFSET, `COUNT(*)` and WHERE 
 
 On 2026-12-05 GROUP BY moved into the engine with `COUNT`, `SUM`, `MIN`, `MAX` and `AVG`, ordered and paged by key or total, executing in DataFusion at the read stamp ([journal](../../evidence/change-journals/gate-f/group-by-in-rrflowql-20261205.md)). Multi-word MATCH remains, so this item stays open.
 
+On 2026-12-05 the text part was found already half built: a MATCH of several words was accepted and ranked every document holding any of them, so the record's "takes one word" overstated it. `MATCH ALL` now ranks only documents holding every word, through the scan and the commit-time index, with the same scores; `MATCH ANY` names the existing rule ([journal](../../evidence/change-journals/gate-f/match-all-in-rrflowql-20261205.md)). With GROUP BY, ORDER BY and SUM in the engine, the closure evidence below is met on branch `claude/project-thread-iuckna`; this item closes in the ledger when that branch merges.
+
 ## Impact
 
 Aggregation and multi-word text questions finish in the client, so timings and correctness for them are not the engine's.

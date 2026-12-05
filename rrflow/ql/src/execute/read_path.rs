@@ -202,6 +202,7 @@ impl ReadPath {
                 }
                 crate::plan::CommitIndexProbe::Bm25 {
                     query,
+                    terms,
                     config,
                     top_k,
                 } => match engine.runtime().lexical_search(
@@ -209,6 +210,7 @@ impl ReadPath {
                     rrflow_db::LexicalQuery {
                         index: id,
                         text: query,
+                        terms: *terms,
                         valid_at: shape.valid_at,
                         top_k: *top_k,
                         max_keys,

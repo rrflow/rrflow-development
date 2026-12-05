@@ -184,6 +184,7 @@ pub(super) fn comparison_label(comparison: ComparisonOperator) -> &'static str {
         ComparisonOperator::GreaterThan => ">",
         ComparisonOperator::GreaterThanOrEqual => ">=",
         ComparisonOperator::Match => "MATCH",
+        ComparisonOperator::MatchAll => "MATCH ALL",
     }
 }
 
