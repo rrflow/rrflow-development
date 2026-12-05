@@ -205,6 +205,29 @@ fn deterministic_condition_corpus_never_panics() {
 }
 
 #[test]
+fn traversal_targets_parse_canonically_and_must_differ_from_the_start() {
+    let text = "from traverse:edge start node:alpha to node:\"cursor:7\" direction both depth 4 at valid 1 known head project path";
+    let query = parse(text).unwrap();
+    let Source::Traversal { target, .. } = &query.source else {
+        panic!("expected traversal")
+    };
+    assert_eq!(target.as_ref().unwrap().id.as_str(), "cursor:7");
+    let canonical = query.canonical();
+    assert_eq!(
+        canonical,
+        "FROM traverse:edge START node:alpha TO node:\"cursor:7\" DIRECTION BOTH DEPTH 4 AT VALID 1 KNOWN HEAD PROJECT path"
+    );
+    assert_eq!(parse(&canonical).unwrap(), query);
+    for invalid in [
+        "FROM traverse:edge START node:alpha TO node:alpha DIRECTION BOTH DEPTH 4 AT VALID 1 KNOWN HEAD PROJECT path",
+        "FROM traverse:edge START node:alpha TO DIRECTION BOTH DEPTH 4 AT VALID 1 KNOWN HEAD PROJECT path",
+        "FROM traverse:edge START node:alpha TO node DIRECTION BOTH DEPTH 4 AT VALID 1 KNOWN HEAD PROJECT path",
+    ] {
+        assert!(parse(invalid).is_err(), "{invalid}");
+    }
+}
+
+#[test]
 fn traversal_start_ids_round_trip_exactly_when_quoted() {
     let ids = [
         "1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",

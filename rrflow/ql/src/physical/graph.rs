@@ -31,6 +31,7 @@ mod tests;
 pub(crate) struct TraversalPlan {
     pub(crate) relation: RuntimeType,
     pub(crate) start: RuntimeRef,
+    pub(crate) target: Option<RuntimeRef>,
     pub(crate) direction: TraversalDirection,
     pub(crate) max_depth: u16,
 }
@@ -41,11 +42,13 @@ impl TraversalPlan {
             Source::Traversal {
                 relation,
                 start,
+                target,
                 direction,
                 max_depth,
             } => Some(Self {
                 relation: relation.clone(),
                 start: start.clone(),
+                target: target.clone(),
                 direction: *direction,
                 max_depth: *max_depth,
             }),
@@ -281,9 +284,14 @@ impl<'a> AdjacencyExpansion<'a> {
                     }
                 }
             }
+            let found = walk
+                .plan
+                .target
+                .as_ref()
+                .is_some_and(|target| reached.contains(target));
             walk.visited.extend(reached);
             walk.depth += 1;
-            if walk.depth >= walk.plan.max_depth || next.is_empty() {
+            if found || walk.depth >= walk.plan.max_depth || next.is_empty() {
                 walk.done = true;
                 walk.frontier.clear();
             } else {
@@ -296,13 +304,15 @@ impl<'a> AdjacencyExpansion<'a> {
 
 /// Breadth-first rows over the authenticated changes. Each node's incident
 /// relations are visited in relation-reference order, so the result equals a
-/// scan of every relation of the type in that order.
+/// scan of every relation of the type in that order. With a target, only the
+/// row that first reaches it is returned, or none within the depth.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn traversal_rows(
     changes: &[RuntimeChange],
     scope: &ScopeId,
     relation_kind: &RuntimeType,
     start: &RuntimeRef,
+    target: Option<&RuntimeRef>,
     direction: TraversalDirection,
     max_depth: u16,
     valid_at: u64,
@@ -342,6 +352,17 @@ pub(crate) fn traversal_rows(
                 continue;
             }
             let next_depth = depth + 1;
+            // A shortest-path search yields only the row that reaches its
+            // target; breadth-first order makes it a fewest-hops path.
+            let reached_target = target == Some(next);
+            if target.is_some() && !reached_target {
+                queue.push_back((next.clone(), next_depth, {
+                    let mut next_path = path.clone();
+                    next_path.push(next.clone());
+                    next_path
+                }));
+                continue;
+            }
             let mut next_path = path.clone();
             next_path.push(next.clone());
             let mut values = BTreeMap::new();
@@ -387,6 +408,9 @@ pub(crate) fn traversal_rows(
                 ),
                 values,
             });
+            if reached_target {
+                return rows;
+            }
             queue.push_back((next.clone(), next_depth, next_path));
         }
     }

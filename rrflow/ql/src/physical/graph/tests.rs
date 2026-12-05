@@ -68,6 +68,7 @@ fn deep_expansion_reduces_each_supplied_change_once() {
             &[TraversalPlan {
                 relation: RuntimeType::new("link").unwrap(),
                 start: node(0),
+                target: None,
                 direction: TraversalDirection::Outgoing,
                 max_depth: depth,
             }],
@@ -93,6 +94,62 @@ fn deep_expansion_reduces_each_supplied_change_once() {
             expansion.reduction_visits
         );
     }
+}
+
+#[test]
+fn a_target_stops_expansion_at_the_level_that_reaches_it() {
+    let scope = scope();
+    let target = node(3);
+    let mut expansion = AdjacencyExpansion::new(
+        &scope,
+        100,
+        u64::MAX,
+        &[],
+        &[TraversalPlan {
+            relation: RuntimeType::new("link").unwrap(),
+            start: node(0),
+            target: Some(target.clone()),
+            direction: TraversalDirection::Outgoing,
+            max_depth: 32,
+        }],
+    );
+    assert_eq!(expansion.next(&[start()]).len(), 1);
+    let mut levels = 0;
+    for index in 0..32 {
+        let edge = edge(index);
+        assert_eq!(expansion.next(std::slice::from_ref(&edge)).len(), 1);
+        levels += 1;
+        if expansion.next(&[edge]).is_empty() {
+            break;
+        }
+    }
+    assert_eq!(levels, 3, "the walk reads no level past its target");
+    assert!(expansion.walks[0].visited.contains(&target));
+
+    let mut changes = vec![start()];
+    changes.extend((0..8).map(edge));
+    let rows = |target: &RuntimeRef| {
+        traversal_rows(
+            &changes,
+            &scope,
+            &RuntimeType::new("link").unwrap(),
+            &node(0),
+            Some(target),
+            TraversalDirection::Outgoing,
+            32,
+            100,
+            u64::MAX,
+        )
+    };
+    let found = rows(&target);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].values["depth"], RuntimeValue::Unsigned(3));
+    assert_eq!(found[0].values["node_id"], string("n3".to_owned()));
+    let RuntimeValue::List(path) = &found[0].values["path"] else {
+        panic!("path is a list");
+    };
+    assert_eq!(path.len(), 4);
+    assert!(rows(&node(40)).is_empty());
 }
 
 /// Independent chronological replay of the pre-change semantics. Unlike the

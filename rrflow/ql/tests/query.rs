@@ -242,6 +242,7 @@ fn fixture_sources() -> Vec<Source> {
         Source::Traversal {
             relation: RuntimeType::new("depends_on").unwrap(),
             start: RuntimeRef::new("document", "a").unwrap(),
+            target: None,
             direction: rrflow_ql::TraversalDirection::Outgoing,
             max_depth: 3,
         },
@@ -1228,6 +1229,7 @@ fn a_schemaless_record_table_can_start_a_traversal() {
         &[Source::Traversal {
             relation: cites,
             start: second,
+            target: None,
             direction: rrflow_ql::TraversalDirection::Incoming,
             max_depth: 1,
         }],

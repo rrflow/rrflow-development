@@ -243,6 +243,10 @@ pub enum Source {
     Traversal {
         relation: RuntimeType,
         start: RuntimeRef,
+        /// With a target the traversal is a shortest-path search: it stops
+        /// expanding once the target is reached and yields only its row.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        target: Option<RuntimeRef>,
         direction: TraversalDirection,
         max_depth: u16,
     },
@@ -263,12 +267,21 @@ impl Source {
             Self::Traversal {
                 relation,
                 start,
+                target,
                 direction,
                 max_depth,
             } => format!(
-                "traverse:{relation} START {}:{} DIRECTION {} DEPTH {max_depth}",
+                "traverse:{relation} START {}:{}{} DIRECTION {} DEPTH {max_depth}",
                 start.kind,
                 traversal_id(start.id.as_str()),
+                target
+                    .as_ref()
+                    .map(|target| format!(
+                        " TO {}:{}",
+                        target.kind,
+                        traversal_id(target.id.as_str())
+                    ))
+                    .unwrap_or_default(),
                 direction.canonical()
             ),
             Self::Claim {

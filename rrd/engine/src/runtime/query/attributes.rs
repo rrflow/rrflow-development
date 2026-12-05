@@ -433,14 +433,21 @@ pub(super) fn source_identity(source: &Source) -> (&'static str, String) {
         Source::Traversal {
             relation,
             start,
+            target,
             direction,
             max_depth,
         } => (
             "traversal",
-            format!(
-                "{relation}:{}:{}:{direction:?}:{max_depth}",
-                start.kind, start.id
-            ),
+            match target {
+                Some(target) => format!(
+                    "{relation}:{}:{}:{}:{}:{direction:?}:{max_depth}",
+                    start.kind, start.id, target.kind, target.id
+                ),
+                None => format!(
+                    "{relation}:{}:{}:{direction:?}:{max_depth}",
+                    start.kind, start.id
+                ),
+            },
         ),
         Source::Claim { predicate } => (
             "claim",

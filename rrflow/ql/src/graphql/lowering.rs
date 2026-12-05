@@ -81,6 +81,7 @@ pub fn derive_graphql_schema(catalog: &Catalog, known_at_cursor: u64) -> Result<
                     id: RuntimeId::new("graphql-schema-start")
                         .map_err(|error| Error::Graphql(error.to_string()))?,
                 },
+                target: None,
                 direction: TraversalDirection::Both,
                 max_depth: 1,
             },
@@ -386,6 +387,7 @@ pub(super) fn lower_source(
                 relation,
                 start: RuntimeRef::parse(start_kind, start_id)
                     .map_err(|error| Error::Graphql(error.to_string()))?,
+                target: None,
                 direction,
                 max_depth: u16::try_from(depth)
                     .map_err(|_| Error::Graphql("GraphQL depth exceeds u16".into()))?,

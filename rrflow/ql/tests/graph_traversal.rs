@@ -861,3 +861,105 @@ fn temporal_traversal_preserves_exact_rows_after_durable_reopen() {
         assert_eq!(execution.selected_versions, versions);
     }
 }
+
+/// A traversal with a target is the full traversal's row for that target:
+/// breadth-first order makes its path a fewest-hops path, and the same
+/// tie-break picks the same one.
+fn shortest_paths<E: StorageEngine>(engine: &E, seed: u64) -> Vec<QueryExecution> {
+    let cursors = commit_random_graph(engine, seed);
+    let head = engine.runtime().read_stamp(&scope()).unwrap();
+    let log = engine
+        .runtime()
+        .read_changes(&head, 0, usize::MAX)
+        .unwrap()
+        .changes;
+    let middle = cursors[cursors.len() / 2];
+    let mut executions = Vec::new();
+    let mut found = 0;
+    for start in ["n0", "n1", "n2"] {
+        for target in ["n0", "n3", "n4", "n5", "absent"] {
+            if start == target {
+                continue;
+            }
+            for direction in ["OUTGOING", "BOTH"] {
+                for depth in [1_u16, 4] {
+                    for valid_at in [120_u64, 500] {
+                        for (known, known_at) in [
+                            ("HEAD".to_owned(), head.commit_cursor),
+                            (middle.to_string(), middle),
+                        ] {
+                            let text = format!(
+                                "FROM traverse:link START node:{start} TO node:{target} DIRECTION {direction} DEPTH {depth} AT VALID {valid_at} KNOWN {known} PROJECT *"
+                            );
+                            let execution = run(engine, &head, &text);
+                            let expected = oracle_rows(
+                                &log,
+                                &kind("link"),
+                                &node(start),
+                                direction,
+                                depth,
+                                valid_at,
+                                known_at,
+                            )
+                            .into_iter()
+                            .filter(|(_, values)| {
+                                values["node_id"] == RuntimeValue::String(target.into())
+                            })
+                            .collect::<Rows>();
+                            assert!(expected.len() <= 1);
+                            assert_eq!(rows(&execution), expected, "seed {seed}: {text}");
+                            found += expected.len();
+                            executions.push(execution);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(found > 0, "seed {seed} reached no target");
+    executions
+}
+
+#[test]
+fn shortest_path_is_the_traversal_row_of_its_target_on_every_engine() {
+    for seed in 1..=3 {
+        shortest_paths(&RrflowMxStore::new(), seed);
+    }
+    let memory = shortest_paths(&RrflowMxStore::new(), 4);
+    let directory = tempfile::tempdir().unwrap();
+    let kv = RrflowKvStore::open(directory.path()).unwrap();
+    let durable = shortest_paths(&kv, 4);
+    assert_eq!(memory, durable);
+}
+
+#[test]
+fn shortest_path_reads_no_level_past_its_target() {
+    let store = RrflowMxStore::new();
+    let read = chain_engram(&store, 0);
+    let full = run(
+        &store,
+        &read,
+        "FROM traverse:link START node:a DIRECTION OUTGOING DEPTH 8 AT VALID 100 KNOWN HEAD PROJECT node_id, depth, path",
+    );
+    let shortest = run(
+        &store,
+        &read,
+        "FROM traverse:link START node:a TO node:b DIRECTION OUTGOING DEPTH 8 AT VALID 100 KNOWN HEAD PROJECT node_id, depth, path",
+    );
+    let shortest_rows = rows(&shortest);
+    assert_eq!(shortest_rows.len(), 1);
+    let (_, values) = shortest_rows.iter().next().unwrap();
+    assert_eq!(values["node_id"], RuntimeValue::String("b".into()));
+    assert_eq!(values["depth"], RuntimeValue::Unsigned(1));
+    // The full walk reads the adjacency of a, b, c and d; the search for b
+    // stops after the first level.
+    assert_eq!(path_keys(&full, RuntimeReadAccessPath::RelationVersions), 3);
+    assert_eq!(
+        path_keys(&shortest, RuntimeReadAccessPath::RelationVersions),
+        1
+    );
+    assert!(
+        path_keys(&shortest, RuntimeReadAccessPath::AdjacencyVersions)
+            < path_keys(&full, RuntimeReadAccessPath::AdjacencyVersions)
+    );
+}

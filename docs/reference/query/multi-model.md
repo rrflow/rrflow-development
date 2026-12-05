@@ -70,8 +70,9 @@ The current established source families are:
 - `claim` or `claim:<predicate>` for resolved bitemporal claims;
 - `series:<kind>` where `<kind>` is the referenced series-record kind;
 - `geo:<kind>` where `<kind>` is the geospatial value's reference kind; and
-- `traverse:<relation> START <kind>:<id> DIRECTION <OUTGOING|INCOMING|BOTH>
-  DEPTH <1..32>` for bounded recursive graph expansion.
+- `traverse:<relation> START <kind>:<id> [TO <kind>:<id>] DIRECTION
+  <OUTGOING|INCOMING|BOTH> DEPTH <1..32>` for bounded recursive graph
+  expansion, or, with `TO`, a shortest-path search.
 
 Traversal start IDs that begin with a digit or contain query punctuation or
 whitespace must be double-quoted, for example `START node:"123abc"`. Existing
@@ -95,6 +96,14 @@ orders relations canonically, returns the first deterministic shortest path to
 each reached node, and suppresses cycles with a visited set. Direction and a
 maximum depth are mandatory. Each row exposes its depth, reached node, edge,
 endpoints, and complete node path.
+
+With `TO <kind>:<id>` the traversal is a shortest-path search. It stops
+reading at the level that reaches the target and returns only the target's
+row, whose `path` is the fewest-hops path and whose `depth` is its length; it
+returns no row when the target is not reached within the depth. The row is
+the same one the full traversal returns for that node. The target must differ
+from the start and be an endpoint type of the relation. Paths are counted in
+hops; a path weighted by an edge field is not implemented.
 
 Filters preserve a typed comparison operator through parsing, binding, plan
 digests, and execution. The grammar supports `=`, `!=`, `<`, `<=`, `>`, and

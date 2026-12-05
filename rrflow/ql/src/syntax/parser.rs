@@ -188,6 +188,24 @@ impl Parser {
         let start_id = self.traversal_id()?;
         let start = RuntimeRef::parse(start_kind, start_id)
             .map_err(|error| ParseError::new(offset, error.to_string()))?;
+        let target = if self.peek().is_some_and(|token| token.is_keyword("TO")) {
+            self.cursor += 1;
+            let target_offset = self.peek().map_or(offset, |token| token.offset);
+            let target_kind = self.word("traversal target kind")?;
+            self.punctuation(TokenKind::Colon, "':' in traversal target")?;
+            let target_id = self.traversal_id()?;
+            let target = RuntimeRef::parse(target_kind, target_id)
+                .map_err(|error| ParseError::new(target_offset, error.to_string()))?;
+            if target == start {
+                return Err(ParseError::new(
+                    target_offset,
+                    "traversal target must differ from its start",
+                ));
+            }
+            Some(target)
+        } else {
+            None
+        };
         self.keyword("DIRECTION")?;
         let direction_token = self.next("traversal direction")?;
         let TokenKind::Word(direction) = &direction_token.kind else {
@@ -225,6 +243,7 @@ impl Parser {
         Ok(Source::Traversal {
             relation,
             start,
+            target,
             direction,
             max_depth,
         })
@@ -508,12 +527,12 @@ impl Parser {
     }
 
     fn traversal_id(&mut self) -> Result<String, ParseError> {
-        let token = self.next("traversal start ID")?;
+        let token = self.next("traversal node ID")?;
         match &token.kind {
             TokenKind::Word(value) | TokenKind::String(value) => Ok(value.clone()),
             _ => Err(ParseError::new(
                 token.offset,
-                format!("expected traversal start ID, found {}", token.describe()),
+                format!("expected traversal node ID, found {}", token.describe()),
             )),
         }
     }

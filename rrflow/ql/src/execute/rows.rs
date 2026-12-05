@@ -159,6 +159,7 @@ pub(super) fn rows_for_source(
         Source::Traversal {
             relation,
             start,
+            target,
             direction,
             max_depth,
         } => crate::physical::graph::traversal_rows(
@@ -166,6 +167,7 @@ pub(super) fn rows_for_source(
             scope,
             relation,
             start,
+            target.as_ref(),
             *direction,
             *max_depth,
             valid_at,

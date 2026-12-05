@@ -38,7 +38,7 @@ The query language: RRFlow's own, not SQL. Every query names the time it asks ab
 ```
 [SELECT <fields> | COUNT(*)]
 FROM <record|relation|event|series|geo>:<type>
-   | traverse:<relation> START <kind>:<id> DIRECTION OUTGOING|INCOMING|BOTH DEPTH <n>
+   | traverse:<relation> START <kind>:<id> [TO <kind>:<id>] DIRECTION OUTGOING|INCOMING|BOTH DEPTH <n>
    | claim[:<predicate>]
 [JOIN <source> ON a = b]
 AT VALID <time> KNOWN <cursor|HEAD>
@@ -54,6 +54,7 @@ AT VALID <time> KNOWN <cursor|HEAD>
 | `OFFSET`, `COUNT(*)` | built on 2026-12-02 |
 | One equality `JOIN` | built |
 | Traversal, depth 1 to 32, one relation, one start | built |
+| Shortest path: traversal `TO` a target, fewest hops, stops at the target's level | built on 2026-12-05 |
 | `BEGIN; MUTATE …; COMMIT` transaction program | built |
 | `TABLE …` and `DROP TABLE …` schema statements in a transaction program | built on 2026-12-05 |
 | `GROUP BY`, `SUM` | absent; a test asserts the parser refuses `GROUP BY` |

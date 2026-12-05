@@ -287,7 +287,10 @@ pub(crate) fn fields_for_source(
             Vec::new(),
         ),
         Source::Traversal {
-            relation, start, ..
+            relation,
+            start,
+            target,
+            ..
         } => {
             let definition = schema.relations.get(relation).ok_or_else(|| {
                 Error::Binding(format!(
@@ -312,6 +315,15 @@ pub(crate) fn fields_for_source(
                     "traversal start type {} is not an endpoint of relation {relation}",
                     start.kind
                 )));
+            }
+            if let Some(target) = target {
+                if !definition.from.contains(&target.kind) && !definition.to.contains(&target.kind)
+                {
+                    return Err(Error::Binding(format!(
+                        "traversal target type {} is not an endpoint of relation {relation}",
+                        target.kind
+                    )));
+                }
             }
             (
                 &[

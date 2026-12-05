@@ -39,7 +39,7 @@
     {
       "id": "I6",
       "title": "Graph patterns, shortest path, edge filters and links in joins",
-      "state": "planned"
+      "state": "in_progress"
     },
     {
       "id": "I7",
@@ -634,10 +634,23 @@
           "group": "graph",
           "capability": "Shortest path between two records",
           "reference_term": "shortest path algorithm",
-          "status": "missing",
-          "rrflow_form": "",
-          "proof": [],
-          "closes_in": "I6"
+          "status": "built",
+          "rrflow_form": "traverse:rel START k:id TO k:id DIRECTION .. DEPTH n",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/graph_traversal.rs",
+              "test": "shortest_path_is_the_traversal_row_of_its_target_on_every_engine"
+            },
+            {
+              "file": "rrflow/ql/tests/graph_traversal.rs",
+              "test": "shortest_path_reads_no_level_past_its_target"
+            },
+            {
+              "file": "rrflow/ql/tests/syntax_parser.rs",
+              "test": "traversal_targets_parse_canonically_and_must_differ_from_the_start"
+            }
+          ],
+          "note": "Increment I6: fewest hops, stopping at the target. Paths weighted by an edge field are not built."
         },
         {
           "id": "search.full-text",
