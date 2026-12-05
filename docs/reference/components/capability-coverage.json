@@ -1,0 +1,824 @@
+{
+  "contract_version": 1,
+  "measured_at": {
+    "revision": "29e41a6",
+    "date": "2026-12-05"
+  },
+  "statuses": [
+    "built",
+    "partial",
+    "missing",
+    "rejected"
+  ],
+  "increments": [
+    {
+      "id": "I1",
+      "title": "Check a schema revision against current data",
+      "state": "done"
+    },
+    {
+      "id": "I2",
+      "title": "This coverage list",
+      "state": "in_progress"
+    },
+    {
+      "id": "I3",
+      "title": "Move the schema subject out of rrflow-core",
+      "state": "planned"
+    },
+    {
+      "id": "I4",
+      "title": "Declare schemas in rrflowQL",
+      "state": "planned"
+    },
+    {
+      "id": "I5",
+      "title": "Value checks and richer field types",
+      "state": "planned"
+    },
+    {
+      "id": "I6",
+      "title": "Graph patterns, shortest path, edge filters and links in joins",
+      "state": "planned"
+    },
+    {
+      "id": "I7",
+      "title": "Nearest-neighbour and hybrid search in rrflowQL",
+      "state": "planned"
+    },
+    {
+      "id": "I8",
+      "title": "GROUP BY and aggregates (POAM-066)",
+      "state": "planned"
+    },
+    {
+      "id": "I9",
+      "title": "Policy-aware live queries (POAM-097)",
+      "state": "planned"
+    },
+    {
+      "id": "I10",
+      "title": "Multi-word full-text MATCH (POAM-066)",
+      "state": "planned"
+    }
+  ],
+  "sections": [
+    {
+      "id": "rrflowql",
+      "component": "rrflowQL",
+      "crate": "rrflow/ql",
+      "reference": {
+        "product": "SurrealDB",
+        "surface": "SurrealQL",
+        "version": "3.2.4",
+        "source": "https://surrealdb.com/docs/surrealql"
+      },
+      "capabilities": [
+        {
+          "id": "read.filter-compare",
+          "group": "read",
+          "capability": "Compare a field with a value",
+          "reference_term": "WHERE with comparison operators",
+          "status": "built",
+          "rrflow_form": "WHERE field = | != | < | <= | > | >= value",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query.rs",
+              "test": "typed_comparisons_match_every_persistent_engine_and_reject_unsupported_ordering"
+            }
+          ]
+        },
+        {
+          "id": "read.filter-logic",
+          "group": "read",
+          "capability": "Combine filters with and, or, not and membership",
+          "reference_term": "WHERE with AND, OR, NOT, IN",
+          "status": "built",
+          "rrflow_form": "WHERE a AND (b OR NOT c) AND d IN (...)",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/ordering_and_counting.rs",
+              "test": "or_not_and_in_match_a_two_valued_reference"
+            }
+          ]
+        },
+        {
+          "id": "read.order",
+          "group": "read",
+          "capability": "Sort results",
+          "reference_term": "ORDER BY",
+          "status": "built",
+          "rrflow_form": "ORDER BY key [ASC|DESC], nulls placed as PostgreSQL places them",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/ordering_and_counting.rs",
+              "test": "order_by_sorts_by_its_keys_with_postgres_null_placement_then_by_identity"
+            }
+          ]
+        },
+        {
+          "id": "read.page",
+          "group": "read",
+          "capability": "Page through results",
+          "reference_term": "LIMIT and START",
+          "status": "built",
+          "rrflow_form": "LIMIT n OFFSET m",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/ordering_and_counting.rs",
+              "test": "offset_and_limit_page_every_row_exactly_once_in_order"
+            }
+          ]
+        },
+        {
+          "id": "read.count",
+          "group": "read",
+          "capability": "Count rows",
+          "reference_term": "count()",
+          "status": "built",
+          "rrflow_form": "SELECT COUNT(*)",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/ordering_and_counting.rs",
+              "test": "count_returns_one_row_with_the_number_of_rows_every_predicate_admits"
+            }
+          ]
+        },
+        {
+          "id": "read.project",
+          "group": "read",
+          "capability": "Return selected fields of schemaless documents",
+          "reference_term": "SELECT field list",
+          "status": "built",
+          "rrflow_form": "SELECT over document families",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query.rs",
+              "test": "schemaless_document_projection_and_graph_join_survive_reopen"
+            }
+          ]
+        },
+        {
+          "id": "read.explain",
+          "group": "read",
+          "capability": "Explain a plan and what it cost",
+          "reference_term": "EXPLAIN",
+          "status": "built",
+          "rrflow_form": "EXPLAIN, EXPLAIN ANALYZE",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query.rs",
+              "test": "explain_analyze_reports_governed_streaming_plane_and_preserves_reference_rows"
+            }
+          ]
+        },
+        {
+          "id": "read.time-travel",
+          "group": "read",
+          "capability": "Read as of a valid time and a known-at time",
+          "reference_term": "VERSION clause",
+          "status": "built",
+          "rrflow_form": "AT VALID t KNOWN t",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query.rs",
+              "test": "valid_time_and_known_at_are_stable_across_profiles_and_rrflow_kv_reopen"
+            }
+          ],
+          "note": "Bi-temporal: two times where the reference has one."
+        },
+        {
+          "id": "read.by-id",
+          "group": "read",
+          "capability": "Read one record by its identity",
+          "reference_term": "record ID selection",
+          "status": "built",
+          "rrflow_form": "FROM family:kind WHERE id = ...",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/identity_reads.rs",
+              "test": "addressed_id_queries_stay_bounded_and_match_family_history_across_native_reopen"
+            }
+          ]
+        },
+        {
+          "id": "read.id-range",
+          "group": "read",
+          "capability": "Read a range of identities",
+          "reference_term": "record ID ranges",
+          "status": "built",
+          "rrflow_form": "identity range predicates",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/identity_ranges.rs",
+              "test": "identity_ranges_preserve_complete_temporal_histories_and_native_reopen"
+            }
+          ]
+        },
+        {
+          "id": "read.parameters",
+          "group": "read",
+          "capability": "Bind parameters into a query",
+          "reference_term": "$parameters",
+          "status": "partial",
+          "rrflow_form": "bound parameters in identity ranges and MUTATE bindings",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/identity_ranges.rs",
+              "test": "identity_ranges_resolve_parameters_and_preserve_fallback_predicates"
+            }
+          ],
+          "closes_in": "unassigned",
+          "note": "Bound in identity ranges and transaction bindings; not a general expression parameter."
+        },
+        {
+          "id": "read.timeout",
+          "group": "read",
+          "capability": "Bound how long a query may run",
+          "reference_term": "TIMEOUT",
+          "status": "partial",
+          "rrflow_form": "operation budget, fail closed",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query.rs",
+              "test": "binding_and_budget_fail_closed"
+            }
+          ],
+          "closes_in": "unassigned",
+          "note": "A budget, not a per-statement clause."
+        },
+        {
+          "id": "read.group",
+          "group": "read",
+          "capability": "Group rows and aggregate them",
+          "reference_term": "GROUP BY with math::sum and other aggregates",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "I8"
+        },
+        {
+          "id": "read.subquery",
+          "group": "read",
+          "capability": "Use a query inside another",
+          "reference_term": "subqueries",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "read.computed",
+          "group": "read",
+          "capability": "Compute values in a projection",
+          "reference_term": "expressions and operators in SELECT",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "read.functions",
+          "group": "read",
+          "capability": "Call built-in functions (string, math, time, array)",
+          "reference_term": "function library",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "read.omit-split-fetch",
+          "group": "read",
+          "capability": "Omit fields, split arrays, fetch linked records inline",
+          "reference_term": "OMIT, SPLIT, FETCH",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "I6",
+          "note": "Fetching linked records closes with graph work; OMIT and SPLIT are unassigned."
+        },
+        {
+          "id": "read.series-geo",
+          "group": "read",
+          "capability": "Query time series and geospatial families",
+          "reference_term": "time series and geo functions",
+          "status": "built",
+          "rrflow_form": "FROM series:kind, FROM geo:kind",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query.rs",
+              "test": "series_and_geo_queries_match_every_persistent_engine"
+            }
+          ]
+        },
+        {
+          "id": "write.transaction",
+          "group": "write",
+          "capability": "Run statements as one transaction",
+          "reference_term": "BEGIN, COMMIT, CANCEL",
+          "status": "built",
+          "rrflow_form": "BEGIN; MUTATE $b; COMMIT | CANCEL;",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/syntax_parser.rs",
+              "test": "transaction_programs_are_bounded_canonical_and_have_one_disposition"
+            }
+          ]
+        },
+        {
+          "id": "write.statements",
+          "group": "write",
+          "capability": "Create, update, relate and delete in the language",
+          "reference_term": "CREATE, INSERT, UPDATE, UPSERT, RELATE, DELETE",
+          "status": "partial",
+          "rrflow_form": "MUTATE $binding with a typed mutation batch",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/syntax_parser.rs",
+              "test": "transaction_programs_are_bounded_canonical_and_have_one_disposition"
+            }
+          ],
+          "closes_in": "unassigned",
+          "note": "Writes arrive as a bound batch, not as statements written in rrflowQL."
+        },
+        {
+          "id": "schema.change-vs-data",
+          "group": "schema",
+          "capability": "A schema change is checked against current data",
+          "reference_term": "DEFINE FIELD over existing rows",
+          "status": "built",
+          "rrflow_form": "schema revision commit",
+          "proof": [
+            {
+              "file": "rrflow/db/src/access/semantic_commit/constraint_tests.rs",
+              "test": "tightened_schema_revisions_are_checked_against_current_data"
+            },
+            {
+              "file": "rrflow/db/src/access/semantic_commit/constraint_tests.rs",
+              "test": "dropped_tables_with_rows_are_refused_and_unchanged_tables_are_not_read"
+            }
+          ],
+          "note": "Increment I1."
+        },
+        {
+          "id": "schema.types-required",
+          "group": "schema",
+          "capability": "Field types and required fields",
+          "reference_term": "DEFINE FIELD ... TYPE",
+          "status": "partial",
+          "rrflow_form": "schema registry properties, checked on commit",
+          "proof": [
+            {
+              "file": "rrflow/core/src/schema/tests.rs",
+              "test": "required_properties_and_endpoint_types_fail_closed"
+            }
+          ],
+          "closes_in": "I4",
+          "note": "Enforced; not yet declared in rrflowQL."
+        },
+        {
+          "id": "schema.strict",
+          "group": "schema",
+          "capability": "Strict and schemaless tables",
+          "reference_term": "SCHEMAFULL, SCHEMALESS",
+          "status": "partial",
+          "rrflow_form": "logical model per table",
+          "proof": [
+            {
+              "file": "rrflow/core/src/schema/tests.rs",
+              "test": "strict_and_schemaless_or_conflicting_model_families_cannot_be_confused"
+            }
+          ],
+          "closes_in": "I4"
+        },
+        {
+          "id": "schema.unique",
+          "group": "schema",
+          "capability": "Unique values",
+          "reference_term": "DEFINE INDEX ... UNIQUE",
+          "status": "built",
+          "rrflow_form": "compound unique constraint",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/index_catalogue.rs",
+              "test": "compound_unique_constraint_rejects_a_prospective_commit_even_when_index_is_stale"
+            }
+          ]
+        },
+        {
+          "id": "schema.edge-endpoints",
+          "group": "schema",
+          "capability": "Restrict which kinds an edge joins and how many",
+          "reference_term": "TYPE RELATION IN ... OUT ...",
+          "status": "partial",
+          "rrflow_form": "relation endpoint types and cardinality",
+          "proof": [
+            {
+              "file": "rrflow/core/src/schema/tests.rs",
+              "test": "required_properties_and_endpoint_types_fail_closed"
+            },
+            {
+              "file": "rrflow/core/src/schema/tests.rs",
+              "test": "cardinality_is_measured_across_temporal_overlap"
+            }
+          ],
+          "closes_in": "I4",
+          "note": "Enforced; not yet declared in rrflowQL."
+        },
+        {
+          "id": "schema.value-checks",
+          "group": "schema",
+          "capability": "Check a value: range, length, allowed values, pattern",
+          "reference_term": "ASSERT",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "I5"
+        },
+        {
+          "id": "schema.richer-types",
+          "group": "schema",
+          "capability": "Datetime, duration, uuid, record link and named types",
+          "reference_term": "datetime, duration, uuid, record<T>, DEFINE TYPE",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "I5"
+        },
+        {
+          "id": "schema.defaults",
+          "group": "schema",
+          "capability": "Default, computed and read-only fields",
+          "reference_term": "DEFAULT, VALUE, READONLY",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "schema.on-delete",
+          "group": "schema",
+          "capability": "What happens to links when a record goes",
+          "reference_term": "REFERENCE ON DELETE",
+          "status": "partial",
+          "rrflow_form": "reject, cascade or explicit retirement",
+          "proof": [
+            {
+              "file": "rrflow/core/src/runtime/referential/tests.rs",
+              "test": "reject_cascade_and_explicit_retirement_preserve_historical_truth"
+            }
+          ],
+          "closes_in": "I4",
+          "note": "Behaviour exists; not declared in rrflowQL."
+        },
+        {
+          "id": "schema.indexes",
+          "group": "schema",
+          "capability": "Define, rebuild and remove indexes and views",
+          "reference_term": "DEFINE INDEX, REBUILD, DEFINE TABLE AS",
+          "status": "partial",
+          "rrflow_form": "index catalogue: count, grouped count, materialized view, BM25",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/index_catalogue.rs",
+              "test": "count_grouped_count_materialized_view_and_bm25_are_durable_artifacts"
+            },
+            {
+              "file": "rrflow/ql/tests/index_catalogue.rs",
+              "test": "lifecycle_is_identical_on_every_engine"
+            }
+          ],
+          "closes_in": "unassigned",
+          "note": "Catalogue operations, not rrflowQL statements."
+        },
+        {
+          "id": "schema.events",
+          "group": "schema",
+          "capability": "Run a reaction when data changes",
+          "reference_term": "DEFINE EVENT",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "schema.functions",
+          "group": "schema",
+          "capability": "User-defined functions",
+          "reference_term": "DEFINE FUNCTION",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "schema.params",
+          "group": "schema",
+          "capability": "Database-wide named values",
+          "reference_term": "DEFINE PARAM",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "schema.sequences",
+          "group": "schema",
+          "capability": "Sequences",
+          "reference_term": "DEFINE SEQUENCE",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "graph.traverse",
+          "group": "graph",
+          "capability": "Walk edges from a start record",
+          "reference_term": "arrow traversal ->edge->",
+          "status": "built",
+          "rrflow_form": "traverse:rel START k:id DIRECTION .. DEPTH n",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/graph_traversal.rs",
+              "test": "native_traversal_matches_the_exact_graph_oracle_on_every_engine"
+            }
+          ]
+        },
+        {
+          "id": "graph.recursive",
+          "group": "graph",
+          "capability": "Walk edges to a depth and keep the path",
+          "reference_term": "recursive paths",
+          "status": "partial",
+          "rrflow_form": "DEPTH n with path components",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/graph_traversal.rs",
+              "test": "mixed_kind_traversal_paths_preserve_component_boundaries_after_reopen"
+            }
+          ],
+          "closes_in": "I6"
+        },
+        {
+          "id": "graph.into-joins",
+          "group": "graph",
+          "capability": "Feed a traversal into joins and projections",
+          "reference_term": "traversal inside SELECT",
+          "status": "partial",
+          "rrflow_form": "traversal joined beside family ranges",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/graph_traversal.rs",
+              "test": "traversal_joins_expand_beside_static_family_ranges"
+            }
+          ],
+          "closes_in": "I6"
+        },
+        {
+          "id": "graph.join-links",
+          "group": "graph",
+          "capability": "Follow record links and join",
+          "reference_term": "record links, JOIN-like reads",
+          "status": "partial",
+          "rrflow_form": "JOIN ON a = b at one stamp",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query.rs",
+              "test": "equi_join_uses_one_stamp_matches_the_reference_oracle_and_is_strictly_bounded"
+            }
+          ],
+          "closes_in": "I6"
+        },
+        {
+          "id": "graph.edge-filters",
+          "group": "graph",
+          "capability": "Filter on edges while walking",
+          "reference_term": "->edge[WHERE ...]->",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "I6"
+        },
+        {
+          "id": "graph.patterns",
+          "group": "graph",
+          "capability": "Match a pattern of nodes and edges",
+          "reference_term": "graph pattern matching",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "I6"
+        },
+        {
+          "id": "graph.shortest-path",
+          "group": "graph",
+          "capability": "Shortest path between two records",
+          "reference_term": "shortest path algorithm",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "I6"
+        },
+        {
+          "id": "search.full-text",
+          "group": "search",
+          "capability": "Full-text search with ranking",
+          "reference_term": "@@ with BM25",
+          "status": "partial",
+          "rrflow_form": "WHERE field MATCH 'word' ranked by BM25",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/ordering_and_counting.rs",
+              "test": "match_ranking_pages_with_offset_and_counts_its_matches"
+            }
+          ],
+          "closes_in": "I10",
+          "note": "One word only."
+        },
+        {
+          "id": "search.analyzer",
+          "group": "search",
+          "capability": "Configure tokenising and highlight matches",
+          "reference_term": "DEFINE ANALYZER, search::highlight",
+          "status": "partial",
+          "rrflow_form": "BM25 pipeline configuration",
+          "proof": [
+            {
+              "file": "rrflow/ql/src/bm25.rs",
+              "test": "configurable_pipeline_scores_and_highlights_fixed_corpus"
+            }
+          ],
+          "closes_in": "I10",
+          "note": "Configured in the index, not in rrflowQL."
+        },
+        {
+          "id": "search.nearest",
+          "group": "search",
+          "capability": "Nearest-neighbour search in a query",
+          "reference_term": "KNN operator <|k|>",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "I7",
+          "note": "Vector search exists in rrflow/vector; not reachable from rrflowQL."
+        },
+        {
+          "id": "search.hybrid",
+          "group": "search",
+          "capability": "Combine vector and full-text ranking",
+          "reference_term": "search::rrf, hybrid search",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "I7"
+        },
+        {
+          "id": "search.vector-functions",
+          "group": "search",
+          "capability": "Vector distance and similarity functions",
+          "reference_term": "vector::similarity, vector::distance",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "I7"
+        },
+        {
+          "id": "live.subscribe",
+          "group": "live",
+          "capability": "Subscribe to changes",
+          "reference_term": "LIVE SELECT, KILL",
+          "status": "partial",
+          "rrflow_form": "semantic deltas from the engine",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/live_query.rs",
+              "test": "semantic_deltas_are_identical_across_every_engine"
+            }
+          ],
+          "closes_in": "I9",
+          "note": "Not yet filtered by row and field policy."
+        },
+        {
+          "id": "security.row-field",
+          "group": "security",
+          "capability": "Row and field permissions",
+          "reference_term": "PERMISSIONS FOR select, create, update, delete",
+          "status": "partial",
+          "rrflow_form": "compiled role policy before planning",
+          "proof": [
+            {
+              "file": "rrd/engine/src/engine/tests/security/policy.rs",
+              "test": "compiled_role_policy_injects_tenant_rows_and_fields_before_query_planning"
+            }
+          ],
+          "closes_in": "I9"
+        },
+        {
+          "id": "security.users",
+          "group": "security",
+          "capability": "Users, sign-in and access methods",
+          "reference_term": "DEFINE USER, DEFINE ACCESS",
+          "status": "rejected",
+          "rrflow_form": "",
+          "proof": [],
+          "note": "Owner: RRFlow does no auth; an upstream identity provider does."
+        },
+        {
+          "id": "scope.namespaces",
+          "group": "scope",
+          "capability": "Namespaces and databases",
+          "reference_term": "DEFINE NAMESPACE, DEFINE DATABASE, USE",
+          "status": "rejected",
+          "rrflow_form": "",
+          "proof": [],
+          "note": "RRFlow scopes by project and domain (POAM-098)."
+        },
+        {
+          "id": "lang.control-flow",
+          "group": "language",
+          "capability": "Variables and control flow in a script",
+          "reference_term": "LET, IF, FOR, BREAK, CONTINUE, THROW, RETURN, SLEEP",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "lang.introspection",
+          "group": "language",
+          "capability": "Describe the schema from inside the language",
+          "reference_term": "INFO, SHOW CHANGES",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "lang.graphql",
+          "group": "language",
+          "capability": "Answer GraphQL with the same plan",
+          "reference_term": "GraphQL endpoint",
+          "status": "built",
+          "rrflow_form": "GraphQL bound to the same query",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/graphql_equivalence.rs",
+              "test": "graphql_and_rrflowql_bind_to_identical_queries"
+            }
+          ]
+        },
+        {
+          "id": "lang.api",
+          "group": "language",
+          "capability": "Define HTTP endpoints in the database",
+          "reference_term": "DEFINE API",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "lang.files",
+          "group": "language",
+          "capability": "File buckets",
+          "reference_term": "DEFINE BUCKET",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "lang.extensions",
+          "group": "language",
+          "capability": "Load extensions",
+          "reference_term": "DEFINE EXTENSION",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        }
+      ]
+    },
+    {
+      "id": "rrflowmx",
+      "component": "rrflowMX",
+      "crate": "rrflow/mx",
+      "reference": {
+        "product": "SurrealDB",
+        "surface": "SurrealMX",
+        "version": null,
+        "source": "https://crates.io/crates/surrealmx"
+      },
+      "capabilities": []
+    },
+    {
+      "id": "rrflowtx",
+      "component": "rrflowTX",
+      "crate": "rrflow/tx",
+      "reference": null,
+      "capabilities": []
+    }
+  ]
+}
