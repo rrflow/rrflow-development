@@ -4,6 +4,7 @@ use crate::{
     record_batch_to_rows, ArrowSnapshot, BoundCondition, BoundFilter, ComparisonOperator, Error,
     OrderKey, Projection, QueryRow, Result,
 };
+use aggregate::AggregatePlan;
 use async_trait::async_trait;
 use datafusion::{
     common::ScalarValue,
@@ -22,7 +23,6 @@ use futures::{future::Either, FutureExt, StreamExt};
 use futures_timer::Delay;
 use rrflow_core::RuntimeValue;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
 use std::{
     sync::{
         atomic::{AtomicUsize, Ordering},
@@ -30,6 +30,11 @@ use std::{
     },
     time::{Duration, Instant},
 };
+
+mod aggregate;
+
+pub(crate) use aggregate::ranked_count_row;
+pub use aggregate::AGGREGATE_IDENTITY;
 
 const SNAPSHOT_TABLE: &str = "rrd_snapshot";
 const IDENTITY: &str = "__rrd_identity";
@@ -167,22 +172,6 @@ impl<'a> Evaluation<'a> {
     }
 }
 
-/// The identity of the row `COUNT(*)` returns. No result-identity family in
-/// `rrflow_core::result_identity` is labelled `aggregate`, so it cannot equal
-/// a stored row's identity, and it is never written to a derived artifact.
-pub const COUNT_IDENTITY: &str = "aggregate:count";
-
-/// The one row `COUNT(*)` returns.
-pub(crate) fn count_row(rows: usize) -> QueryRow {
-    QueryRow {
-        identity: COUNT_IDENTITY.into(),
-        values: BTreeMap::from([(
-            "count".into(),
-            RuntimeValue::Unsigned(u64::try_from(rows).unwrap_or(u64::MAX)),
-        )]),
-    }
-}
-
 /// Execute relational rrflowQL operators through DataFusion's logical and
 /// physical planners over the immutable Arrow snapshot captured for the read
 /// stamp. MATCH is excluded because BM25 scoring owns its ranking and limit.
@@ -247,6 +236,14 @@ async fn execute_snapshot_async(
         })?;
     let started = Instant::now();
     let input_rows = snapshot.rows;
+    let aggregation = match projection {
+        Projection::Aggregate(aggregation) if !ranked => Some(AggregatePlan::new(
+            aggregation,
+            &snapshot.schema,
+            input_rows,
+        )?),
+        _ => None,
+    };
     let input_batches = snapshot.batches.len();
     let source_columns = snapshot.schema.fields().len();
     let evidence = Arc::new(ProviderEvidence::default());
@@ -289,12 +286,24 @@ async fn execute_snapshot_async(
         frame = frame.filter(predicate).map_err(datafusion_error)?;
     }
 
-    // COUNT(*) needs neither order nor values: only how many rows survive.
-    let count = !ranked && *projection == Projection::Count;
-    if count {
+    if let Some(plan) = &aggregation {
         frame = frame
-            .select(vec![ident(IDENTITY)])
+            .aggregate(plan.groups.clone(), plan.totals.clone())
             .map_err(datafusion_error)?;
+        if !plan.groups.is_empty() {
+            // ORDER BY, then the keys, which are unique per group.
+            let keys = order
+                .iter()
+                .map(|key| ident(&key.field).sort(!key.descending, key.nulls_first))
+                .chain(plan.tie_break())
+                .collect();
+            frame = frame.sort(keys).map_err(datafusion_error)?;
+            if limit.is_some() || offset.is_some() {
+                frame = frame
+                    .limit(offset.unwrap_or(0), limit)
+                    .map_err(datafusion_error)?;
+            }
+        }
     } else {
         // The keys, then the identity, so every order is total and repeatable.
         let keys = order
@@ -303,19 +312,18 @@ async fn execute_snapshot_async(
             .chain(std::iter::once(ident(IDENTITY).sort(true, false)))
             .collect();
         frame = frame.sort(keys).map_err(datafusion_error)?;
-    }
-
-    if !ranked && !count {
-        if let Projection::Fields(fields) = projection {
-            let mut columns = Vec::with_capacity(fields.len() + 1);
-            columns.push(ident(IDENTITY));
-            columns.extend(fields.iter().cloned().map(ident));
-            frame = frame.select(columns).map_err(datafusion_error)?;
-        }
-        if limit.is_some() || offset.is_some() {
-            frame = frame
-                .limit(offset.unwrap_or(0), limit)
-                .map_err(datafusion_error)?;
+        if !ranked {
+            if let Projection::Fields(fields) = projection {
+                let mut columns = Vec::with_capacity(fields.len() + 1);
+                columns.push(ident(IDENTITY));
+                columns.extend(fields.iter().cloned().map(ident));
+                frame = frame.select(columns).map_err(datafusion_error)?;
+            }
+            if limit.is_some() || offset.is_some() {
+                frame = frame
+                    .limit(offset.unwrap_or(0), limit)
+                    .map_err(datafusion_error)?;
+            }
         }
     }
 
@@ -327,7 +335,6 @@ async fn execute_snapshot_async(
     let mut stream = datafusion::physical_plan::execute_stream(Arc::clone(&physical), task)
         .map_err(datafusion_error)?;
     let mut rows = Vec::new();
-    let mut counted = 0usize;
     let mut output_batches = 0usize;
     loop {
         let elapsed = started.elapsed();
@@ -351,10 +358,9 @@ async fn execute_snapshot_async(
                     )));
                 }
                 output_batches = output_batches.saturating_add(1);
-                if count {
-                    counted = counted.saturating_add(batch.num_rows());
-                } else {
-                    rows.extend(record_batch_to_rows(&batch)?);
+                match &aggregation {
+                    Some(plan) => rows.extend(plan.rows(&batch)?),
+                    None => rows.extend(record_batch_to_rows(&batch)?),
                 }
             }
             Either::Left((None, _)) => break,
@@ -372,9 +378,6 @@ async fn execute_snapshot_async(
             "DataFusion spilled {} bytes, budget allows {}",
             metrics.spilled_bytes, budget.max_spill_bytes
         )));
-    }
-    if count {
-        rows.push(count_row(counted));
     }
     let projected_columns = evidence.projected_columns.load(Ordering::Relaxed);
     let pushed_limit = evidence.pushed_limit.load(Ordering::Relaxed);
@@ -401,7 +404,7 @@ async fn execute_snapshot_async(
             },
             limit_pushdown: if pushed_limit != usize::MAX {
                 "exact".into()
-            } else if limit.is_some() && !ranked && !count {
+            } else if limit.is_some() && !ranked {
                 "retained_above_scan".into()
             } else {
                 "not_requested".into()

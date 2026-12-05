@@ -98,8 +98,8 @@ pub fn execute<E: StorageEngine>(
                 .then_with(|| left.identity.cmp(&right.identity))
         });
         // The ranking owns OFFSET, LIMIT and COUNT for a MATCH query.
-        if shape.projection == Projection::Count {
-            rows = vec![crate::fusion::count_row(rows.len())];
+        if let Projection::Aggregate(aggregation) = &shape.projection {
+            rows = vec![crate::fusion::ranked_count_row(aggregation, rows.len())];
         } else {
             rows.drain(..shape.offset.unwrap_or(0).min(rows.len()));
             if let Some(query_limit) = shape.limit {

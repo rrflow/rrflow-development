@@ -150,13 +150,8 @@ impl Query {
                 "ORDER BY cannot reorder a MATCH ranking; the BM25 score orders it",
             ));
         }
-        if self.projection == Projection::Count
-            && (!self.order.is_empty() || self.limit.is_some() || self.offset.is_some())
-        {
-            return Err(ParseError::new(
-                0,
-                "COUNT(*) returns one row; ORDER BY, LIMIT and OFFSET do not apply to it",
-            ));
+        if let Projection::Aggregate(aggregation) = &self.projection {
+            aggregation.validate(self)?;
         }
         Ok(())
     }
@@ -192,11 +187,7 @@ impl Query {
             }
         }
         out.push_str(" PROJECT ");
-        match &self.projection {
-            Projection::All => out.push('*'),
-            Projection::Fields(fields) => out.push_str(&fields.join(", ")),
-            Projection::Count => out.push_str("COUNT(*)"),
-        }
+        self.projection.canonical_into(&mut out);
         if !self.order.is_empty() {
             out.push_str(" ORDER BY ");
             out.push_str(
@@ -685,16 +676,6 @@ impl ValueExpr {
             Self::Literal(value) => quote(&format!("{value:?}")),
         }
     }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", content = "fields", rename_all = "snake_case")]
-pub enum Projection {
-    All,
-    Fields(Vec<String>),
-    /// `COUNT(*)`: one row, `aggregate:count`, holding how many rows every
-    /// predicate admits.
-    Count,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

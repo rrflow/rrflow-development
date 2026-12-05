@@ -173,12 +173,18 @@ FROM <source> AT VALID <time> KNOWN <cursor|HEAD>
   - A key must be a typed field whose non-null values have one bool, integer, unsigned, string or digest type. A decimal is stored as text and would sort lexicographically, and a mixed-type field has no single order, so both are refused at binding.
   - With `MATCH`, the BM25 score orders the rows and `ORDER BY` is refused.
 - **OFFSET and LIMIT.** `OFFSET` skips rows after ordering and before `LIMIT`. Pages of `LIMIT n OFFSET k` over one read stamp cover every row exactly once.
-- **COUNT(\*).**
-  - Returns one row, identity `aggregate:count`, with an unsigned `count`: the rows every predicate admits, or the rows a `MATCH` ranked.
-  - It refuses `ORDER BY`, `LIMIT` and `OFFSET`.
-  - It is counted in DataFusion from the filtered snapshot. The count and materialized-view indexes are not yet used to answer it.
-- **Authorization.** A data policy with allowed fields denies a query whose WHERE or ORDER BY names a field outside them. Filtering or sorting on a hidden field would reveal it. `COUNT(*)` reads no field and counts only the rows the row policy admits.
-- **Index definitions.** Conditions, `ORDER BY`, `OFFSET` and `COUNT(*)` are query clauses; an index definition holds plain comparisons joined by `AND`.
+- **GROUP BY and totals.**
+  - `PROJECT k, COUNT(*), COUNT(f), SUM(f), MIN(f), MAX(f), AVG(f) GROUP BY k` returns one row per distinct key tuple, with up to 8 keys and 16 totals. `PROJECT k GROUP BY k` returns the distinct keys. `PROJECT` must name every key once and no other plain field; `SELECT` takes the same list.
+  - A total is named `count` for `COUNT(*)`, otherwise by its function and field (`sum_points`); `AS name` renames it. Two outputs may not share a name.
+  - WHERE narrows the rows before they are grouped. A null key value is one group of its own.
+  - `COUNT(f)` counts non-null values. `SUM` and `AVG` take one integer or one unsigned type: each value widens to a 128-bit decimal before it is added, so a sum is exact; it keeps its field's type when it fits and is otherwise a decimal. `AVG` is a decimal rounded half away from zero to 12 places. `MIN` and `MAX` take one bool, integer, unsigned, string or digest type. A decimal field is refused for all four: it is stored as text and would be added or compared wrongly. A total over no value is null.
+  - A group's identity is `aggregate:group` followed by each key's value; it is not a stored row's identity.
+  - `ORDER BY` names keys or totals other than `AVG`; groups then order by their keys, so the order is total. `LIMIT` and `OFFSET` page the groups.
+  - With no `GROUP BY`, totals return exactly one row, identity `aggregate:all`, even when no row is admitted, and refuse `ORDER BY`, `LIMIT` and `OFFSET`.
+  - With `MATCH`, only `COUNT(*)` is answered: the rows the ranking returned. Other totals and `GROUP BY` over `MATCH` are refused.
+  - Totals are computed in DataFusion from the filtered snapshot. The count and materialized-view indexes are not yet used to answer them. `HAVING` and grouping by a computed value are not built.
+- **Authorization.** A data policy with allowed fields denies a query whose WHERE, ORDER BY, GROUP BY or total names a field outside them; filtering, sorting or totalling a hidden field would reveal it. `ORDER BY` may name a total, whose own field is checked. `COUNT(*)` reads no field and counts only the rows the row policy admits.
+- **Index definitions.** Conditions, `ORDER BY`, `OFFSET`, `GROUP BY` and totals are query clauses; an index definition holds plain comparisons joined by `AND`.
 - **What a query still reads.** These clauses change what a query returns, not what it reads. A paged or counted query still reads the source family at its read stamp, within `max_input_rows`. An ordered index scan or a count index that avoids that read is later work.
 
 Exact record/relation ID equality and ordered ID intervals select complete

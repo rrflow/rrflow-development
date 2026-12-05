@@ -36,13 +36,13 @@ The query language: RRFlow's own, not SQL. Every query names the time it asks ab
 ## The language today
 
 ```
-[SELECT <fields> | COUNT(*)]
+[SELECT <fields and totals>]
 FROM <record|relation|event|series|geo>:<type>
    | traverse:<relation> START <kind>:<id> [TO <kind>:<id>] DIRECTION OUTGOING|INCOMING|BOTH DEPTH <n>
    | claim[:<predicate>]
 [JOIN <source> ON a = b]
 AT VALID <time> KNOWN <cursor|HEAD>
-[WHERE …] [ORDER BY …] [OFFSET n] [PROJECT …] [LIMIT n] [EXPLAIN CONTRACT|ANALYZE]
+[WHERE …] [PROJECT …] [GROUP BY …] [ORDER BY …] [OFFSET n] [LIMIT n] [EXPLAIN CONTRACT|ANALYZE]
 ```
 
 | Clause | State |
@@ -59,7 +59,7 @@ AT VALID <time> KNOWN <cursor|HEAD>
 | Graph patterns: `pattern START ... STEP rel dir ...`, every path of 1 to 8 steps over different relations, no edge twice | built on 2026-12-05 (linear chains only) |
 | `BEGIN; MUTATE …; COMMIT` transaction program | built |
 | `TABLE …` and `DROP TABLE …` schema statements in a transaction program | built on 2026-12-05 |
-| `GROUP BY`, `SUM` | absent; a test asserts the parser refuses `GROUP BY` |
+| `GROUP BY` up to 8 keys; `COUNT(*)`, `COUNT(f)`, `SUM`, `MIN`, `MAX`, `AVG` with `AS` names; totals without `GROUP BY` | built on 2026-12-05 (exact `SUM` and `AVG` over integer and unsigned fields; no `HAVING`) |
 | `MATCH` on more than one word; `MATCH` under `OR` or `NOT`; `ORDER BY` with `MATCH` | absent or refused |
 | A nearest-neighbour operator | absent; vector search is its own operation |
 
@@ -117,7 +117,7 @@ The daemon builds the budget from its own contract, whose default output is 512 
 
 | Gap | Owner |
 |---|---|
-| `GROUP BY`, `SUM`, `MATCH` on more than one word ([POAM-066](../../poam/rrflow-1.0-alpha/poam-066.md)) | Gate F |
+| `MATCH` on more than one word ([POAM-066](../../poam/rrflow-1.0-alpha/poam-066.md)); `HAVING`; `SUM` and `AVG` of a decimal | Gate F |
 | A paged or counted query that does not read the whole family | Gate F |
 | Refusals a client can act on; checking a query without running it ([POAM-044](../../poam/rrflow-1.0-alpha/poam-044.md)) | Gates E and H |
 | BM25 changes written at commit are never applied ([POAM-075](../../poam/rrflow-1.0-alpha/poam-075.md)) | Gate E |

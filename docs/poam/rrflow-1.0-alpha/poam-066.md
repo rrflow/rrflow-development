@@ -19,6 +19,8 @@ main `ab32ec16` on 2026-11-11. Grouping, sorting and sums finished in the client
 
 On 2026-12-02 ORDER BY moved into the engine, with OFFSET, `COUNT(*)` and WHERE conditions combining `AND`, `OR`, `NOT` and `IN` ([journal](../../evidence/change-journals/gate-f/ql-order-offset-count-20261202.md)). Each executes in DataFusion at the read stamp and reports the query's read evidence. GROUP BY, SUM and multi-word MATCH remain, so this item stays open.
 
+On 2026-12-05 GROUP BY moved into the engine with `COUNT`, `SUM`, `MIN`, `MAX` and `AVG`, ordered and paged by key or total, executing in DataFusion at the read stamp ([journal](../../evidence/change-journals/gate-f/group-by-in-rrflowql-20261205.md)). Multi-word MATCH remains, so this item stays open.
+
 ## Impact
 
 Aggregation and multi-word text questions finish in the client, so timings and correctness for them are not the engine's.

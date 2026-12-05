@@ -1,6 +1,7 @@
 //! Parameters, field catalogues and type checks.
 
 use super::*;
+use crate::{AggregateFunction, Aggregation};
 
 pub(super) fn parameter_u64(parameters: &Parameters, name: &str, label: &str) -> Result<u64> {
     match parameters.get(name) {
@@ -121,6 +122,57 @@ pub(super) fn ensure_orderable(field: &str, fields: &FieldCatalog) -> Result<()>
             "ORDER BY {field:?} needs one bool, integer, unsigned, string or digest type; it has {types:?}"
         ))),
     }
+}
+
+/// Every key and total names a field of the source, and a total's function
+/// suits the field's declared type: SUM and AVG one integer or one unsigned
+/// type, MIN and MAX one type that sorts correctly. A schemaless field
+/// declares no type, so execution checks the values it holds instead.
+pub(super) fn bind_aggregation(aggregation: &Aggregation, fields: &FieldCatalog) -> Result<()> {
+    for key in &aggregation.group_by {
+        ensure_field(key, fields)?;
+    }
+    for output in &aggregation.outputs {
+        let Some(field) = &output.field else {
+            continue;
+        };
+        let types = ensure_field(field, fields)?;
+        let mut values = types
+            .iter()
+            .filter(|value_type| **value_type != RuntimeValueType::Null);
+        let only = match (values.next(), values.next()) {
+            (only, None) => only,
+            (Some(_), Some(_)) => {
+                return Err(Error::Binding(format!(
+                    "{}({field}) needs one value type; it has {types:?}",
+                    output.function.keyword()
+                )))
+            }
+            (None, Some(_)) => unreachable!("a second value follows a first"),
+        };
+        let accepted = match (output.function, only) {
+            (AggregateFunction::Count, _) | (_, None) => true,
+            (AggregateFunction::Sum | AggregateFunction::Avg, Some(value_type)) => matches!(
+                value_type,
+                RuntimeValueType::Integer | RuntimeValueType::Unsigned
+            ),
+            (AggregateFunction::Min | AggregateFunction::Max, Some(value_type)) => matches!(
+                value_type,
+                RuntimeValueType::Bool
+                    | RuntimeValueType::Integer
+                    | RuntimeValueType::Unsigned
+                    | RuntimeValueType::String
+                    | RuntimeValueType::Digest
+            ),
+        };
+        if !accepted {
+            return Err(Error::Binding(format!(
+                "{}({field}) is not defined for {types:?} values",
+                output.function.keyword()
+            )));
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn comparison_label(comparison: ComparisonOperator) -> &'static str {

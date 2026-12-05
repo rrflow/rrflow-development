@@ -63,7 +63,14 @@ pub(crate) fn prepare_binding(
         .iter()
         .map(|condition| bind_condition(condition, parameters, &fields))
         .collect::<Result<Vec<_>>>()?;
+    // A grouped query orders by its keys and totals; a total's type is its
+    // function's, checked with the totals below.
     for key in &query.order {
+        if let Projection::Aggregate(aggregation) = &query.projection {
+            if aggregation.output(&key.field).is_some() {
+                continue;
+            }
+        }
         ensure_orderable(&key.field, &fields)?;
     }
     // Dynamic projections have no durable declared type. Admit them only
@@ -78,6 +85,17 @@ pub(crate) fn prepare_binding(
             }
             let _ = ensure_field(field, &fields)?;
         }
+    }
+    if let Projection::Aggregate(aggregation) = &query.projection {
+        let read = aggregation.reads().map(str::to_owned).collect::<Vec<_>>();
+        for field in read {
+            if !fields.contains_key(&field)
+                && is_schemaless_record_projection(&field, query, schema)
+            {
+                fields.insert(field, Vec::new());
+            }
+        }
+        bind_aggregation(aggregation, &fields)?;
     }
     if query.join.is_some()
         && query
@@ -326,5 +344,5 @@ pub(super) fn ranked_rows(limit: Option<usize>, offset: Option<usize>) -> Option
 /// A ranked index read cuts at its top rows, which is exact only when
 /// nothing after the ranking removes or counts rows.
 pub(super) fn ranked_cut_allowed(conditions: &[BoundCondition], projection: &Projection) -> bool {
-    conditions.is_empty() && *projection != Projection::Count
+    conditions.is_empty() && !projection.is_aggregate()
 }

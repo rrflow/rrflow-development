@@ -49,7 +49,7 @@
     {
       "id": "I8",
       "title": "GROUP BY and aggregates (POAM-066)",
-      "state": "planned"
+      "state": "done"
     },
     {
       "id": "I9",
@@ -252,10 +252,24 @@
           "group": "read",
           "capability": "Group rows and aggregate them",
           "reference_term": "GROUP BY with math::sum and other aggregates",
-          "status": "missing",
-          "rrflow_form": "",
-          "proof": [],
-          "closes_in": "I8"
+          "status": "partial",
+          "rrflow_form": "PROJECT k, COUNT(*), SUM(f) AS s, MIN(f), MAX(f), AVG(f) GROUP BY k",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/grouping.rs",
+              "test": "grouped_totals_match_a_plain_reference_on_every_engine"
+            },
+            {
+              "file": "rrflow/ql/tests/query/grouping.rs",
+              "test": "grouped_rows_order_by_a_total_then_by_their_keys_and_page"
+            },
+            {
+              "file": "rrflow/ql/tests/query/grouping.rs",
+              "test": "totals_without_groups_return_one_row_even_when_nothing_is_admitted"
+            }
+          ],
+          "closes_in": "unassigned",
+          "note": "Exact SUM and AVG over integer and unsigned fields. Not built: HAVING, SUM or AVG of a decimal, ORDER BY an AVG, totals over a MATCH ranking beyond COUNT(*), grouping by a computed value."
         },
         {
           "id": "read.subquery",
@@ -637,11 +651,11 @@
           "rrflow_form": "pattern START k:id STEP rel dir [EDGE WHERE ...] STEP ...",
           "proof": [
             {
-              "file": "rrflow/ql/tests/graph_traversal.rs",
+              "file": "rrflow/ql/tests/graph_traversal/patterns.rs",
               "test": "patterns_match_every_path_of_the_exact_graph_oracle_on_every_engine"
             },
             {
-              "file": "rrflow/ql/tests/graph_traversal.rs",
+              "file": "rrflow/ql/tests/graph_traversal/patterns.rs",
               "test": "patterns_chain_steps_over_different_relations_on_every_engine"
             },
             {

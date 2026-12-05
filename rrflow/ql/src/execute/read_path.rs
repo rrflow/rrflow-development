@@ -317,7 +317,7 @@ impl ReadPath {
             let row_limit = if shape.filters.is_empty()
                 && shape.conditions.is_empty()
                 && shape.order.is_empty()
-                && shape.projection != Projection::Count
+                && !shape.projection.is_aggregate()
                 && !matches!(kind, IndexKind::Bm25 { .. })
                 && shape.join.is_none()
             {

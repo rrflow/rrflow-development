@@ -354,7 +354,7 @@ fn count_returns_one_row_with_the_number_of_rows_every_predicate_admits() {
     let count = |clauses: &str| {
         let rows = run(&store, clauses);
         assert_eq!(rows.len(), 1, "{clauses}");
-        assert_eq!(rows[0].identity, "aggregate:count");
+        assert_eq!(rows[0].identity, "aggregate:all");
         assert_eq!(rows[0].values.len(), 1);
         match rows[0].values["count"] {
             RuntimeValue::Unsigned(count) => count,

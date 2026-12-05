@@ -218,6 +218,21 @@ pub fn record_batch_to_rows(batch: &RecordBatch) -> Result<Vec<QueryRow>> {
     Ok(rows)
 }
 
+/// The value types a column of an RRD batch holds, read from its field
+/// metadata: one type for a typed column, every member for a canonical union,
+/// and none for a column that holds no value.
+pub fn field_value_types(field: &Field) -> Result<Vec<RuntimeValueType>> {
+    Ok(match Representation::from_field(field)? {
+        Representation::Bool => vec![RuntimeValueType::Bool],
+        Representation::Integer => vec![RuntimeValueType::Integer],
+        Representation::Unsigned => vec![RuntimeValueType::Unsigned],
+        Representation::Text(semantic) => vec![semantic.runtime_type()],
+        Representation::Canonical(types) => {
+            types.iter().map(|value| value.runtime_type()).collect()
+        }
+    })
+}
+
 fn semantic_types(
     rows: &[QueryRow],
     declared: Option<&Vec<RuntimeValueType>>,
@@ -260,6 +275,19 @@ impl SemanticType {
             RuntimeValueType::Digest => Some(Self::Digest),
             RuntimeValueType::List => Some(Self::List),
             RuntimeValueType::Map => Some(Self::Map),
+        }
+    }
+
+    fn runtime_type(self) -> RuntimeValueType {
+        match self {
+            Self::Bool => RuntimeValueType::Bool,
+            Self::Integer => RuntimeValueType::Integer,
+            Self::Unsigned => RuntimeValueType::Unsigned,
+            Self::Decimal => RuntimeValueType::Decimal,
+            Self::String => RuntimeValueType::String,
+            Self::Digest => RuntimeValueType::Digest,
+            Self::List => RuntimeValueType::List,
+            Self::Map => RuntimeValueType::Map,
         }
     }
 

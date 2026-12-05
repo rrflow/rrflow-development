@@ -45,7 +45,7 @@ fn order_by_offset_and_count_round_trip_to_one_canonical_form() {
 
     let counted =
         parse("SELECT COUNT(*) FROM record:task AT VALID 1 KNOWN HEAD WHERE done = false").unwrap();
-    assert_eq!(counted.projection, Projection::Count);
+    assert_eq!(counted.projection, Projection::count());
     assert_eq!(
         counted.canonical(),
         "FROM record:task AT VALID 1 KNOWN HEAD WHERE done = false PROJECT COUNT(*)"
@@ -163,7 +163,8 @@ fn ordering_counting_and_conditions_refuse_what_they_cannot_mean() {
         "FROM record:task AT VALID 1 KNOWN HEAD PROJECT COUNT(*) LIMIT 1",
         "FROM record:task AT VALID 1 KNOWN HEAD PROJECT COUNT(*) ORDER BY a",
         "FROM record:task AT VALID 1 KNOWN HEAD PROJECT COUNT(*) OFFSET 1",
-        "FROM record:task AT VALID 1 KNOWN HEAD PROJECT COUNT(id)",
+        "FROM record:task AT VALID 1 KNOWN HEAD PROJECT COUNT(id",
+        "FROM record:task AT VALID 1 KNOWN HEAD PROJECT SUM(a) AS",
         "FROM record:task AT VALID 1 KNOWN HEAD WHERE (title MATCH \"x\" OR a = 1) PROJECT *",
         "FROM record:task AT VALID 1 KNOWN HEAD WHERE NOT title MATCH \"x\" PROJECT *",
         "FROM record:task AT VALID 1 KNOWN HEAD WHERE title MATCH \"x\" PROJECT * ORDER BY a",
@@ -185,6 +186,39 @@ fn ordering_counting_and_conditions_refuse_what_they_cannot_mean() {
         assert!(!error.message.is_empty(), "{source}");
         assert!(error.offset <= source.len(), "{source}");
     }
+}
+
+#[test]
+fn group_by_parses_canonically_with_default_and_given_names() {
+    let query = parse(
+        "SELECT SUM(points) AS total, team, COUNT(*), AVG(points) FROM record:task AT VALID 1 KNOWN HEAD WHERE done = false GROUP BY team ORDER BY total DESC LIMIT 3",
+    )
+    .unwrap();
+    let Projection::Aggregate(aggregation) = &query.projection else {
+        panic!("not an aggregation: {:?}", query.projection);
+    };
+    assert_eq!(aggregation.group_by, ["team"]);
+    assert_eq!(
+        aggregation
+            .outputs
+            .iter()
+            .map(|output| output.alias.as_str())
+            .collect::<Vec<_>>(),
+        ["total", "count", "avg_points"]
+    );
+    // Keys first, then totals; a default name is not written out.
+    assert_eq!(
+        query.canonical(),
+        "FROM record:task AT VALID 1 KNOWN HEAD WHERE done = false PROJECT team, SUM(points) AS total, COUNT(*), AVG(points) GROUP BY team ORDER BY total DESC LIMIT 3"
+    );
+    assert_eq!(parse(&query.canonical()).unwrap(), query);
+    // `sum` without parentheses is still a field, and a key may stand alone.
+    let distinct =
+        parse("FROM record:task AT VALID 1 KNOWN HEAD PROJECT sum GROUP BY sum").unwrap();
+    assert_eq!(
+        distinct.canonical(),
+        "FROM record:task AT VALID 1 KNOWN HEAD PROJECT sum GROUP BY sum"
+    );
 }
 
 #[test]

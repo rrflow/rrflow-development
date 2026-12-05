@@ -53,9 +53,8 @@ impl Parser {
         query.join = join;
         let mut saw_where = false;
         let mut saw_project = selected_projection.is_some();
-        if let Some(projection) = selected_projection {
-            query.projection = projection;
-        }
+        let mut projection = selected_projection.unwrap_or(ProjectionList::All);
+        let mut group_by = None;
         let mut saw_limit = false;
         let mut saw_order = false;
         let mut saw_offset = false;
@@ -93,7 +92,15 @@ impl Parser {
                 }
                 saw_project = true;
                 self.cursor += 1;
-                query.projection = self.projection()?;
+                projection = self.projection()?;
+            } else if token.is_keyword("GROUP") {
+                if group_by.is_some() {
+                    return Err(ParseError::new(token.offset, "duplicate GROUP BY clause"));
+                }
+                let clause_offset = token.offset;
+                self.cursor += 1;
+                self.keyword("BY")?;
+                group_by = Some((clause_offset, self.group_keys()?));
             } else if token.is_keyword("LIMIT") {
                 if saw_limit {
                     return Err(ParseError::new(token.offset, "duplicate LIMIT clause"));
@@ -133,6 +140,7 @@ impl Parser {
                 break;
             }
         }
+        query.projection = projection.finish(group_by)?;
         Ok(query)
     }
 
@@ -517,37 +525,6 @@ impl Parser {
         }
     }
 
-    fn projection(&mut self) -> Result<Projection, ParseError> {
-        if self.peek_is(TokenKind::Star) {
-            self.cursor += 1;
-            return Ok(Projection::All);
-        }
-        // `count` alone is a field; `COUNT(` begins the aggregate.
-        if self.peek().is_some_and(|token| token.is_keyword("COUNT"))
-            && self
-                .tokens
-                .get(self.cursor + 1)
-                .is_some_and(|token| token.kind == TokenKind::LeftParenthesis)
-        {
-            self.cursor += 2;
-            self.punctuation(TokenKind::Star, "'*' in COUNT(*)")?;
-            self.punctuation(TokenKind::RightParenthesis, "')' closing COUNT(*)")?;
-            return Ok(Projection::Count);
-        }
-        let mut fields = Vec::new();
-        loop {
-            let field = self.word("projection field")?;
-            validate_field(&field, self.previous_offset())?;
-            fields.push(field);
-            if self.peek_is(TokenKind::Comma) {
-                self.cursor += 1;
-            } else {
-                break;
-            }
-        }
-        Ok(Projection::Fields(fields))
-    }
-
     fn keyword(&mut self, expected: &str) -> Result<(), ParseError> {
         let token = self.next(expected)?;
         if token.is_keyword(expected) {
@@ -560,7 +537,11 @@ impl Parser {
         }
     }
 
-    fn punctuation(&mut self, expected: TokenKind, description: &str) -> Result<(), ParseError> {
+    pub(super) fn punctuation(
+        &mut self,
+        expected: TokenKind,
+        description: &str,
+    ) -> Result<(), ParseError> {
         let token = self.next(description)?;
         if token.kind == expected {
             Ok(())
@@ -572,7 +553,7 @@ impl Parser {
         }
     }
 
-    fn word(&mut self, description: &str) -> Result<String, ParseError> {
+    pub(super) fn word(&mut self, description: &str) -> Result<String, ParseError> {
         let token = self.next(description)?;
         match &token.kind {
             TokenKind::Word(value) => Ok(value.clone()),
@@ -620,11 +601,11 @@ impl Parser {
         self.tokens.get(self.cursor)
     }
 
-    fn peek_is(&self, expected: TokenKind) -> bool {
+    pub(super) fn peek_is(&self, expected: TokenKind) -> bool {
         self.peek().is_some_and(|token| token.kind == expected)
     }
 
-    fn previous_offset(&self) -> usize {
+    pub(super) fn previous_offset(&self) -> usize {
         self.tokens
             .get(self.cursor.saturating_sub(1))
             .map_or(0, |token| token.offset)
@@ -657,7 +638,7 @@ fn joined(members: Vec<Condition>, any: bool) -> Condition {
 }
 
 impl Token {
-    fn is_keyword(&self, expected: &str) -> bool {
+    pub(super) fn is_keyword(&self, expected: &str) -> bool {
         matches!(&self.kind, TokenKind::Word(value) if value.eq_ignore_ascii_case(expected))
     }
 }

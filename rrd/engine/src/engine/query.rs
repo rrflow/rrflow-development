@@ -298,7 +298,18 @@ fn apply_query_policy(
                     .iter()
                     .flat_map(rrflow_ql::Condition::fields),
             )
-            .chain(query.order.iter().map(|key| key.field.as_str()));
+            // A grouped query may order by a total's name; the total's own
+            // field is checked with the projection below.
+            .chain(
+                query
+                    .order
+                    .iter()
+                    .map(|key| key.field.as_str())
+                    .filter(|field| match &query.projection {
+                        Projection::Aggregate(aggregation) => aggregation.output(field).is_none(),
+                        _ => true,
+                    }),
+            );
         if named.any(|field| !allowed.contains(field)) {
             return Err(ServiceError::PermissionDenied);
         }
@@ -318,8 +329,11 @@ fn apply_query_policy(
             Projection::Fields(requested)
                 if requested.iter().all(|field| allowed.contains(field)) => {}
             Projection::Fields(_) => return Err(ServiceError::PermissionDenied),
-            // A count reads no field; the row policy decides what it counts.
-            Projection::Count => {}
+            // Groups and totals read only the fields they name; the row
+            // policy decides which rows they cover. COUNT(*) reads none.
+            Projection::Aggregate(aggregation)
+                if aggregation.reads().all(|field| allowed.contains(field)) => {}
+            Projection::Aggregate(_) => return Err(ServiceError::PermissionDenied),
         }
     }
     query

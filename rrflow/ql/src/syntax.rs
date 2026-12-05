@@ -13,10 +13,12 @@ mod ast;
 mod parse;
 mod parser;
 mod pattern;
+mod projection;
 mod schema;
 
 pub use ast::*;
 pub use parse::*;
 use parser::*;
 pub use pattern::*;
+pub use projection::*;
 pub use schema::*;

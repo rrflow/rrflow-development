@@ -29,7 +29,7 @@ pub use bm25::{
 pub use catalog::{Catalog, SchemaVersion, SourceWatermarks};
 pub use error::{Error, Result};
 pub use execute::{execute, ExecutionBudget, QueryBatch, QueryExecution, QueryRow};
-pub use fusion::{execute_snapshot, Evaluation, FusionAnalysis, FusionBudget, COUNT_IDENTITY};
+pub use fusion::{execute_snapshot, Evaluation, FusionAnalysis, FusionBudget, AGGREGATE_IDENTITY};
 pub use graphql::{
     bind_graphql, derive_graphql_schema, lower_graphql, GraphqlFieldDefinition, GraphqlRequest,
     GraphqlSchema, GraphqlSourceDefinition, GraphqlSourceFamily, LoweredGraphqlQuery,
