@@ -37,12 +37,12 @@ The query language: RRFlow's own, not SQL. Every query names the time it asks ab
 
 ```
 [SELECT <fields and totals>]
-FROM <record|relation|event|series|geo>:<type>
+FROM <record|relation|event|series|geo|vector>:<type>
    | traverse:<relation> START <kind>:<id> [TO <kind>:<id>] DIRECTION OUTGOING|INCOMING|BOTH DEPTH <n>
    | claim[:<predicate>]
 [JOIN <source> ON a = b]
 AT VALID <time> KNOWN <cursor|HEAD>
-[WHERE …] [PROJECT …] [GROUP BY …] [ORDER BY …] [OFFSET n] [LIMIT n] [EXPLAIN CONTRACT|ANALYZE]
+[WHERE …] [NEAREST TO $q|<kind>:<id> [METRIC …]] [PROJECT …] [GROUP BY …] [ORDER BY …] [OFFSET n] [LIMIT n] [EXPLAIN CONTRACT|ANALYZE]
 ```
 
 | Clause | State |
@@ -61,7 +61,7 @@ AT VALID <time> KNOWN <cursor|HEAD>
 | `TABLE …` and `DROP TABLE …` schema statements in a transaction program | built on 2026-12-05 |
 | `GROUP BY` up to 8 keys; `COUNT(*)`, `COUNT(f)`, `SUM`, `MIN`, `MAX`, `AVG` with `AS` names; totals without `GROUP BY` | built on 2026-12-05 (exact `SUM` and `AVG` over integer and unsigned fields; no `HAVING`) |
 | `MATCH` on more than one word; `MATCH` under `OR` or `NOT`; `ORDER BY` with `MATCH` | absent or refused |
-| A nearest-neighbour operator | absent; vector search is its own operation |
+| `NEAREST TO` over a `vector:` source: `COSINE`, `DOT`, `EUCLIDEAN`, `MANHATTAN`, `LIMIT` as k, `_distance` and `_rank` | built on 2026-12-05 (exact over every admitted vector; the HNSW index is used only by the separate vector-search operation) |
 
 The owner-direction record of 2026-11-30 says `ORDER BY`, `OFFSET` and `COUNT` are missing in its dated entries of 2026-12-01; they were built the next day.
 
@@ -119,6 +119,7 @@ The daemon builds the budget from its own contract, whose default output is 512 
 |---|---|
 | `MATCH` on more than one word ([POAM-066](../../poam/rrflow-1.0-alpha/poam-066.md)); `HAVING`; `SUM` and `AVG` of a decimal | Gate F |
 | A paged or counted query that does not read the whole family | Gate F |
+| `NEAREST` through the HNSW index; hybrid `MATCH` with `NEAREST`; `NEAREST` in a live query | Gates E and F |
 | Refusals a client can act on; checking a query without running it ([POAM-044](../../poam/rrflow-1.0-alpha/poam-044.md)) | Gates E and H |
 | BM25 changes written at commit are never applied ([POAM-075](../../poam/rrflow-1.0-alpha/poam-075.md)) | Gate E |
 | A live query applies the grant's data policy ([POAM-097](../../poam/rrflow-1.0-alpha/poam-097.md)) | Gate H |

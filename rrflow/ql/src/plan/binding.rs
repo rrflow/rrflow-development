@@ -79,6 +79,10 @@ pub(crate) fn prepare_binding(
     // request's bounded rows, without changing the authoritative schema.
     if let Projection::Fields(projected) = &query.projection {
         for field in projected {
+            // The ranking adds these to every row it keeps.
+            if query.nearest.is_some() && matches!(field.as_str(), "_distance" | "_rank") {
+                continue;
+            }
             if !fields.contains_key(field) && is_schemaless_record_projection(field, query, schema)
             {
                 fields.insert(field.clone(), Vec::new());
@@ -262,12 +266,72 @@ pub(crate) fn prepare_binding(
             explain_contract: query.explain_contract,
             explain_analyze: query.explain_analyze,
             schema_revision: schema.revision,
+            nearest: query
+                .nearest
+                .as_ref()
+                .map(|nearest| bind_nearest(nearest, parameters))
+                .transpose()?,
             index_candidates,
             commit_indexes,
         },
         required_catalogue_sources,
     ))
 }
+
+/// Resolves the query vector: a parameter becomes its `f32` components; a
+/// named vector is read with the source at execution.
+fn bind_nearest(nearest: &crate::Nearest, parameters: &Parameters) -> Result<BoundNearest> {
+    let target = match &nearest.to {
+        crate::NearestTarget::Vector(reference) => BoundNearestTarget::Vector {
+            reference: reference.clone(),
+        },
+        crate::NearestTarget::Parameter(name) => {
+            let Some(RuntimeValue::List(values)) = parameters.get(name) else {
+                return Err(Error::Binding(format!(
+                    "NEAREST parameter ${name} must be a list of numbers"
+                )));
+            };
+            if values.is_empty() || values.len() > MAX_NEAREST_DIMENSIONS {
+                return Err(Error::Binding(format!(
+                    "NEAREST parameter ${name} must hold 1 to {MAX_NEAREST_DIMENSIONS} numbers"
+                )));
+            }
+            let bits = values
+                .iter()
+                .map(|value| {
+                    let component = match value {
+                        RuntimeValue::Integer(value) => *value as f32,
+                        RuntimeValue::Unsigned(value) => *value as f32,
+                        RuntimeValue::Decimal(value) => value.parse::<f32>().map_err(|_| {
+                            Error::Binding(format!(
+                                "NEAREST parameter ${name} holds {value:?}, not a number"
+                            ))
+                        })?,
+                        _ => {
+                            return Err(Error::Binding(format!(
+                                "NEAREST parameter ${name} must be a list of numbers"
+                            )))
+                        }
+                    };
+                    if !component.is_finite() {
+                        return Err(Error::Binding(format!(
+                            "NEAREST parameter ${name} holds a number outside f32"
+                        )));
+                    }
+                    Ok(component.to_bits())
+                })
+                .collect::<Result<Vec<_>>>()?;
+            BoundNearestTarget::Dense { bits }
+        }
+    };
+    Ok(BoundNearest {
+        target,
+        metric: nearest.metric,
+    })
+}
+
+/// The most components a NEAREST query vector takes, as a stored vector.
+const MAX_NEAREST_DIMENSIONS: usize = 1_048_576;
 
 fn bind_value(value: &ValueExpr, parameters: &Parameters) -> Result<RuntimeValue> {
     match value {

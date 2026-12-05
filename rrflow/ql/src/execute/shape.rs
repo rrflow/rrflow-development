@@ -13,6 +13,7 @@ pub(super) struct PlanShape {
     pub(super) order: Vec<OrderKey>,
     pub(super) limit: Option<usize>,
     pub(super) offset: Option<usize>,
+    pub(super) nearest: Option<BoundNearest>,
     pub(super) schema_revision: u64,
     pub(super) source_cursor: u64,
 }
@@ -28,6 +29,7 @@ impl PlanShape {
         let mut order = None;
         let mut limit = None;
         let mut offset = None;
+        let mut nearest = None;
         for operator in &plan.logical.operators {
             match operator {
                 LogicalOperator::Scan { source: value } => {
@@ -87,6 +89,13 @@ impl PlanShape {
                         ));
                     }
                 }
+                LogicalOperator::Nearest { nearest: value } => {
+                    if nearest.replace(value.clone()).is_some() {
+                        return Err(Error::Integrity(
+                            "logical plan contains more than one NEAREST ranking".into(),
+                        ));
+                    }
+                }
                 LogicalOperator::Temporal {
                     valid_at,
                     known_at_cursor,
@@ -113,6 +122,7 @@ impl PlanShape {
             order: order.unwrap_or_default(),
             limit,
             offset,
+            nearest,
             schema_revision: plan.logical.schema_revision,
             source_cursor: plan.logical.source_cursor,
         })

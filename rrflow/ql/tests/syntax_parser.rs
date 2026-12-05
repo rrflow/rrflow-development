@@ -1,7 +1,8 @@
 use rrflow_core::{RuntimeType, RuntimeValue};
 use rrflow_ql::{
-    parse, parse_transaction_program, ComparisonOperator, Condition, CursorExpr, Filter, OrderKey,
-    Projection, Query, Source, TemporalSelector, TimeExpr, TransactionDisposition, ValueExpr,
+    parse, parse_transaction_program, ComparisonOperator, Condition, CursorExpr, Filter,
+    NearestTarget, OrderKey, Projection, Query, Source, TemporalSelector, TimeExpr,
+    TransactionDisposition, ValueExpr, VectorMetric,
 };
 
 fn compare(field: &str, comparison: ComparisonOperator, value: RuntimeValue) -> Filter {
@@ -407,6 +408,38 @@ fn match_is_a_typed_canonical_comparison() {
         query.canonical(),
         "FROM record:document AT VALID 100 KNOWN HEAD WHERE title MATCH \"Frontier AI\" PROJECT title"
     );
+}
+
+#[test]
+fn nearest_is_a_canonical_ranking_over_a_vector_source() {
+    let query = parse(
+        "FROM vector:chunk AT VALID 1 KNOWN HEAD WHERE lang = \"en\" nearest to $q metric euclidean PROJECT id LIMIT 5",
+    )
+    .unwrap();
+    let nearest = query.nearest.as_ref().unwrap();
+    assert_eq!(nearest.to, NearestTarget::Parameter("q".into()));
+    assert_eq!(nearest.metric, VectorMetric::Euclidean);
+    assert_eq!(
+        query.canonical(),
+        "FROM vector:chunk AT VALID 1 KNOWN HEAD WHERE lang = \"en\" NEAREST TO $q METRIC EUCLIDEAN PROJECT id LIMIT 5"
+    );
+    // COSINE is the default and is written out, so both spellings are one query.
+    let default =
+        parse("FROM vector:chunk AT VALID 1 KNOWN HEAD NEAREST TO chunk:c1 LIMIT 3").unwrap();
+    assert_eq!(
+        default.canonical(),
+        "FROM vector:chunk AT VALID 1 KNOWN HEAD NEAREST TO chunk:c1 METRIC COSINE PROJECT * LIMIT 3"
+    );
+    assert_eq!(parse(&default.canonical()).unwrap(), default);
+    for source in [
+        "FROM record:chunk AT VALID 1 KNOWN HEAD NEAREST TO $q LIMIT 3",
+        "FROM vector:chunk AT VALID 1 KNOWN HEAD NEAREST TO $q",
+        "FROM vector:chunk AT VALID 1 KNOWN HEAD NEAREST TO other:c1 LIMIT 3",
+        "FROM vector:chunk AT VALID 1 KNOWN HEAD NEAREST $q LIMIT 3",
+        "FROM vector:chunk AT VALID 1 KNOWN HEAD NEAREST TO $q METRIC LIMIT 3",
+    ] {
+        assert!(parse(source).is_err(), "{source} was accepted");
+    }
 }
 
 #[test]

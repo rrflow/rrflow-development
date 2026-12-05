@@ -31,6 +31,11 @@ pub fn plan(bound: &BoundQuery) -> Result<PhysicalPlan> {
             conditions: bound.conditions.clone(),
         });
     }
+    if let Some(nearest) = &bound.nearest {
+        operators.push(LogicalOperator::Nearest {
+            nearest: nearest.clone(),
+        });
+    }
     if !bound.order.is_empty() {
         operators.push(LogicalOperator::Sort {
             keys: bound.order.clone(),
@@ -298,6 +303,8 @@ pub fn plan(bound: &BoundQuery) -> Result<PhysicalPlan> {
             exact: true,
             deterministic_order: if match_field.is_some() {
                 "bm25_score_desc_identity_ascending".into()
+            } else if bound.nearest.is_some() {
+                "nearest_distance_ascending_identity_ascending".into()
             } else if let Projection::Aggregate(aggregation) = &bound.projection {
                 // One row per group, ordered after ORDER BY by its unique keys.
                 if aggregation.group_by.is_empty() {

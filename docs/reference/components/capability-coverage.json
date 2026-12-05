@@ -43,8 +43,8 @@
     },
     {
       "id": "I7",
-      "title": "Nearest-neighbour and hybrid search in rrflowQL",
-      "state": "planned"
+      "title": "Nearest-neighbour in rrflowQL",
+      "state": "done"
     },
     {
       "id": "I8",
@@ -59,6 +59,11 @@
     {
       "id": "I10",
       "title": "Multi-word full-text MATCH (POAM-066)",
+      "state": "planned"
+    },
+    {
+      "id": "I11",
+      "title": "Indexed and hybrid nearest-neighbour, vector functions",
       "state": "planned"
     }
   ],
@@ -726,11 +731,24 @@
           "group": "search",
           "capability": "Nearest-neighbour search in a query",
           "reference_term": "KNN operator <|k|>",
-          "status": "missing",
-          "rrflow_form": "",
-          "proof": [],
-          "closes_in": "I7",
-          "note": "Vector search exists in rrflow/vector; not reachable from rrflowQL."
+          "status": "partial",
+          "rrflow_form": "FROM vector:kind ... NEAREST TO $q|kind:id [METRIC COSINE|DOT|EUCLIDEAN|MANHATTAN] LIMIT k",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/nearest.rs",
+              "test": "nearest_ranks_exact_distances_on_every_engine"
+            },
+            {
+              "file": "rrflow/ql/tests/query/nearest.rs",
+              "test": "nearest_measures_from_a_stored_vector_and_projects_its_outputs"
+            },
+            {
+              "file": "rrd/engine/src/engine/tests/vector_index/nearest_query.rs",
+              "test": "nearest_needs_vector_search_and_a_policy_that_names_the_distance"
+            }
+          ],
+          "closes_in": "I11",
+          "note": "Exact: measures every admitted vector. The HNSW index serves only the separate vector-search operation."
         },
         {
           "id": "search.hybrid",
@@ -740,7 +758,7 @@
           "status": "missing",
           "rrflow_form": "",
           "proof": [],
-          "closes_in": "I7"
+          "closes_in": "I11"
         },
         {
           "id": "search.vector-functions",
@@ -750,7 +768,8 @@
           "status": "missing",
           "rrflow_form": "",
           "proof": [],
-          "closes_in": "I7"
+          "closes_in": "I11",
+          "note": "NEAREST reports its own metric as _distance; no distance or similarity function in a projection or WHERE."
         },
         {
           "id": "live.subscribe",

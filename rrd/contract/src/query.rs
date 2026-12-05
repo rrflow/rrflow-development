@@ -123,18 +123,25 @@ impl ExecuteQuery {
                 "query parameters may contain at most {MAX_QUERY_PARAMETERS} entries"
             ));
         }
-        if self.parameters.values().any(|value| {
-            !matches!(
+        // A flat, non-empty list of numbers is a NEAREST query vector;
+        // nothing nests.
+        let number = |value: &QueryValue| {
+            matches!(
                 value,
-                QueryValue::Null
-                    | QueryValue::Bool(_)
-                    | QueryValue::Integer(_)
-                    | QueryValue::Unsigned(_)
-                    | QueryValue::String(_)
+                QueryValue::Integer(_) | QueryValue::Unsigned(_) | QueryValue::Decimal(_)
             )
+        };
+        if self.parameters.values().any(|value| match value {
+            QueryValue::Null
+            | QueryValue::Bool(_)
+            | QueryValue::Integer(_)
+            | QueryValue::Unsigned(_)
+            | QueryValue::String(_) => false,
+            QueryValue::List(values) => values.is_empty() || !values.iter().all(number),
+            _ => true,
         }) {
             return invalid(
-                "query parameters support only null, boolean, integer, unsigned, and string values",
+                "query parameters support only null, boolean, integer, unsigned, and string values, and lists of numbers",
             );
         }
         let parameter_bytes = serde_json::to_vec(&self.parameters)

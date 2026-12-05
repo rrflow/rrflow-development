@@ -1,9 +1,10 @@
 use crate::physical::graph::{AdjacencyExpansion, TraversalPlan};
 use crate::{
     execute_snapshot, highlight_offsets, index::index_artifact_name, rows_to_arrow_snapshot,
-    ArrowReadStamp, Bm25Artifact, Bm25Config, Bm25Offset, BoundCondition, BoundFilter, Error,
-    Evaluation, FusionAnalysis, FusionBudget, IndexDefinition, IndexKind, IndexMaintenanceEvidence,
-    LogicalOperator, PhysicalOperator, PhysicalPlan, Result, INDEX_ARTIFACT_CONTRACT_VERSION,
+    ArrowReadStamp, Bm25Artifact, Bm25Config, Bm25Offset, BoundCondition, BoundFilter,
+    BoundNearest, Error, Evaluation, FusionAnalysis, FusionBudget, IndexDefinition, IndexKind,
+    IndexMaintenanceEvidence, LogicalOperator, PhysicalOperator, PhysicalPlan, Result,
+    INDEX_ARTIFACT_CONTRACT_VERSION,
 };
 use crate::{Join, OrderKey, Projection, Source};
 use rrflow_core::result_identity::{self, ResultIdentityFamily, RESULT_IDENTITY_VERSION};
@@ -20,6 +21,7 @@ use std::fmt;
 
 mod bm25;
 mod budget;
+mod nearest;
 mod read_path;
 mod rows;
 mod run;
@@ -27,6 +29,7 @@ mod shape;
 
 pub(crate) use bm25::*;
 pub use budget::*;
+use nearest::*;
 pub(crate) use rows::*;
 pub use run::*;
 use shape::*;

@@ -69,7 +69,12 @@ The current established source families are:
 - `event:<kind>` for immutable cursor-addressed events;
 - `claim` or `claim:<predicate>` for resolved bitemporal claims;
 - `series:<kind>` where `<kind>` is the referenced series-record kind;
-- `geo:<kind>` where `<kind>` is the geospatial value's reference kind; and
+- `geo:<kind>` where `<kind>` is the geospatial value's reference kind;
+- `vector:<kind>` for stored vectors, where `<kind>` is a table declared with
+  the vector model; each row carries the vector's `id`, `kind`, `subject_kind`,
+  `subject_id`, `collection_id`, `vector_name`, `field`, `dimensions`,
+  `valid_from`, `valid_to` and the properties its table declares, but not the
+  vector's values;
 - `traverse:<relation> START <kind>:<id> [TO <kind>:<id>] DIRECTION
   <OUTGOING|INCOMING|BOTH> DEPTH <1..32> [EDGE WHERE <field> <op> <value>
   [AND ...]]` for bounded recursive graph expansion, or, with `TO`, a
@@ -186,6 +191,45 @@ FROM <source> AT VALID <time> KNOWN <cursor|HEAD>
 - **Authorization.** A data policy with allowed fields denies a query whose WHERE, ORDER BY, GROUP BY or total names a field outside them; filtering, sorting or totalling a hidden field would reveal it. `ORDER BY` may name a total, whose own field is checked. `COUNT(*)` reads no field and counts only the rows the row policy admits.
 - **Index definitions.** Conditions, `ORDER BY`, `OFFSET`, `GROUP BY` and totals are query clauses; an index definition holds plain comparisons joined by `AND`.
 - **What a query still reads.** These clauses change what a query returns, not what it reads. A paged or counted query still reads the source family at its read stamp, within `max_input_rows`. An ordered index scan or a count index that avoids that read is later work.
+
+### Nearest neighbours
+
+Added on 2026-12-05 ([journal](../../evidence/change-journals/gate-f/nearest-in-rrflowql-20261205.md)):
+
+```text
+FROM vector:<kind> AT VALID <time> KNOWN <cursor|HEAD> [WHERE <condition>]
+NEAREST TO <$parameter|<kind>:<id>> [METRIC COSINE|DOT|EUCLIDEAN|MANHATTAN]
+[PROJECT ...] LIMIT <k> [OFFSET <rows>]
+```
+
+- **What it returns.** The `k` vectors closest to the query vector among the
+  rows WHERE admits at the read stamp, closest first, with ties broken by
+  identity. Each row gains `_distance`, a decimal written with 17 digits after
+  the point, and `_rank`, its 1-based place counting the skipped `OFFSET` rows.
+- **The query vector.** A parameter holding a list of integer, unsigned or
+  decimal numbers, or a stored vector of the same kind named by reference and
+  read at the same stamp. A reference to a vector that is not current at the
+  read is refused, not ignored.
+- **Distances.** `COSINE` (the default) is `1 - cos`; `DOT` is the negated dot
+  product, so smaller is closer for every metric; `EUCLIDEAN` and `MANHATTAN`
+  are the usual distances. They are computed in 64-bit floating point from the
+  stored 32-bit values. A sparse vector is measured as its dense form.
+- **Refusals.** A query vector of the wrong length, a zero vector under
+  `COSINE`, a stored multi-vector, a missing `LIMIT`, `ORDER BY`, a total,
+  `GROUP BY`, `MATCH` or a `JOIN` alongside `NEAREST` are each refused.
+  `NEAREST` takes only a `vector:` source.
+- **Exact, not approximate.** The ranking measures every admitted vector. It
+  does not use the HNSW index that the separate vector-search operation uses:
+  rrflowQL does not depend on `rrflow-vector`, and an index path needs that
+  dependency turned around first. Its cost grows with the admitted rows, within
+  `max_input_rows`.
+- **Authorization.** The public query operation also requires the
+  vector-search grant for a query with `NEAREST`. A data policy with allowed
+  fields must name `_distance`, because the ranking reads every admitted
+  vector even when the distance is not projected.
+- **Not built.** Hybrid ranking of `MATCH` with `NEAREST`; a distance
+  threshold in WHERE; joins after a ranking; `NEAREST` in a live query; the
+  late-interaction score of a multi-vector.
 
 Exact record/relation ID equality and ordered ID intervals select complete
 authenticated identity histories. A uniquely typed relation endpoint selects

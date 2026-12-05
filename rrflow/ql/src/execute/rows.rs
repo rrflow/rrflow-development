@@ -157,6 +157,7 @@ pub(super) fn rows_for_source(
                 .collect()
         }
         Source::Geo { kind } => geo_rows(changes, scope, kind, valid_at, known_at_cursor),
+        Source::Vector { kind } => vector_rows(changes, scope, kind, valid_at, known_at_cursor),
         Source::Traversal {
             relation,
             start,

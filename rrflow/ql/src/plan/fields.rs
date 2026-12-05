@@ -338,6 +338,39 @@ pub(crate) fn fields_for_source(
             ],
             Vec::new(),
         ),
+        Source::Vector { kind } => {
+            let table = schema
+                .tables
+                .get(kind)
+                .filter(|table| table.model == rrflow_core::RuntimeLogicalModel::Vector)
+                .ok_or_else(|| {
+                    Error::Binding(format!(
+                        "vector type {kind} is not registered at this cursor"
+                    ))
+                })?;
+            (
+                &[
+                    ("id", &[RuntimeValueType::String]),
+                    ("kind", &[RuntimeValueType::String]),
+                    ("subject_kind", &[RuntimeValueType::String]),
+                    ("subject_id", &[RuntimeValueType::String]),
+                    ("collection_id", &[RuntimeValueType::String]),
+                    ("vector_name", &[RuntimeValueType::String]),
+                    ("field", &[RuntimeValueType::String]),
+                    ("dimensions", &[RuntimeValueType::Unsigned]),
+                    ("valid_from", &[RuntimeValueType::Unsigned]),
+                    (
+                        "valid_to",
+                        &[RuntimeValueType::Null, RuntimeValueType::Unsigned],
+                    ),
+                ],
+                table
+                    .properties
+                    .iter()
+                    .map(|(name, rule)| (name.clone(), property_types(rule)))
+                    .collect(),
+            )
+        }
         Source::Traversal {
             relation,
             start,

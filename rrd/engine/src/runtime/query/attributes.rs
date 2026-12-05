@@ -430,6 +430,7 @@ pub(super) fn source_identity(source: &Source) -> (&'static str, String) {
         Source::Event { kind } => ("event", kind.to_string()),
         Source::Series { kind } => ("series", kind.to_string()),
         Source::Geo { kind } => ("geo", kind.to_string()),
+        Source::Vector { kind } => ("vector", kind.to_string()),
         Source::Traversal {
             relation,
             start,

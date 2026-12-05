@@ -28,6 +28,9 @@ pub struct Query {
     /// `filters` admits and are evaluated with them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub conditions: Vec<Condition>,
+    /// Ranks the admitted vectors by distance to a query vector.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nearest: Option<Nearest>,
     pub projection: Projection,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub order: Vec<OrderKey>,
@@ -50,6 +53,7 @@ impl Query {
             temporal,
             filters: Vec::new(),
             conditions: Vec::new(),
+            nearest: None,
             projection: Projection::All,
             order: Vec::new(),
             limit: None,
@@ -153,6 +157,9 @@ impl Query {
         if let Projection::Aggregate(aggregation) = &self.projection {
             aggregation.validate(self)?;
         }
+        if let Some(nearest) = &self.nearest {
+            nearest.validate(self)?;
+        }
         Ok(())
     }
 
@@ -185,6 +192,9 @@ impl Query {
                 }
                 condition.canonical_member(&mut out, false);
             }
+        }
+        if let Some(nearest) = &self.nearest {
+            nearest.canonical_into(&mut out);
         }
         out.push_str(" PROJECT ");
         self.projection.canonical_into(&mut out);
@@ -239,6 +249,9 @@ pub enum Source {
     Geo {
         kind: RuntimeType,
     },
+    Vector {
+        kind: RuntimeType,
+    },
     Traversal {
         relation: RuntimeType,
         start: RuntimeRef,
@@ -278,6 +291,7 @@ impl Source {
             Self::Event { kind } => format!("event:{kind}"),
             Self::Series { kind } => format!("series:{kind}"),
             Self::Geo { kind } => format!("geo:{kind}"),
+            Self::Vector { kind } => format!("vector:{kind}"),
             Self::Traversal {
                 relation,
                 start,

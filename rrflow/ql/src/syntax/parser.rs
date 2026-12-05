@@ -67,6 +67,12 @@ impl Parser {
                 saw_where = true;
                 self.cursor += 1;
                 (query.filters, query.conditions) = self.where_clause()?;
+            } else if token.is_keyword("NEAREST") {
+                if query.nearest.is_some() {
+                    return Err(ParseError::new(token.offset, "duplicate NEAREST clause"));
+                }
+                self.cursor += 1;
+                query.nearest = Some(self.nearest()?);
             } else if token.is_keyword("ORDER") {
                 if saw_order {
                     return Err(ParseError::new(token.offset, "duplicate ORDER BY clause"));
@@ -173,6 +179,9 @@ impl Parser {
                 .map_err(|error| ParseError::new(token.offset, error.to_string())),
             "geo" => RuntimeType::new(name)
                 .map(|kind| Source::Geo { kind })
+                .map_err(|error| ParseError::new(token.offset, error.to_string())),
+            "vector" => RuntimeType::new(name)
+                .map(|kind| Source::Vector { kind })
                 .map_err(|error| ParseError::new(token.offset, error.to_string())),
             "traverse" => self.traversal_source(name, token.offset),
             "claim" => Predicate::new(name)
@@ -525,7 +534,7 @@ impl Parser {
         }
     }
 
-    fn keyword(&mut self, expected: &str) -> Result<(), ParseError> {
+    pub(super) fn keyword(&mut self, expected: &str) -> Result<(), ParseError> {
         let token = self.next(expected)?;
         if token.is_keyword(expected) {
             Ok(())
@@ -564,7 +573,7 @@ impl Parser {
         }
     }
 
-    fn traversal_id(&mut self) -> Result<String, ParseError> {
+    pub(super) fn traversal_id(&mut self) -> Result<String, ParseError> {
         let token = self.next("traversal node ID")?;
         match &token.kind {
             TokenKind::Word(value) | TokenKind::String(value) => Ok(value.clone()),
@@ -586,7 +595,7 @@ impl Parser {
         }
     }
 
-    fn next(&mut self, expected: &str) -> Result<Token, ParseError> {
+    pub(super) fn next(&mut self, expected: &str) -> Result<Token, ParseError> {
         let token = self.tokens.get(self.cursor).cloned().ok_or_else(|| {
             ParseError::new(
                 self.tokens.last().map_or(0, |token| token.offset + 1),

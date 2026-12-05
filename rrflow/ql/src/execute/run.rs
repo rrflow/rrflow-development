@@ -78,7 +78,7 @@ pub fn execute<E: StorageEngine>(
             order: &shape.order,
             limit: shape.limit,
             offset: shape.offset,
-            ranked: has_match,
+            ranked: has_match || shape.nearest.is_some(),
         },
         &FusionBudget {
             max_batch_rows: budget.max_batch_rows,
@@ -89,6 +89,11 @@ pub fn execute<E: StorageEngine>(
     )?;
     let analysis = plan.logical.explain_analyze.then_some(fusion.analysis);
     let mut rows = fusion.rows;
+    if let Some(distances) = &loaded.nearest {
+        rows = rank_nearest(rows, distances, shape.offset, shape.limit)?;
+    } else if shape.nearest.is_some() {
+        return Err(Error::Integrity("NEAREST plan loaded no distances".into()));
+    }
     if has_match {
         rows.retain(|row| bm25_scores.contains_key(&row.identity));
         rows.sort_by(|left, right| {
@@ -212,6 +217,8 @@ pub(super) struct LoadedAccess {
     pub(super) bm25: Option<Bm25Artifact>,
     /// Scores a commit-bound BM25 index computed over every current document.
     pub(super) ranked: Option<Ranked>,
+    /// Each current vector's distance to a NEAREST query vector.
+    pub(super) nearest: Option<BTreeMap<String, f64>>,
     pub(super) selected_versions: usize,
     pub(super) read_evidence: RuntimeReadEvidence,
 }

@@ -16,7 +16,7 @@ The competitor's names appear only in `reference` and `reference_term`, as the t
 
 | Section | Component | Measured against | State |
 |---|---|---|---|
-| `rrflowql` | rrflowQL, `rrflow/ql` | SurrealQL 3.2.4 | 56 rows on 2026-12-05: 21 built, 14 partial, 19 missing, 2 rejected |
+| `rrflowql` | rrflowQL, `rrflow/ql` | SurrealQL 3.2.4 | 56 rows on 2026-12-05: 21 built, 15 partial, 18 missing, 2 rejected |
 | `rrflowmx` | rrflowMX, `rrflow/mx` | SurrealMX | not yet measured |
 | `rrflowtx` | rrflowTX, `rrflow/tx` | not yet chosen | not yet measured |
 

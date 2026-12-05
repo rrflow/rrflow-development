@@ -269,6 +269,7 @@ impl ReadPath {
                         hits: BTreeMap::new(),
                         ..ranked
                     }),
+                    nearest: None,
                     selected_versions: 0,
                     read_evidence: validation.evidence,
                 });
@@ -351,6 +352,7 @@ impl ReadPath {
                 right_rows: None,
                 bm25: artifact.bm25,
                 ranked: None,
+                nearest: None,
                 selected_versions: 0,
                 read_evidence: validation.evidence,
             });
@@ -654,11 +656,26 @@ impl ReadPath {
                 )
             })
             .transpose()?;
+        let nearest = match (&shape.nearest, &shape.source) {
+            (Some(nearest), Source::Vector { kind }) => Some(nearest_distances(
+                &selected.changes,
+                &stamp.scope,
+                kind,
+                shape.valid_at,
+                shape.known_at_cursor,
+                nearest,
+            )?),
+            (Some(_), _) => {
+                return Err(Error::Integrity("NEAREST ranks a vector source".into()));
+            }
+            (None, _) => None,
+        };
         Ok(LoadedAccess {
             rows,
             right_rows,
             bm25: None,
             ranked: None,
+            nearest,
             selected_versions,
             read_evidence: selected.evidence,
         })

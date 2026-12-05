@@ -44,9 +44,9 @@ pub use index::{
 pub use live::{poll_live_query, LiveQueryBudget, LiveQueryDelta, LiveRowChange};
 pub use pipeline::{StampedQueryExecution, StampedQueryPipeline};
 pub use plan::{
-    bind, plan, BoundCondition, BoundFilter, BoundIndexCandidate, BoundQuery, CandidatePath,
-    ExecutionContract, LogicalOperator, LogicalPlan, Parameters, PhysicalOperator, PhysicalPlan,
-    PlanExplanation, QueryFieldTypes,
+    bind, plan, BoundCondition, BoundFilter, BoundIndexCandidate, BoundNearest, BoundNearestTarget,
+    BoundQuery, CandidatePath, ExecutionContract, LogicalOperator, LogicalPlan, Parameters,
+    PhysicalOperator, PhysicalPlan, PlanExplanation, QueryFieldTypes,
 };
 pub use plan::{BoundCommitIndex, CommitIndexProbe, MAX_COMMIT_INDEX_TOP_K};
 pub use rrflow_arrow::{

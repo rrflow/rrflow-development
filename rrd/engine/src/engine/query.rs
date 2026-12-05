@@ -76,6 +76,18 @@ impl RrdEngine {
             .map_err(|error| ServiceError::Query(error.to_string()))?;
         let mut query = rrflow_ql::parse(&request.query)
             .map_err(|error| ServiceError::Query(error.to_string()))?;
+        // A NEAREST ranking is a vector search, as the retrieval API's is.
+        if query.nearest.is_some() {
+            self.authorize_resource(
+                session_id,
+                token,
+                SecurityAction::VectorSearch,
+                resource,
+                now,
+                request_id,
+                operation_id,
+            )?;
+        }
         if let Some(policy) = &data_policy {
             apply_query_policy(&mut query, policy)?;
         }
@@ -311,6 +323,10 @@ fn apply_query_policy(
                     }),
             );
         if named.any(|field| !allowed.contains(field)) {
+            return Err(ServiceError::PermissionDenied);
+        }
+        // The ranking reads each vector; the policy must name its distance.
+        if query.nearest.is_some() && !allowed.contains("_distance") {
             return Err(ServiceError::PermissionDenied);
         }
     }
