@@ -124,7 +124,8 @@ fn native_linux_supervisor_enforces_memory_limit() {
 #[test]
 #[ignore = "needs a delegated cgroup v2; run by scripts/ci/run_parser_cgroup.py"]
 fn delegated_cgroup_limits_parse_worker_memory() {
-    let path = assert_memory_limit_enforced().expect("the delegated cgroup was not used");
+    let path = assert_memory_limit_enforced()
+        .unwrap_or_else(|| panic!("the delegated cgroup was not used: {:?}", cgroup::refusal()));
     let own = cgroup::own_directory().unwrap();
     assert!(
         own.ends_with("rrflow-engine"),

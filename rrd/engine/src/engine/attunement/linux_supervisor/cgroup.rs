@@ -64,6 +64,13 @@ pub(super) fn hierarchy() -> Option<&'static Hierarchy> {
         .as_ref()
 }
 
+/// Why the engine's cgroup was refused, asked again so a test can show it.
+/// Adoption is repeatable: an adopted cgroup already delegates memory.
+#[cfg(test)]
+pub(super) fn refusal() -> Option<io::Error> {
+    Hierarchy::adopt().err()
+}
+
 impl Hierarchy {
     fn adopt() -> io::Result<Self> {
         let base = own_directory()?;

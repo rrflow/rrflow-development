@@ -4,11 +4,10 @@
 The ordinary supervisor tests run under whatever cgroup the runner gives them,
 which is not delegated, so they exercise the `RLIMIT_DATA` fallback. This runs
 the one delegated case alone in a transient systemd scope with `Delegate=yes`,
-as the runner's own user, so the engine must adopt the scope, move itself into
+as root, so the engine must adopt the scope, move itself into
 `rrflow-engine`, and kill a worker that touches pages past `memory.max`.
 """
 import json
-import os
 from pathlib import Path
 import sys
 
@@ -36,10 +35,11 @@ def main() -> None:
     listing = run(executable, "--list", "--ignored", timeout=60).stdout
     require(listing.splitlines().count(f"{case}: test") == 1, "required cgroup case is absent")
     # systemd-run --scope execs the test binary, so it is the only process in
-    # the scope; sudo stays outside it. RuntimeMaxSec bounds the scope.
+    # the scope; sudo stays outside it. RuntimeMaxSec bounds the scope. The
+    # case runs as root: a scope has no User=, so systemd leaves its delegated
+    # cgroup owned by root, and only root may write its control files.
     result = run("sudo", "-n", "systemd-run", "--scope", "--quiet", "--collect",
                  "-p", "Delegate=yes", "-p", "RuntimeMaxSec=120",
-                 f"--uid={os.getuid()}", f"--gid={os.getgid()}",
                  "--setenv=RUST_BACKTRACE=1",
                  executable, "--ignored", "--exact", case, "--nocapture",
                  timeout=150, process_group=True, check=False)
