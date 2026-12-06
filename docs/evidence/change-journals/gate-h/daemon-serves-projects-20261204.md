@@ -37,12 +37,14 @@ Not read: `rrflow/cli/src/installed/serving.rs`, the other caller of `serve_publ
 | `cargo test -p rrd-server --bin rrd-server` | 6 passed, one of them new: several projects each named once; a mix of named and unnamed, a repeated name, and TLS or JWT with a named project are refused |
 | `cargo test -p rrd-server --test served_projects` | 4 passed. The new one installs two projects, starts the real executable with both on one port, reads each one's capabilities under its name, gets 421 for a third name, asks one project to stop, and sees the process exit successfully with no serving record left for either |
 | `cargo check -p rrd-server --all-targets` | passed, no warnings |
-| `cargo clippy -p rrd-server -p rrflow-cli --all-targets -- -D warnings`, then `cargo test -p rrd-server --lib --bins --tests` and `cargo test -p rrd-client --lib --tests` | **not run to completion.** The run was stopped by the host for low memory before it printed a result, and was not started again |
+| `cargo clippy -p rrd-server -p rrflow-cli --all-targets -- -D warnings` | clean. The first attempt, on 2026-12-04, was stopped by the host for low memory before it printed a result; it was run again on 2026-12-06 at two build jobs |
+| `cargo test -p rrd-server --lib --bins --tests` | 46 passed, 0 failed, across 6 targets, the 23 daemon process tests among them |
+| `cargo test -p rrd-client --lib --tests` | 31 passed, 0 failed, 1 ignored |
 | `check_read_closure.py`, `check_architecture.py`, `check_code_shape.py`, `check_selected_tests.py`, `check_documentation.py` | passed |
 
 ## Not proven, and not built
 
-- **Lints and the whole server and client suites were not run locally for this package** (see the table). `rrflow-cli`, the other caller of the stop function, was not compiled against this change locally.
+- The memory that ran short on 2026-12-04 was held by open tools, not by the build: of 63 GB, the editor held 31.8 GB, the WSL virtual machine 24.1 GB and three rust-analyzer instances 14 GB (measured 2026-12-06).
 - `rrflow serve` still serves one project.
 - A project cannot be added to or removed from a running process.
 - TLS, JWT and the WebSocket were not exercised with more than one project.
