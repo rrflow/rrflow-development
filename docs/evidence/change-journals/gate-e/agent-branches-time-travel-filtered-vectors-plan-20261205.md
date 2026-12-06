@@ -15,7 +15,7 @@
 ## Change brief
 
 - **Current behaviour:** no record plans branch per agent, wall-clock time travel or filtered vector search, and no record says which fjall benchmark rrflowLSM must beat or how a Parquet, Vortex and native rrflowCLD comparison decides a winner.
-- **Target behaviour:** one owner direction record, one phased plan in which each increment is one pull request with one decision and a benchmark gate (metric, baseline, pass bar), and one design for the first dashboard increment. Fifteen decisions are listed for the owner. D1 answered 2026-12-06: "fjall's published one" (fjall's published workload 1 is rrflowLSM's first bar).
+- **Target behaviour:** one owner direction record, one phased plan in which each increment is one pull request with one decision and a benchmark gate (metric, baseline, pass bar), and one design for the first dashboard increment. Fifteen decisions are listed for the owner. D1 answered 2026-12-06: "fjall's published one" (fjall's published workload 1 is rrflowLSM's first bar). D2 answered 2026-12-06: "Move it to the Lab" (new increment B0 moves the Fjall arm out of `rrflow-db`; not done in this pull request, which stays records only).
 - **Scope:** three new files under `docs/roadmap/`, three rows in `docs/roadmap/README.md`, this journal and its generated index. No code. No file that PR #563 changes.
 - **Failure oracle:** `check_documentation.py` refuses a record without its header fields or with a broken link.
 - **Research decision:** read Qdrant's indexing and search documentation, its filterable-HNSW article and its ACORN measurements; the fjall 3.0 announcement and the `rust-storage-bench` harness. Reference only; no source read or copied, and neither name enters a product file.
@@ -30,7 +30,7 @@
 - **rrflowLSM and fjall:** the existing comparison is a semantic claim workload; fjall's own first published workload (YCSB-A-like, 10 million keys) has not been run.
 - **rrflowCLD:** two comparison ports exist (`ColdStorageBackend` and `columnar::ColumnarFormat`); the comparison example has no native arm, so the native format has never been measured.
 - **Lab:** LabReport v1 can carry every gate result without a schema change; there is no run store, baseline or renderer.
-- **Fjall dependency:** `rrflow/db/Cargo.toml` pins `fjall = "=3.1.8"` behind `fjall-baseline`; recorded as an owner question, not changed.
+- **Fjall dependency:** `rrflow/db/Cargo.toml` pins `fjall = "=3.1.8"` behind `fjall-baseline`. The move touches about 1,000 lines in the store, its test and the comparison example, plus the architecture test that pins Fjall to `rrflow-db` and the benchmark workflow, so it is its own package (B0), not part of this records-only pull request.
 
 ## Verification
 

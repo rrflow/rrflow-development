@@ -89,7 +89,8 @@ Nothing below can show a win until this exists. The dashboard design is in [its 
 |---|---|---|---|
 | B1 | Run store and gate verdicts: Lab writes each LabReport v1 to a run store keyed by revision and benchmark, and evaluates gate definitions into verdicts | where runs are kept and what a gate file holds | A gate run twice on one revision gives the same verdict; a planted 20% slowdown turns a pass into a fail |
 | B2 | First dashboard view in the internal build: scorecard, trend over revisions, RRFlow beside the reference | which client renders first (D11) | Every view of B1's report renders from the report alone; no number is typed into the client |
-| B3 | Port fjall's workload 1 (YCSB-A-like) into `lab/benchmarks` as a native workload, run on rrflowLSM directly (no rrflowKV layer) and on Fjall through the existing comparison arm | D2 (D1 decided: workload 1) | Not a pass bar: this increment records the first baseline. Done when five trials of both systems are in the run store with spread |
+| B0 | Move the Fjall comparison arm out of `rrflow-db` into the Lab: `rrflow/db/src/fjall_baseline.rs` (353 lines), `rrflow/db/tests/fjall_baseline.rs` and `rrflow/db/examples/storage_comparison.rs` (647 lines) move to a Lab crate; the `fjall-baseline` feature and the optional `fjall` dependency leave `rrflow/db/Cargo.toml`; the architecture test in `rrd/engine/tests/workspace_architecture/storage.rs` changes from "only rrflow-db may declare Fjall" to "only the Lab may declare Fjall, and no product crate depends on that Lab crate"; `.github/workflows/rrflow-lsm-benchmark.yml` runs the moved comparison | D2, decided | `cargo tree` for every product crate shows no `fjall`; the moved comparison reproduces the 2026-11-20 `standard` profile ratios within its recorded spread; the architecture test fails when a product crate declares Fjall |
+| B3 | Port fjall's workload 1 (YCSB-A-like) into `lab/benchmarks` as a native workload, run on rrflowLSM directly (no rrflowKV layer) and on Fjall through the existing comparison arm | none (D1 decided: workload 1; D2 decided: B0 lands first) | Not a pass bar: this increment records the first baseline. Done when five trials of both systems are in the run store with spread |
 | B4 | Vector filter baseline (V0): filtered recall and speed on the 20,000 x 384 and 113,000 x 512 sets at 1%, 5%, 20% and 50% selectivity, single field and two-field intersection, RRFlow and Qdrant through the Lab's existing adapter | which selectivities and datasets count | Recorded baseline; done when every cell has recall@10, queries a second at 1 and 8 clients, and p50/p99 latency |
 
 ### Phase 1: rrflowLSM beats fjall's first workload
@@ -153,7 +154,7 @@ Branches do not need the one engine-wide commit cursor to change (POAM-071), bec
 
 ### Dependencies and proposed order
 
-B1, then B2 and B3 and B4 side by side. Then Phase 1 and Phase 5 can run in parallel (different crates). C1 can start any time. T1 before A4; T4 before A4; A1 to A3 need only B3's workload. Proposed overall order, owner to confirm (D15): B1, B2, B3, B4, then L1 and V1 to V2 in parallel, then T1, A1 to A3, then the rest.
+B0 and B1 first, side by side; then B2, B3 and B4 side by side. Then Phase 1 and Phase 5 can run in parallel (different crates). C1 can start any time. T1 before A4; T4 before A4; A1 to A3 need only B3's workload. Proposed overall order, owner to confirm (D15): B0, B1, B2, B3, B4, then L1 and V1 to V2 in parallel, then T1, A1 to A3, then the rest.
 
 ## 7. Coordination with other open work
 
@@ -162,7 +163,7 @@ B1, then B2 and B3 and B4 side by side. Then Phase 1 and Phase 5 can run in para
 
 ## 8. Decisions the owner makes
 
-D1 was decided by the owner on 2026-12-06; the rest are open.
+D1 and D2 were decided by the owner on 2026-12-06; the rest are open.
 
 | # | Decision | Options | Proposed | Blocks |
 |---|---|---|---|---|
