@@ -65,7 +65,7 @@ fjall's published setup: AMD Ryzen 9 9950X3D, memory capped at 8 GB with systemd
 4. **Medium database, YCSB-B-like:** 100 million pairs, 200-byte values.
 5. **Feed:** prefix scans over recent items.
 
-**Proposed reading of "fjall first benchmark": workload 1.** It is fjall's own first published number, so anyone can check a win. RRFlow's existing comparison (`rrflow/db/examples/storage_comparison.rs`) is a different, semantic workload: claims with indexes, through rrflowKV ([journal](../evidence/change-journals/gate-c/rrflowkv-vs-fjall-comparison-20261120.md)). On it rrflowKV led on write rate, recovery and bytes, and trailed on reads after maintenance (0.64 to 0.81 of Fjall at first; after fixes, level up to 70,000 claims and 23% behind at 1 million), with peak memory 1.43 times Fjall's at 1 million. Both stay; the owner picks which one "first" means (decision D1).
+**Decided 2026-12-06 (D1): "fjall first benchmark" is fjall's published workload 1.** The owner's words: "fjall's published one". It is fjall's own first published number, so anyone can check a win. RRFlow's existing comparison (`rrflow/db/examples/storage_comparison.rs`) is a different, semantic workload: claims with indexes, through rrflowKV ([journal](../evidence/change-journals/gate-c/rrflowkv-vs-fjall-comparison-20261120.md)). On it rrflowKV led on write rate, recovery and bytes, and trailed on reads after maintenance (0.64 to 0.81 of Fjall at first; after fixes, level up to 70,000 claims and 23% behind at 1 million), with peak memory 1.43 times Fjall's at 1 million. That semantic comparison stays as a second measurement; it is not the bar for Phase 1.
 
 ## 5. Benchmark rules for every gate
 
@@ -89,7 +89,7 @@ Nothing below can show a win until this exists. The dashboard design is in [its 
 |---|---|---|---|
 | B1 | Run store and gate verdicts: Lab writes each LabReport v1 to a run store keyed by revision and benchmark, and evaluates gate definitions into verdicts | where runs are kept and what a gate file holds | A gate run twice on one revision gives the same verdict; a planted 20% slowdown turns a pass into a fail |
 | B2 | First dashboard view in the internal build: scorecard, trend over revisions, RRFlow beside the reference | which client renders first (D11) | Every view of B1's report renders from the report alone; no number is typed into the client |
-| B3 | Port fjall's workload 1 (YCSB-A-like) into `lab/benchmarks` as a native workload, run on rrflowLSM directly (no rrflowKV layer) and on Fjall through the existing comparison arm | D1, D2 | Not a pass bar: this increment records the first baseline. Done when five trials of both systems are in the run store with spread |
+| B3 | Port fjall's workload 1 (YCSB-A-like) into `lab/benchmarks` as a native workload, run on rrflowLSM directly (no rrflowKV layer) and on Fjall through the existing comparison arm | D2 (D1 decided: workload 1) | Not a pass bar: this increment records the first baseline. Done when five trials of both systems are in the run store with spread |
 | B4 | Vector filter baseline (V0): filtered recall and speed on the 20,000 x 384 and 113,000 x 512 sets at 1%, 5%, 20% and 50% selectivity, single field and two-field intersection, RRFlow and Qdrant through the Lab's existing adapter | which selectivities and datasets count | Recorded baseline; done when every cell has recall@10, queries a second at 1 and 8 clients, and p50/p99 latency |
 
 ### Phase 1: rrflowLSM beats fjall's first workload
@@ -162,11 +162,11 @@ B1, then B2 and B3 and B4 side by side. Then Phase 1 and Phase 5 can run in para
 
 ## 8. Decisions the owner makes
 
-None of these is decided here.
+D1 was decided by the owner on 2026-12-06; the rest are open.
 
 | # | Decision | Options | Proposed | Blocks |
 |---|---|---|---|---|
-| D1 | What "fjall first benchmark" means | fjall's published workload 1 (YCSB-A-like); RRFlow's own semantic comparison; both | workload 1 first, the semantic one kept | B3, Phase 1 |
+| D1 | What "fjall first benchmark" means | fjall's published workload 1 (YCSB-A-like); RRFlow's own semantic comparison; both | **Decided 2026-12-06:** fjall's published workload 1 ("fjall's published one") | B3, Phase 1 |
 | D2 | Fjall as an optional dependency of `rrflow-db` for comparison | keep behind `fjall-baseline`; move the arm into the Lab | move into the Lab | B3 |
 | D3 | What decides rrflowCLD's winner | decode speed (AI reads), bytes on disk, encode speed, a weighted mix | decode speed and point-read latency first, bytes second | C2 |
 | D4 | Whether Parquet and Vortex leave the product build after C3 | both leave; winner stays as an import format; both stay as features | both leave the product, both stay in the Lab | C4 |

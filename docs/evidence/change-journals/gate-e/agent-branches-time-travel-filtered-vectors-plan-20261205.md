@@ -15,7 +15,7 @@
 ## Change brief
 
 - **Current behaviour:** no record plans branch per agent, wall-clock time travel or filtered vector search, and no record says which fjall benchmark rrflowLSM must beat or how a Parquet, Vortex and native rrflowCLD comparison decides a winner.
-- **Target behaviour:** one owner direction record, one phased plan in which each increment is one pull request with one decision and a benchmark gate (metric, baseline, pass bar), and one design for the first dashboard increment. Fifteen decisions are listed for the owner, none taken.
+- **Target behaviour:** one owner direction record, one phased plan in which each increment is one pull request with one decision and a benchmark gate (metric, baseline, pass bar), and one design for the first dashboard increment. Fifteen decisions are listed for the owner. D1 answered 2026-12-06: "fjall's published one" (fjall's published workload 1 is rrflowLSM's first bar).
 - **Scope:** three new files under `docs/roadmap/`, three rows in `docs/roadmap/README.md`, this journal and its generated index. No code. No file that PR #563 changes.
 - **Failure oracle:** `check_documentation.py` refuses a record without its header fields or with a broken link.
 - **Research decision:** read Qdrant's indexing and search documentation, its filterable-HNSW article and its ACORN measurements; the fjall 3.0 announcement and the `rust-storage-bench` harness. Reference only; no source read or copied, and neither name enters a product file.
