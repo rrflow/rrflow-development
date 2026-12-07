@@ -48,10 +48,9 @@ What remains true: a live query does not apply the grant's data policy, so a
 policy-restricted principal cannot use live queries or live subscriptions at
 all, while the same grant works for one-shot queries.
 
-## Repair pending merge
+## Repair
 
-On branch `claude/project-thread-iuckna` (draft pull request #563, increment
-I9), not yet merged:
+On branch `claude/project-thread-iuckna` (pull request #563, increment I9):
 
 - `poll_live_query` authorizes with policy support and passes the grant's data
   policy to `poll_live_query_page`, which rewrites the query with the same
@@ -67,4 +66,6 @@ I9), not yet merged:
   leaves the policy, and a refused filter, sort key and projection. With the
   rewrite removed, both fail with rows outside the policy.
 
-The parent ledger is closed only when this merges through a green gate.
+The parent ledger row is closed in the same pull request, which lands only
+through the merge queue on a green `pipeline / ci-gate`
+([journal](../../evidence/change-journals/gate-h/live-query-data-policy-20261205.md)).

@@ -79,7 +79,7 @@
 | POAM-063 | High | Open | [no SDK computes a commit's `operation_sha256`](rrflow-1.0-alpha/poam-063.md) |
 | POAM-064 | High | Open | [one record's properties are capped at 64 KiB with no engine chunking](rrflow-1.0-alpha/poam-064.md) |
 | POAM-065 | High | Open | [a physical write batch is capped at 16 MiB and reported only by failure](rrflow-1.0-alpha/poam-065.md) |
-| POAM-066 | High | Open | [rrflowQL has no GROUP BY or SUM and MATCH takes one word](rrflow-1.0-alpha/poam-066.md) |
+| POAM-066 | High | Closed | [rrflowQL has no GROUP BY or SUM and MATCH takes one word](rrflow-1.0-alpha/poam-066.md) |
 | POAM-067 | High | Open | [a budget truncation does not name its budget](rrflow-1.0-alpha/poam-067.md) |
 | POAM-068 | High | Open | [`rrflow install status` is documented but absent](rrflow-1.0-alpha/poam-068.md) |
 | POAM-069 | High | Open | [a first install is bounded by a fixed 30-second inventory limit](rrflow-1.0-alpha/poam-069.md) |
@@ -110,7 +110,7 @@
 | POAM-094 | High | Closed | [a same-size rewrite inside one timestamp step is not seen as drift](rrflow-1.0-alpha/poam-094.md) |
 | POAM-095 | High | Open | [no lexicon exists; terms are defined in five unconnected places](rrflow-1.0-alpha/poam-095.md) |
 | POAM-096 | High | Open | [the client supplies a claim's transaction time](rrflow-1.0-alpha/poam-096.md) |
-| POAM-097 | High | Open | [a live query does not apply the grant's data policy](rrflow-1.0-alpha/poam-097.md) |
+| POAM-097 | High | Closed | [a live query does not apply the grant's data policy](rrflow-1.0-alpha/poam-097.md) |
 | POAM-098 | High | Open | [one engine serves one project; no namespace or project store exists](rrflow-1.0-alpha/poam-098.md) |
 | POAM-099 | High | Open | [a crate change does not run the engine test that pins every crate's sources](rrflow-1.0-alpha/poam-099.md) |
 | POAM-100 | High | Open | [a client example does not link on Windows in a debug build](rrflow-1.0-alpha/poam-100.md) |
