@@ -3,7 +3,7 @@
 use super::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum RuntimeMutationFamily {
+pub enum RuntimeMutationFamily {
     Record,
     Relation,
     Event,
@@ -34,7 +34,7 @@ impl RuntimeLogicalModel {
         )
     }
 
-    pub(super) fn family(self) -> RuntimeMutationFamily {
+    pub fn family(self) -> RuntimeMutationFamily {
         match self {
             Self::Document
             | Self::Relational
@@ -103,7 +103,8 @@ pub(super) fn validate_table(kind: &RuntimeType, table: &RuntimeTableSchema) -> 
     Ok(())
 }
 
-pub(super) fn require_table<'a>(
+/// The catalogued table of `kind`, refused unless its model is of `family`.
+pub fn require_table<'a>(
     kind: &RuntimeType,
     family: RuntimeMutationFamily,
     tables: &'a BTreeMap<RuntimeType, RuntimeTableSchema>,
@@ -120,26 +121,6 @@ pub(super) fn require_table<'a>(
     Ok(table)
 }
 
-pub(super) fn validate_structural_table(
-    object: &str,
-    kind: &RuntimeType,
-    properties: &RuntimeProperties,
-    family: RuntimeMutationFamily,
-    tables: &BTreeMap<RuntimeType, RuntimeTableSchema>,
-) -> Result<()> {
-    let table = require_table(kind, family, tables)?;
-    if table.mode == RuntimeSchemaMode::Schemaless {
-        return Ok(());
-    }
-    validate_properties(
-        object,
-        kind,
-        properties,
-        &table.properties,
-        table.allow_additional_properties,
-    )
-}
-
 pub(super) fn validate_property_schema(
     kind: &RuntimeType,
     properties: &BTreeMap<String, RuntimePropertySchema>,
@@ -153,67 +134,6 @@ pub(super) fn validate_property_schema(
         }
     }
     Ok(())
-}
-
-pub(super) fn validate_properties(
-    object: &str,
-    kind: &RuntimeType,
-    actual: &RuntimeProperties,
-    declared: &BTreeMap<String, RuntimePropertySchema>,
-    allow_additional: bool,
-) -> Result<()> {
-    for (name, property) in declared {
-        match actual.get(name) {
-            Some(value) if property.value_type.matches(value) => {}
-            Some(_) => {
-                return invalid(format!(
-                    "{object} type {kind} property {name:?} has the wrong value type"
-                ));
-            }
-            None if property.required => {
-                return invalid(format!(
-                    "{object} type {kind} is missing required property {name:?}"
-                ));
-            }
-            None => {}
-        }
-    }
-    if !allow_additional {
-        if let Some(name) = actual.keys().find(|name| !declared.contains_key(*name)) {
-            return invalid(format!(
-                "{object} type {kind} contains undeclared property {name:?}"
-            ));
-        }
-    }
-    Ok(())
-}
-
-pub(super) fn max_overlap(relations: &[&RuntimeRelation]) -> u64 {
-    let mut points = Vec::with_capacity(relations.len() * 2);
-    for relation in relations {
-        points.push((relation.valid_from, 1_i8));
-        if let Some(end) = relation.valid_to {
-            points.push((end, -1_i8));
-        }
-    }
-    // Half-open intervals: ends are processed before starts at the same time.
-    points.sort_by_key(|(at, delta)| (*at, *delta));
-    let mut current = 0_i64;
-    let mut maximum = 0_i64;
-    for (_, delta) in points {
-        current += i64::from(delta);
-        maximum = maximum.max(current);
-    }
-    maximum as u64
-}
-
-pub(super) fn windows_overlap(
-    left_from: u64,
-    left_to: Option<u64>,
-    right_from: u64,
-    right_to: Option<u64>,
-) -> bool {
-    left_from < right_to.unwrap_or(u64::MAX) && right_from < left_to.unwrap_or(u64::MAX)
 }
 
 pub(super) fn invalid<T>(reason: impl Into<String>) -> Result<T> {

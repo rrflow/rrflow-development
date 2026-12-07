@@ -19,6 +19,10 @@ main `ab32ec16` on 2026-11-11. Grouping, sorting and sums finished in the client
 
 On 2026-12-02 ORDER BY moved into the engine, with OFFSET, `COUNT(*)` and WHERE conditions combining `AND`, `OR`, `NOT` and `IN` ([journal](../../evidence/change-journals/gate-f/ql-order-offset-count-20261202.md)). Each executes in DataFusion at the read stamp and reports the query's read evidence. GROUP BY, SUM and multi-word MATCH remain, so this item stays open.
 
+On 2026-12-05 GROUP BY moved into the engine with `COUNT`, `SUM`, `MIN`, `MAX` and `AVG`, ordered and paged by key or total, executing in DataFusion at the read stamp ([journal](../../evidence/change-journals/gate-f/group-by-in-rrflowql-20261205.md)). Multi-word MATCH remains, so this item stays open.
+
+On 2026-12-05 the text part was found already half built: a MATCH of several words was accepted and ranked every document holding any of them, so the record's "takes one word" overstated it. `MATCH ALL` now ranks only documents holding every word, through the scan and the commit-time index, with the same scores; `MATCH ANY` names the existing rule ([journal](../../evidence/change-journals/gate-f/match-all-in-rrflowql-20261205.md)). With GROUP BY, ORDER BY and SUM in the engine, the closure evidence below is met on branch `claude/project-thread-iuckna`; this item closes with that branch's pull request.
+
 ## Impact
 
 Aggregation and multi-word text questions finish in the client, so timings and correctness for them are not the engine's.
@@ -32,3 +36,11 @@ Roadmap owner: [Gate F](../../roadmap/rrflow-1.0/gate-f.md), [Gate E](../../road
 ## Closure evidence
 
 Closed when multi-word MATCH with explicit AND and OR is native, and GROUP BY, ORDER BY and SUM execute in the engine with read evidence.
+
+## Closure
+
+Closed in pull request #563 (branch `claude/project-thread-iuckna`), which lands only through the merge queue on a green `pipeline / ci-gate`; the ledger row changes in the same pull request as the repair. The evidence meets the closure line above:
+
+- GROUP BY with `COUNT`, `SUM`, `MIN`, `MAX` and `AVG`, ordered and paged by key or total, executes in DataFusion at the read stamp and reports read evidence ([journal](../../evidence/change-journals/gate-f/group-by-in-rrflowql-20261205.md)); ORDER BY did so from 2026-12-02.
+- Multi-word MATCH is native with both rules: `MATCH ANY` (or plain `MATCH`) for any word and `MATCH ALL` for every word, through the scan and the commit-time index, narrowed before the top-k cut ([journal](../../evidence/change-journals/gate-f/match-all-in-rrflowql-20261205.md)).
+- Not claimed: a timing rerun of the 2026-11-08 dogfooding corpus, which is retained outside the repository.

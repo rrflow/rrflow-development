@@ -21,8 +21,14 @@
     {
       "path": "rrflow/ql/tests/graph_traversal.rs",
       "kind": "causal_log_page",
-      "count": 3,
-      "operation": "exact breadth-first graph traversal and durable-reopen oracles"
+      "count": 5,
+      "operation": "exact breadth-first, shortest-path, per-join-record traversal and durable-reopen oracles"
+    },
+    {
+      "path": "rrflow/ql/tests/graph_traversal/patterns.rs",
+      "kind": "causal_log_page",
+      "count": 2,
+      "operation": "exact graph-pattern match oracles, alone and from each join record"
     },
     {
       "path": "rrflow/ql/tests/query.rs",

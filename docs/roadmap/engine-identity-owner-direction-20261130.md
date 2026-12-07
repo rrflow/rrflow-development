@@ -88,7 +88,7 @@ What it changed:
 What is still open:
 - The benchmark belongs in a full harness and workbench test, and no roadmap item owns that test yet.
   - J-04's evaluation harness owns the fixed-hardware benchmarks. Nothing yet runs the software for outside AI tools to test.
-  - The pasted part, nested projects such as a frontend and a backend each with its own security boundary, depends on [POAM-097](../poam/rrflow-1.0-alpha/poam-097.md): a live query ignores the caller's data policy.
+  - The pasted part, nested projects such as a frontend and a backend each with its own security boundary, depends on [POAM-097](../poam/rrflow-1.0-alpha/poam-097.md): a live query does not apply the caller's data policy, so a caller with one is refused (corrected 2026-12-05; it was recorded as ignoring the policy).
 
 Late that night, with the two Connectome packages that use the new rrflowQL still on local branches:
 

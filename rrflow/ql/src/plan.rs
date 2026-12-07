@@ -2,11 +2,11 @@ use crate::catalog::{normalize_version_sources, version_sources_for_sources};
 use crate::{Catalog, Error, IndexKind, Result};
 use crate::{
     ComparisonOperator, Condition, CursorExpr, Filter, Join, OrderKey, Projection, Query, Source,
-    TimeExpr, ValueExpr, QUERY_CONTRACT_VERSION,
+    TimeExpr, ValueExpr, WalkStart, QUERY_CONTRACT_VERSION,
 };
 use rrflow_core::{
-    digest, ProjectionId, ProjectionState, ReadStamp, RuntimeSchemaRegistry, RuntimeValue,
-    RuntimeValueType,
+    digest, ProjectionId, ProjectionState, ReadStamp, RuntimeLogicalModel, RuntimeSchemaRegistry,
+    RuntimeType, RuntimeValue, RuntimeValueType,
 };
 use rrflow_db::RuntimeVersionedSource;
 use serde::{Deserialize, Serialize};

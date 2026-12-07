@@ -2,16 +2,39 @@
 
 use super::*;
 
-pub(super) fn bm25_scores(
-    rows: &[QueryRow],
-    shape: &PlanShape,
-    artifact: Option<Bm25Artifact>,
-) -> Result<BTreeMap<String, Bm25Evidence>> {
+/// The one text predicate a query ranks by: a MATCH in WHERE, or the MATCH a
+/// hybrid NEAREST fuses. The parser keeps the two apart.
+pub(super) fn text_ranking(shape: &PlanShape) -> Result<Option<&BoundFilter>> {
     let mut matches = shape
         .filters
         .iter()
         .filter(|filter| filter.comparison.is_match());
-    let Some(filter) = matches.next() else {
+    let filter = matches.next();
+    if matches.next().is_some() {
+        return Err(Error::Binding(
+            "BM25 v1 supports exactly one MATCH predicate".into(),
+        ));
+    }
+    let fused = shape
+        .nearest
+        .as_ref()
+        .and_then(|nearest| nearest.fuse.as_ref())
+        .map(|fuse| &fuse.text);
+    match (filter, fused) {
+        (Some(_), Some(_)) => Err(Error::Integrity(
+            "a hybrid NEAREST plan also holds a MATCH predicate".into(),
+        )),
+        (filter, fused) => Ok(filter.or(fused)),
+    }
+}
+
+pub(super) fn bm25_scores(
+    rows: &[QueryRow],
+    shape: &PlanShape,
+    filter: Option<&BoundFilter>,
+    artifact: Option<Bm25Artifact>,
+) -> Result<BTreeMap<String, Bm25Evidence>> {
+    let Some(filter) = filter else {
         if artifact.is_some() {
             return Err(Error::Integrity(
                 "a BM25 artifact was selected for a query without MATCH".into(),
@@ -19,14 +42,13 @@ pub(super) fn bm25_scores(
         }
         return Ok(BTreeMap::new());
     };
-    if matches.next().is_some() {
-        return Err(Error::Binding(
-            "BM25 v1 supports exactly one MATCH predicate".into(),
-        ));
-    }
     let RuntimeValue::String(query) = &filter.value else {
         return Err(Error::Binding("MATCH requires a string query".into()));
     };
+    let terms = filter
+        .comparison
+        .term_match()
+        .ok_or_else(|| Error::Integrity("a MATCH filter has no term rule".into()))?;
     if rows.is_empty() {
         return Ok(BTreeMap::new());
     }
@@ -74,7 +96,7 @@ pub(super) fn bm25_scores(
         })
         .collect::<BTreeMap<_, _>>();
     artifact
-        .search(query, rows.len().max(1))?
+        .search(query, terms, rows.len().max(1))?
         .into_iter()
         .map(|hit| {
             let text = text_by_identity.get(hit.identity.as_str()).ok_or_else(|| {
@@ -145,6 +167,33 @@ pub(super) struct Bm25Evidence {
     pub(super) matched_terms: Vec<String>,
     pub(super) offsets: Vec<Bm25Offset>,
     pub(super) highlight: String,
+}
+
+/// Adds a row's BM25 evidence: its score, matched terms and highlights.
+pub(super) fn annotate_text(row: &mut QueryRow, evidence: &Bm25Evidence) {
+    row.values.insert(
+        "_score".into(),
+        RuntimeValue::Decimal(format!("{:.17}", evidence.score)),
+    );
+    row.values.insert(
+        "_matched_terms".into(),
+        RuntimeValue::List(
+            evidence
+                .matched_terms
+                .iter()
+                .cloned()
+                .map(RuntimeValue::String)
+                .collect(),
+        ),
+    );
+    row.values.insert(
+        "_highlight_offsets".into(),
+        RuntimeValue::List(evidence.offsets.iter().map(public_bm25_offset).collect()),
+    );
+    row.values.insert(
+        "_highlight".into(),
+        RuntimeValue::String(evidence.highlight.clone()),
+    );
 }
 
 pub(super) fn public_bm25_offset(offset: &Bm25Offset) -> RuntimeValue {

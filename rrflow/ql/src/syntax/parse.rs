@@ -18,7 +18,7 @@ pub fn parse_transaction_program(input: &str) -> Result<TransactionProgram, Pars
     if statements.iter().any(|statement| statement.is_empty()) || statements.len() < 3 {
         return Err(ParseError::new(
             0,
-            "transaction program requires BEGIN, mutation statements, and COMMIT or CANCEL",
+            "transaction program requires BEGIN, statements, and COMMIT or CANCEL",
         ));
     }
     if !statements[0].eq_ignore_ascii_case("BEGIN") {
@@ -43,19 +43,34 @@ pub fn parse_transaction_program(input: &str) -> Result<TransactionProgram, Pars
             "transaction program must end with COMMIT or CANCEL",
         ));
     };
+    let mut schema = Vec::new();
     let mut mutation_bindings = Vec::with_capacity(statements.len() - 2);
     for statement in &statements[1..statements.len() - 1] {
+        if is_schema_statement(statement) {
+            if !mutation_bindings.is_empty() {
+                return Err(ParseError::new(
+                    input.find(statement).unwrap_or(0),
+                    "schema statements come before MUTATE statements",
+                ));
+            }
+            schema.push(parse_schema_statement(
+                statement,
+                input.find(statement).unwrap_or(0),
+            )?);
+            continue;
+        }
         let words = statement.split_whitespace().collect::<Vec<_>>();
         if words.len() != 2 || !words[0].eq_ignore_ascii_case("MUTATE") {
             return Err(ParseError::new(
                 input.find(statement).unwrap_or(0),
-                "transaction statements must be MUTATE $binding",
+                "transaction statements must be TABLE, DROP TABLE or MUTATE $binding",
             ));
         }
         mutation_bindings.push(parameter(words[1], input.find(words[1]).unwrap_or(0))?);
     }
     let program = TransactionProgram {
         contract_version: QUERY_CONTRACT_VERSION,
+        schema,
         mutation_bindings,
         disposition,
     };

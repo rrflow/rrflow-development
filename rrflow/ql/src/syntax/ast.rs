@@ -28,6 +28,9 @@ pub struct Query {
     /// `filters` admits and are evaluated with them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub conditions: Vec<Condition>,
+    /// Ranks the admitted vectors by distance to a query vector.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nearest: Option<Nearest>,
     pub projection: Projection,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub order: Vec<OrderKey>,
@@ -50,6 +53,7 @@ impl Query {
             temporal,
             filters: Vec::new(),
             conditions: Vec::new(),
+            nearest: None,
             projection: Projection::All,
             order: Vec::new(),
             limit: None,
@@ -88,10 +92,19 @@ impl Query {
                 format!("traversal depth must be in 1..={MAX_TRAVERSAL_DEPTH}"),
             ));
         }
+        for source in std::iter::once(&self.source).chain(self.join.iter().map(|join| &join.source))
+        {
+            match source {
+                Source::Traversal { edge_filters, .. } => validate_edge_filters(edge_filters)?,
+                Source::Pattern { steps, .. } => validate_pattern(steps)?,
+                _ => {}
+            }
+        }
         if let Some(join) = &self.join {
             validate_field(&join.left_field, 0)?;
             validate_field(&join.right_field, 0)?;
         }
+        validate_walk_starts(&self.source, self.join.as_ref())?;
         if let Projection::Fields(fields) = &self.projection {
             if fields.is_empty() {
                 return Err(ParseError::new(0, "PROJECT requires at least one field"));
@@ -142,13 +155,11 @@ impl Query {
                 "ORDER BY cannot reorder a MATCH ranking; the BM25 score orders it",
             ));
         }
-        if self.projection == Projection::Count
-            && (!self.order.is_empty() || self.limit.is_some() || self.offset.is_some())
-        {
-            return Err(ParseError::new(
-                0,
-                "COUNT(*) returns one row; ORDER BY, LIMIT and OFFSET do not apply to it",
-            ));
+        if let Projection::Aggregate(aggregation) = &self.projection {
+            aggregation.validate(self)?;
+        }
+        if let Some(nearest) = &self.nearest {
+            nearest.validate(self)?;
         }
         Ok(())
     }
@@ -183,12 +194,11 @@ impl Query {
                 condition.canonical_member(&mut out, false);
             }
         }
-        out.push_str(" PROJECT ");
-        match &self.projection {
-            Projection::All => out.push('*'),
-            Projection::Fields(fields) => out.push_str(&fields.join(", ")),
-            Projection::Count => out.push_str("COUNT(*)"),
+        if let Some(nearest) = &self.nearest {
+            nearest.canonical_into(&mut out);
         }
+        out.push_str(" PROJECT ");
+        self.projection.canonical_into(&mut out);
         if !self.order.is_empty() {
             out.push_str(" ORDER BY ");
             out.push_str(
@@ -240,11 +250,28 @@ pub enum Source {
     Geo {
         kind: RuntimeType,
     },
+    Vector {
+        kind: RuntimeType,
+    },
     Traversal {
         relation: RuntimeType,
-        start: RuntimeRef,
+        start: WalkStart,
+        /// With a target the traversal is a shortest-path search: it stops
+        /// expanding once the target is reached and yields only its row.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        target: Option<RuntimeRef>,
         direction: TraversalDirection,
         max_depth: u16,
+        /// Comparisons every edge must pass to be walked, joined by AND.
+        /// Values are literals; a failing edge is not followed.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        edge_filters: Vec<Filter>,
+    },
+    /// Every path from `start` that takes each step's edge in order, never
+    /// the same edge twice.
+    Pattern {
+        start: WalkStart,
+        steps: Vec<PatternStep>,
     },
     Claim {
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -253,6 +280,11 @@ pub enum Source {
 }
 
 impl Source {
+    /// A traversal or a pattern: a source read by walking edges from a start.
+    pub fn walks_graph(&self) -> bool {
+        matches!(self, Self::Traversal { .. } | Self::Pattern { .. })
+    }
+
     fn canonical(&self) -> String {
         match self {
             Self::Record { kind } => format!("record:{kind}"),
@@ -260,17 +292,39 @@ impl Source {
             Self::Event { kind } => format!("event:{kind}"),
             Self::Series { kind } => format!("series:{kind}"),
             Self::Geo { kind } => format!("geo:{kind}"),
+            Self::Vector { kind } => format!("vector:{kind}"),
             Self::Traversal {
                 relation,
                 start,
+                target,
                 direction,
                 max_depth,
+                edge_filters,
             } => format!(
-                "traverse:{relation} START {}:{} DIRECTION {} DEPTH {max_depth}",
-                start.kind,
-                traversal_id(start.id.as_str()),
-                direction.canonical()
+                "traverse:{relation} START {}{} DIRECTION {} DEPTH {max_depth}{}",
+                start.canonical(),
+                target
+                    .as_ref()
+                    .map(|target| format!(
+                        " TO {}:{}",
+                        target.kind,
+                        traversal_id(target.id.as_str())
+                    ))
+                    .unwrap_or_default(),
+                direction.canonical(),
+                {
+                    let mut out = String::new();
+                    edge_filters_into(edge_filters, &mut out);
+                    out
+                }
             ),
+            Self::Pattern { start, steps } => {
+                let mut out = format!("pattern START {}", start.canonical());
+                for step in steps {
+                    step.canonical_into(&mut out);
+                }
+                out
+            }
             Self::Claim {
                 predicate: Some(predicate),
             } => format!("claim:{predicate}"),
@@ -288,7 +342,7 @@ pub enum TraversalDirection {
 }
 
 impl TraversalDirection {
-    fn canonical(self) -> &'static str {
+    pub(super) fn canonical(self) -> &'static str {
         match self {
             Self::Outgoing => "OUTGOING",
             Self::Incoming => "INCOMING",
@@ -346,12 +400,12 @@ pub struct Filter {
 }
 
 impl Filter {
-    fn validate(&self) -> Result<(), ParseError> {
+    pub(super) fn validate(&self) -> Result<(), ParseError> {
         validate_field(&self.field, 0)?;
         self.value.validate()
     }
 
-    fn canonical_into(&self, out: &mut String) {
+    pub(super) fn canonical_into(&self, out: &mut String) {
         out.push_str(&self.field);
         out.push(' ');
         out.push_str(self.comparison.canonical());
@@ -564,7 +618,10 @@ pub enum ComparisonOperator {
     LessThanOrEqual,
     GreaterThan,
     GreaterThanOrEqual,
+    /// BM25 ranking of the documents holding any of the query's terms.
     Match,
+    /// BM25 ranking of only the documents holding every query term.
+    MatchAll,
 }
 
 impl ComparisonOperator {
@@ -580,7 +637,16 @@ impl ComparisonOperator {
     }
 
     pub fn is_match(self) -> bool {
-        self == Self::Match
+        matches!(self, Self::Match | Self::MatchAll)
+    }
+
+    /// The documents a MATCH admits; `None` for every other comparison.
+    pub fn term_match(self) -> Option<crate::TermMatch> {
+        match self {
+            Self::Match => Some(crate::TermMatch::Any),
+            Self::MatchAll => Some(crate::TermMatch::All),
+            _ => None,
+        }
     }
 
     fn canonical(self) -> &'static str {
@@ -592,6 +658,7 @@ impl ComparisonOperator {
             Self::GreaterThan => ">",
             Self::GreaterThanOrEqual => ">=",
             Self::Match => "MATCH",
+            Self::MatchAll => "MATCH ALL",
         }
     }
 }
@@ -634,16 +701,6 @@ impl ValueExpr {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "kind", content = "fields", rename_all = "snake_case")]
-pub enum Projection {
-    All,
-    Fields(Vec<String>),
-    /// `COUNT(*)`: one row, `aggregate:count`, holding how many rows every
-    /// predicate admits.
-    Count,
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TransactionDisposition {
@@ -653,10 +710,13 @@ pub enum TransactionDisposition {
 
 /// A bounded rrflowQL transaction program. Mutation payloads remain typed
 /// bindings so the language never invents a second serialization contract for
-/// the canonical transaction mutation vocabulary.
+/// the canonical transaction mutation vocabulary. Schema statements come
+/// first and lower into the one schema revision the program commits.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TransactionProgram {
     pub contract_version: u16,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub schema: Vec<SchemaStatement>,
     pub mutation_bindings: Vec<String>,
     pub disposition: TransactionDisposition,
 }
@@ -672,12 +732,11 @@ impl TransactionProgram {
                 ),
             ));
         }
-        if self.mutation_bindings.is_empty()
-            || self.mutation_bindings.len() > MAX_TRANSACTION_STATEMENTS
-        {
+        let statements = self.schema.len() + self.mutation_bindings.len();
+        if statements == 0 || statements > MAX_TRANSACTION_STATEMENTS {
             return Err(ParseError::new(
                 0,
-                format!("transaction program requires 1..={MAX_TRANSACTION_STATEMENTS} mutations"),
+                format!("transaction program requires 1..={MAX_TRANSACTION_STATEMENTS} statements"),
             ));
         }
         let mut unique = std::collections::BTreeSet::new();
@@ -694,8 +753,10 @@ impl TransactionProgram {
     }
 
     pub fn canonical(&self) -> String {
-        let mut statements = Vec::with_capacity(self.mutation_bindings.len() + 2);
+        let mut statements =
+            Vec::with_capacity(self.schema.len() + self.mutation_bindings.len() + 2);
         statements.push("BEGIN".to_owned());
+        statements.extend(self.schema.iter().map(SchemaStatement::canonical));
         statements.extend(
             self.mutation_bindings
                 .iter()

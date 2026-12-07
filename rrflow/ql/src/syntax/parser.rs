@@ -37,14 +37,11 @@ impl Parser {
             None
         };
         if selected_projection.is_some()
-            && (matches!(source, Source::Traversal { .. })
-                || join
-                    .as_ref()
-                    .is_some_and(|join| matches!(join.source, Source::Traversal { .. })))
+            && (source.walks_graph() || join.as_ref().is_some_and(|join| join.source.walks_graph()))
         {
             return Err(ParseError::new(
                 0,
-                "SELECT requires relational sources; traversal is not a table source",
+                "SELECT requires relational sources; a traversal or pattern is not a table source",
             ));
         }
         self.keyword("AT")?;
@@ -56,9 +53,8 @@ impl Parser {
         query.join = join;
         let mut saw_where = false;
         let mut saw_project = selected_projection.is_some();
-        if let Some(projection) = selected_projection {
-            query.projection = projection;
-        }
+        let mut projection = selected_projection.unwrap_or(ProjectionList::All);
+        let mut group_by = None;
         let mut saw_limit = false;
         let mut saw_order = false;
         let mut saw_offset = false;
@@ -71,6 +67,12 @@ impl Parser {
                 saw_where = true;
                 self.cursor += 1;
                 (query.filters, query.conditions) = self.where_clause()?;
+            } else if token.is_keyword("NEAREST") {
+                if query.nearest.is_some() {
+                    return Err(ParseError::new(token.offset, "duplicate NEAREST clause"));
+                }
+                self.cursor += 1;
+                query.nearest = Some(self.nearest()?);
             } else if token.is_keyword("ORDER") {
                 if saw_order {
                     return Err(ParseError::new(token.offset, "duplicate ORDER BY clause"));
@@ -96,7 +98,15 @@ impl Parser {
                 }
                 saw_project = true;
                 self.cursor += 1;
-                query.projection = self.projection()?;
+                projection = self.projection()?;
+            } else if token.is_keyword("GROUP") {
+                if group_by.is_some() {
+                    return Err(ParseError::new(token.offset, "duplicate GROUP BY clause"));
+                }
+                let clause_offset = token.offset;
+                self.cursor += 1;
+                self.keyword("BY")?;
+                group_by = Some((clause_offset, self.group_keys()?));
             } else if token.is_keyword("LIMIT") {
                 if saw_limit {
                     return Err(ParseError::new(token.offset, "duplicate LIMIT clause"));
@@ -136,6 +146,7 @@ impl Parser {
                 break;
             }
         }
+        query.projection = projection.finish(group_by)?;
         Ok(query)
     }
 
@@ -147,6 +158,9 @@ impl Parser {
         let family = family.to_ascii_lowercase();
         if family == "claim" && !self.peek_is(TokenKind::Colon) {
             return Ok(Source::Claim { predicate: None });
+        }
+        if family == "pattern" {
+            return self.pattern_source(token.offset);
         }
         self.punctuation(TokenKind::Colon, "':' after source family")?;
         let name = self.word("source type")?;
@@ -166,6 +180,9 @@ impl Parser {
             "geo" => RuntimeType::new(name)
                 .map(|kind| Source::Geo { kind })
                 .map_err(|error| ParseError::new(token.offset, error.to_string())),
+            "vector" => RuntimeType::new(name)
+                .map(|kind| Source::Vector { kind })
+                .map_err(|error| ParseError::new(token.offset, error.to_string())),
             "traverse" => self.traversal_source(name, token.offset),
             "claim" => Predicate::new(name)
                 .map(|predicate| Source::Claim {
@@ -182,31 +199,27 @@ impl Parser {
     fn traversal_source(&mut self, relation: String, offset: usize) -> Result<Source, ParseError> {
         let relation = RuntimeType::new(relation)
             .map_err(|error| ParseError::new(offset, error.to_string()))?;
-        self.keyword("START")?;
-        let start_kind = self.word("traversal start kind")?;
-        self.punctuation(TokenKind::Colon, "':' in traversal start")?;
-        let start_id = self.traversal_id()?;
-        let start = RuntimeRef::parse(start_kind, start_id)
-            .map_err(|error| ParseError::new(offset, error.to_string()))?;
-        self.keyword("DIRECTION")?;
-        let direction_token = self.next("traversal direction")?;
-        let TokenKind::Word(direction) = &direction_token.kind else {
-            return Err(ParseError::new(
-                direction_token.offset,
-                "expected OUTGOING, INCOMING, or BOTH",
-            ));
-        };
-        let direction = match direction.to_ascii_lowercase().as_str() {
-            "outgoing" => TraversalDirection::Outgoing,
-            "incoming" => TraversalDirection::Incoming,
-            "both" => TraversalDirection::Both,
-            _ => {
+        let start = self.walk_start(offset)?;
+        let target = if self.peek().is_some_and(|token| token.is_keyword("TO")) {
+            self.cursor += 1;
+            let target_offset = self.peek().map_or(offset, |token| token.offset);
+            let target_kind = self.word("traversal target kind")?;
+            self.punctuation(TokenKind::Colon, "':' in traversal target")?;
+            let target_id = self.traversal_id()?;
+            let target = RuntimeRef::parse(target_kind, target_id)
+                .map_err(|error| ParseError::new(target_offset, error.to_string()))?;
+            if start == WalkStart::One(target.clone()) {
                 return Err(ParseError::new(
-                    direction_token.offset,
-                    "expected OUTGOING, INCOMING, or BOTH",
-                ))
+                    target_offset,
+                    "traversal target must differ from its start",
+                ));
             }
+            Some(target)
+        } else {
+            None
         };
+        self.keyword("DIRECTION")?;
+        let direction = self.direction()?;
         self.keyword("DEPTH")?;
         let depth_offset = self.peek().map_or(offset, |token| token.offset);
         let depth = self.number("traversal depth")?;
@@ -222,12 +235,107 @@ impl Parser {
                 format!("traversal depth must be in 1..={MAX_TRAVERSAL_DEPTH}"),
             ));
         }
+        let edge_filters = self.edge_filters()?;
         Ok(Source::Traversal {
             relation,
             start,
+            target,
             direction,
             max_depth,
+            edge_filters,
         })
+    }
+
+    /// `pattern START kind:id STEP relation direction [EDGE WHERE ...] ...`
+    fn pattern_source(&mut self, offset: usize) -> Result<Source, ParseError> {
+        let start = self.walk_start(offset)?;
+        let mut steps = Vec::new();
+        while self.peek().is_some_and(|token| token.is_keyword("STEP")) {
+            self.cursor += 1;
+            let relation_offset = self.peek().map_or(offset, |token| token.offset);
+            let relation = RuntimeType::new(self.word("pattern step relation")?)
+                .map_err(|error| ParseError::new(relation_offset, error.to_string()))?;
+            let direction = self.direction()?;
+            let edge_filters = self.edge_filters()?;
+            steps.push(PatternStep {
+                relation,
+                direction,
+                edge_filters,
+            });
+        }
+        if !(1..=MAX_PATTERN_STEPS).contains(&steps.len()) {
+            return Err(ParseError::new(
+                offset,
+                format!("a pattern takes 1 to {MAX_PATTERN_STEPS} steps"),
+            ));
+        }
+        Ok(Source::Pattern { start, steps })
+    }
+
+    /// `START kind:id` or `START EACH kind`, where a traversal or pattern walks from.
+    fn walk_start(&mut self, offset: usize) -> Result<WalkStart, ParseError> {
+        self.keyword("START")?;
+        // `START EACH kind`: a record type named `each` is still spelled
+        // `START each:id`, which the colon tells apart.
+        if self.peek().is_some_and(|token| token.is_keyword("EACH"))
+            && self
+                .tokens
+                .get(self.cursor + 1)
+                .is_some_and(|token| !matches!(token.kind, TokenKind::Colon))
+        {
+            self.cursor += 1;
+            let kind_offset = self.peek().map_or(offset, |token| token.offset);
+            let each = RuntimeType::new(self.word("walk start kind")?)
+                .map_err(|error| ParseError::new(kind_offset, error.to_string()))?;
+            return Ok(WalkStart::Each { each });
+        }
+        let start_kind = self.word("traversal start kind")?;
+        self.punctuation(TokenKind::Colon, "':' in traversal start")?;
+        let start_id = self.traversal_id()?;
+        RuntimeRef::parse(start_kind, start_id)
+            .map(WalkStart::One)
+            .map_err(|error| ParseError::new(offset, error.to_string()))
+    }
+
+    fn direction(&mut self) -> Result<TraversalDirection, ParseError> {
+        let token = self.next("traversal direction")?;
+        let direction = match &token.kind {
+            TokenKind::Word(word) => match word.to_ascii_lowercase().as_str() {
+                "outgoing" => Some(TraversalDirection::Outgoing),
+                "incoming" => Some(TraversalDirection::Incoming),
+                "both" => Some(TraversalDirection::Both),
+                _ => None,
+            },
+            _ => None,
+        };
+        direction
+            .ok_or_else(|| ParseError::new(token.offset, "expected OUTGOING, INCOMING, or BOTH"))
+    }
+
+    /// An optional `EDGE WHERE field op value [AND ...]`.
+    fn edge_filters(&mut self) -> Result<Vec<Filter>, ParseError> {
+        let mut edge_filters = Vec::new();
+        if !self.peek().is_some_and(|token| token.is_keyword("EDGE")) {
+            return Ok(edge_filters);
+        }
+        self.cursor += 1;
+        self.keyword("WHERE")?;
+        loop {
+            let field = self.word("edge filter field")?;
+            validate_field(&field, self.previous_offset())?;
+            let comparison = self.comparison()?;
+            let value = self.value_expr()?;
+            edge_filters.push(Filter {
+                field,
+                comparison,
+                value,
+            });
+            if self.peek().is_some_and(|token| token.is_keyword("AND")) {
+                self.cursor += 1;
+            } else {
+                return Ok(edge_filters);
+            }
+        }
     }
 
     fn time_expr(&mut self) -> Result<TimeExpr, ParseError> {
@@ -398,7 +506,7 @@ impl Parser {
         Ok(keys)
     }
 
-    fn comparison(&mut self) -> Result<ComparisonOperator, ParseError> {
+    pub(super) fn comparison(&mut self) -> Result<ComparisonOperator, ParseError> {
         let token = self.next("comparison operator")?;
         match token.kind {
             TokenKind::Equals => Ok(ComparisonOperator::Equal),
@@ -408,7 +516,16 @@ impl Parser {
             TokenKind::GreaterThan => Ok(ComparisonOperator::GreaterThan),
             TokenKind::GreaterThanOrEqual => Ok(ComparisonOperator::GreaterThanOrEqual),
             TokenKind::Word(value) if value.eq_ignore_ascii_case("MATCH") => {
-                Ok(ComparisonOperator::Match)
+                // `MATCH ANY` is the plain `MATCH`; `MATCH ALL` needs every term.
+                let every = self.peek().is_some_and(|next| next.is_keyword("ALL"));
+                if every || self.peek().is_some_and(|next| next.is_keyword("ANY")) {
+                    self.cursor += 1;
+                }
+                Ok(if every {
+                    ComparisonOperator::MatchAll
+                } else {
+                    ComparisonOperator::Match
+                })
             }
             _ => Err(ParseError::new(
                 token.offset,
@@ -417,7 +534,7 @@ impl Parser {
         }
     }
 
-    fn value_expr(&mut self) -> Result<ValueExpr, ParseError> {
+    pub(super) fn value_expr(&mut self) -> Result<ValueExpr, ParseError> {
         let token = self.next("filter value")?;
         match &token.kind {
             TokenKind::String(value) => Ok(ValueExpr::Literal(RuntimeValue::String(value.clone()))),
@@ -441,38 +558,7 @@ impl Parser {
         }
     }
 
-    fn projection(&mut self) -> Result<Projection, ParseError> {
-        if self.peek_is(TokenKind::Star) {
-            self.cursor += 1;
-            return Ok(Projection::All);
-        }
-        // `count` alone is a field; `COUNT(` begins the aggregate.
-        if self.peek().is_some_and(|token| token.is_keyword("COUNT"))
-            && self
-                .tokens
-                .get(self.cursor + 1)
-                .is_some_and(|token| token.kind == TokenKind::LeftParenthesis)
-        {
-            self.cursor += 2;
-            self.punctuation(TokenKind::Star, "'*' in COUNT(*)")?;
-            self.punctuation(TokenKind::RightParenthesis, "')' closing COUNT(*)")?;
-            return Ok(Projection::Count);
-        }
-        let mut fields = Vec::new();
-        loop {
-            let field = self.word("projection field")?;
-            validate_field(&field, self.previous_offset())?;
-            fields.push(field);
-            if self.peek_is(TokenKind::Comma) {
-                self.cursor += 1;
-            } else {
-                break;
-            }
-        }
-        Ok(Projection::Fields(fields))
-    }
-
-    fn keyword(&mut self, expected: &str) -> Result<(), ParseError> {
+    pub(super) fn keyword(&mut self, expected: &str) -> Result<(), ParseError> {
         let token = self.next(expected)?;
         if token.is_keyword(expected) {
             Ok(())
@@ -484,7 +570,11 @@ impl Parser {
         }
     }
 
-    fn punctuation(&mut self, expected: TokenKind, description: &str) -> Result<(), ParseError> {
+    pub(super) fn punctuation(
+        &mut self,
+        expected: TokenKind,
+        description: &str,
+    ) -> Result<(), ParseError> {
         let token = self.next(description)?;
         if token.kind == expected {
             Ok(())
@@ -496,7 +586,7 @@ impl Parser {
         }
     }
 
-    fn word(&mut self, description: &str) -> Result<String, ParseError> {
+    pub(super) fn word(&mut self, description: &str) -> Result<String, ParseError> {
         let token = self.next(description)?;
         match &token.kind {
             TokenKind::Word(value) => Ok(value.clone()),
@@ -507,13 +597,13 @@ impl Parser {
         }
     }
 
-    fn traversal_id(&mut self) -> Result<String, ParseError> {
-        let token = self.next("traversal start ID")?;
+    pub(super) fn traversal_id(&mut self) -> Result<String, ParseError> {
+        let token = self.next("traversal node ID")?;
         match &token.kind {
             TokenKind::Word(value) | TokenKind::String(value) => Ok(value.clone()),
             _ => Err(ParseError::new(
                 token.offset,
-                format!("expected traversal start ID, found {}", token.describe()),
+                format!("expected traversal node ID, found {}", token.describe()),
             )),
         }
     }
@@ -529,7 +619,7 @@ impl Parser {
         }
     }
 
-    fn next(&mut self, expected: &str) -> Result<Token, ParseError> {
+    pub(super) fn next(&mut self, expected: &str) -> Result<Token, ParseError> {
         let token = self.tokens.get(self.cursor).cloned().ok_or_else(|| {
             ParseError::new(
                 self.tokens.last().map_or(0, |token| token.offset + 1),
@@ -544,11 +634,11 @@ impl Parser {
         self.tokens.get(self.cursor)
     }
 
-    fn peek_is(&self, expected: TokenKind) -> bool {
+    pub(super) fn peek_is(&self, expected: TokenKind) -> bool {
         self.peek().is_some_and(|token| token.kind == expected)
     }
 
-    fn previous_offset(&self) -> usize {
+    pub(super) fn previous_offset(&self) -> usize {
         self.tokens
             .get(self.cursor.saturating_sub(1))
             .map_or(0, |token| token.offset)
@@ -581,7 +671,7 @@ fn joined(members: Vec<Condition>, any: bool) -> Condition {
 }
 
 impl Token {
-    fn is_keyword(&self, expected: &str) -> bool {
+    pub(super) fn is_keyword(&self, expected: &str) -> bool {
         matches!(&self.kind, TokenKind::Word(value) if value.eq_ignore_ascii_case(expected))
     }
 }

@@ -202,7 +202,11 @@ impl RrdEngine {
                 let top_k = usize::try_from(request.max_items)
                     .map_err(|_| ServiceError::Query("context item bound exceeds usize".into()))?;
                 let mut hits = artifact
-                    .search(&request.query, top_k.saturating_add(1))
+                    .search(
+                        &request.query,
+                        rrflow_ql::TermMatch::Any,
+                        top_k.saturating_add(1),
+                    )
                     .map_err(|error| ServiceError::Query(error.to_string()))?;
                 if hits.len() > top_k {
                     retrieval_truncated = true;

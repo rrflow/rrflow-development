@@ -245,11 +245,28 @@ pub(super) fn query_contract_is_transport_neutral_bounded_and_strict() {
     let mut invalid_memory = minimal_budget;
     invalid_memory.max_memory_bytes = rrd_contract::MAX_QUERY_MEMORY_BYTES + 1;
     assert!(invalid_memory.validate().is_err());
-    let mut invalid_parameter = request.clone();
-    invalid_parameter
-        .parameters
-        .insert("nested".into(), QueryValue::List(Vec::new()));
-    assert!(invalid_parameter.validate().is_err());
+    // A flat, non-empty list of numbers is a NEAREST query vector; nothing
+    // else is a list parameter.
+    let with = |value: QueryValue| {
+        let mut request = request.clone();
+        request.parameters.insert("vector".into(), value);
+        request.validate()
+    };
+    with(QueryValue::List(vec![
+        QueryValue::Integer(-1),
+        QueryValue::Unsigned(2),
+        QueryValue::Decimal("0.5".into()),
+    ]))
+    .unwrap();
+    for refused in [
+        QueryValue::List(Vec::new()),
+        QueryValue::List(vec![QueryValue::String("1".into())]),
+        QueryValue::List(vec![QueryValue::List(vec![QueryValue::Integer(1)])]),
+        QueryValue::Decimal("0.5".into()),
+        QueryValue::Map(BTreeMap::new()),
+    ] {
+        assert!(with(refused.clone()).is_err(), "{refused:?}");
+    }
 }
 
 #[test]
@@ -279,8 +296,17 @@ pub(super) fn query_transaction_contract_reuses_typed_mutations_and_is_bounded()
     let mut invalid = request.clone();
     invalid.timeout_ms = 0;
     assert!(invalid.validate().is_err());
+    // A program of schema statements alone binds no mutation.
+    let mut schema_only = request.clone();
+    schema_only.mutation_bindings.clear();
+    schema_only.validate().unwrap();
     let mut invalid = request;
-    invalid.mutation_bindings.clear();
+    let mutation = invalid.mutation_bindings.values().next().unwrap().clone();
+    for index in 0..=rrd_contract::MAX_QUERY_TRANSACTION_MUTATIONS {
+        invalid
+            .mutation_bindings
+            .insert(format!("binding_{index}"), mutation.clone());
+    }
     assert!(invalid.validate().is_err());
 }
 

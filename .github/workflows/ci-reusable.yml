@@ -383,6 +383,8 @@ jobs:
         run: |
           python3 scripts/ci/test_selected_tests.py
           python3 scripts/ci/check_selected_tests.py
+          python3 scripts/ci/test_capability_coverage.py
+          python3 scripts/ci/check_capability_coverage.py
       - name: Enforce repository CI policy
         run: |
           python3 scripts/ci/test_merge_alarm.py
@@ -1148,6 +1150,8 @@ jobs:
         run: |
           python3 scripts/ci/test_selected_tests.py
           python3 scripts/ci/check_selected_tests.py
+          python3 scripts/ci/test_capability_coverage.py
+          python3 scripts/ci/check_capability_coverage.py
 
   ci-gate:
     name: ci-gate

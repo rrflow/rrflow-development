@@ -24,11 +24,13 @@ pub(super) fn select_commit_index<'a>(
         let RuntimeValue::String(query) = &filter.value else {
             return None;
         };
+        let terms = filter.comparison.term_match()?;
         return commit_indexes.iter().find_map(|index| match &index.kind {
             IndexKind::Bm25 { config } if index.fields.as_slice() == [field] => Some((
                 index,
                 CommitIndexProbe::Bm25 {
                     query: query.clone(),
+                    terms,
                     config: config.clone(),
                     top_k: ranked_rows
                         .unwrap_or(MAX_COMMIT_INDEX_TOP_K)

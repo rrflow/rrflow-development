@@ -15,7 +15,7 @@
 
 use super::super::keyspaces::{self, Space};
 use super::runtime_state::{checked_key, get_json, scan_space_bounded, AccessRead};
-use crate::lexical::{analyze, bm25_contribution, Bm25Config};
+use crate::lexical::{analyze, bm25_contribution, Bm25Config, TermMatch};
 use crate::{Error, Result};
 use rrflow_core::{ProjectionId, RuntimeRecord, RuntimeRef, RuntimeValue, ScopeId};
 use rrflow_tx::StorageTransaction;
@@ -301,7 +301,7 @@ pub struct LexicalHit {
 pub enum LexicalSearch {
     Hits {
         hits: Vec<LexicalHit>,
-        /// Documents scored before the top-k cut.
+        /// Documents scored and admitted before the top-k cut.
         candidates: u64,
         /// Index keys read: totals, frequencies and postings.
         keys_read: u64,
@@ -316,6 +316,8 @@ pub enum LexicalSearch {
 pub struct LexicalQuery<'a> {
     pub index: &'a ProjectionId,
     pub text: &'a str,
+    /// Whether a document needs any of the query's terms or every one.
+    pub terms: TermMatch,
     /// The valid time the ranking answers for.
     pub valid_at: u64,
     pub top_k: usize,
@@ -335,6 +337,7 @@ pub(crate) fn search(
     let LexicalQuery {
         index,
         text: query,
+        terms: term_match,
         valid_at,
         top_k,
         max_keys,
@@ -358,6 +361,7 @@ pub(crate) fn search(
         )));
     }
     let terms = analyze(config, query).into_iter().collect::<BTreeSet<_>>();
+    let term_count = terms.len();
     if terms.is_empty() || statistics.documents == 0 {
         return Ok(LexicalSearch::Hits {
             hits: Vec::new(),
@@ -420,6 +424,8 @@ pub(crate) fn search(
             score.1.push(term.clone());
         }
     }
+    // Narrowed before the top-k cut, so the cut keeps k admitted documents.
+    scores.retain(|_, (_, matched_terms)| term_match.admits(matched_terms.len(), term_count));
     let candidates = scores.len() as u64;
     let mut hits = scores
         .into_iter()

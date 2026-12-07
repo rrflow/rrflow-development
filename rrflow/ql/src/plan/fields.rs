@@ -1,6 +1,7 @@
 //! Parameters, field catalogues and type checks.
 
 use super::*;
+use crate::{AggregateFunction, Aggregation};
 
 pub(super) fn parameter_u64(parameters: &Parameters, name: &str, label: &str) -> Result<u64> {
     match parameters.get(name) {
@@ -123,6 +124,57 @@ pub(super) fn ensure_orderable(field: &str, fields: &FieldCatalog) -> Result<()>
     }
 }
 
+/// Every key and total names a field of the source, and a total's function
+/// suits the field's declared type: SUM and AVG one integer or one unsigned
+/// type, MIN and MAX one type that sorts correctly. A schemaless field
+/// declares no type, so execution checks the values it holds instead.
+pub(super) fn bind_aggregation(aggregation: &Aggregation, fields: &FieldCatalog) -> Result<()> {
+    for key in &aggregation.group_by {
+        ensure_field(key, fields)?;
+    }
+    for output in &aggregation.outputs {
+        let Some(field) = &output.field else {
+            continue;
+        };
+        let types = ensure_field(field, fields)?;
+        let mut values = types
+            .iter()
+            .filter(|value_type| **value_type != RuntimeValueType::Null);
+        let only = match (values.next(), values.next()) {
+            (only, None) => only,
+            (Some(_), Some(_)) => {
+                return Err(Error::Binding(format!(
+                    "{}({field}) needs one value type; it has {types:?}",
+                    output.function.keyword()
+                )))
+            }
+            (None, Some(_)) => unreachable!("a second value follows a first"),
+        };
+        let accepted = match (output.function, only) {
+            (AggregateFunction::Count, _) | (_, None) => true,
+            (AggregateFunction::Sum | AggregateFunction::Avg, Some(value_type)) => matches!(
+                value_type,
+                RuntimeValueType::Integer | RuntimeValueType::Unsigned
+            ),
+            (AggregateFunction::Min | AggregateFunction::Max, Some(value_type)) => matches!(
+                value_type,
+                RuntimeValueType::Bool
+                    | RuntimeValueType::Integer
+                    | RuntimeValueType::Unsigned
+                    | RuntimeValueType::String
+                    | RuntimeValueType::Digest
+            ),
+        };
+        if !accepted {
+            return Err(Error::Binding(format!(
+                "{}({field}) is not defined for {types:?} values",
+                output.function.keyword()
+            )));
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn comparison_label(comparison: ComparisonOperator) -> &'static str {
     match comparison {
         ComparisonOperator::Equal => "=",
@@ -132,6 +184,7 @@ pub(super) fn comparison_label(comparison: ComparisonOperator) -> &'static str {
         ComparisonOperator::GreaterThan => ">",
         ComparisonOperator::GreaterThanOrEqual => ">=",
         ComparisonOperator::Match => "MATCH",
+        ComparisonOperator::MatchAll => "MATCH ALL",
     }
 }
 
@@ -286,8 +339,45 @@ pub(crate) fn fields_for_source(
             ],
             Vec::new(),
         ),
+        Source::Vector { kind } => {
+            let table = schema
+                .tables
+                .get(kind)
+                .filter(|table| table.model == rrflow_core::RuntimeLogicalModel::Vector)
+                .ok_or_else(|| {
+                    Error::Binding(format!(
+                        "vector type {kind} is not registered at this cursor"
+                    ))
+                })?;
+            (
+                &[
+                    ("id", &[RuntimeValueType::String]),
+                    ("kind", &[RuntimeValueType::String]),
+                    ("subject_kind", &[RuntimeValueType::String]),
+                    ("subject_id", &[RuntimeValueType::String]),
+                    ("collection_id", &[RuntimeValueType::String]),
+                    ("vector_name", &[RuntimeValueType::String]),
+                    ("field", &[RuntimeValueType::String]),
+                    ("dimensions", &[RuntimeValueType::Unsigned]),
+                    ("valid_from", &[RuntimeValueType::Unsigned]),
+                    (
+                        "valid_to",
+                        &[RuntimeValueType::Null, RuntimeValueType::Unsigned],
+                    ),
+                ],
+                table
+                    .properties
+                    .iter()
+                    .map(|(name, rule)| (name.clone(), property_types(rule)))
+                    .collect(),
+            )
+        }
         Source::Traversal {
-            relation, start, ..
+            relation,
+            start,
+            target,
+            edge_filters,
+            ..
         } => {
             let definition = schema.relations.get(relation).ok_or_else(|| {
                 Error::Binding(format!(
@@ -296,36 +386,91 @@ pub(crate) fn fields_for_source(
             })?;
             // A start is any record-like table in the catalogue; a schemaless
             // table is as much a graph node as one with a strict schema.
-            let start_is_record = schema.records.contains_key(&start.kind)
+            let start_kind = start.kind();
+            let start_is_record = schema.records.contains_key(start_kind)
                 || schema
                     .tables
-                    .get(&start.kind)
+                    .get(start_kind)
                     .is_some_and(|table| table.model.is_record_like());
             if !start_is_record {
                 return Err(Error::Binding(format!(
-                    "traversal start type {} is not registered at this cursor",
-                    start.kind
+                    "traversal start type {start_kind} is not registered at this cursor"
                 )));
             }
-            if !definition.from.contains(&start.kind) && !definition.to.contains(&start.kind) {
+            if !definition.from.contains(start_kind) && !definition.to.contains(start_kind) {
                 return Err(Error::Binding(format!(
-                    "traversal start type {} is not an endpoint of relation {relation}",
-                    start.kind
+                    "traversal start type {start_kind} is not an endpoint of relation {relation}"
                 )));
             }
+            bind_edge_filters(relation, definition, edge_filters)?;
+            if let Some(target) = target {
+                if !definition.from.contains(&target.kind) && !definition.to.contains(&target.kind)
+                {
+                    return Err(Error::Binding(format!(
+                        "traversal target type {} is not an endpoint of relation {relation}",
+                        target.kind
+                    )));
+                }
+            }
+            const WALK: &[(&str, &[RuntimeValueType])] = &[
+                ("depth", &[RuntimeValueType::Unsigned]),
+                ("node_kind", &[RuntimeValueType::String]),
+                ("node_id", &[RuntimeValueType::String]),
+                ("relation_kind", &[RuntimeValueType::String]),
+                ("relation_id", &[RuntimeValueType::String]),
+                ("from_kind", &[RuntimeValueType::String]),
+                ("from_id", &[RuntimeValueType::String]),
+                ("to_kind", &[RuntimeValueType::String]),
+                ("to_id", &[RuntimeValueType::String]),
+                ("path", &[RuntimeValueType::List]),
+            ];
+            // A walk from each record carries the record it began at.
+            const EACH_WALK: &[(&str, &[RuntimeValueType])] = &[
+                ("depth", &[RuntimeValueType::Unsigned]),
+                ("node_kind", &[RuntimeValueType::String]),
+                ("node_id", &[RuntimeValueType::String]),
+                ("relation_kind", &[RuntimeValueType::String]),
+                ("relation_id", &[RuntimeValueType::String]),
+                ("from_kind", &[RuntimeValueType::String]),
+                ("from_id", &[RuntimeValueType::String]),
+                ("to_kind", &[RuntimeValueType::String]),
+                ("to_id", &[RuntimeValueType::String]),
+                ("path", &[RuntimeValueType::List]),
+                ("start_kind", &[RuntimeValueType::String]),
+                ("start_id", &[RuntimeValueType::String]),
+            ];
             (
-                &[
-                    ("depth", &[RuntimeValueType::Unsigned]),
-                    ("node_kind", &[RuntimeValueType::String]),
-                    ("node_id", &[RuntimeValueType::String]),
-                    ("relation_kind", &[RuntimeValueType::String]),
-                    ("relation_id", &[RuntimeValueType::String]),
-                    ("from_kind", &[RuntimeValueType::String]),
-                    ("from_id", &[RuntimeValueType::String]),
-                    ("to_kind", &[RuntimeValueType::String]),
-                    ("to_id", &[RuntimeValueType::String]),
-                    ("path", &[RuntimeValueType::List]),
-                ],
+                match start {
+                    WalkStart::One(_) => WALK,
+                    WalkStart::Each { .. } => EACH_WALK,
+                },
+                Vec::new(),
+            )
+        }
+        Source::Pattern { start, steps } => {
+            bind_pattern(schema, start.kind(), steps)?;
+            const PATTERN: &[(&str, &[RuntimeValueType])] = &[
+                ("depth", &[RuntimeValueType::Unsigned]),
+                ("node_kind", &[RuntimeValueType::String]),
+                ("node_id", &[RuntimeValueType::String]),
+                ("path", &[RuntimeValueType::List]),
+                ("relations", &[RuntimeValueType::List]),
+            ];
+            // A pattern from each record carries the record it began at.
+            const EACH_PATTERN: &[(&str, &[RuntimeValueType])] = &[
+                ("depth", &[RuntimeValueType::Unsigned]),
+                ("node_kind", &[RuntimeValueType::String]),
+                ("node_id", &[RuntimeValueType::String]),
+                ("path", &[RuntimeValueType::List]),
+                ("relations", &[RuntimeValueType::List]),
+                ("start_kind", &[RuntimeValueType::String]),
+                ("start_id", &[RuntimeValueType::String]),
+            ];
+            (
+                match start {
+                    WalkStart::One(_) => PATTERN,
+                    WalkStart::Each { .. } => EACH_PATTERN,
+                },
                 Vec::new(),
             )
         }
@@ -350,6 +495,95 @@ pub(crate) fn fields_for_source(
         .map(|(field, accepted)| ((*field).to_owned(), accepted.to_vec()))
         .chain(properties)
         .collect())
+}
+
+/// Each EDGE WHERE field is a declared property of the relation and each
+/// value one of its type, compared as WHERE compares.
+fn bind_edge_filters(
+    relation: &rrflow_core::RuntimeType,
+    definition: &rrflow_core::RuntimeRelationSchema,
+    edge_filters: &[crate::Filter],
+) -> Result<()> {
+    for filter in edge_filters {
+        let Some(property) = definition.properties.get(&filter.field) else {
+            return Err(Error::Binding(format!(
+                "edge filter field {:?} is not a declared property of relation {relation}",
+                filter.field
+            )));
+        };
+        let ValueExpr::Literal(value) = &filter.value else {
+            return Err(Error::Binding("EDGE WHERE takes literal values".into()));
+        };
+        ensure_value_type(
+            &filter.field,
+            value,
+            &[property.value_type, RuntimeValueType::Null],
+        )?;
+        ensure_comparison(&filter.field, filter.comparison, value)?;
+        if filter.comparison.is_ordering() && matches!(value, RuntimeValue::Null) {
+            return Err(Error::Binding(format!(
+                "ordering comparison against null is not supported for {:?}",
+                filter.field
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// A pattern binds when its start is a record-like table and every step can
+/// follow the one before: some kind the previous step reaches is a kind its
+/// relation leaves from in its direction. A pattern that can never match
+/// fails here rather than returning no rows.
+fn bind_pattern(
+    schema: &rrflow_core::RuntimeSchemaRegistry,
+    start_kind: &rrflow_core::RuntimeType,
+    steps: &[crate::PatternStep],
+) -> Result<()> {
+    let start_is_record = schema.records.contains_key(start_kind)
+        || schema
+            .tables
+            .get(start_kind)
+            .is_some_and(|table| table.model.is_record_like());
+    if !start_is_record {
+        return Err(Error::Binding(format!(
+            "pattern start type {start_kind} is not registered at this cursor"
+        )));
+    }
+    let mut reached = std::collections::BTreeSet::from([start_kind.clone()]);
+    for (index, step) in steps.iter().enumerate() {
+        let relation = &step.relation;
+        let definition = schema.relations.get(relation).ok_or_else(|| {
+            Error::Binding(format!(
+                "relation type {relation} is not registered at this cursor"
+            ))
+        })?;
+        bind_edge_filters(relation, definition, &step.edge_filters)?;
+        let (leaves, arrives) = match step.direction {
+            crate::TraversalDirection::Outgoing => (definition.from.clone(), definition.to.clone()),
+            crate::TraversalDirection::Incoming => (definition.to.clone(), definition.from.clone()),
+            crate::TraversalDirection::Both => {
+                let both = definition
+                    .from
+                    .union(&definition.to)
+                    .cloned()
+                    .collect::<std::collections::BTreeSet<_>>();
+                (both.clone(), both)
+            }
+        };
+        if reached.is_disjoint(&leaves) {
+            return Err(Error::Binding(format!(
+                "pattern step {} cannot follow from {}: relation {relation} does not leave any of them in that direction",
+                index + 1,
+                reached
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )));
+        }
+        reached = arrives;
+    }
+    Ok(())
 }
 
 /// The values a property holds: an optional property is absent, so null, in

@@ -24,8 +24,11 @@ impl RetrievalExecutionContext<'_> {
             for (offset, candidate) in branch.values.into_iter().enumerate() {
                 let rank = u64::try_from(offset + 1)
                     .map_err(|_| ServiceError::Vector("retrieval branch rank overflowed".into()))?;
-                let contribution =
-                    f64::from(*weight) / 1_000_000.0 / (f64::from(*rank_constant) + rank as f64);
+                let contribution = rrflow_ql::reciprocal_rank(
+                    f64::from(*rank_constant),
+                    f64::from(*weight) / 1_000_000.0,
+                    rank,
+                );
                 let entry =
                     merged
                         .entry(candidate.subject.clone())

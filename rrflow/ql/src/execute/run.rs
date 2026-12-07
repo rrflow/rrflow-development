@@ -22,6 +22,7 @@ pub fn execute<E: StorageEngine>(
         &plan.logical.read,
         &shape,
         RuntimeReadBudget::new(budget.max_storage_keys)?,
+        budget.max_input_rows,
     )?;
     let input_rows = loaded
         .rows
@@ -47,7 +48,7 @@ pub fn execute<E: StorageEngine>(
     // source snapshot, before relational predicates narrow the result set.
     let bm25_scores = match loaded.ranked.take() {
         Some(ranked) => ranked_scores(&loaded.rows, &shape, ranked)?,
-        None => bm25_scores(&loaded.rows, &shape, loaded.bm25)?,
+        None => bm25_scores(&loaded.rows, &shape, text_ranking(&shape)?, loaded.bm25)?,
     };
     let has_match = shape
         .filters
@@ -77,7 +78,7 @@ pub fn execute<E: StorageEngine>(
             order: &shape.order,
             limit: shape.limit,
             offset: shape.offset,
-            ranked: has_match,
+            ranked: has_match || shape.nearest.is_some(),
         },
         &FusionBudget {
             max_batch_rows: budget.max_batch_rows,
@@ -88,6 +89,29 @@ pub fn execute<E: StorageEngine>(
     )?;
     let analysis = plan.logical.explain_analyze.then_some(fusion.analysis);
     let mut rows = fusion.rows;
+    let fuse = shape
+        .nearest
+        .as_ref()
+        .and_then(|nearest| nearest.fuse.as_ref());
+    match (&loaded.nearest, fuse) {
+        (Some(distances), Some(fuse)) => {
+            rows = rank_hybrid(
+                rows,
+                distances,
+                &bm25_scores,
+                fuse.rank_constant,
+                shape.offset,
+                shape.limit,
+            )?;
+        }
+        (Some(distances), None) => {
+            rows = rank_nearest(rows, distances, shape.offset, shape.limit)?;
+        }
+        (None, _) => {}
+    }
+    if loaded.nearest.is_none() && shape.nearest.is_some() {
+        return Err(Error::Integrity("NEAREST plan loaded no distances".into()));
+    }
     if has_match {
         rows.retain(|row| bm25_scores.contains_key(&row.identity));
         rows.sort_by(|left, right| {
@@ -97,42 +121,18 @@ pub fn execute<E: StorageEngine>(
                 .then_with(|| left.identity.cmp(&right.identity))
         });
         // The ranking owns OFFSET, LIMIT and COUNT for a MATCH query.
-        if shape.projection == Projection::Count {
-            rows = vec![crate::fusion::count_row(rows.len())];
+        if let Projection::Aggregate(aggregation) = &shape.projection {
+            rows = vec![crate::fusion::ranked_count_row(aggregation, rows.len())];
         } else {
             rows.drain(..shape.offset.unwrap_or(0).min(rows.len()));
             if let Some(query_limit) = shape.limit {
                 rows.truncate(query_limit);
             }
         }
-        for row in rows
-            .iter_mut()
-            .filter(|row| bm25_scores.contains_key(&row.identity))
-        {
-            let evidence = &bm25_scores[&row.identity];
-            row.values.insert(
-                "_score".into(),
-                RuntimeValue::Decimal(format!("{:.17}", evidence.score)),
-            );
-            row.values.insert(
-                "_matched_terms".into(),
-                RuntimeValue::List(
-                    evidence
-                        .matched_terms
-                        .iter()
-                        .cloned()
-                        .map(RuntimeValue::String)
-                        .collect(),
-                ),
-            );
-            row.values.insert(
-                "_highlight_offsets".into(),
-                RuntimeValue::List(evidence.offsets.iter().map(public_bm25_offset).collect()),
-            );
-            row.values.insert(
-                "_highlight".into(),
-                RuntimeValue::String(evidence.highlight.clone()),
-            );
+        for row in &mut rows {
+            if let Some(evidence) = bm25_scores.get(&row.identity) {
+                annotate_text(row, evidence);
+            }
         }
     }
     let semantic_rows = rows.len();
@@ -211,6 +211,8 @@ pub(super) struct LoadedAccess {
     pub(super) bm25: Option<Bm25Artifact>,
     /// Scores a commit-bound BM25 index computed over every current document.
     pub(super) ranked: Option<Ranked>,
+    /// Each current vector's distance to a NEAREST query vector.
+    pub(super) nearest: Option<BTreeMap<String, f64>>,
     pub(super) selected_versions: usize,
     pub(super) read_evidence: RuntimeReadEvidence,
 }

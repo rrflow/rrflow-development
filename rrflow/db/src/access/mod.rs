@@ -37,6 +37,7 @@ pub(crate) use semantic_commit::prepare_semantic_commit;
 pub use semantic_commit::SemanticCommitPlan;
 pub(crate) use vector::{
     encode_vector_retirement, encode_vector_source_effects, encode_vector_version,
+    RuntimeVectorHead,
 };
 pub use vector::{
     VectorSourceAddress, VectorSourceDelta, VectorSourceVersion,
