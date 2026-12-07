@@ -372,6 +372,18 @@ Project scope: Save the connectome-ml/ (connectome_ml/) sibling layout, ProjectR
 Asked, not decided:
 - Whether `connectome-ml/` is tracked in this repository or is a submodule with its own repository.
 
+### The owner's answer on the parse worker's memory limit, 2026-12-05
+
+Given in another of the owner's chats and relayed to this repository's session with the words quoted. Earlier: "if its a self imposed limit it needs to be changed to 512MiB". Asked "1 GiB test cap, real memory cap (cgroup), or both", the owner answered:
+
+> Both
+
+| The answer | What it settles | On `main` at `bea3c2ca4` |
+|---|---|---|
+| "changed to 512MiB" | Already true: the supervisor tests have run at 512 MiB since #508 (2026-11-24), the product default in `rrd/contract/src/attunement/derivation.rs` | Done before the answer |
+| "Both": a 1 GiB test cap | The Linux supervisor tests' fixture children run under 1 GiB | Done in the [parse worker cgroup journal](../evidence/change-journals/repository/parse-worker-cgroup-memory-20261205.md) |
+| "Both": a real memory cap (cgroup) | The parse worker's `max_memory_bytes` becomes a cgroup v2 `memory.max`, which counts the memory the worker uses, when the engine has a delegated cgroup; otherwise `RLIMIT_DATA`. The fallback is the session's choice, recorded in that journal for the owner to confirm or change | Same journal |
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -493,6 +505,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Thirteenth change, 2026-12-05: the owner's answer on the parse worker's memory limit. The [parse worker cgroup journal](../evidence/change-journals/repository/parse-worker-cgroup-memory-20261205.md) records the change.
 - Twelfth change, 2026-12-04: the owner's answers to the three open questions. [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md)'s remedy is rewritten for a storage directory for each project, one router, and blocked-by-default grants; [POAM-099](../poam/rrflow-1.0-alpha/poam-099.md) records the chosen remedy; the [framework](../architecture/code-structure-and-conventions.md)'s layout names `connectome-ml/` as planned, and its section 1.6 and the [kernel contract](kernel-contract.md)'s S6 say a process of its own stays a choice; the [rrflowKV page](../reference/components/rrflowkv.md) says what the address is now for.
 - Eleventh change, 2026-12-03 and 2026-12-04: the owner's two answers, and the message that followed them (the pasted requirements are the owner's; files found by a search are read and split by subject; Neo4j is named; the constraints database is tested globally, for one project, and joined). One running engine serves several projects, as a global catalogue, namespaces and project stores; [instance topology](../architecture/instance-topology.md), the [engram organisation contract](../reference/data/engram-organisation.md), the [kernel contract](kernel-contract.md)'s S6, the [framework](../architecture/code-structure-and-conventions.md)'s section 1.6 and the [one-engine page](../reference/components/one-engine.md) each say that their one-project rule is replaced and not yet rebuilt. [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md) is opened for it.
 - Tenth change, 2026-12-03: the owner's fourth message of that day. rrflowVCX is rrflowCX mistyped, and that question is closed. The three owner statements on projects and engines (2026-10-17, 2026-11-14, 2026-12-03) are set side by side and asked; [instance topology](../architecture/instance-topology.md) and the [engram organisation contract](../reference/data/engram-organisation.md) are not changed until the owner answers. connectomeML is recorded as named and undefined.
