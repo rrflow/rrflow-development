@@ -38,9 +38,11 @@ quality; vector similarity alone never establishes truth or policy authority.
 **rrflowDB is RRFlow's native Rust, AI-oriented multi-model database.** Its
 target includes relational tables, documents, durable and dynamically derived
 relationships, graphs, vectors, memory, reasoning state and evidence under one
-transaction authority. rrflowQL is its relational, SQL-like query and planning
-layer; graph generation and traversal are capabilities over the same data, not
-the definition of the language. A record's logical identity is its table/kind
+transaction authority. rrflowQL is the unified, multi-modal query and execution
+language over rrflowDB, rrflowKV, rrflowLSM, rrflowCLD and rrflowMX: it delivers
+every capability of SurrealQL and compiles to native Rust execution paths over
+Apache Arrow DataFusion, with a fast path and a slow path
+([owner, 2026-12-07](docs/roadmap/access-and-query-owner-direction-20261207.md)). A record's logical identity is its table/kind
 and ID within its engram. PostgreSQL and SQLite compatibility are product
 targets whose exact SQL, client/API and file-format surfaces require separate
 qualification; neither compatibility claim is established today. The
