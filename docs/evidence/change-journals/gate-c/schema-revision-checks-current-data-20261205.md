@@ -47,6 +47,10 @@
 - `cargo test -p rrd-engine --lib --locked`: see the pull request; recorded there when the run finishes.
 - `cargo fmt`, `check_architecture.py`, `check_code_shape.py`: see the pull request.
 
+## Surfaced in candidate CI (2026-12-07)
+
+- `rrd/engine/tests/engine_authority.rs::one_authority_coordinates_security_data_catalogues_audit_and_reopen` failed with "Record table type rrflow-seat is not registered in the catalogue". Its fixture committed revision 2 without the memory engram tables that installation puts in revision 1, while the installed seat row was current. That is the case this change refuses. The fixture now carries the installed memory engram tables into revision 2; the engine behavior is unchanged. I had run the `rrd-engine` library suite, not its integration tests, before this branch left draft.
+
 ## Not covered, and still open
 
 - **Cost.** A schema change that alters a table's contract scans that table's current heads. Unchanged tables are not read. No budget bounds the scan yet.
