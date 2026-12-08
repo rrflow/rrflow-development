@@ -27,13 +27,14 @@ Research decision: none. Trace and debugging decision: none; no trace target cha
 | Memory engram catalogue built from structs | `MEMORY_ENGRAM_SCHEMA`, three `TABLE` statements |
 | Tests, the runnable example, the CLI sustained workload, the lab adapter, `scripts/dev/bitemporal_proof.py`, HTTP fixtures | write rrflowQL text |
 | `workspace_architecture::schema_catalogue_has_one_explicit_logical_model_authority` pinned the contract's table map | pins that the contract holds no structured catalogue |
+| A schema revision that drops a table still holding current rows was refused with "Record table type prompt is not registered in the catalogue" | rrflowKV refuses it by name: "table doc cannot be dropped: it still holds 1 current row; retire them first" (`constraints.rs`, test `dropped_tables_with_rows_are_refused_and_unchanged_tables_are_not_read`) |
 | An edge's `FROM`/`TO` or an event's `SUBJECT ... OF` could name a table that does not exist; neither the contract nor core checked it (found on the live run) | rrflowQL refuses it: "table points names nowhere, which is not a table". Core is at its line limit, so the check lives in rrflowQL, which owns the schema |
 
 ## Not in this package
 
 - The core `RuntimeSchemaRegistry` stays the one type set. It cannot move into rrflowQL while rrflowKV's commit check uses it; that needs rrflowDB as the commit coordinator (package 7).
 - The change log still stores the catalogue as typed structs, not text. Same dependency.
-- The refusal text for a `DROP` of a table that records still use comes from rrflowKV's schema check and still names the old shape.
+- `ASSERT` value checks: the check must hold at commit in rrflowKV, and the property type it would live on is in `rrflow-core`, which is at its line limit. It lands with the registry's move out of core (package 7), so rrflowQL never accepts a check that nothing enforces.
 
 ## Verification (Linux, local)
 
@@ -50,4 +51,6 @@ Research decision: none. Trace and debugging decision: none; no trace target cha
 - Correction to package 5: its commit changed the OpenAPI test's assertion from `rrflow_db` to `rrflow_kv`, and `rrflow_kv` is a real wire field, so that contract test failed. It was not run before that push. It is fixed here.
 - Live RRD (fresh install, `rrflow serve`, HTTP only; script and output in the project folder `rrflow-audit/schema-20261208/`): the catalogue reads back as rrflowQL text; a wire `put_schema` adding `TABLE cites graph_relation FROM prompt TO prompt UNIQUE PAIR MAX OUT 3` commits; a model typo, an edge to a missing table and blank text are refused by name; an edge write on the new table commits and a second edge on the same pair is refused. Still wrong: `DROP TABLE prompt` with live rows is refused with "not registered in the catalogue", and `ASSERT` value checks do not parse.
 - TypeScript SDK (after the owner's yes to install its locked packages, Dec 8): `pnpm install --frozen-lockfile`, `pnpm generate` regenerated `rrd-openapi.ts` and `endpoints.ts` (the old schema structs are gone from them); `pnpm generate:check`, `tsc --noEmit`, Biome and `pnpm test` (7 passed) clean; `check_generated_surfaces.py --check` passes. Node here is 22.23.5; `package.json` asks for 24.22 or later.
+- On Node 24.23.0 (official nodejs.org build, checksum verified): `pnpm install --frozen-lockfile`, `generate:check`, `typecheck`, `lint`, `check` and `test` (7 passed) all pass.
+- After the DROP refusal fix: `cargo test -p rrflow-kv` 129 passed, `-p rrflow-ql` 129 passed, `-p rrd-engine` 603 passed, 0 failed; clippy clean.
 - Not run locally: the SDK conformance job, the installed-lifecycle and native jobs, macOS and Windows.

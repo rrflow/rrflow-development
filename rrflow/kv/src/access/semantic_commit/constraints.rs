@@ -166,6 +166,8 @@ pub(super) fn constrained_heads(
             Some(space) => space,
             None => continue,
         };
+        let dropped = !proposed.tables.contains_key(kind);
+        let held = heads.len();
         let prefix = keyspaces::runtime_kind_prefix(space, &commit.scope, kind);
         for (key, bytes) in scan_space(reader, space, &prefix)? {
             let head = decode_head(space, &bytes)?;
@@ -180,6 +182,16 @@ pub(super) fn constrained_heads(
             if !touched.contains(reference) {
                 heads.push(head);
             }
+        }
+        let live = heads.len() - held;
+        if dropped && live > 0 {
+            let rows = if live == 1 { "row" } else { "rows" };
+            return Err(rrflow_core::Error::InvalidRuntime {
+                reason: format!(
+                    "table {kind} cannot be dropped: it still holds {live} current {rows}; retire them first"
+                ),
+            }
+            .into());
         }
     }
     Ok(heads)

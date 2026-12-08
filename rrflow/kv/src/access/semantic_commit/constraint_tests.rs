@@ -538,13 +538,18 @@ fn dropped_and_unchanged_tables(store: &dyn StorageEngine) {
     );
     let mut dropped = schema();
     dropped.revision = 2;
-    assert!(store
+    let refused = store
         .runtime()
         .commit(&candidate(
             store,
-            vec![RuntimeMutation::Schema { registry: dropped }]
+            vec![RuntimeMutation::Schema { registry: dropped }],
         ))
-        .is_err());
+        .unwrap_err()
+        .to_string();
+    assert!(
+        refused.contains("table doc cannot be dropped: it still holds 1 current row;"),
+        "{refused}"
+    );
     let mut renamed = titled();
     renamed.revision = 2;
     renamed.migration = "only the migration note changes".into();
