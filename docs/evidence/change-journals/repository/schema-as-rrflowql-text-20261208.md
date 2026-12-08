@@ -33,7 +33,6 @@ Research decision: none. Trace and debugging decision: none; no trace target cha
 
 - The core `RuntimeSchemaRegistry` stays the one type set. It cannot move into rrflowQL while rrflowKV's commit check uses it; that needs rrflowDB as the commit coordinator (package 7).
 - The change log still stores the catalogue as typed structs, not text. Same dependency.
-- The TypeScript SDK's generated OpenAPI types (`sdks/typescript/src/generated/rrd-openapi.ts`, `endpoints.ts`) are not regenerated: that needs the SDK's locked packages installed, which waits on the owner's yes. `check_generated_surfaces.py --check` fails on that until it is done.
 - The refusal text for a `DROP` of a table that records still use comes from rrflowKV's schema check and still names the old shape.
 
 ## Verification (Linux, local)
@@ -50,4 +49,5 @@ Research decision: none. Trace and debugging decision: none; no trace target cha
 - OpenAPI digest is now `f6ff6ee493a2d42074f2f726e08a823b8f94d35643d9ca94e4aa52a21aadb878`; the Python, Go, Java and .NET generated surfaces were regenerated. The Go generator looked for the retired path `crates/transport/rrd-contract` and could not run; it now finds `rrd/contract`.
 - Correction to package 5: its commit changed the OpenAPI test's assertion from `rrflow_db` to `rrflow_kv`, and `rrflow_kv` is a real wire field, so that contract test failed. It was not run before that push. It is fixed here.
 - Live RRD (fresh install, `rrflow serve`, HTTP only; script and output in the project folder `rrflow-audit/schema-20261208/`): the catalogue reads back as rrflowQL text; a wire `put_schema` adding `TABLE cites graph_relation FROM prompt TO prompt UNIQUE PAIR MAX OUT 3` commits; a model typo, an edge to a missing table and blank text are refused by name; an edge write on the new table commits and a second edge on the same pair is refused. Still wrong: `DROP TABLE prompt` with live rows is refused with "not registered in the catalogue", and `ASSERT` value checks do not parse.
-- Not run locally: `check_generated_surfaces --check` (TypeScript, above), the SDK conformance job, the installed-lifecycle and native jobs, macOS and Windows.
+- TypeScript SDK (after the owner's yes to install its locked packages, Dec 8): `pnpm install --frozen-lockfile`, `pnpm generate` regenerated `rrd-openapi.ts` and `endpoints.ts` (the old schema structs are gone from them); `pnpm generate:check`, `tsc --noEmit`, Biome and `pnpm test` (7 passed) clean; `check_generated_surfaces.py --check` passes. Node here is 22.23.5; `package.json` asks for 24.22 or later.
+- Not run locally: the SDK conformance job, the installed-lifecycle and native jobs, macOS and Windows.
