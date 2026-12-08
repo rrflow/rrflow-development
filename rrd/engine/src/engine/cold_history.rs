@@ -11,7 +11,7 @@ use rrflow_cld::{
     ColdHistoryReadError, ColdHistoryReadExpectation, ColdHistoryReadLimits, ColdStorageBackend,
     Compression, Encoding, WriteLimits,
 };
-use rrflow_db::filesystem::{AnchoredPath, OpenOptions};
+use rrflow_kv::filesystem::{AnchoredPath, OpenOptions};
 use std::io::{Read, Write};
 use std::sync::TryLockError;
 

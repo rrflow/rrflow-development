@@ -1,7 +1,7 @@
 //! Golden vectors for the current RRFlow semantic contract.
 //!
 //! These vectors characterize stamped runtime envelopes. Physical rrflowKV key
-//! vectors belong to `rrflow-db`, not the kernel. The fixture is checked in;
+//! vectors belong to `rrflow-kv`, not the kernel. The fixture is checked in;
 //! this test regenerates every semantic vector and fails on drift.
 //!
 //! Regenerate deliberately with `GOLDEN_WRITE=1 cargo test -p rrflow-core

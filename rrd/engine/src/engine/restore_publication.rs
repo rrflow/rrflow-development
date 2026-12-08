@@ -43,9 +43,9 @@ use rrd_contract::{
     RESTORE_PUBLICATION_ACTIONS,
 };
 
-use rrflow_db::filesystem::{AnchoredPath, OpenOptions};
+use rrflow_kv::filesystem::{AnchoredPath, OpenOptions};
 
-use rrflow_db::RrflowKvInspector;
+use rrflow_kv::RrflowKvInspector;
 
 use std::fs;
 

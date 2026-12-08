@@ -7,12 +7,12 @@ use rrflow_core::{
     RuntimeVector, ScopeId, VectorCollectionAddress, VectorNormalization, VectorValue,
     DATA_RUNTIME_CONTRACT_VERSION,
 };
-use rrflow_db::{Repositories, RrflowKvStore, StorageEngine};
 use rrflow_knowledge::{
     OperatorAccessPath, OperatorAdapterDescriptor, OperatorKnowledgeBinding,
     OperatorSearchControls, OperatorSearchRequest, OperatorSourceRevision, OperatorSyncWork,
     ReferenceOperatorAdapter, ReferenceOperatorWriter, OPERATOR_KNOWLEDGE_CONTRACT_VERSION,
 };
+use rrflow_kv::{Repositories, RrflowKvStore, StorageEngine};
 use rrflow_mx::RrflowMxStore;
 use rrflow_vector::{
     EmbeddingModelBinding, ScoreMetric, SearchMode, SearchRequest, VectorCandidate, VectorQuery,

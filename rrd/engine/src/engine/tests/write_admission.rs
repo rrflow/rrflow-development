@@ -1,10 +1,10 @@
 use super::*;
-use rrflow_db::{Repositories, RrflowKvStore};
+use rrflow_kv::{Repositories, RrflowKvStore};
 
 #[test]
 fn projected_read_denial_preserves_durable_uncertainty_and_read_pressure() {
-    let denial = || rrflow_db::Error::ProjectedReadLimit {
-        resource: rrflow_db::ProjectedReadResource::OutputBufferBytes,
+    let denial = || rrflow_kv::Error::ProjectedReadLimit {
+        resource: rrflow_kv::ProjectedReadResource::OutputBufferBytes,
         limit: 8192,
         observed: 8480,
     };
@@ -21,7 +21,7 @@ fn projected_read_denial_preserves_durable_uncertainty_and_read_pressure() {
         assert!(read.to_string().contains("8192"));
         assert!(read.to_string().contains("8480"));
     }
-    let corruption = rrflow_db::Error::Substrate("corrupt journal".into());
+    let corruption = rrflow_kv::Error::Substrate("corrupt journal".into());
     assert_eq!(
         crate::engine::error::storage_read_error(corruption).kind(),
         crate::ServiceErrorKind::Internal
@@ -47,7 +47,7 @@ fn installed_disk_reserve_lowers_to_native_policy_and_rejection_class() {
     assert_eq!(native.active_read_views, 7);
     assert_eq!(native.pinned_read_bytes, 8192);
     assert_eq!(native.source_page_bytes, 32768);
-    let source_error = rrflow_db::Error::SourcePageLimit {
+    let source_error = rrflow_kv::Error::SourcePageLimit {
         limit: 32768,
         observed: 32769,
     };
@@ -55,7 +55,7 @@ fn installed_disk_reserve_lowers_to_native_policy_and_rejection_class() {
         ServiceError::from(source_error),
         ServiceError::Storage(_)
     ));
-    let query_error = rrflow_ql::Error::from(rrflow_db::Error::SourcePageLimit {
+    let query_error = rrflow_ql::Error::from(rrflow_kv::Error::SourcePageLimit {
         limit: 32768,
         observed: 32769,
     });
@@ -65,12 +65,12 @@ fn installed_disk_reserve_lowers_to_native_policy_and_rejection_class() {
     ));
 
     assert_eq!(native.checkpoint_entries, 7);
-    let checkpoint = ServiceError::from(rrflow_db::Error::CheckpointLimit {
+    let checkpoint = ServiceError::from(rrflow_kv::Error::CheckpointLimit {
         limit: 7,
         observed: 8,
     });
     assert!(matches!(checkpoint, ServiceError::StorageAdmission(_)));
-    let error = rrflow_db::Error::DiskAdmission {
+    let error = rrflow_kv::Error::DiskAdmission {
         available: 100,
         required: 200,
         reserve: 50,
@@ -90,8 +90,8 @@ fn domain_evidence(engine: &RrdEngine, prior_commit: &str, rejected_commit: &str
         .runtime()
         .read_versioned(
             &read,
-            &[rrflow_db::RuntimeVersionedSource::Claims { predicate: None }],
-            rrflow_db::RuntimeReadBudget::new(65_536).unwrap(),
+            &[rrflow_kv::RuntimeVersionedSource::Claims { predicate: None }],
+            rrflow_kv::RuntimeReadBudget::new(65_536).unwrap(),
         )
         .unwrap();
     serde_json::json!({
@@ -116,7 +116,7 @@ fn oversized_semantic_commit_is_rejected_abortable_and_reopens_without_effects()
 #[test]
 fn mutable_byte_rejection_preserves_domain_and_clears_only_absent_intent() {
     rejection_history(
-        Some(rrflow_db::MutableLimits {
+        Some(rrflow_kv::MutableLimits {
             accounted_bytes: 128 * 1024,
             versions: 8192,
         }),
@@ -130,7 +130,7 @@ fn mutable_byte_rejection_preserves_domain_and_clears_only_absent_intent() {
 #[test]
 fn mutable_version_rejection_preserves_domain_and_clears_only_absent_intent() {
     rejection_history(
-        Some(rrflow_db::MutableLimits {
+        Some(rrflow_kv::MutableLimits {
             accounted_bytes: 8 * 1024 * 1024,
             versions: 256,
         }),
@@ -145,7 +145,7 @@ fn mutable_version_rejection_preserves_domain_and_clears_only_absent_intent() {
 fn native_buffer_rejection_preserves_domain_and_resolves_absent_intent() {
     rejection_history(
         None,
-        Some(rrflow_db::TransactionLimits {
+        Some(rrflow_kv::TransactionLimits {
             active: 64,
             buffered_bytes: 128 * 1024,
         }),
@@ -209,14 +209,14 @@ fn exhausted_native_owners_do_not_reclassify_an_accepted_commit_as_rejected() {
 
 fn configured_engine(
     root: &std::path::Path,
-    limits: Option<rrflow_db::MutableLimits>,
-    native: Option<rrflow_db::TransactionLimits>,
+    limits: Option<rrflow_kv::MutableLimits>,
+    native: Option<rrflow_kv::TransactionLimits>,
     create: bool,
 ) -> RrdEngine {
     if limits.is_none() && native.is_none() {
         return RrdEngine::open(root, instance(), TOKEN_KEY).unwrap();
     }
-    let options = rrflow_db::DatabaseOptions {
+    let options = rrflow_kv::DatabaseOptions {
         mutable_limits: limits.unwrap_or_default(),
         transaction_limits: native.unwrap_or_default(),
         ..Default::default()
@@ -239,8 +239,8 @@ fn configured_engine(
 }
 
 fn rejection_history(
-    limits: Option<rrflow_db::MutableLimits>,
-    native: Option<rrflow_db::TransactionLimits>,
+    limits: Option<rrflow_kv::MutableLimits>,
+    native: Option<rrflow_kv::TransactionLimits>,
     count: usize,
     object_bytes: usize,
     expected_error: &str,
@@ -469,7 +469,7 @@ fn segment_handle_policy_and_pressure_preserve_durable_outcome_classification() 
         policy.segment_open_files = Some(invalid);
         assert!(crate::engine::instance::installed_storage_options(&policy).is_err());
     }
-    let denial = || rrflow_db::Error::SegmentHandleLimit {
+    let denial = || rrflow_kv::Error::SegmentHandleLimit {
         limit: 3,
         observed: 4,
     };

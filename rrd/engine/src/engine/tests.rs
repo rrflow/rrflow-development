@@ -10,7 +10,7 @@ use rrd_contract::{
     TransactionMutation, TransactionState, VectorMemoryTier, VectorSearchMetric, VectorValueKind,
 };
 use rrflow_core::digest;
-use rrflow_db::{ControlTransition, StorageEngine};
+use rrflow_kv::{ControlTransition, StorageEngine};
 use rrflow_security::{Principal, PrincipalKind, ResourceGrant, SecurityRepository, SecurityState};
 use serde_json::Value;
 

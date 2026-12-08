@@ -210,7 +210,7 @@ impl Engram {
         self.start_for_with_filter(
             clock,
             lifetime,
-            trace.then_some("rrd_server::diagnostic=debug,rrflow_db::diagnostic=debug"),
+            trace.then_some("rrd_server::diagnostic=debug,rrflow_kv::diagnostic=debug"),
         )
     }
 

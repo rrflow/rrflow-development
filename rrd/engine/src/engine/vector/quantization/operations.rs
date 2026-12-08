@@ -272,7 +272,7 @@ impl RrdEngine {
                     // The base's versions and codes stand; only the identities
                     // changed in this source since it are read and encoded.
                     Some(base) => {
-                        let source = rrflow_db::VectorSourceAddress {
+                        let source = rrflow_kv::VectorSourceAddress {
                             collection: rrflow_core::VectorCollectionAddress {
                                 collection_id: request.collection_id.as_str().into(),
                                 vector_name: request.vector_name.as_str().into(),
@@ -286,7 +286,7 @@ impl RrdEngine {
                                 &read,
                                 &source,
                                 base.descriptor().stamp.source_cursor,
-                                rrflow_db::RuntimeReadBudget::new(request.max_storage_keys)
+                                rrflow_kv::RuntimeReadBudget::new(request.max_storage_keys)
                                     .map_err(|error| ServiceError::Vector(error.to_string()))?,
                             )
                             .map_err(crate::engine::error::storage_read_error)?;
@@ -354,7 +354,7 @@ impl RrdEngine {
                 }
             }
         };
-        let data = rrflow_db::DataRuntimeRef::new(&self.storage, &self.objects);
+        let data = rrflow_kv::DataRuntimeRef::new(&self.storage, &self.objects);
         let publication = match crate::build_traced_quantization_artifact(
             &data,
             ProjectionId::new(request.collection_id.as_str()).map_err(core_vector)?,
@@ -563,7 +563,7 @@ impl RrdEngine {
             }
             QuantizationAdmission::Apply { scope, receipt, .. } => (scope, receipt),
         };
-        let data = rrflow_db::DataRuntimeRef::new(&self.storage, &self.objects);
+        let data = rrflow_kv::DataRuntimeRef::new(&self.storage, &self.objects);
         match crate::transition_traced_quantization_artifact(
             &data,
             &scope,
@@ -634,7 +634,7 @@ impl RrdEngine {
             &self.storage,
             &read,
             &[],
-            rrflow_db::RuntimeReadBudget::new(request.max_storage_keys)?,
+            rrflow_kv::RuntimeReadBudget::new(request.max_storage_keys)?,
         )
         .map_err(crate::engine::error::storage_read_error)?;
         let catalogue =

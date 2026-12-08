@@ -1,5 +1,5 @@
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 fn assert_tree_excludes(root: &std::path::Path, secrets: &[&str]) {
     let mut pending = vec![root.to_path_buf()];

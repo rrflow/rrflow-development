@@ -1,7 +1,7 @@
 //! Vector and embedding trace attributes, error classes and trace-only rebase.
 
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 pub(super) fn vector_request_attributes(
     request: &SearchRequest,

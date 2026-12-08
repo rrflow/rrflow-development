@@ -8,8 +8,8 @@ use rrflow_core::{
     digest, RuntimeCommit, RuntimeLogicalModel, RuntimeMutation, RuntimePropertySchema,
     RuntimeRecordSchema, RuntimeTableSchema, RuntimeType, RuntimeValueType, ScopeId,
 };
-use rrflow_db::{Repositories, RrflowKvStore};
 use rrflow_engram::{EngramRepository, MutationContext};
+use rrflow_kv::{Repositories, RrflowKvStore};
 use rrflow_security::{
     Principal, PrincipalKind, ResourceGrant, SecurityRepository, SECURITY_FORMAT,
 };

@@ -15,12 +15,12 @@ use rrd_engine::{
     RrdOperation, ServiceError,
 };
 use rrflow_core::{digest, Claim, Predicate, Producer, Subject};
-use rrflow_db::Repositories;
 use rrflow_engram::{
     DesiredPhase, DesiredTarget, EngramRepository, LeaseRequest, LocalEngramPermission,
     LocalOperatorPolicy, MutationContext, ObservationRequest, ObservedPhase, ReceiptBoundary,
     ReceiptRequest, ScheduleBackup, SetDesired, SetRecoveryPolicy, LOCAL_OPERATOR_POLICY_FORMAT,
 };
+use rrflow_kv::Repositories;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -661,7 +661,7 @@ fn engram_recovery_prune_and_restore_are_one_fenced_engine_workflow() {
     fs::write(&policy_path, serde_json::to_vec(&policy).unwrap()).unwrap();
     private(&policy_path);
 
-    let authority = rrflow_db::RrflowKvStore::open(&database).unwrap();
+    let authority = rrflow_kv::RrflowKvStore::open(&database).unwrap();
     let repository = EngramRepository::new(&authority, canonical("engram-a"));
     let engram_context = |at, request: &str, operation: &str| MutationContext {
         at,
@@ -743,7 +743,7 @@ fn engram_recovery_prune_and_restore_are_one_fenced_engine_workflow() {
     drop(authority);
 
     for (job, scheduled_at) in [("backup-one", 100), ("backup-two", 200)] {
-        let authority = rrflow_db::RrflowKvStore::open(&database).unwrap();
+        let authority = rrflow_kv::RrflowKvStore::open(&database).unwrap();
         EngramRepository::new(&authority, canonical("engram-a"))
             .schedule_backup(&ScheduleBackup {
                 context: engram_context(scheduled_at, job, job),
@@ -768,7 +768,7 @@ fn engram_recovery_prune_and_restore_are_one_fenced_engine_workflow() {
             .unwrap();
         }
     }
-    let before = rrflow_db::verify_backup_catalogue(&catalogue_root).unwrap();
+    let before = rrflow_kv::verify_backup_catalogue(&catalogue_root).unwrap();
     assert_eq!(before.backups.len(), 2);
     assert!(
         !state_root.join("backups").exists(),
@@ -806,7 +806,7 @@ fn engram_recovery_prune_and_restore_are_one_fenced_engine_workflow() {
         Some(4_000)
     );
     assert!(pruned.recovery.prune_intents.is_empty());
-    let physical = rrflow_db::verify_backup_catalogue(&catalogue_root).unwrap();
+    let physical = rrflow_kv::verify_backup_catalogue(&catalogue_root).unwrap();
     assert_eq!(physical.backups.len(), 1);
     assert_eq!(physical.backups[0].backup_id, second_id);
     let prune_replay = RrdEngine::prune_engram_backups_store(
@@ -924,7 +924,7 @@ fn engram_recovery_prune_and_restore_are_one_fenced_engine_workflow() {
     assert!(restore_replay.idempotent_replay);
 
     let gap_target = restores_root.join("restore-gap");
-    rrflow_db::restore_catalogued_backup(&catalogue_root, &second_id, &gap_target, 4_250).unwrap();
+    rrflow_kv::restore_catalogued_backup(&catalogue_root, &second_id, &gap_target, 4_250).unwrap();
     let recovered_gap = RrdEngine::restore_engram_backup_store(
         &database,
         canonical("engram-control-instance"),
@@ -977,7 +977,7 @@ fn engram_recovery_prune_and_restore_are_one_fenced_engine_workflow() {
     );
 
     let divergent_target = restores_root.join("restore-divergent");
-    let divergent = rrflow_db::RrflowKvStore::open(&divergent_target).unwrap();
+    let divergent = rrflow_kv::RrflowKvStore::open(&divergent_target).unwrap();
     divergent
         .claims()
         .append_batch(&[Claim::new(

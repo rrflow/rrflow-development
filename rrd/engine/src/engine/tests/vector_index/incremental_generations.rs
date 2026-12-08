@@ -8,7 +8,7 @@
 use super::*;
 use crate::engine::vector::{read_vector_versions, source_history};
 use rrd_contract::{BuildVectorQuantizationArtifactResult, SessionLease, VectorSearchResult};
-use rrflow_db::{DataRuntimeAccess, ImmutableObjectStore, Repositories};
+use rrflow_kv::{DataRuntimeAccess, ImmutableObjectStore, Repositories};
 use std::collections::BTreeSet;
 
 const DIMENSIONS: usize = 16;
@@ -708,7 +708,7 @@ fn an_interrupted_build_leaves_nothing_to_extend() {
     // A build that staged its object and stopped before publishing it.
     let catalogue = lifecycle(&engine);
     let entry = &catalogue.artifacts.values().next().unwrap().entry;
-    let staged = rrflow_db::DataRuntimeRef::new(&engine.storage, &engine.objects)
+    let staged = rrflow_kv::DataRuntimeRef::new(&engine.storage, &engine.objects)
         .stage_object(
             format!("{}.2.quantized-bytes", entry.descriptor.stamp().id),
             None,

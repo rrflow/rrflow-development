@@ -10,7 +10,7 @@ use rrd_contract::{
 use rrd_engine::RrdEngine;
 use rrd_server::RrdHttpServer;
 use rrflow_core::digest;
-use rrflow_db::RrflowKvStore;
+use rrflow_kv::RrflowKvStore;
 use rrflow_security::{Action, Principal, PrincipalKind, ResourceGrant, SecurityRepository};
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};

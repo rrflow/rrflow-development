@@ -5,7 +5,7 @@ use rrd_contract::{
     EnsureQueryIndex, ExecuteQuery, QueryBudget, QueryFullTextConfiguration, QueryIndexKind,
     QueryTextStemmer, QueryValue,
 };
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn reference(kind: &str, value: &str) -> DataReference {

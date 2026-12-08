@@ -6,7 +6,7 @@ use rrd_contract::{
     KnowledgeTreeCatalogue, ListKnowledgeTrees, ReplaceKnowledgeTrees, SessionLease,
     StorageProfileKind, WorkloadClass, DEPLOYMENT_PROFILE_CONTRACT_VERSION,
 };
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 use std::path::Path;
 use std::sync::{Arc, Barrier};
 
@@ -34,7 +34,7 @@ fn bind_project(engine: &mut RrdEngine, root: &Path) {
                 endpoint_presentation: EndpointPresentation::InProcess,
             },
             configuration,
-            rrflow_db::filesystem::AnchoredPath::from_path(root).unwrap(),
+            rrflow_kv::filesystem::AnchoredPath::from_path(root).unwrap(),
         )
         .unwrap();
 }

@@ -9,7 +9,7 @@ use rrflow_core::{
     RuntimeRecord, RuntimeRecordSchema, RuntimeRef, RuntimeSchemaRegistry, RuntimeType,
     RuntimeValue, RuntimeValueType, ScopeId,
 };
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 use std::collections::BTreeMap;
 
 fn commit_claim(engine: &RrdEngine, lease: &rrd_contract::SessionLease, suffix: &str, now: u64) {

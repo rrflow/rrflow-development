@@ -115,7 +115,7 @@ jobs:
       - name: Test native storage and recovery
         run: |
           cargo test -p rrflow-lsm --test filesystem --test manifest --locked
-          cargo test -p rrflow-db --test installed_lifecycle --test semantic_commit_atomicity --locked
+          cargo test -p rrflow-kv --test installed_lifecycle --test semantic_commit_atomicity --locked
       - name: Test source inventory and Git admission components
         run: cargo test -p rrflow-attunement --locked
       - name: Test installed primary executable lifecycle
@@ -148,15 +148,15 @@ jobs:
       - name: Test native staged write admission
         run: cargo test -p rrflow-lsm --test write_admission --locked
       - name: Test composed store admission and semantic atomicity
-        run: cargo test -p rrflow-db --test write_admission --test semantic_commit_atomicity --locked
+        run: cargo test -p rrflow-kv --test write_admission --test semantic_commit_atomicity --locked
       - name: Test engine rejected-commit recovery and reuse
         run: cargo test -p rrd-engine --lib engine::tests::write_admission --locked
       - name: Test typed mutable rejection and read-only replay admission
         timeout-minutes: 5
-        run: cargo test -p rrflow-db --test mutable_admission --locked
+        run: cargo test -p rrflow-kv --test mutable_admission --locked
       - name: Require configured restore admission and exact resume
         timeout-minutes: 5
-        run: cargo test -p rrflow-db --test logical_archive_resilience --test backup_catalogue configured_ --locked
+        run: cargo test -p rrflow-kv --test logical_archive_resilience --test backup_catalogue configured_ --locked
       - name: Test hard mutable admission and bounded WAL materialization
         timeout-minutes: 5
         run: cargo test -p rrflow-lsm --test mutable_limits --locked
@@ -169,7 +169,7 @@ jobs:
         run: cargo test -p rrflow-lsm --test projected_output_limits --locked
       - name: Test retained native store inspection cursors
         timeout-minutes: 5
-        run: cargo test -p rrflow-db --test storage_inspection --locked
+        run: cargo test -p rrflow-kv --test storage_inspection --locked
       - name: Test output reservation arithmetic and partial release
         timeout-minutes: 5
         run: cargo test -p rrflow-lsm --lib segment::output::tests --locked
@@ -182,7 +182,7 @@ jobs:
         run: cargo test -p rrflow-lsm --test write_diagnostics --locked
       - name: Test store diagnostic timing and durable readback
         timeout-minutes: 5
-        run: cargo test -p rrflow-db --test rrflow_kv_operator --locked
+        run: cargo test -p rrflow-kv --test rrflow_kv_operator --locked
       - name: Test bounded storage I/O model and compound recovery
         timeout-minutes: 5
         run: cargo test -p rrflow-lsm --lib fault_io --locked -- --nocapture
@@ -260,15 +260,15 @@ jobs:
       - name: Test native staged write admission
         run: cargo test -p rrflow-lsm --test write_admission --locked
       - name: Test composed store admission and semantic atomicity
-        run: cargo test -p rrflow-db --test write_admission --test semantic_commit_atomicity --locked
+        run: cargo test -p rrflow-kv --test write_admission --test semantic_commit_atomicity --locked
       - name: Test engine rejected-commit recovery and reuse
         run: cargo test -p rrd-engine --lib engine::tests::write_admission --locked
       - name: Test typed mutable rejection and read-only replay admission
         timeout-minutes: 5
-        run: cargo test -p rrflow-db --test mutable_admission --locked
+        run: cargo test -p rrflow-kv --test mutable_admission --locked
       - name: Require configured restore admission and exact resume
         timeout-minutes: 5
-        run: cargo test -p rrflow-db --test logical_archive_resilience --test backup_catalogue configured_ --locked
+        run: cargo test -p rrflow-kv --test logical_archive_resilience --test backup_catalogue configured_ --locked
       - name: Test hard mutable admission and bounded WAL materialization
         timeout-minutes: 5
         run: cargo test -p rrflow-lsm --test mutable_limits --locked
@@ -281,7 +281,7 @@ jobs:
         run: cargo test -p rrflow-lsm --test projected_output_limits --locked
       - name: Test retained native store inspection cursors
         timeout-minutes: 5
-        run: cargo test -p rrflow-db --test storage_inspection --locked
+        run: cargo test -p rrflow-kv --test storage_inspection --locked
       - name: Test output reservation arithmetic and partial release
         timeout-minutes: 5
         run: cargo test -p rrflow-lsm --lib segment::output::tests --locked
@@ -294,7 +294,7 @@ jobs:
         run: cargo test -p rrflow-lsm --test write_diagnostics --locked
       - name: Test store diagnostic timing and durable readback
         timeout-minutes: 5
-        run: cargo test -p rrflow-db --test rrflow_kv_operator --locked
+        run: cargo test -p rrflow-kv --test rrflow_kv_operator --locked
       - name: Test bounded storage I/O model and compound recovery
         timeout-minutes: 5
         run: cargo test -p rrflow-lsm --lib fault_io --locked -- --nocapture
@@ -484,7 +484,7 @@ jobs:
       matrix:
         include:
           - name: core-storage
-            packages: "-p rrflow-core -p rrflow-cld -p rrflow-lsm -p rrflow-mx -p rrflow-tx -p rrflow-db"
+            packages: "-p rrflow-core -p rrflow-cld -p rrflow-lsm -p rrflow-mx -p rrflow-tx -p rrflow-kv"
           - name: query-retrieval
             packages: "-p rrflow-arrow -p rrflow-ql -p rrflow-vector -p rrflow-inference -p rrflow-attunement -p rrflow-knowledge"
           - name: engine-authority
@@ -618,7 +618,7 @@ jobs:
           - rrd-engine
           - rrflow-inference
           - rrflow-lsm
-          - rrflow-db
+          - rrflow-kv
           - rrflow-cld
           - rrflow-cli
           - rrflow-vector

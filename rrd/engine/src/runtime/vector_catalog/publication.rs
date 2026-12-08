@@ -1,7 +1,7 @@
 //! Vector artifact publication, bindings, runtime manifests and reopening the vector runtime.
 
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 pub(super) const CATALOGUE_MAX_KEYS: u64 = 100_000;
 pub(super) const PUBLICATION_RETRIES: usize = 16;
@@ -14,7 +14,7 @@ pub(crate) fn read_vector_catalogue_versions<E: StorageEngine>(
     read: &ReadStamp,
     additional_sources: &[RuntimeVersionedSource],
     budget: RuntimeReadBudget,
-) -> rrflow_db::Result<RuntimeVersionedRead> {
+) -> rrflow_kv::Result<RuntimeVersionedRead> {
     let mut sources = additional_sources.to_vec();
     for name in [
         VECTOR_ARTIFACT_RECORD_TYPE,

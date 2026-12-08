@@ -7,7 +7,7 @@
 //! object authority exposes a verified local path).
 
 use super::{VectorArtifactBinding, VectorArtifactResidencyKey};
-use rrflow_db::ImmutableObjectStore;
+use rrflow_kv::ImmutableObjectStore;
 use rrflow_vector::{VectorArtifact, VectorMemoryTier};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
@@ -460,7 +460,7 @@ mod tests {
         ObjectReference, ProjectionId, RuntimeProperties, RuntimeRef, RuntimeVector, ScopeId,
         VectorCollectionAddress, VectorValue,
     };
-    use rrflow_db::LocalObjectStore;
+    use rrflow_kv::LocalObjectStore;
     use rrflow_vector::{
         CompactDenseSegment, DenseMemoryPlacement, ScoreMetric, VectorArtifactKind,
         VectorCandidate, VectorSegmentConfig,

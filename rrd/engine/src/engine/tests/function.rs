@@ -12,7 +12,7 @@ use rrd_contract::{
     MAX_FUNCTION_CATALOGUE_ENCODED_BYTES, MAX_FUNCTION_WASM_BYTES,
 };
 use rrflow_core::{DataTransaction, ScopeId};
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::{Deref, DerefMut};
 

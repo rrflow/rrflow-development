@@ -4,7 +4,7 @@ use super::{
 };
 use rrd_contract::CanonicalId;
 use rrflow_core::digest;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 

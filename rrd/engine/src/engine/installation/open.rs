@@ -37,7 +37,7 @@ impl RrdEngine {
         let token_key = read_token_key(&token_path)
             .map_err(|error| ServiceError::Storage(error.to_string()))?;
         #[cfg(feature = "crash-test")]
-        let _recovery_crash = rrflow_db::crash_test::enter_recovery(storage_root.diagnostic_path());
+        let _recovery_crash = rrflow_kv::crash_test::enter_recovery(storage_root.diagnostic_path());
         let mut engine = RrdEngine::open_existing_anchored_with_options(
             &storage_root,
             locator.identity.instance_id.clone(),

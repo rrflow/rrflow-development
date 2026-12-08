@@ -11,7 +11,7 @@ use rrd_contract::{
     RetrievalResultShape, RetrievalVectorExample, ScrollVectorPoints, SessionLease,
     VectorSearchResult,
 };
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 use std::collections::BTreeSet;
 
 const DIMENSIONS: usize = 4;
@@ -574,7 +574,7 @@ fn every_move_is_a_delta_of_the_sources_it_leaves_and_joins() {
                 .runtime()
                 .read_vector_deltas(
                     &read,
-                    &rrflow_db::VectorSourceAddress {
+                    &rrflow_kv::VectorSourceAddress {
                         collection: rrflow_core::VectorCollectionAddress {
                             collection_id: collection.into(),
                             vector_name: "body".into(),
@@ -582,7 +582,7 @@ fn every_move_is_a_delta_of_the_sources_it_leaves_and_joins() {
                         field: field.into(),
                     },
                     after,
-                    rrflow_db::RuntimeReadBudget::new(100_000).unwrap(),
+                    rrflow_kv::RuntimeReadBudget::new(100_000).unwrap(),
                 )
                 .unwrap();
             let named = deltas

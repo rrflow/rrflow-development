@@ -190,7 +190,7 @@ def verify_linux_arm64_ci(caller: str, reusable: str) -> None:
         'test "$(uname -m)" = aarch64',
         "host: aarch64-unknown-linux-gnu",
         "cargo test -p rrflow-lsm --test filesystem --test manifest --locked",
-        "cargo test -p rrflow-db --test installed_lifecycle --test semantic_commit_atomicity --locked",
+        "cargo test -p rrflow-kv --test installed_lifecycle --test semantic_commit_atomicity --locked",
         "cargo test -p rrflow-attunement --locked",
         "cargo test -p rrflow-cli --test installed_lifecycle --locked -- --nocapture",
     ]:
@@ -520,7 +520,7 @@ def optional_feature_packages() -> set[str]:
             features.remove("crash-test")
         if features:
             packages.add(document["package"]["name"])
-    require(diagnostic_packages == {"rrflow-lsm", "rrflow-db", "rrd-engine", "rrflow-cli"},
+    require(diagnostic_packages == {"rrflow-lsm", "rrflow-kv", "rrd-engine", "rrflow-cli"},
             "diagnostic feature must remain within its four-crate composition")
     return packages
 
@@ -1257,7 +1257,7 @@ def main() -> None:
         for command in [
             "cargo test -p rrflow-lsm --lib admission_tests --locked",
             "cargo test -p rrflow-lsm --test write_admission --locked",
-            "cargo test -p rrflow-db --test write_admission --test semantic_commit_atomicity --locked",
+            "cargo test -p rrflow-kv --test write_admission --test semantic_commit_atomicity --locked",
             "cargo test -p rrd-engine --lib engine::tests::write_admission --locked",
         ]:
             require(jobs[job].count(command) == 1,
@@ -1269,10 +1269,10 @@ def main() -> None:
         )
         for command in [
             "cargo test -p rrflow-lsm --test mutable_limits --locked",
-            "cargo test -p rrflow-db --test mutable_admission --locked",
-            "cargo test -p rrflow-db --test logical_archive_resilience --test backup_catalogue configured_ --locked",
+            "cargo test -p rrflow-kv --test mutable_admission --locked",
+            "cargo test -p rrflow-kv --test logical_archive_resilience --test backup_catalogue configured_ --locked",
             "cargo test -p rrflow-lsm --test write_diagnostics --locked",
-            "cargo test -p rrflow-db --test rrflow_kv_operator --locked",
+            "cargo test -p rrflow-kv --test rrflow_kv_operator --locked",
             "cargo test -p rrflow-lsm --test projected_lifetime --locked",
             "cargo test -p rrflow-lsm --lib reader::lifetime_tests --locked",
             "cargo test -p rrflow-lsm --test projected_output_limits --locked",

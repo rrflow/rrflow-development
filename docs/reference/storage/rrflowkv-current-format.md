@@ -56,7 +56,7 @@ otherwise.
 
 | Object | New-write format | Current role | Implementation |
 |---|---:|---|---|
-| Application keys | `RRKV0001` | Typed ordered family/address/tuple spine for every `RrflowKvStore` key | [`key_codec.rs`](../../../rrflow/db/src/key_codec.rs) and [`keyspaces.rs`](../../../rrflow/db/src/keyspaces.rs) |
+| Application keys | `RRKV0001` | Typed ordered family/address/tuple spine for every `RrflowKvStore` key | [`key_codec.rs`](../../../rrflow/kv/src/key_codec.rs) and [`keyspaces.rs`](../../../rrflow/kv/src/keyspaces.rs) |
 | WAL | 1 | Ordered atomic-batch frames and durability boundary | [`wal.rs`](../../../rrflow/lsm/src/wal.rs) |
 | Mutation batch | 2 | Canonical put/delete payload inside one WAL frame | [`batch.rs`](../../../rrflow/lsm/src/batch.rs) |
 | Manifest | 3 | Immutable reachable-state inventory, sequence boundary, and authenticated segment schema/codec/page-format identities | [`manifest.rs`](../../../rrflow/lsm/src/manifest.rs) |
@@ -558,8 +558,8 @@ These are checked-in, executable examples rather than illustrative pseudocode:
 
 ## Frozen vectors
 
-- [`rrflow-kv-key-codec-v1.hex`](../../../rrflow/db/fixtures/rrflow-kv-key-codec-v1.hex)
-- [`rrflow-kv-store-layout-v1.hex`](../../../rrflow/db/fixtures/rrflow-kv-store-layout-v1.hex)
+- [`rrflow-kv-key-codec-v1.hex`](../../../rrflow/kv/fixtures/rrflow-kv-key-codec-v1.hex)
+- [`rrflow-kv-store-layout-v1.hex`](../../../rrflow/kv/fixtures/rrflow-kv-store-layout-v1.hex)
 - [`wal-v1.hex`](../../../rrflow/lsm/fixtures/wal-v1.hex)
 - [`batch-v1.hex`](../../../rrflow/lsm/fixtures/batch-v1.hex) — rejection input only
 - [`batch-v2.hex`](../../../rrflow/lsm/fixtures/batch-v2.hex)

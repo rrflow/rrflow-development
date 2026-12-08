@@ -6,7 +6,7 @@ use rrd_contract::{
     DiagnosticStorageEvidenceLevel, DiagnosticStorageSnapshot, DiagnosticWriteAheadLogSnapshot,
     MAX_MESSAGE_BYTES,
 };
-use rrflow_db::PhysicalStoreEvidence;
+use rrflow_kv::PhysicalStoreEvidence;
 
 mod assemble;
 mod graph;

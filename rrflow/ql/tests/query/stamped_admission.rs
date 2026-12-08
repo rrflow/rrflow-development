@@ -1,5 +1,5 @@
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 fn grow<E: StorageEngine>(engine: &E) {
     let first = engine

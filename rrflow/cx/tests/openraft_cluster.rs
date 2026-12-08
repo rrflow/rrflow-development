@@ -17,7 +17,7 @@ use rrflow_cx::{
     RrdRaftStorageLifecycle, RrdRaftStore, RrdRaftTypeConfig, ShardId, ShardPlacement, ZoneId,
     CLUSTER_CONTRACT_VERSION,
 };
-use rrflow_db::{Repositories, RrflowKvStore};
+use rrflow_kv::{Repositories, RrflowKvStore};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::sync::Arc;

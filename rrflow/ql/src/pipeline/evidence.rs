@@ -1,6 +1,6 @@
 //! Checked composition of semantic read work across one stamped query run.
 use crate::{Error, Result};
-use rrflow_db::RuntimeReadEvidence;
+use rrflow_kv::RuntimeReadEvidence;
 use std::collections::BTreeMap;
 
 pub(super) fn remaining(limit: u64, used: u64) -> Result<u64> {
@@ -90,7 +90,7 @@ pub(super) fn combine(
 mod tests {
     use super::*;
     use rrflow_core::RuntimeReadValidation;
-    use rrflow_db::{RuntimeReadAccessPath, RuntimeReadPathEvidence};
+    use rrflow_kv::{RuntimeReadAccessPath, RuntimeReadPathEvidence};
 
     fn evidence(keys: u64) -> RuntimeReadEvidence {
         RuntimeReadEvidence {

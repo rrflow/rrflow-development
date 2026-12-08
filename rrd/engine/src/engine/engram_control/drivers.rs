@@ -100,8 +100,8 @@ pub(in crate::engine) struct EngineLocalBackupDriver {
 
 /// The resolved filesystem coordinates of one managed instance.
 pub(super) struct ManagedInstance {
-    pub(super) catalogue_root: rrflow_db::filesystem::AnchoredPath,
-    pub(super) restore_parent: rrflow_db::filesystem::AnchoredPath,
+    pub(super) catalogue_root: rrflow_kv::filesystem::AnchoredPath,
+    pub(super) restore_parent: rrflow_kv::filesystem::AnchoredPath,
 }
 
 /// Resolves `instances/<instance>` below the state root as an installed
@@ -209,7 +209,7 @@ impl EngineLocalBackupDriver {
                 format!("backup catalogue verification failed: {error}"),
             )
         })?;
-        let entry = rrflow_db::create_application_backup(
+        let entry = rrflow_kv::create_application_backup(
             &engine.storage,
             &engine.objects,
             &catalogue_root,

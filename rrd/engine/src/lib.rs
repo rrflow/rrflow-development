@@ -9,7 +9,7 @@ mod capabilities;
 pub mod edge;
 #[cfg(feature = "crash-test")]
 #[doc(hidden)]
-pub use rrflow_db::crash_test;
+pub use rrflow_kv::crash_test;
 #[cfg(feature = "full")]
 mod engine;
 #[cfg(feature = "full")]
@@ -69,7 +69,7 @@ pub use project_router::{
 /// The name of a project, and the wall between two, as the router's callers
 /// need to name them.
 #[cfg(feature = "full")]
-pub use rrflow_db::StoreAddress;
+pub use rrflow_kv::StoreAddress;
 #[cfg(feature = "full")]
 pub use rrflow_security::{
     BoundaryAccess, BoundaryDecision, BoundaryEffect, BoundaryInterrupt, BoundaryProfile,

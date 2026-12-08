@@ -1,7 +1,7 @@
 //! Replan tests: staleness, fencing, competing acceptances, crash replay and principal-scoped receipts.
 
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 #[test]
 fn stale_attunement_can_be_replanned_without_reinstalling_or_losing_receipts() {
@@ -729,7 +729,7 @@ fn replan_receipt_read_is_principal_scoped_and_does_not_replay() {
         )
         .is_err());
     let after = engine.storage.control().journal_since(0, 1024).unwrap();
-    let count = |rows: &[rrflow_db::ControlJournalEntry]| {
+    let count = |rows: &[rrflow_kv::ControlJournalEntry]| {
         rows.iter()
             .filter(|row| row.action.starts_with("attunement.replan_"))
             .count()

@@ -1,7 +1,7 @@
 //! Entry, field and analytics validation, commit bindings and maintenance evidence.
 
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 pub(super) fn validate_index_entry(id: &ProjectionId, entry: &IndexEntry) -> Result<()> {
     entry.definition.validate()?;

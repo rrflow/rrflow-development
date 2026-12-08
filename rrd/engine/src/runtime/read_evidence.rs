@@ -10,7 +10,7 @@ use rrd_contract::{
     ReadAccessPath, ReadEvidence, ReadPathEvidence, ReadStampValidationEvidence,
     ReadStampValidationMethod,
 };
-use rrflow_db::{
+use rrflow_kv::{
     RuntimeReadAccessPath, RuntimeReadEvidence, RUNTIME_VERSIONED_READ_CONTRACT_VERSION,
 };
 use std::collections::BTreeMap;
@@ -180,7 +180,7 @@ fn add_counter(left: u64, right: u64) -> Result<u64> {
 mod tests {
     use super::*;
     use rrflow_core::RuntimeReadValidation;
-    use rrflow_db::RuntimeReadPathEvidence;
+    use rrflow_kv::RuntimeReadPathEvidence;
 
     fn storage_evidence(method: &str) -> RuntimeReadEvidence {
         RuntimeReadEvidence {

@@ -1,5 +1,5 @@
 use rrflow_core::{digest, ProjectionId, ScopeId};
-use rrflow_db::{Repositories, RrflowKvStore};
+use rrflow_kv::{Repositories, RrflowKvStore};
 use rrflow_vector::{
     CollectionError, CollectionMutationContext, NamedVectorConfig, PayloadIndexDefinition,
     PayloadIndexKind, ScoreMetric, VectorCollectionDefinition, VectorCollectionRepository,

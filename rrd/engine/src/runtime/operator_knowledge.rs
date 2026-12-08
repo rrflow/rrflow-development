@@ -6,13 +6,13 @@ use rrflow_core::{
     digest, Millis, RuntimeProperties, RuntimeValue, TraceBoundary, TraceDataClass, TraceLink,
     TraceOutcome,
 };
-use rrflow_db::{Repositories, StorageEngine};
 use rrflow_knowledge::{
     execute_operator_search, execute_operator_sync as apply_operator_sync, IterativeScanMode,
     OperatorAccessPath, OperatorKnowledgeAdapter, OperatorKnowledgeBinding,
     OperatorKnowledgeWriter, OperatorSearchRequest, OperatorSearchResult, OperatorSyncOperation,
     OperatorSyncReceipt, OperatorSyncWork,
 };
+use rrflow_kv::{Repositories, StorageEngine};
 
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 pub struct TracedOperatorSearch {

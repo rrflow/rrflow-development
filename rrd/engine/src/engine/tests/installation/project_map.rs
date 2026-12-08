@@ -95,7 +95,7 @@ pub(super) fn an_installed_project_that_holds_its_map_still_reopens_replays_and_
     .unwrap();
     validate_recovery_engram(
         &EngramFilesystem::admit(
-            rrflow_db::filesystem::AnchoredPath::open_root(project.path()).unwrap(),
+            rrflow_kv::filesystem::AnchoredPath::open_root(project.path()).unwrap(),
             false,
         )
         .unwrap(),

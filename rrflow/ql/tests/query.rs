@@ -6,7 +6,7 @@ use rrflow_core::{
     RuntimeSeriesSample, RuntimeTableSchema, RuntimeType, RuntimeValue, RuntimeValueType, ScopeId,
     SeriesValue, Subject,
 };
-use rrflow_db::{
+use rrflow_kv::{
     Repositories, RrflowKvStore, RuntimeReadAccessPath, RuntimeReadBudget, RuntimeVersionedSource,
     StorageEngine,
 };

@@ -131,14 +131,14 @@ pub(super) fn search_visibility(
 
 /// What remains of one request's key budget after `examined` keys. An
 /// exhausted budget is the same denial a read past it raises.
-pub(super) fn remaining_budget(budget: u64, examined: u64) -> Result<rrflow_db::RuntimeReadBudget> {
+pub(super) fn remaining_budget(budget: u64, examined: u64) -> Result<rrflow_kv::RuntimeReadBudget> {
     match budget
         .checked_sub(examined)
         .filter(|remaining| *remaining > 0)
     {
-        Some(remaining) => Ok(rrflow_db::RuntimeReadBudget::new(remaining)?),
+        Some(remaining) => Ok(rrflow_kv::RuntimeReadBudget::new(remaining)?),
         None => Err(ServiceError::from(
-            rrflow_db::Error::RuntimeReadBudgetExceeded {
+            rrflow_kv::Error::RuntimeReadBudgetExceeded {
                 limit: budget,
                 observed: examined.saturating_add(1),
             },

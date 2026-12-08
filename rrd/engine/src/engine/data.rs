@@ -1,6 +1,6 @@
 use super::*;
 use rrd_contract::{DataSchemaSnapshot, ReadDataSchema};
-use rrflow_db::{Repositories, RuntimeReadBudget, RuntimeVersionedSource};
+use rrflow_kv::{Repositories, RuntimeReadBudget, RuntimeVersionedSource};
 
 impl RrdEngine {
     /// Read the native catalogue at one authenticated stamp without scanning

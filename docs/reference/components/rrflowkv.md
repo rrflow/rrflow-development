@@ -8,8 +8,8 @@
 
 The key-value store: ordered byte keys with versions, under transactions.
 
-- **Crate:** `rrflow/kv` in the framework. **It is not built.** The code is a module of another crate, `rrflow/db/src/rrflow_kv/`, with its key grammar beside it.
-- **The module's own words:** "Persistent rrflowKV implementation of the physical `StorageEngine` port. Semantic repositories encode logical keyspaces as stable byte prefixes and publish through this store's snapshot transaction." (`rrflow/db/src/rrflow_kv.rs`)
+- **Crate:** `rrflow/kv`, package `rrflow-kv` (moved from `rrflow/db` on 2026-12-08). The LSM-backed store is `rrflow/kv/src/hot/`, with its key grammar beside it. The crate still holds the semantic commit, the repositories and snapshots, which belong to rrflowDB once it returns as the coordinator.
+- **The module's own words:** "Persistent rrflowKV implementation of the physical `StorageEngine` port. Semantic repositories encode logical keyspaces as stable byte prefixes and publish through this store's snapshot transaction." (`rrflow/kv/src/hot.rs`)
 - **The owner, 2026-11-25:** "rrflowKV is suppose to be properly pulled into this repo and truly be its own A low-level, versioned, embedded, ACID-compliant, key-value database for Rust."
 - **The owner's table, 2026-11-26:** "Unified key-value abstraction routing reads/writes across memory, hot LSM, and cold columnar tiers", depending on rrflowTX, rrflowLSM, rrflowCLD and rrflowMX.
 
@@ -19,19 +19,19 @@ The key-value store: ordered byte keys with versions, under transactions.
 |---|---|---|
 | Owns | key-value routing across memory, hot and cold | the durable store over rrflowLSM, and the key grammar. It routes nothing: it is the hot tier only |
 | May use | rrflowTX, rrflowLSM, rrflowCLD, rrflowMX | `rrflow-lsm` and `rrflow-tx`. It does not use rrflowCLD. rrflowMX is a separate store chosen in its place, not a tier beneath it |
-| Used by | rrflowCX, rrflowQL, rrflowDB | everything that uses `rrflow-db` |
+| Used by | rrflowCX, rrflowQL, rrflowDB | rrflowQL, rrflowCX, vector search, the engram and security crates, and `rrd-engine` |
 
-It cannot be embedded alone. The module depends on the rest of `rrflow-db` (`access`, `control`, the repositories) and they depend on it.
+It is its own crate, but the store still shares the crate with `access`, `control` and the repositories, which depend on it and it on them.
 
 ## Public surface
 
-All of it is exported from `rrflow-db`.
+All of it is exported from `rrflow-kv`.
 
 | Purpose | Names |
 |---|---|
 | The store | `RrflowKvStore`: `create_new`, `open_existing`, `open`, and each with options |
 | Maintenance | `flush`, `try_maintenance_step`, `compact`, `garbage_collect` |
-| One store seen from one project | `StoreAddress` (a namespace and a project; written as two names and checked when read back), `AddressedEngine` (`rrflow/db/src/address.rs`) |
+| One store seen from one project | `StoreAddress` (a namespace and a project; written as two names and checked when read back), `AddressedEngine` (`rrflow/kv/src/address.rs`) |
 | Evidence of what opening cost | `RrflowKvOpenEvidence`, `RrflowKvReconciliationEvidence` |
 | Inspection and repair, offline | `RrflowKvInspector`, `RrflowKvTailRepair`, `StorageInspectionCursor` |
 | For the cluster adapter, on the raw database | `create_rrflow_kv_database`, `prepare_rrflow_kv_commit`, `rrflow_kv_commit_outcome` |

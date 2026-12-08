@@ -7,7 +7,7 @@ use rrflow_cx::{
     ReadConsistency, RegionId, ReplicaHealth, ReplicaObservation, ReplicaRole, ShardId,
     ShardReadStamp, TenantId, TenantPlacementPolicy, WriteConsistency, ZoneId,
 };
-use rrflow_db::{Repositories, RrflowKvStore};
+use rrflow_kv::{Repositories, RrflowKvStore};
 use std::collections::{BTreeMap, BTreeSet};
 
 fn node(index: u8) -> PlacementNode {

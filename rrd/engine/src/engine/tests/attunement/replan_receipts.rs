@@ -1,7 +1,7 @@
 //! Replans after progress, repeated step plans and receipt readback.
 
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 pub(super) fn selected_plan_replans_after_progress_and_reopens(git: bool) {
     let configured = |phase, name: &str| crate::AttunementProposalStep {
@@ -445,7 +445,7 @@ pub(super) fn attunement_receipt_readback_preserves_original_result_after_reopen
     assert_eq!(failed.status.job.state, State::Failed);
     let failure_at = failed.status.job.updated_at_unix_ms;
     let before = engine.storage.control().journal_since(0, 1024).unwrap();
-    let count_receipts = |entries: &[rrflow_db::ControlJournalEntry]| {
+    let count_receipts = |entries: &[rrflow_kv::ControlJournalEntry]| {
         entries
             .iter()
             .filter(|entry| entry.action == "attunement.receipted")

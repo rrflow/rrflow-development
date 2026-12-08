@@ -9,7 +9,7 @@ description = "Persistent RRD principals, deny-by-default policy, and authentica
 [dependencies]
 rrd-contract = { workspace = true }
 rrflow-core = { workspace = true }
-rrflow-db = { workspace = true }
+rrflow-kv = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 base64 = "0.22"

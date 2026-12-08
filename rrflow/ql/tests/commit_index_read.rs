@@ -7,7 +7,7 @@ use rrflow_core::{
     RuntimeRecord, RuntimeRecordSchema, RuntimeRef, RuntimeRetirement, RuntimeSchemaRegistry,
     RuntimeType, RuntimeValue, RuntimeValueType, ScopeId,
 };
-use rrflow_db::{Repositories, RrflowKvStore, RuntimeReadBudget, StorageEngine};
+use rrflow_kv::{Repositories, RrflowKvStore, RuntimeReadBudget, StorageEngine};
 use rrflow_mx::RrflowMxStore;
 use rrflow_ql::{
     bind, execute, parse, plan, Bm25Config, Catalog, ExecutionBudget, IndexCatalogueRepository,

@@ -2,7 +2,7 @@
 
 use super::*;
 use rrd_contract::{InstallationManagedPath, InstallationManagedPathKind, InstallationRemovalRule};
-use rrflow_db::filesystem::AnchoredPath;
+use rrflow_kv::filesystem::AnchoredPath;
 
 pub(super) const ENGRAM_DIRECTORY: &str = ".rrflow";
 pub(super) const STORAGE_DIRECTORY: &str = ".rrflow/rrd";
@@ -205,7 +205,7 @@ pub(super) fn bind_existing_ancestors(
             .source_observation()
         {
             Ok(observed) => {
-                if observed.kind() != rrflow_db::filesystem::SourceKind::Directory {
+                if observed.kind() != rrflow_kv::filesystem::SourceKind::Directory {
                     return Err(ServiceError::ProjectBindingMismatch);
                 }
                 let retained = project
@@ -264,7 +264,7 @@ pub(super) fn validate_plan_ancestors(
             let observed = anchored
                 .source_observation()
                 .map_err(|e| engram_directory_error(&path.relative_path, e))?;
-            if observed.kind() != rrflow_db::filesystem::SourceKind::Directory
+            if observed.kind() != rrflow_kv::filesystem::SourceKind::Directory
                 || Some(
                     observed
                         .object_identity_sha256()

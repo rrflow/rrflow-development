@@ -1,7 +1,7 @@
 //! Restore tests: recovery into a verified target, carried control state and staged, resumable publication.
 
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 pub(super) struct InstalledEngram {
     _project: tempfile::TempDir,
@@ -170,8 +170,8 @@ fn a_restore_into_an_existing_verified_target_is_recovered_without_a_second_writ
 
 /// Collects a root's complete control journal in order.
 pub(super) fn control_journal(
-    store: &rrflow_db::RrflowKvStore,
-) -> Vec<rrflow_db::ControlJournalEntry> {
+    store: &rrflow_kv::RrflowKvStore,
+) -> Vec<rrflow_kv::ControlJournalEntry> {
     let mut entries = Vec::new();
     let mut after = 0u64;
     loop {
@@ -213,8 +213,8 @@ fn a_restored_root_carries_the_installed_control_state() {
         .unwrap();
     assert!(backup.backup.application_complete);
     let families = super::super::super::backup::installed_control_families(&engram.instance);
-    rrflow_db::validate_control_families(&families).unwrap();
-    let catalogue = rrflow_db::load_backup_catalogue(
+    rrflow_kv::validate_control_families(&families).unwrap();
+    let catalogue = rrflow_kv::load_backup_catalogue(
         &engram
             .project_path
             .join(".rrflow/rrd/backups")
@@ -223,14 +223,14 @@ fn a_restored_root_carries_the_installed_control_state() {
     .unwrap();
     assert_eq!(
         catalogue.format_version,
-        rrflow_db::BACKUP_CATALOGUE_VERSION
+        rrflow_kv::BACKUP_CATALOGUE_VERSION
     );
     let entry = catalogue
         .backups
         .iter()
         .find(|entry| entry.backup_id == backup.backup.backup_sha256)
         .unwrap();
-    assert_eq!(entry.installed_control, rrflow_db::BackupCoverage::Included);
+    assert_eq!(entry.installed_control, rrflow_kv::BackupCoverage::Included);
     let archive = entry.control_archive.as_ref().unwrap();
     assert_eq!(archive.families, families);
     assert!(
@@ -249,8 +249,8 @@ fn a_restored_root_carries_the_installed_control_state() {
     .unwrap();
     drop(engine);
 
-    let active = rrflow_db::RrflowKvStore::open_existing(&engram.active_root).unwrap();
-    let restored = rrflow_db::RrflowKvStore::open_existing(
+    let active = rrflow_kv::RrflowKvStore::open_existing(&engram.active_root).unwrap();
+    let restored = rrflow_kv::RrflowKvStore::open_existing(
         &engram
             .project_path
             .join(".rrflow/rrd/restores")
@@ -289,13 +289,13 @@ fn a_restored_root_carries_the_installed_control_state() {
     let source_entries = control_journal(&active)
         .into_iter()
         .filter(|entry| entry.sequence <= archive.source_control_sequence)
-        .filter(|entry| rrflow_db::control_family_of(&families, &entry.key).is_some())
+        .filter(|entry| rrflow_kv::control_family_of(&families, &entry.key).is_some())
         .collect::<Vec<_>>();
     assert_eq!(source_entries.len() as u64, archive.entry_count);
     let restored_entries = control_journal(&restored);
     let replayed = restored_entries
         .iter()
-        .filter(|entry| rrflow_db::control_family_of(&families, &entry.key).is_some())
+        .filter(|entry| rrflow_kv::control_family_of(&families, &entry.key).is_some())
         .collect::<Vec<_>>();
     assert_eq!(replayed.len(), source_entries.len());
     for (restored_entry, source_entry) in replayed.iter().zip(&source_entries) {
@@ -327,7 +327,7 @@ fn a_restored_root_carries_the_installed_control_state() {
     );
     let foreign = restored_entries
         .iter()
-        .filter(|entry| rrflow_db::control_family_of(&families, &entry.key).is_none())
+        .filter(|entry| rrflow_kv::control_family_of(&families, &entry.key).is_none())
         .map(|entry| entry.key.as_str())
         .collect::<Vec<_>>();
     assert!(
@@ -369,7 +369,7 @@ fn a_restored_root_carries_the_installed_control_state() {
             .unwrap(),
         "the restored root has a security authority"
     );
-    let progress = rrflow_db::control_restore_progress(&restored)
+    let progress = rrflow_kv::control_restore_progress(&restored)
         .unwrap()
         .unwrap();
     assert!(progress.complete);
@@ -487,7 +487,7 @@ fn a_staged_restore_is_published_in_place_and_the_engram_opens_from_the_backup()
         .join(".rrflow/rrd/restores")
         .join(engram.instance.as_str())
         .join(restore_id.as_str());
-    let active_before = rrflow_db::RrflowKvInspector::open(&engram.active_root).unwrap();
+    let active_before = rrflow_kv::RrflowKvInspector::open(&engram.active_root).unwrap();
     let active_control_sequence = active_before.inspection().control_journal_sequence;
     drop(active_before);
 
@@ -578,7 +578,7 @@ fn a_staged_restore_is_published_in_place_and_the_engram_opens_from_the_backup()
     assert!(!candidate.exists(), "the candidate moved into roots/");
     let quarantine = engram.project_path.join(&plan.quarantine_root);
     assert!(quarantine.is_dir(), "the previous root is quarantined");
-    let quarantined = rrflow_db::RrflowKvInspector::open(&quarantine).unwrap();
+    let quarantined = rrflow_kv::RrflowKvInspector::open(&quarantine).unwrap();
     assert_eq!(
         quarantined.inspection().control_journal_sequence,
         active_control_sequence,
@@ -616,7 +616,7 @@ fn a_staged_restore_is_published_in_place_and_the_engram_opens_from_the_backup()
     .unwrap();
     validate_recovery_engram(
         &super::super::super::engram_layout::EngramFilesystem::admit(
-            rrflow_db::filesystem::AnchoredPath::open_root(&engram.project_path).unwrap(),
+            rrflow_kv::filesystem::AnchoredPath::open_root(&engram.project_path).unwrap(),
             false,
         )
         .unwrap(),
@@ -630,7 +630,7 @@ fn a_staged_restore_is_published_in_place_and_the_engram_opens_from_the_backup()
     assert_eq!(readiness.runtime_cursor, plan.candidate.runtime_cursor);
     let report = RrdEngine::inspect_installed(&engram.project_path, &engram.executable).unwrap();
     assert_eq!(report.status, InstallationVerificationStatus::Passed);
-    let published = rrflow_db::RrflowKvStore::open_existing(&engram.active_root).unwrap();
+    let published = rrflow_kv::RrflowKvStore::open_existing(&engram.active_root).unwrap();
     assert!(
         published
             .control()

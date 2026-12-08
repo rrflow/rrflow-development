@@ -3,8 +3,8 @@
 use super::*;
 
 pub(super) fn physical_storage_attributes(
-    before: &Result<PhysicalStoreEvidence, rrflow_db::Error>,
-    after: &Result<PhysicalStoreEvidence, rrflow_db::Error>,
+    before: &Result<PhysicalStoreEvidence, rrflow_kv::Error>,
+    after: &Result<PhysicalStoreEvidence, rrflow_kv::Error>,
     execution: Option<&QueryExecution>,
 ) -> RuntimeProperties {
     let mut attributes = RuntimeProperties::new();

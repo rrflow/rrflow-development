@@ -4,7 +4,7 @@ use rrflow_core::{
     RuntimeRecord, RuntimeRecordSchema, RuntimeRef, RuntimeSchemaRegistry, RuntimeType,
     RuntimeValue, RuntimeValueType, ScopeId,
 };
-use rrflow_db::{Repositories, RrflowKvStore, StorageEngine};
+use rrflow_kv::{Repositories, RrflowKvStore, StorageEngine};
 use rrflow_mx::RrflowMxStore;
 use std::collections::BTreeMap;
 

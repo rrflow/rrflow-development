@@ -4,7 +4,7 @@
 
 use super::*;
 use rrd_contract::{BuildVectorQuantizationArtifactResult, SessionLease};
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 const DIMENSIONS: usize = 8;
 
@@ -342,7 +342,7 @@ fn concurrent_builds_with_one_key_publish_one_generation() {
         .runtime()
         .read_versioned(
             &read,
-            &[rrflow_db::RuntimeVersionedSource::Records {
+            &[rrflow_kv::RuntimeVersionedSource::Records {
                 kind: Some(
                     rrflow_core::RuntimeType::new(
                         rrflow_vector::QUANTIZATION_LIFECYCLE_RECORD_TYPE,
@@ -350,7 +350,7 @@ fn concurrent_builds_with_one_key_publish_one_generation() {
                     .unwrap(),
                 ),
             }],
-            rrflow_db::RuntimeReadBudget::new(10_000).unwrap(),
+            rrflow_kv::RuntimeReadBudget::new(10_000).unwrap(),
         )
         .unwrap();
     assert_eq!(events.changes.len(), 1);

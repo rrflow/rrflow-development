@@ -4,7 +4,7 @@ use rrd_contract::{
     ApplyObservationSourceConfiguration, InstallationTargetKind, ObservationContentScope,
     ObservationSourceBinding, ObservationTransport, PreviewObservationSourceConfiguration,
 };
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 use std::path::Path;
 
 #[test]

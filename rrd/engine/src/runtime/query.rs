@@ -10,7 +10,7 @@ use rrflow_core::{
     digest, Millis, RuntimeProperties, RuntimeValue, ScopeId, TraceAttribute, TraceBoundary,
     TraceDataClass, TraceLink, TraceOutcome,
 };
-use rrflow_db::{PhysicalStoreEvidence, StorageEngine};
+use rrflow_kv::{PhysicalStoreEvidence, StorageEngine};
 use rrflow_ql::{BoundQuery, PhysicalPlan, QueryExecution, StampedQueryPipeline};
 pub use rrflow_ql::{ExecutionBudget, Parameters};
 use rrflow_ql::{Query, Source, QUERY_CONTRACT_VERSION};

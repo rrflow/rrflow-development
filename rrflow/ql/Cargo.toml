@@ -10,7 +10,7 @@ description = "rrflowQL syntax, catalog binding, deterministic planning, and exe
 rrflow-tx = { workspace = true }
 rrflow-arrow = { workspace = true }
 rrflow-core = { workspace = true }
-rrflow-db = { workspace = true }
+rrflow-kv = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true, features = ["raw_value"] }
 datafusion = { version = "=55.0.0", default-features = false, features = ["recursive_protection"] }

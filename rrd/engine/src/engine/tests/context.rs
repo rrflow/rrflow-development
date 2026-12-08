@@ -8,7 +8,7 @@ use rrd_contract::{
     QueryValue, ReadAccessPath, VectorEmbeddingModel, VectorMemoryTier, VectorSearchMetric,
     VectorValueKind,
 };
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 use std::collections::BTreeMap;
 
 fn reference(kind: &str, id: &str) -> DataReference {

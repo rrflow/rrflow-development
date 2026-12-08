@@ -25,7 +25,7 @@ PACKAGE_GATES: dict[str, tuple[str, ...]] = {
     "rrflow-lsm": ("A-07", "C-02", "C-06", "C-07", "D-09", "J-02", "J-04"),
     "rrflow-mx": ("C-02",),
     "rrflow-tx": ("C-02",),
-    "rrflow-db": (
+    "rrflow-kv": (
         "A-07",
         "C-01",
         "C-02",
@@ -261,8 +261,8 @@ FILE_OVERRIDES: dict[str, tuple[str, ...]] = {
     ),
     "rrflow/lsm/src/wal.rs": ("C-02", "C-05", "C-07", "J-04"),
     "rrflow/lsm/src/write_diagnostics.rs": ("C-07", "J-04"),
-    "rrflow/db/src/engine.rs": ("C-02", "C-03", "C-04"),
-    "rrflow/db/src/keyspaces.rs": (
+    "rrflow/kv/src/engine.rs": ("C-02", "C-03", "C-04"),
+    "rrflow/kv/src/keyspaces.rs": (
         "C-01",
         "C-03",
         "C-04",
@@ -272,7 +272,7 @@ FILE_OVERRIDES: dict[str, tuple[str, ...]] = {
         "E-03",
         "E-04",
     ),
-    "rrflow/db/src/rrflow_kv.rs": (
+    "rrflow/kv/src/rrflow_kv.rs": (
         "C-01",
         "C-02",
         "C-03",
@@ -282,28 +282,28 @@ FILE_OVERRIDES: dict[str, tuple[str, ...]] = {
         "D-01",
         "J-04",
     ),
-    "rrflow/db/src/outcome.rs": ("C-02", "C-03"),
-    "rrflow/db/src/control.rs": ("C-03", "H-05"),
-    "rrflow/db/examples/engine_benchmark.rs": (
+    "rrflow/kv/src/outcome.rs": ("C-02", "C-03"),
+    "rrflow/kv/src/control.rs": ("C-03", "H-05"),
+    "rrflow/kv/examples/engine_benchmark.rs": (
         "C-02",
         "C-04",
         "C-06",
         "C-07",
         "J-04",
     ),
-    "rrflow/db/examples/ai_hotset_benchmark.rs": (
+    "rrflow/kv/examples/ai_hotset_benchmark.rs": (
         "C-04",
         "C-06",
         "F-05",
         "J-04",
     ),
-    "rrflow/db/tests/rrflow_kv_model_soak.rs": (
+    "rrflow/kv/tests/rrflow_kv_model_soak.rs": (
         "C-02",
         "C-03",
         "C-05",
     ),
-    "rrflow/db/tests/rrflow_kv_open.rs": ("C-05",),
-    "rrflow/db/tests/rrflow_kv_operator.rs": (
+    "rrflow/kv/tests/rrflow_kv_open.rs": ("C-05",),
+    "rrflow/kv/tests/rrflow_kv_operator.rs": (
         "C-03",
         "C-04",
         "C-07",
@@ -791,18 +791,18 @@ PLANNED_PATHS: dict[str, tuple[str, ...]] = {
         "D-11",
         "J-02",
     ),
-    "rrflow/db/src/lib.rs": ("C-03", "D-01"),
-    "rrflow/db/src/repository/control.rs": (
+    "rrflow/kv/src/lib.rs": ("C-03", "D-01"),
+    "rrflow/kv/src/repository/control.rs": (
         "C-03",
         "D-01",
         "H-05",
     ),
-    "rrflow/db/src/repository/runtime.rs": (
+    "rrflow/kv/src/repository/runtime.rs": (
         "C-03",
         "D-01",
         "H-05",
     ),
-    "rrflow/db/tests/installed_lifecycle.rs": (
+    "rrflow/kv/tests/installed_lifecycle.rs": (
         "C-03",
         "D-01",
         "J-02",
@@ -1247,25 +1247,25 @@ PLANNED_PATHS: dict[str, tuple[str, ...]] = {
     "rrflow/lsm/src/segment/reader.rs": ("C-06", "C-07"),
     "rrflow/lsm/src/segment/writer.rs": ("C-06", "C-07"),
     "rrflow/lsm/src/segment/cache.rs": ("C-06", "C-07", "F-05"),
-    "rrflow/db/src/key_codec.rs": ("C-01",),
+    "rrflow/kv/src/key_codec.rs": ("C-01",),
     "rrflow/tx/src/transaction.rs": ("C-02", "C-03"),
-    "rrflow/db/tests/key_codec.rs": ("C-01",),
-    "rrflow/db/tests/storage_profile_conformance.rs": ("C-02",),
-    "rrflow/db/tests/semantic_commit_atomicity.rs": ("C-03",),
-    "rrflow/db/tests/native_index_commit.rs": (
+    "rrflow/kv/tests/key_codec.rs": ("C-01",),
+    "rrflow/kv/tests/storage_profile_conformance.rs": ("C-02",),
+    "rrflow/kv/tests/semantic_commit_atomicity.rs": ("C-03",),
+    "rrflow/kv/tests/native_index_commit.rs": (
         "C-03",
         "E-02",
         "E-03",
         "E-04",
     ),
-    "rrflow/db/tests/direct_read_paths.rs": ("C-04",),
-    "rrflow/db/src/access/mod.rs": ("C-03", "C-04"),
-    "rrflow/db/src/access/runtime_state.rs": ("C-03", "C-04"),
-    "rrflow/db/src/access/semantic_commit.rs": ("C-03",),
-    "rrflow/db/src/access/record.rs": ("C-04",),
-    "rrflow/db/src/access/relation.rs": ("C-04", "E-01"),
-    "rrflow/db/src/access/index.rs": ("C-03", "E-02", "E-03"),
-    "rrflow/db/src/access/vector.rs": ("C-03", "E-04"),
+    "rrflow/kv/tests/direct_read_paths.rs": ("C-04",),
+    "rrflow/kv/src/access/mod.rs": ("C-03", "C-04"),
+    "rrflow/kv/src/access/runtime_state.rs": ("C-03", "C-04"),
+    "rrflow/kv/src/access/semantic_commit.rs": ("C-03",),
+    "rrflow/kv/src/access/record.rs": ("C-04",),
+    "rrflow/kv/src/access/relation.rs": ("C-04", "E-01"),
+    "rrflow/kv/src/access/index.rs": ("C-03", "E-02", "E-03"),
+    "rrflow/kv/src/access/vector.rs": ("C-03", "E-04"),
     "rrd/contract/fixtures/graphql-equivalence-v1.json": ("B-05",),
     "rrflow/ql/src/graphql.rs": ("B-05",),
     "rrflow/ql/tests/graphql_equivalence.rs": ("B-05",),
@@ -1588,7 +1588,7 @@ PLANNED_PATHS: dict[str, tuple[str, ...]] = {
     "crates/adapters/rrflow-devforge/tests/accounting.rs": ("D-09",),
     "crates/adapters/rrflow-devforge/tests/hibernation.rs": ("D-10",),
     "rrflow/lsm/src/inspection.rs": ("D-01", "C-07", "D-11"),
-    "rrflow/db/src/integrity.rs": ("D-01", "D-11"),
+    "rrflow/kv/src/integrity.rs": ("D-01", "D-11"),
     "rrflow/cli/src/repair.rs": ("D-11",),
     "rrflow/cli/src/automation_install.rs": ("I-06",),
     "rrflow/cli/tests/installed_lifecycle/main.rs": (

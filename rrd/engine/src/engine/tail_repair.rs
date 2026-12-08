@@ -8,7 +8,7 @@ use super::installation::{
 use super::token_key::{read_api_key_document_anchored, read_token_key_anchored};
 use super::*;
 use rrd_contract::EngramConfiguration;
-use rrflow_db::{RrflowKvTailRepair, TailRepairPlan, TailRepairReceipt};
+use rrflow_kv::{RrflowKvTailRepair, TailRepairPlan, TailRepairReceipt};
 use serde::de::DeserializeOwned;
 pub(in crate::engine) mod publication;
 pub use publication::RepairPublication;

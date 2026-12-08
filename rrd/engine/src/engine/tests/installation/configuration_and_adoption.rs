@@ -488,7 +488,7 @@ pub(super) fn installed_backups_and_restore_staging_live_beside_the_storage_root
         EngramLayout::new(&storage_root_id, &preview.installation.initial_principal_id).unwrap();
     validate_recovery_engram(
         &super::super::super::engram_layout::EngramFilesystem::admit(
-            rrflow_db::filesystem::AnchoredPath::open_root(project.path()).unwrap(),
+            rrflow_kv::filesystem::AnchoredPath::open_root(project.path()).unwrap(),
             false,
         )
         .unwrap(),

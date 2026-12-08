@@ -1,13 +1,13 @@
 use super::invocation::ActiveInvocation;
 use super::*;
-use rrflow_db::filesystem::AnchoredPath;
+use rrflow_kv::filesystem::AnchoredPath;
 
 /// One checked lowering of installed policy into the native storage owner.
 /// The locator carries a projection for pre-open admission, subsequently
 /// compared with the sealed canonical configuration before readiness.
 pub(super) fn installed_storage_options(
     policy: &rrd_contract::StorageLimits,
-) -> Result<rrflow_db::DatabaseOptions> {
+) -> Result<rrflow_kv::DatabaseOptions> {
     policy
         .validate()
         .map_err(|error| ServiceError::Contract(error.to_string()))?;
@@ -21,10 +21,10 @@ pub(super) fn installed_storage_options(
             ))
         })
     };
-    let mut options = rrflow_db::DatabaseOptions {
+    let mut options = rrflow_kv::DatabaseOptions {
         checkpoint_entries: native("checkpoint_entries", policy.checkpoint_entries)?,
         recovery_reserve_bytes: policy.recovery_reserve_bytes,
-        ..rrflow_db::DatabaseOptions::default()
+        ..rrflow_kv::DatabaseOptions::default()
     };
     options.mutable_limits.accounted_bytes =
         native("mutable_accounted_bytes", policy.mutable_accounted_bytes)?;
@@ -149,7 +149,7 @@ impl RrdEngine {
         root: &AnchoredPath,
         instance: CanonicalId,
         token_key: [u8; 32],
-        options: rrflow_db::DatabaseOptions,
+        options: rrflow_kv::DatabaseOptions,
     ) -> Result<Self> {
         let operation_parent = root.parent();
         let storage = RrflowKvStore::create_new_anchored(root, options)?;
@@ -179,7 +179,7 @@ impl RrdEngine {
         root: &AnchoredPath,
         instance: CanonicalId,
         token_key: [u8; 32],
-        options: rrflow_db::DatabaseOptions,
+        options: rrflow_kv::DatabaseOptions,
     ) -> Result<Self> {
         let operation_parent = root.parent();
         let root = root
@@ -264,9 +264,9 @@ impl RrdEngine {
         super::attunement::capture_primary_executable();
         let root = storage.anchored_path().clone();
         let objects = if create_objects {
-            rrflow_db::LocalObjectStore::open_anchored(&root.join("immutable"))?
+            rrflow_kv::LocalObjectStore::open_anchored(&root.join("immutable"))?
         } else {
-            rrflow_db::LocalObjectStore::open_existing_anchored(&root.join("immutable"))?
+            rrflow_kv::LocalObjectStore::open_existing_anchored(&root.join("immutable"))?
         };
         let vector_residency = crate::VectorResidencyManager::new(limits)
             .map_err(|error| ServiceError::Vector(error.to_string()))?;

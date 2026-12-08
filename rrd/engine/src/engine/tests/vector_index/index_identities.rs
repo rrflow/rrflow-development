@@ -4,7 +4,7 @@
 use super::*;
 use rrd_contract::{ChangeMutationSnapshot, ReadChangefeed, SessionLease};
 use rrflow_core::{ProjectionId, ScopeId};
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 use std::collections::BTreeSet;
 
 fn scope() -> String {
@@ -60,7 +60,7 @@ fn publish_exact_segment(engine: &RrdEngine, expected_revision: u64) {
     let read = engine.storage.runtime().read_stamp(&scope).unwrap();
     let direct = crate::engine::vector::read_vector_versions(engine, &read, 10_000).unwrap();
     let canonical = rrflow_vector::candidates_from_changes(&direct.changes, &scope);
-    let data = rrflow_db::DataRuntimeRef::new(&engine.storage, &engine.objects);
+    let data = rrflow_kv::DataRuntimeRef::new(&engine.storage, &engine.objects);
     let mut runtime = crate::reopen_vector_runtime(&data, &scope, canonical.clone()).unwrap();
     let segment = rrflow_vector::ImmutableVectorSegment::build(
         rrflow_vector::VectorSegmentConfig {

@@ -1,5 +1,5 @@
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 fn semantic_counts(evidence: &ReadEvidence) -> (u64, u64, u64) {
     evidence.paths.iter().fold((0, 0, 0), |sum, path| {
@@ -132,8 +132,8 @@ fn catalogue_search_work_excludes_unrelated_history_and_shares_the_request_budge
         .runtime()
         .read_versioned(
             &retained,
-            &[rrflow_db::RuntimeVersionedSource::Vectors { kind: None }],
-            rrflow_db::RuntimeReadBudget::new(request.max_storage_keys).unwrap(),
+            &[rrflow_kv::RuntimeVersionedSource::Vectors { kind: None }],
+            rrflow_kv::RuntimeReadBudget::new(request.max_storage_keys).unwrap(),
         )
         .unwrap();
     let mut restricted = request.clone();
@@ -145,7 +145,7 @@ fn catalogue_search_work_excludes_unrelated_history_and_shares_the_request_budge
     assert!(error.to_string().contains("budget"), "{error}");
     assert_eq!(error.kind(), crate::ServiceErrorKind::ResourceExhausted);
     assert!(!error.retryable());
-    let storage_fault = ServiceError::from(rrflow_db::Error::Substrate("I/O failure".into()));
+    let storage_fault = ServiceError::from(rrflow_kv::Error::Substrate("I/O failure".into()));
     assert_eq!(storage_fault.kind(), crate::ServiceErrorKind::Internal);
     // The exact measured allowance succeeds; one fewer key fails closed.
     restricted.max_storage_keys = before.read_evidence.keys_examined;

@@ -126,7 +126,7 @@ impl RrdEngine {
                 return Err(ServiceError::ProjectBindingMismatch);
             }
             catalogued_backup(&paths.backups, &plan.backup_sha256)?;
-            rrflow_db::verify_restored_backup_objects_with_options(
+            rrflow_kv::verify_restored_backup_objects_with_options(
                 &paths.backups,
                 &plan.backup_sha256,
                 &paths.candidate,

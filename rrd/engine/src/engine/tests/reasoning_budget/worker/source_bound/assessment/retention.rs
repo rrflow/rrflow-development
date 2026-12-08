@@ -1,7 +1,7 @@
 //! Typed, retained assessments across unrelated advances and lost responses.
 
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 #[test]
 pub(super) fn controlled_assessment_is_typed_retained_and_currently_authorized_on_readback() {

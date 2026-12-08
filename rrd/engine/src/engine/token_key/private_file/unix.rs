@@ -46,7 +46,7 @@ pub(super) fn open_relative(
 
 #[cfg(test)]
 pub(super) fn open_directory(path: &Path, create: bool) -> io::Result<File> {
-    let path = rrflow_db::filesystem::AnchoredPath::from_path(path)?;
+    let path = rrflow_kv::filesystem::AnchoredPath::from_path(path)?;
     path.with_parent(|parent, name| open_relative(parent, name, create, true))
 }
 
@@ -224,7 +224,7 @@ pub(super) fn directory_security_sha256(_: &File) -> io::Result<String> {
 
 #[cfg(test)]
 pub(super) fn open(path: &Path, create: bool) -> io::Result<File> {
-    let path = rrflow_db::filesystem::AnchoredPath::from_path(path)?;
+    let path = rrflow_kv::filesystem::AnchoredPath::from_path(path)?;
     path.open_file_with(|parent, name| open_relative(parent, name, create, false))
 }
 

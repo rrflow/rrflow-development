@@ -282,7 +282,7 @@ impl RrdEngine {
                         idempotent_replay: false,
                     });
                 }
-                Err(rrflow_db::Error::RuntimeConflict { .. }) => continue,
+                Err(rrflow_kv::Error::RuntimeConflict { .. }) => continue,
                 Err(error) => return Err(error.into()),
             }
         }
@@ -472,7 +472,7 @@ impl RrdEngine {
             sources.push(RuntimeVersionedSource::Adjacency {
                 relation: use_kind()?,
                 node: reference.clone(),
-                direction: rrflow_db::RuntimeAdjacencyDirection::Outgoing,
+                direction: rrflow_kv::RuntimeAdjacencyDirection::Outgoing,
             });
         }
         for offset in 0..record.event_count {
@@ -483,7 +483,7 @@ impl RrdEngine {
         }
         let remaining = max_storage_keys.saturating_sub(read_evidence.keys_examined);
         if remaining == 0 {
-            return Err(rrflow_db::Error::RuntimeReadBudgetExceeded {
+            return Err(rrflow_kv::Error::RuntimeReadBudgetExceeded {
                 limit: max_storage_keys,
                 observed: read_evidence.keys_examined,
             }

@@ -4,7 +4,7 @@
 
 use super::*;
 use rrd_contract::{SessionLease, VectorSearchResult};
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 const DIMENSIONS: usize = 16;
 const DOCUMENTS: usize = 12;
@@ -513,7 +513,7 @@ fn unsupported_filter_is_rejected_before_vector_versions_are_read() {
             &engine.storage,
             &read,
             &[],
-            rrflow_db::RuntimeReadBudget::new(100_000).unwrap(),
+            rrflow_kv::RuntimeReadBudget::new(100_000).unwrap(),
         )
         .unwrap();
         let budget = catalogue.evidence.keys_examined;

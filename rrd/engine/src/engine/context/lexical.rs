@@ -11,8 +11,8 @@ pub(super) struct CommitLexical {
     /// postings, and those whose only indexes are scalar lookups.
     pub(super) excluded: BTreeSet<RuntimeType>,
     /// The hits' identities, read at the request's stamp.
-    pub(super) identities: Vec<rrflow_db::RuntimeVersionedSource>,
-    pub(super) hits: Vec<(rrflow_core::ProjectionId, Vec<rrflow_db::LexicalHit>)>,
+    pub(super) identities: Vec<rrflow_kv::RuntimeVersionedSource>,
+    pub(super) hits: Vec<(rrflow_core::ProjectionId, Vec<rrflow_kv::LexicalHit>)>,
     pub(super) keys_read: usize,
 }
 
@@ -56,16 +56,16 @@ impl RrdEngine {
             let remaining = key_budget.saturating_sub(lexical.keys_read) as u64;
             match self.storage.runtime().lexical_search(
                 stamp,
-                rrflow_db::LexicalQuery {
+                rrflow_kv::LexicalQuery {
                     index: &entry.definition.id,
                     text: &request.query,
-                    terms: rrflow_db::lexical::TermMatch::Any,
+                    terms: rrflow_kv::lexical::TermMatch::Any,
                     valid_at: request.valid_at,
                     top_k,
                     max_keys: remaining,
                 },
             )? {
-                rrflow_db::LexicalSearch::Hits {
+                rrflow_kv::LexicalSearch::Hits {
                     hits, keys_read, ..
                 } => {
                     lexical.keys_read = lexical
@@ -73,14 +73,14 @@ impl RrdEngine {
                         .saturating_add(usize::try_from(keys_read).unwrap_or(usize::MAX));
                     lexical.covered.insert(kind.clone());
                     lexical.identities.extend(hits.iter().map(|hit| {
-                        rrflow_db::RuntimeVersionedSource::Identity {
+                        rrflow_kv::RuntimeVersionedSource::Identity {
                             model,
                             reference: hit.record.clone(),
                         }
                     }));
                     lexical.hits.push((entry.definition.id.clone(), hits));
                 }
-                rrflow_db::LexicalSearch::NotApplicable(_) => {}
+                rrflow_kv::LexicalSearch::NotApplicable(_) => {}
             }
         }
         // A kind reached only through scalar lookups is read by identity on

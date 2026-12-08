@@ -6,7 +6,7 @@ use crate::engine::token_key::{read_api_key_document, read_token_key};
 use crate::InstallationPreview;
 use rrd_contract::{InstallationManagedPathKind, InstallationTargetKind};
 use rrflow_core::digest;
-use rrflow_db::{ControlTransition, Repositories};
+use rrflow_kv::{ControlTransition, Repositories};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

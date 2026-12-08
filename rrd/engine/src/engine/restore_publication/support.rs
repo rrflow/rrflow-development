@@ -75,8 +75,8 @@ pub(super) fn require_directory(path: &AnchoredPath, label: &str) -> Result<()> 
 pub(super) fn catalogued_backup(
     backups: &AnchoredPath,
     backup_sha256: &str,
-) -> Result<rrflow_db::BackupEntry> {
-    let catalogue = rrflow_db::verify_backup_catalogue(backups)?;
+) -> Result<rrflow_kv::BackupEntry> {
+    let catalogue = rrflow_kv::verify_backup_catalogue(backups)?;
     let entry = catalogue
         .backups
         .into_iter()

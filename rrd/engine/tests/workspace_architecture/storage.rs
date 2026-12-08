@@ -12,7 +12,7 @@ pub(super) fn one_engine_authority_owns_every_product_storage_opening() {
     violations.sort();
     assert!(
         violations.is_empty(),
-        "production code outside rrd-engine/rrflow-db must not open physical storage or revive a second embedded handle: {violations:#?}"
+        "production code outside rrd-engine/rrflow-kv must not open physical storage or revive a second embedded handle: {violations:#?}"
     );
 
     let engine_library = fs::read_to_string(
@@ -177,7 +177,7 @@ pub(super) fn alpha_storage_closure_has_one_required_physical_dependency_and_cur
         lsm_edges,
         vec![
             ("rrflow-cx", "normal", true),
-            ("rrflow-db", "normal", false),
+            ("rrflow-kv", "normal", false),
             ("rrflow-tx", "normal", false),
         ],
         "rrflow-lsm is used only by the components the owner's table lets use it (TX, and DB until rrflow-kv exists); the only optional edge is the unavailable post-alpha cluster adapter"
@@ -191,8 +191,8 @@ pub(super) fn alpha_storage_closure_has_one_required_physical_dependency_and_cur
         .collect::<BTreeSet<_>>();
     assert_eq!(
         required_lsm_owners,
-        names(&["rrflow-db", "rrflow-tx"]),
-        "the alpha executable must reach the physical substrate only through the storage components (rrflow-tx, and rrflow-db until rrflow-kv exists)"
+        names(&["rrflow-kv", "rrflow-tx"]),
+        "the alpha executable must reach the physical substrate only through the storage components (rrflow-tx, and rrflow-kv until rrflow-kv exists)"
     );
 
     let engine_cluster = metadata
@@ -226,7 +226,7 @@ pub(super) fn alpha_storage_closure_has_one_required_physical_dependency_and_cur
     );
 
     // Fjall is a comparison baseline and nothing else: one optional dependency
-    // of rrflow-db, reachable only through rrflow-db's own `fjall-baseline`
+    // of rrflow-kv, reachable only through rrflow-kv's own `fjall-baseline`
     // feature, which no other package enables. No production build links it.
     let fjall_declarations = metadata
         .dependency_inputs
@@ -238,8 +238,8 @@ pub(super) fn alpha_storage_closure_has_one_required_physical_dependency_and_cur
             .iter()
             .map(|dependency| dependency.owner.as_str())
             .collect::<Vec<_>>(),
-        ["rrflow-db"],
-        "Fjall may be declared only by rrflow-db"
+        ["rrflow-kv"],
+        "Fjall may be declared only by rrflow-kv"
     );
     let fjall = fjall_declarations[0];
     assert_eq!(fjall.kind, "normal");
@@ -248,18 +248,18 @@ pub(super) fn alpha_storage_closure_has_one_required_physical_dependency_and_cur
         "the Fjall baseline dependency must be optional"
     );
     assert_exact(
-        &metadata.packages["rrflow-db"].features["fjall-baseline"],
+        &metadata.packages["rrflow-kv"].features["fjall-baseline"],
         names(&["dep:fjall"]),
         "the fjall-baseline feature enables only the Fjall dependency",
     );
     for dependency in metadata
         .dependency_inputs
         .iter()
-        .filter(|dependency| dependency.name == "rrflow-db")
+        .filter(|dependency| dependency.name == "rrflow-kv")
     {
         assert!(
             !dependency.features.contains("fjall-baseline"),
-            "{} enables the Fjall comparison baseline; only rrflow-db's own tests and examples may",
+            "{} enables the Fjall comparison baseline; only rrflow-kv's own tests and examples may",
             dependency.owner
         );
     }
@@ -467,7 +467,7 @@ pub(super) fn vector_writes_require_one_canonical_collection_address() {
         ),
         (
             "persistent vector source",
-            metadata.in_crate("rrflow-db", "src/access/vector.rs"),
+            metadata.in_crate("rrflow-kv", "src/access/vector.rs"),
             "pub collection: VectorCollectionAddress,",
         ),
         (
@@ -541,7 +541,7 @@ pub(super) fn vector_writes_require_one_canonical_collection_address() {
 
     let keyspaces = module_source(
         &metadata.root,
-        metadata.in_crate("rrflow-db", "src/keyspaces.rs"),
+        metadata.in_crate("rrflow-kv", "src/keyspaces.rs"),
     );
     assert!(
         keyspaces.contains("validate_vector_source_key_parts(collection_id, vector_name, field)?;"),
@@ -617,9 +617,9 @@ pub(super) fn vector_projection_lifecycle_has_no_duplicate_turboquant_authority(
 #[test]
 pub(super) fn storage_semantics_use_repositories_over_one_transaction_port() {
     let metadata = workspace_metadata();
-    let store_source = metadata.root.join(metadata.in_crate("rrflow-db", "src"));
+    let store_source = metadata.root.join(metadata.in_crate("rrflow-kv", "src"));
     let engine = fs::read_to_string(store_source.join("engine.rs"))
-        .expect("rrflow-db engine source must be readable");
+        .expect("rrflow-kv engine source must be readable");
     let trait_body = engine
         .split_once("pub trait StorageEngine")
         .expect("StorageEngine declaration must exist")
@@ -634,7 +634,7 @@ pub(super) fn storage_semantics_use_repositories_over_one_transaction_port() {
         );
     }
     let repositories = fs::read_to_string(store_source.join("repository/mod.rs"))
-        .expect("rrflow-db repository source must be readable");
+        .expect("rrflow-kv repository source must be readable");
     let repositories_body = repositories
         .split_once("pub trait Repositories: StorageEngine")
         .expect("the Repositories trait must exist over StorageEngine")

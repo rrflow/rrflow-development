@@ -1,6 +1,6 @@
 use super::super::token_key::{create_private_directory_anchored, pin_private_directory};
 use super::*;
-use rrflow_db::filesystem::AnchoredPath;
+use rrflow_kv::filesystem::AnchoredPath;
 
 const HEAD: &str = "server/state/user-configuration/head";
 
@@ -23,9 +23,9 @@ impl UserStore {
         };
         let data = root.join("configuration.rrkv");
         let database = if create && !data.try_exists().map_err(io_error)? {
-            RrflowKvStore::create_new_anchored(&data, rrflow_db::DatabaseOptions::default())
+            RrflowKvStore::create_new_anchored(&data, rrflow_kv::DatabaseOptions::default())
         } else {
-            RrflowKvStore::open_existing_anchored(&data, rrflow_db::DatabaseOptions::default())
+            RrflowKvStore::open_existing_anchored(&data, rrflow_kv::DatabaseOptions::default())
         }
         .map_err(|error| {
             unavailable(format!(

@@ -1,6 +1,6 @@
 use rrd_contract::{CanonicalId, ResourceId, ResourceKind, ResourcePath};
 use rrflow_core::digest;
-use rrflow_db::{ControlTransition, Repositories, RrflowKvStore, StorageEngine};
+use rrflow_kv::{ControlTransition, Repositories, RrflowKvStore, StorageEngine};
 use rrflow_mx::RrflowMxStore;
 use rrflow_security::{
     Action, AuditDecision, AuditEvent, AuditPhase, DataPolicy, Error, IdentityBinding,

@@ -1,5 +1,5 @@
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 fn run<E: StorageEngine>(engine: &E, filter: &str, keys: u64) -> rrflow_ql::QueryExecution {
     let text = format!("FROM record:document AT VALID 100 KNOWN HEAD WHERE {filter} PROJECT *");

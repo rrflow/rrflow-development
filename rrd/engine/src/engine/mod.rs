@@ -82,7 +82,7 @@ use rrflow_core::{
     RuntimeSeriesSample, RuntimeTableSchema, RuntimeType, RuntimeValue, RuntimeValueType,
     RuntimeVector, ScopeId, SeriesValue, Subject, Tier, VectorNormalization, VectorValue,
 };
-use rrflow_db::{
+use rrflow_kv::{
     ControlTransition, MemoryObjectStore, ObjectStoreBox, Repositories, RrflowKvStore,
     RuntimeDataSnapshotRead, StorageEngine, StorageProfile,
 };

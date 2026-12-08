@@ -1,7 +1,7 @@
 //! The security repository.
 
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 pub struct SecurityRepository<'a, E> {
     engine: &'a E,
@@ -450,8 +450,8 @@ impl<'a, E: StorageEngine> SecurityRepository<'a, E> {
             });
             match self.engine.control().commit_batch(&transitions) {
                 Ok(_) => return Ok(()),
-                Err(rrflow_db::Error::ControlConflict(key)) if key == head_key => continue,
-                Err(rrflow_db::Error::ControlConflict(key)) if key == record_key => {
+                Err(rrflow_kv::Error::ControlConflict(key)) if key == head_key => continue,
+                Err(rrflow_kv::Error::ControlConflict(key)) if key == record_key => {
                     let existing =
                         self.engine.control().get(&record_key)?.ok_or_else(|| {
                             Error::Invalid("audit identity conflict vanished".into())
@@ -461,7 +461,7 @@ impl<'a, E: StorageEngine> SecurityRepository<'a, E> {
                 Err(error) => return Err(error.into()),
             }
         }
-        Err(Error::Store(rrflow_db::Error::Substrate(
+        Err(Error::Store(rrflow_kv::Error::Substrate(
             "audit head contention exceeded its retry bound".into(),
         )))
     }

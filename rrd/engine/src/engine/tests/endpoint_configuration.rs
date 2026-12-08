@@ -5,7 +5,7 @@ use rrd_contract::{
     EndpointProfileInput, InstalledEngramIdentity, PreviewEndpointConfiguration, SessionLease,
     WorkloadClass,
 };
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 fn bind(engine: &mut RrdEngine, project: &str) {
     engine.installed_engram = Some(InstalledEngramIdentity {

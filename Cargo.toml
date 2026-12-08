@@ -11,7 +11,7 @@ members = [
     "rrflow/ql",
     "rrflow/arrow",
     "rrflow/cld",
-    "rrflow/db",
+    "rrflow/kv",
     "rrflow/vector",
     "rrflow/knowledge",
     "rrflow/observability",
@@ -64,7 +64,7 @@ rrflow-knowledge = { path = "rrflow/knowledge" }
 rrflow-ql = { path = "rrflow/ql" }
 rrflow-security = { path = "rrflow/security" }
 rrd-server = { path = "rrd/server" }
-rrflow-db = { path = "rrflow/db" }
+rrflow-kv = { path = "rrflow/kv" }
 rrflow-vector = { path = "rrflow/vector" }
 rrflow-arrow = { path = "rrflow/arrow" }
 rrflow-cld = { path = "rrflow/cld" }

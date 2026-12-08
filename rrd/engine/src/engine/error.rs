@@ -200,32 +200,32 @@ impl fmt::Display for ServiceError {
 
 impl std::error::Error for ServiceError {}
 
-impl From<rrflow_db::Error> for ServiceError {
-    fn from(value: rrflow_db::Error) -> Self {
+impl From<rrflow_kv::Error> for ServiceError {
+    fn from(value: rrflow_kv::Error) -> Self {
         let message = value.to_string();
         match value {
             // Owner exhaustion or source-page pressure can obstruct an already
             // published commit. Only a proven-absent outcome permits rejection.
-            rrflow_db::Error::TransactionLimit { .. }
-            | rrflow_db::Error::SegmentHandleLimit { .. }
-            | rrflow_db::Error::SourcePageLimit { .. }
-            | rrflow_db::Error::ProjectedReadLimit { .. } => Self::Storage(message),
-            rrflow_db::Error::WriteBatchLimit { .. }
-            | rrflow_db::Error::MutableLimit { .. }
-            | rrflow_db::Error::MaintenanceLimit { .. }
-            | rrflow_db::Error::DiskAdmission { .. }
-            | rrflow_db::Error::CheckpointLimit { .. }
-            | rrflow_db::Error::RecoveryLimit { .. }
-            | rrflow_db::Error::ReclamationPending
-            | rrflow_db::Error::ReclamationLimit { .. } => Self::StorageAdmission(message),
-            rrflow_db::Error::RuntimeReadBudgetExceeded { .. } => Self::ConfigurationLimit(message),
-            rrflow_db::Error::IndexConstraint(_) => Self::Query(message),
-            rrflow_db::Error::ActiveWriter(_) => Self::EngramInUse(message),
-            rrflow_db::Error::RuntimeConflict { .. }
-            | rrflow_db::Error::RuntimeSchemaConflict { .. }
-            | rrflow_db::Error::IdempotencyConflict(_)
-            | rrflow_db::Error::ControlConflict(_)
-            | rrflow_db::Error::ReadStampMismatch(_) => Self::StorageConflict(message),
+            rrflow_kv::Error::TransactionLimit { .. }
+            | rrflow_kv::Error::SegmentHandleLimit { .. }
+            | rrflow_kv::Error::SourcePageLimit { .. }
+            | rrflow_kv::Error::ProjectedReadLimit { .. } => Self::Storage(message),
+            rrflow_kv::Error::WriteBatchLimit { .. }
+            | rrflow_kv::Error::MutableLimit { .. }
+            | rrflow_kv::Error::MaintenanceLimit { .. }
+            | rrflow_kv::Error::DiskAdmission { .. }
+            | rrflow_kv::Error::CheckpointLimit { .. }
+            | rrflow_kv::Error::RecoveryLimit { .. }
+            | rrflow_kv::Error::ReclamationPending
+            | rrflow_kv::Error::ReclamationLimit { .. } => Self::StorageAdmission(message),
+            rrflow_kv::Error::RuntimeReadBudgetExceeded { .. } => Self::ConfigurationLimit(message),
+            rrflow_kv::Error::IndexConstraint(_) => Self::Query(message),
+            rrflow_kv::Error::ActiveWriter(_) => Self::EngramInUse(message),
+            rrflow_kv::Error::RuntimeConflict { .. }
+            | rrflow_kv::Error::RuntimeSchemaConflict { .. }
+            | rrflow_kv::Error::IdempotencyConflict(_)
+            | rrflow_kv::Error::ControlConflict(_)
+            | rrflow_kv::Error::ReadStampMismatch(_) => Self::StorageConflict(message),
             _ => Self::Storage(message),
         }
     }
@@ -277,11 +277,11 @@ impl From<rrflow_ql::Error> for ServiceError {
 
 /// Preserve the existing query error surface while carrying native admission
 /// through storage reads that precede the query pipeline.
-pub(super) fn query_storage_error(error: rrflow_db::Error) -> ServiceError {
+pub(super) fn query_storage_error(error: rrflow_kv::Error) -> ServiceError {
     match error {
-        rrflow_db::Error::SegmentHandleLimit { .. }
-        | rrflow_db::Error::SourcePageLimit { .. }
-        | rrflow_db::Error::ProjectedReadLimit { .. } => {
+        rrflow_kv::Error::SegmentHandleLimit { .. }
+        | rrflow_kv::Error::SourcePageLimit { .. }
+        | rrflow_kv::Error::ProjectedReadLimit { .. } => {
             ServiceError::StorageAdmission(error.to_string())
         }
         other => ServiceError::Query(other.to_string()),
@@ -290,11 +290,11 @@ pub(super) fn query_storage_error(error: rrflow_db::Error) -> ServiceError {
 
 /// Known read-only acquisition can report pressure without asserting a durable
 /// effect was rejected. Durable callers must use the ordinary conversion.
-pub(super) fn storage_read_error(error: rrflow_db::Error) -> ServiceError {
+pub(super) fn storage_read_error(error: rrflow_kv::Error) -> ServiceError {
     match error {
-        rrflow_db::Error::SegmentHandleLimit { .. }
-        | rrflow_db::Error::SourcePageLimit { .. }
-        | rrflow_db::Error::ProjectedReadLimit { .. } => {
+        rrflow_kv::Error::SegmentHandleLimit { .. }
+        | rrflow_kv::Error::SourcePageLimit { .. }
+        | rrflow_kv::Error::ProjectedReadLimit { .. } => {
             ServiceError::StorageAdmission(error.to_string())
         }
         other => ServiceError::from(other),

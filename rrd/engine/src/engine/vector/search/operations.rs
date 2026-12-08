@@ -121,7 +121,7 @@ impl RrdEngine {
                     &self.storage,
                     &read,
                     &[],
-                    rrflow_db::RuntimeReadBudget::new(request.max_storage_keys)?,
+                    rrflow_kv::RuntimeReadBudget::new(request.max_storage_keys)?,
                 )
                 .map_err(crate::engine::error::storage_read_error)?,
             ),
@@ -153,7 +153,7 @@ impl RrdEngine {
                     .runtime()
                     .read_versioned(
                         &read,
-                        &[rrflow_db::RuntimeVersionedSource::Vectors { kind: None }],
+                        &[rrflow_kv::RuntimeVersionedSource::Vectors { kind: None }],
                         remaining_budget(
                             request.max_storage_keys,
                             catalogue.evidence.keys_examined,
@@ -325,7 +325,7 @@ impl RrdEngine {
         (collection_id, vector_name): (&CanonicalId, &CanonicalId),
         memory_tier: rrflow_vector::VectorMemoryTier,
         ef_search: usize,
-        catalogue: &rrflow_db::RuntimeVersionedRead,
+        catalogue: &rrflow_kv::RuntimeVersionedRead,
         observed_at_unix_ms: u64,
     ) -> Result<Option<VectorSearchResult>> {
         let rrflow_vector::SearchMode::RequireApproximate { exact_rerank } = search.mode else {
@@ -403,7 +403,7 @@ impl RrdEngine {
         // generation, with its complete authenticated history.
         let budget = request.max_storage_keys;
         let mut examined = catalogue.evidence.keys_examined;
-        let source = rrflow_db::VectorSourceAddress {
+        let source = rrflow_kv::VectorSourceAddress {
             collection: rrflow_core::VectorCollectionAddress {
                 collection_id: collection_id.as_str().into(),
                 vector_name: vector_name.as_str().into(),
@@ -461,7 +461,7 @@ impl RrdEngine {
                         read,
                         &unchanged
                             .into_iter()
-                            .map(|reference| rrflow_db::RuntimeVersionedSource::Identity {
+                            .map(|reference| rrflow_kv::RuntimeVersionedSource::Identity {
                                 model: rrflow_core::RuntimeLogicalModel::Vector,
                                 reference,
                             })

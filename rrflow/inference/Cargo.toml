@@ -21,4 +21,4 @@ ureq = { version = "=3.4.2", default-features = false, features = ["rustls"], op
 
 [dev-dependencies]
 rrflow-mx = { workspace = true }
-rrflow-db = { workspace = true }
+rrflow-kv = { workspace = true }

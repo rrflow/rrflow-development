@@ -1,4 +1,4 @@
-use rrflow_db::filesystem::{AnchorInput, AnchoredPath};
+use rrflow_kv::filesystem::{AnchorInput, AnchoredPath};
 use std::io;
 #[cfg(test)]
 use std::path::Path;
@@ -142,7 +142,7 @@ pub(in crate::engine) fn decode_api_key_document(bytes: &[u8]) -> io::Result<Api
 
 #[cfg(test)]
 pub fn read_api_key_document(path: &Path) -> io::Result<ApiKeyDocument> {
-    read_api_key_document_anchored(&rrflow_db::filesystem::AnchoredPath::from_path(path)?)
+    read_api_key_document_anchored(&rrflow_kv::filesystem::AnchoredPath::from_path(path)?)
 }
 
 /// Loads the RRD token-signing key or creates it exactly once for retained
@@ -187,12 +187,12 @@ fn is_sha256(value: &str) -> bool {
 }
 
 pub(in crate::engine) fn read_api_key_document_anchored(
-    path: &rrflow_db::filesystem::AnchoredPath,
+    path: &rrflow_kv::filesystem::AnchoredPath,
 ) -> io::Result<ApiKeyDocument> {
     decode_api_key_document(&read_private_anchored(path, 16 * 1024)?)
 }
 pub(in crate::engine) fn read_token_key_anchored(
-    path: &rrflow_db::filesystem::AnchoredPath,
+    path: &rrflow_kv::filesystem::AnchoredPath,
 ) -> io::Result<[u8; TOKEN_KEY_BYTES]> {
     read_private_anchored(path, TOKEN_KEY_BYTES as u64)?
         .try_into()

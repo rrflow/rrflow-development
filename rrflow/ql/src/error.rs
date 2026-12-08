@@ -32,16 +32,16 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-impl From<rrflow_db::Error> for Error {
-    fn from(value: rrflow_db::Error) -> Self {
+impl From<rrflow_kv::Error> for Error {
+    fn from(value: rrflow_kv::Error) -> Self {
         if matches!(
             value,
-            rrflow_db::Error::SegmentHandleLimit { .. }
-                | rrflow_db::Error::SourcePageLimit { .. }
-                | rrflow_db::Error::ProjectedReadLimit { .. }
+            rrflow_kv::Error::SegmentHandleLimit { .. }
+                | rrflow_kv::Error::SourcePageLimit { .. }
+                | rrflow_kv::Error::ProjectedReadLimit { .. }
         ) {
             Self::StorageAdmission(value.to_string())
-        } else if matches!(value, rrflow_db::Error::RuntimeReadBudgetExceeded { .. }) {
+        } else if matches!(value, rrflow_kv::Error::RuntimeReadBudgetExceeded { .. }) {
             Self::Budget(value.to_string())
         } else {
             Self::Execution(value.to_string())

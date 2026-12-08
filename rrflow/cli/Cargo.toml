@@ -33,7 +33,7 @@ parquet = { version = "=59.2.0", default-features = false, features = ["arrow"] 
 rrflow-ql = { workspace = true }
 tempfile = "3"
 rrflow-core = { workspace = true }
-rrflow-db = { workspace = true }
+rrflow-kv = { workspace = true }
 rrflow-security = { workspace = true }
 rrflow-engram = { workspace = true }
 

@@ -10,7 +10,7 @@ use rrflow_core::{
     RuntimeTraceEvent, RuntimeValue, ScopeId, SpanId, TraceAttribute, TraceBoundary,
     TraceDataClass, TraceId, TraceLink, TraceOutcome,
 };
-use rrflow_db::{Error, Repositories, StorageEngine};
+use rrflow_kv::{Error, Repositories, StorageEngine};
 use std::time::Instant;
 
 const TRACE_COMMIT_RETRIES: usize = 16;

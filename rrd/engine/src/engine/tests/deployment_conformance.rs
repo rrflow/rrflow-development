@@ -1,6 +1,6 @@
 use super::*;
 use crate::ServiceErrorKind;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 use std::collections::BTreeMap;
 
 use rrd_contract::{

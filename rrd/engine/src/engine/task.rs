@@ -14,7 +14,7 @@ use rrd_contract::{
     CloseTask, ListTasks, OpenTask, ReadTask, TaskPage, TaskReadResult, TaskRecord, TaskResult,
     TaskStatus, PROMPT_FLIGHT_KIND, TASK_FORMAT_VERSION, TASK_INCLUDES_KIND, TASK_KIND,
 };
-use rrflow_db::{Repositories, RuntimeVersionedSource};
+use rrflow_kv::{Repositories, RuntimeVersionedSource};
 use std::collections::BTreeSet;
 
 /// Write attempts before a persistent cursor race is reported as a conflict.
@@ -430,7 +430,7 @@ impl RrdEngine {
                 }
                 Ok(true)
             }
-            Err(rrflow_db::Error::RuntimeConflict { .. }) => Ok(false),
+            Err(rrflow_kv::Error::RuntimeConflict { .. }) => Ok(false),
             Err(error) => Err(error.into()),
         }
     }

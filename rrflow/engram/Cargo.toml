@@ -13,7 +13,7 @@ path = "src/commands/rrd-deployment-catalog.rs"
 [dependencies]
 rrd-contract = { workspace = true }
 rrflow-core = { workspace = true }
-rrflow-db = { workspace = true }
+rrflow-kv = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = "0.11"

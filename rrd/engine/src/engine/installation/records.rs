@@ -197,7 +197,7 @@ pub struct InstallationVerificationReport {
     pub runtime_cursor: u64,
     pub control_journal_sequence: u64,
     pub clock: ClockAssessment,
-    pub physical: rrflow_db::RrflowKvInspection,
+    pub physical: rrflow_kv::RrflowKvInspection,
     pub checks: Vec<InstallationVerificationCheck>,
 }
 
@@ -210,6 +210,6 @@ pub(super) struct InstalledBindingInspection {
     pub(super) source_precondition_sha256: String,
     pub(super) runtime_manifest_sha256: String,
     pub(super) clock: ClockAssessment,
-    pub(super) physical: rrflow_db::RrflowKvInspection,
+    pub(super) physical: rrflow_kv::RrflowKvInspection,
     pub(super) checks: Vec<InstallationVerificationCheck>,
 }

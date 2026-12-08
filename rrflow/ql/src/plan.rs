@@ -8,7 +8,7 @@ use rrflow_core::{
     digest, ProjectionId, ProjectionState, ReadStamp, RuntimeLogicalModel, RuntimeSchemaRegistry,
     RuntimeType, RuntimeValue, RuntimeValueType,
 };
-use rrflow_db::RuntimeVersionedSource;
+use rrflow_kv::RuntimeVersionedSource;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
