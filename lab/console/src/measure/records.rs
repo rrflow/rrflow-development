@@ -40,7 +40,7 @@ pub(crate) fn record(table: &str, number: u64) -> Value {
         "properties": {
             "title": {"type": "string", "value": words(number, 4)},
             "body": {"type": "string", "value": words(number + 1_000_003, 24)},
-            "n": {"type": "integer", "value": (mix(number) % 1_000) as i64},
+            "n": {"type": "unsigned", "value": mix(number) % 1_000},
             "tag": {"type": "string", "value": format!("t{}", number % 10)}
         }
     })
@@ -57,10 +57,21 @@ pub(super) fn measure(
     measurements: &mut Vec<Measurement>,
     progress: &dyn Fn(&str),
 ) -> Result<()> {
+    // `n` is unsigned because rrflowQL reads every number literal as unsigned
+    // (rrflow/ql/src/syntax/parser.rs, `TokenKind::Number`), so `n > 500` on an
+    // `integer` field is refused at binding. Recorded in this package's journal.
     engine.transact(
-        &format!("BEGIN; TABLE {table} document (title string, body string, n integer, tag string); COMMIT;"),
+        &format!("BEGIN; TABLE {table} document (title string, body string, n unsigned, tag string); COMMIT;"),
         json!({}),
     )?;
+
+    // The cheapest call there is, an unauthenticated GET: what every request pays before the
+    // engine does any work, so the other rows can be read against it.
+    let mut floor = Recorder::default();
+    for _ in 0..workload.queries {
+        floor.time(0, || engine.implementation())?;
+    }
+    measurements.push(floor.finish("transport.capabilities"));
 
     let mut single = Recorder::default();
     for number in 0..u64::from(workload.single_writes) {
@@ -92,40 +103,91 @@ pub(super) fn measure(
     let total = first + u64::from(workload.batches) * size;
     let prefix = from(table);
     let mut point = Recorder::default();
+    let mut point_engine = Recorder::default();
     for index in 0..u64::from(workload.point_reads) {
         let number = mix(index) % total.max(1);
         let text = format!("{prefix} WHERE id = \"r{number}\" PROJECT *");
-        point.time(1, || engine.query(&text).map(|result| result.rows.len()))?;
+        point.time(1, || rows(engine, &text, 1, &mut point_engine))?;
     }
     measurements.push(point.finish("read.point"));
+    push_reported(measurements, point_engine, "read.point.engine");
 
+    let filtered = (0..total)
+        .filter(|number| number % 10 == 3 && mix(*number) % 1_000 > 500)
+        .count();
     let queries = [
         (
             "query.filter",
             format!("{prefix} WHERE tag = \"t3\" AND n > 500 PROJECT id, n"),
+            filtered,
         ),
         (
             "query.order_page",
             format!("{prefix} PROJECT id, n ORDER BY n DESC LIMIT 20 OFFSET 10"),
+            (total.saturating_sub(10)).min(20) as usize,
         ),
-        ("query.count", format!("{prefix} PROJECT COUNT(*)")),
+        ("query.count", format!("{prefix} PROJECT COUNT(*)"), 1),
     ];
-    for (name, text) in &queries {
+    for (name, text, expected) in &queries {
         let mut recorder = Recorder::default();
+        let mut inside = Recorder::default();
         for _ in 0..workload.queries {
-            recorder.time(0, || engine.query(text).map(|result| result.rows.len()))?;
+            recorder.time(*expected as u64, || {
+                rows(engine, text, *expected, &mut inside)
+            })?;
         }
         measurements.push(recorder.finish(name));
+        push_reported(measurements, inside, &format!("{name}.engine"));
     }
     progress("  reads and queries done");
 
     let mut text = Recorder::default();
+    let mut text_engine = Recorder::default();
     for index in 0..u64::from(workload.text_searches) {
         let word = WORDS[(index % WORDS.len() as u64) as usize];
         let query = format!("{prefix} WHERE body MATCH \"{word}\" PROJECT id LIMIT 10");
-        text.time(1, || engine.query(&query).map(|result| result.rows.len()))?;
+        let matching = (0..total)
+            .filter(|number| {
+                words(number + 1_000_003, 24)
+                    .split(' ')
+                    .any(|token| token == word)
+            })
+            .count();
+        let expected = matching.min(10);
+        text.time(expected as u64, || {
+            rows(engine, &query, expected, &mut text_engine)
+        })?;
     }
     measurements.push(text.finish("search.text"));
+    push_reported(measurements, text_engine, "search.text.engine");
     progress("  text search done");
     Ok(())
+}
+
+/// Keeps the engine's own times only where it reported them; today it reports them for
+/// queries that run through DataFusion, not for the native record path.
+fn push_reported(measurements: &mut Vec<Measurement>, recorder: Recorder, name: &str) {
+    let measurement = recorder.finish(name);
+    if measurement.count > 0 {
+        measurements.push(measurement);
+    }
+}
+
+/// Runs a query and fails the run when it returns another number of rows than the data the
+/// console wrote says it must, so a fast wrong answer is never recorded as a measurement.
+/// The engine's own execution time, when it reports one, goes to `inside`: the gap between
+/// that and the caller's time is session, transport and admission.
+fn rows(engine: &Engine, text: &str, expected: usize, inside: &mut Recorder) -> Result<usize> {
+    let result = engine.query(text)?;
+    if let Some(analysis) = &result.execution.analysis {
+        inside.add(analysis.elapsed_micros);
+    }
+    let returned = result.rows.len();
+    if returned == expected {
+        Ok(returned)
+    } else {
+        Err(crate::error::Error::Engine(format!(
+            "`{text}` returned {returned} rows; the written data has {expected}"
+        )))
+    }
 }

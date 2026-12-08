@@ -29,6 +29,13 @@ impl Recorder {
         outcome
     }
 
+    /// Adds a time measured elsewhere, such as the engine's own execution time for a query.
+    /// It counts toward the percentiles but not the phase's wall time, so a recorder fed
+    /// only this way reports no throughput.
+    pub fn add(&mut self, micros: u64) {
+        self.samples_us.push(micros);
+    }
+
     pub fn finish(mut self, name: &str) -> Measurement {
         self.samples_us.sort_unstable();
         let count = self.samples_us.len() as u64;

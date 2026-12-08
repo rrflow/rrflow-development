@@ -79,6 +79,9 @@ pub(super) fn measure(
     let mut measurements = vec![ingest.finish("vector.write")];
     progress("  vector ingest done");
 
+    let stored: Vec<Vec<f32>> = (0..total)
+        .map(|id| vector(id, workload.vector_dimensions))
+        .collect();
     let setting = SearchSetting {
         id: Id::try_from("exact".to_string()).map_err(Error::Usage)?,
         ef: None,
@@ -95,9 +98,11 @@ pub(super) fn measure(
                 category: filtered.then_some((query % u64::from(CATEGORIES)) as u32),
                 setting: &setting,
             };
-            search
+            let category = request.category;
+            let found = search
                 .time(1, || adapter.search(&request))
                 .map_err(Error::Engine)?;
+            check_exact(&stored, &probe, category, workload.top_k as usize, &found)?;
         }
         measurements.push(search.finish(name));
     }
@@ -107,4 +112,55 @@ pub(super) fn measure(
         .map_err(Error::Engine)?
         .unwrap_or_default();
     Ok((measurements, evidence))
+}
+
+fn cosine(left: &[f32], right: &[f32]) -> f64 {
+    let (mut dot, mut left_norm, mut right_norm) = (0.0f64, 0.0f64, 0.0f64);
+    for (a, b) in left.iter().zip(right) {
+        dot += f64::from(*a) * f64::from(*b);
+        left_norm += f64::from(*a) * f64::from(*a);
+        right_norm += f64::from(*b) * f64::from(*b);
+    }
+    dot / (left_norm.sqrt() * right_norm.sqrt()).max(f64::MIN_POSITIVE)
+}
+
+/// An exact search must return the true nearest neighbours, worked out here by brute
+/// force. A returned identity scoring below the true k-th by more than float noise fails
+/// the run, so a fast wrong answer is never recorded as a measurement.
+fn check_exact(
+    stored: &[Vec<f32>],
+    probe: &[f32],
+    category: Option<u32>,
+    k: usize,
+    found: &[u64],
+) -> Result<()> {
+    let mut scores: Vec<(u64, f64)> = stored
+        .iter()
+        .enumerate()
+        .map(|(id, vector)| (id as u64, cosine(probe, vector)))
+        .filter(|(id, _)| {
+            category.is_none_or(|category| *id % u64::from(CATEGORIES) == u64::from(category))
+        })
+        .collect();
+    scores.sort_by(|left, right| right.1.total_cmp(&left.1));
+    let expected = k.min(scores.len());
+    if found.len() != expected {
+        return Err(Error::Engine(format!(
+            "exact vector search returned {} results; {expected} exist",
+            found.len()
+        )));
+    }
+    let floor = scores[expected - 1].1 - 1e-4;
+    for id in found {
+        let score = scores
+            .iter()
+            .find(|(candidate, _)| candidate == id)
+            .map(|(_, score)| *score);
+        if score.is_none_or(|score| score < floor) {
+            return Err(Error::Engine(format!(
+                "exact vector search returned {id}, which is not among the {expected} nearest"
+            )));
+        }
+    }
+    Ok(())
 }
