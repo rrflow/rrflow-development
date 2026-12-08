@@ -415,7 +415,25 @@ pub(super) fn encode_property_schemas(
             crate::RuntimeValueType::List => 7,
             crate::RuntimeValueType::Map => 8,
         });
-        out.push(u8::from(schema.required));
+        // Bit 1 marks value checks, so a schema without them encodes as before.
+        out.push(u8::from(schema.required) | if schema.checks.is_empty() { 0 } else { 2 });
+        if !schema.checks.is_empty() {
+            out.extend_from_slice(&(schema.checks.len() as u64).to_be_bytes());
+            for check in &schema.checks {
+                use crate::RuntimeValueCheck::*;
+                let (tag, value) = match check {
+                    AtLeast(value) => (0, value.clone()),
+                    Above(value) => (1, value.clone()),
+                    AtMost(value) => (2, value.clone()),
+                    Below(value) => (3, value.clone()),
+                    OneOf(values) => (4, RuntimeValue::List(values.clone())),
+                    LengthAtLeast(count) => (5, RuntimeValue::Unsigned(*count)),
+                    LengthAtMost(count) => (6, RuntimeValue::Unsigned(*count)),
+                };
+                out.push(tag);
+                encode_value(out, &value);
+            }
+        }
     }
 }
 

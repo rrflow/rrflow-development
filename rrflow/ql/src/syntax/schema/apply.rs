@@ -228,6 +228,7 @@ fn fields(
             value_type: property.value_type,
             required: property.required,
             unique: unique.contains(name),
+            checks: property.checks.clone(),
         })
         .collect()
 }
@@ -241,6 +242,7 @@ fn properties(fields: &[FieldDefinition]) -> BTreeMap<String, RuntimePropertySch
                 RuntimePropertySchema {
                     value_type: field.value_type,
                     required: field.required,
+                    checks: field.checks.clone(),
                 },
             )
         })
