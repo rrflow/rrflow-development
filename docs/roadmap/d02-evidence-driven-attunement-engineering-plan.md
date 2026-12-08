@@ -72,7 +72,7 @@ Every fact here was read at the baseline; `path:line` references are to that tre
 
 ## Ordered packages
 
-Each package is one pull request under the 400-line candidate rule unless the owner applies the `integration` label, with its own journal, failing oracle first, owning suite, and a real-run row in the acceptance ledger below. Packages 1 to 5 are the vertical slice; nothing after them starts until the ledger shows the slice running on this repository.
+Each package is one pull request (size is advisory and the `integration` label was removed on 2026-12-08), with its own journal, failing oracle first, owning suite, and a real-run row in the acceptance ledger below. Packages 1 to 5 are the vertical slice; nothing after them starts until the ledger shows the slice running on this repository.
 
 **P0 Record corrections (docs, 1 day).** Un-ignore PR 305's two oracles and delete their stale reasons; correct POAM-038's Start wording to the current behaviour at `engine/attunement.rs:813-820`; add one POA&M record per dogfood failure (the ten above) with the harness as evidence; record in the project-map journal that the CLI hook is absent on main. Oracle: `cargo test --locked -p rrd-contract --test attunement_adaptive_plan` with 0 ignored; `check_documentation.py`. No engine change.
 
