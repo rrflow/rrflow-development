@@ -1,12 +1,11 @@
 use super::*;
 use crate::ServiceErrorKind;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 use std::collections::BTreeMap;
 
 use rrd_contract::{
-    CommitTransaction, DataEngramOrganisation, DataLogicalModel, DataPropertySchema,
-    DataRecordSchema, DataReference, DataSchemaMode, DataSchemaRegistry, DataTableSchema,
-    DataValueType, DeploymentConformanceCorpus, ExecuteQuery, QueryBudget, QueryValue,
+    CommitTransaction, DataReference, DataSchema, DeploymentConformanceCorpus, ExecuteQuery,
+    QueryBudget, QueryValue,
 };
 
 fn corpus() -> DeploymentConformanceCorpus {
@@ -47,35 +46,10 @@ fn run_corpus(engine: &RrdEngine, suffix: &str) -> Vec<CanonicalId> {
         .unwrap();
     let table = CanonicalId::new("document").unwrap();
     let mut mutations = vec![TransactionMutation::PutSchema {
-        registry: DataSchemaRegistry {
+        schema: DataSchema {
             revision: 1,
             migration: "install deployment conformance corpus".into(),
-            organisation: DataEngramOrganisation::default(),
-            tables: BTreeMap::from([(
-                table.clone(),
-                DataTableSchema {
-                    model: DataLogicalModel::Document,
-                    mode: DataSchemaMode::Strict,
-                    properties: BTreeMap::new(),
-                    allow_additional_properties: false,
-                },
-            )]),
-            records: BTreeMap::from([(
-                table.clone(),
-                DataRecordSchema {
-                    properties: BTreeMap::from([(
-                        "body".into(),
-                        DataPropertySchema {
-                            value_type: DataValueType::String,
-                            required: true,
-                        },
-                    )]),
-                    allow_additional_properties: false,
-                    unique_properties: Default::default(),
-                },
-            )]),
-            relations: BTreeMap::new(),
-            events: BTreeMap::new(),
+            statements: "TABLE document document (body string REQUIRED);".into(),
         },
     }];
     mutations.extend(

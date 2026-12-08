@@ -3,7 +3,7 @@ use rrflow_core::{
     Predicate, ReadStamp, RuntimeLogicalModel, RuntimeMutation, RuntimeRef, RuntimeSchemaRegistry,
     RuntimeType, ScopeId,
 };
-use rrflow_db::{
+use rrflow_kv::{
     Repositories, RuntimeReadBudget, RuntimeReadEvidence, RuntimeVersionedSource, StorageEngine,
 };
 use serde::{Deserialize, Serialize};

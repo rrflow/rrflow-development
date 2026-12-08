@@ -29,7 +29,7 @@ rrflow-engram = { workspace = true }
 rrflow-security = { workspace = true }
 rrd-server = { workspace = true }
 rrflow-core = { workspace = true }
-rrflow-db = { workspace = true }
+rrflow-kv = { workspace = true }
 tempfile = "3"
 rcgen = "0.14"
 tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }

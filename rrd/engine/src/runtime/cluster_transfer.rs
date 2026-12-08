@@ -8,7 +8,7 @@ use rrflow_cx::{
     artifact_transfer_trace_event, transfer_artifacts, ArtifactTransferManifest,
     ArtifactTransferObservation, ArtifactTransferObserver, ArtifactTransferReceipt, ClusterError,
 };
-use rrflow_db::{ImmutableObjectStore, StorageEngine};
+use rrflow_kv::{ImmutableObjectStore, StorageEngine};
 use std::sync::Arc;
 
 /// Fail-closed adapter from transport observations into RRD's authoritative

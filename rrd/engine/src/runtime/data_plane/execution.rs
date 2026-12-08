@@ -1,7 +1,7 @@
 //! Traced embedding execution, the durable embedding backend and traced vector search.
 
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct TracedVectorSearch {
@@ -155,7 +155,7 @@ where
     let commit = match store.runtime().commit_data_transaction(&transaction) {
         Ok(commit) => commit,
         Err(error) => {
-            let outcome = if matches!(error, rrflow_db::Error::RuntimeConflict { .. }) {
+            let outcome = if matches!(error, rrflow_kv::Error::RuntimeConflict { .. }) {
                 TraceOutcome::Denied
             } else {
                 TraceOutcome::Error

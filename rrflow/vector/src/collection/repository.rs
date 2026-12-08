@@ -1,7 +1,7 @@
 //! The vector collection repository and its operation budgets.
 
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 impl<'a, E: StorageEngine> VectorCollectionRepository<'a, E> {
     pub fn new(engine: &'a E, scope: ScopeId) -> Self {
@@ -169,14 +169,14 @@ impl<'a, E: StorageEngine> VectorCollectionRepository<'a, E> {
             },
         ) {
             Ok(_) => Ok((catalogue, false)),
-            Err(rrflow_db::Error::ControlConflict(_)) => {
+            Err(rrflow_kv::Error::ControlConflict(_)) => {
                 if self
                     .operation_receipt(&idempotency_key, &operation_digest)?
                     .is_some()
                 {
                     Ok((self.load()?, true))
                 } else {
-                    Err(CollectionError::Store(rrflow_db::Error::ControlConflict(
+                    Err(CollectionError::Store(rrflow_kv::Error::ControlConflict(
                         self.key.clone(),
                     )))
                 }
@@ -413,11 +413,11 @@ impl<'a, E: StorageEngine> VectorCollectionRepository<'a, E> {
             },
         ) {
             Ok(_) => Ok((catalogue, false)),
-            Err(rrflow_db::Error::ControlConflict(_)) => {
+            Err(rrflow_kv::Error::ControlConflict(_)) => {
                 if replay()?.is_some() {
                     Ok((self.load()?, true))
                 } else {
-                    Err(CollectionError::Store(rrflow_db::Error::ControlConflict(
+                    Err(CollectionError::Store(rrflow_kv::Error::ControlConflict(
                         self.key.clone(),
                     )))
                 }

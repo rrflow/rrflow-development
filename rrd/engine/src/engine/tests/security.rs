@@ -1,9 +1,7 @@
 use super::*;
 use crate::ServiceErrorKind;
 use rrd_contract::{
-    AssembleContext, DataLogicalModel, DataPropertySchema, DataRecordSchema, DataReference,
-    DataSchemaMode, DataSchemaRegistry, DataTableSchema, DataValueType, ExecuteQuery, QueryBudget,
-    QueryValue,
+    AssembleContext, DataReference, DataSchema, ExecuteQuery, QueryBudget, QueryValue,
 };
 use rrflow_core::RuntimeValue;
 use rrflow_security::{

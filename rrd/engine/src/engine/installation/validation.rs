@@ -292,7 +292,7 @@ pub(super) fn require_committed_installation(
     transitions: &[ControlTransition],
     expected_runtime_cursor: u64,
     expected_control_sequence: u64,
-    options: rrflow_db::DatabaseOptions,
+    options: rrflow_kv::DatabaseOptions,
 ) -> Result<ReadStamp> {
     let inspector = RrflowKvInspector::open_anchored_with_options(storage_root, options)?;
     let inspection = inspector.inspection();

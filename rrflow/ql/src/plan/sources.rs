@@ -125,13 +125,13 @@ pub(super) fn bound_adjacency_source(
             "from_id",
             "from_kind",
             &definition.from,
-            rrflow_db::RuntimeAdjacencyDirection::Outgoing,
+            rrflow_kv::RuntimeAdjacencyDirection::Outgoing,
         ),
         (
             "to_id",
             "to_kind",
             &definition.to,
-            rrflow_db::RuntimeAdjacencyDirection::Incoming,
+            rrflow_kv::RuntimeAdjacencyDirection::Incoming,
         ),
     ] {
         let Some(id) = equality(id_field) else {

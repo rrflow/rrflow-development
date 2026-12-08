@@ -11,7 +11,7 @@ use rrd_contract::{
     RetrievalResultShape, RetrievalVectorExample, ScrollVectorPoints, SessionLease,
     VectorSearchResult,
 };
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 use std::collections::BTreeSet;
 
 const DIMENSIONS: usize = 4;
@@ -223,14 +223,7 @@ fn engram() -> (tempfile::TempDir, RrdEngine, SessionLease) {
         ensure_collection(&engine, &lease, collection);
     }
     let mut mutations = vec![TransactionMutation::PutSchema {
-        registry: vector_fixture_schema(
-            "install collection moves fixture",
-            DataRecordSchema {
-                properties: BTreeMap::new(),
-                allow_additional_properties: true,
-                ..DataRecordSchema::default()
-            },
-        ),
+        schema: vector_fixture_schema("install collection moves fixture", "OPEN"),
     }];
     for (row, id) in IDENTITIES.iter().enumerate() {
         mutations.push(document_mutation(id, "collection moves"));
@@ -574,7 +567,7 @@ fn every_move_is_a_delta_of_the_sources_it_leaves_and_joins() {
                 .runtime()
                 .read_vector_deltas(
                     &read,
-                    &rrflow_db::VectorSourceAddress {
+                    &rrflow_kv::VectorSourceAddress {
                         collection: rrflow_core::VectorCollectionAddress {
                             collection_id: collection.into(),
                             vector_name: "body".into(),
@@ -582,7 +575,7 @@ fn every_move_is_a_delta_of_the_sources_it_leaves_and_joins() {
                         field: field.into(),
                     },
                     after,
-                    rrflow_db::RuntimeReadBudget::new(100_000).unwrap(),
+                    rrflow_kv::RuntimeReadBudget::new(100_000).unwrap(),
                 )
                 .unwrap();
             let named = deltas

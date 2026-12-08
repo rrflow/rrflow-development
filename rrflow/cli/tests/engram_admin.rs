@@ -1,10 +1,10 @@
 use rrd_contract::CanonicalId;
-use rrflow_db::{Repositories, RrflowKvStore};
 use rrflow_engram::{
     EngramRepository, LeaseRequest, LocalEngramPermission, LocalOperatorPolicy, MutationContext,
     ObservationRequest, ObservedPhase, ReceiptBoundary, ReceiptRequest,
     LOCAL_OPERATOR_POLICY_FORMAT,
 };
+use rrflow_kv::{Repositories, RrflowKvStore};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;

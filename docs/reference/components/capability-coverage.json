@@ -385,11 +385,11 @@
           "rrflow_form": "schema revision commit",
           "proof": [
             {
-              "file": "rrflow/db/src/access/semantic_commit/constraint_tests.rs",
+              "file": "rrflow/kv/src/access/semantic_commit/constraint_tests.rs",
               "test": "tightened_schema_revisions_are_checked_against_current_data"
             },
             {
-              "file": "rrflow/db/src/access/semantic_commit/constraint_tests.rs",
+              "file": "rrflow/kv/src/access/semantic_commit/constraint_tests.rs",
               "test": "dropped_tables_with_rows_are_refused_and_unchanged_tables_are_not_read"
             }
           ],
@@ -412,7 +412,7 @@
               "test": "declared_schema_commits_one_revision_and_constrains_its_own_program"
             },
             {
-              "file": "rrflow/db/src/access/semantic_commit/constraint_tests.rs",
+              "file": "rrflow/kv/src/access/semantic_commit/constraint_tests.rs",
               "test": "required_properties_and_endpoint_types_fail_closed"
             }
           ],
@@ -468,11 +468,11 @@
               "test": "schema_statements_parse_canonically_and_lower_into_one_revision"
             },
             {
-              "file": "rrflow/db/src/access/semantic_commit/constraint_tests.rs",
+              "file": "rrflow/kv/src/access/semantic_commit/constraint_tests.rs",
               "test": "required_properties_and_endpoint_types_fail_closed"
             },
             {
-              "file": "rrflow/db/src/access/semantic_commit/constraint_tests.rs",
+              "file": "rrflow/kv/src/access/semantic_commit/constraint_tests.rs",
               "test": "cardinality_is_measured_across_temporal_overlap"
             }
           ],
@@ -739,7 +739,7 @@
               "test": "match_all_keeps_the_documents_holding_every_word_in_their_any_order"
             },
             {
-              "file": "rrflow/db/tests/lexical_postings.rs",
+              "file": "rrflow/kv/tests/lexical_postings.rs",
               "test": "postings_equal_a_full_rebuild_through_backfill_update_and_retirement"
             }
           ],

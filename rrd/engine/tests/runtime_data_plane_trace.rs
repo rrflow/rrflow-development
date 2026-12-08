@@ -7,11 +7,11 @@ use rrflow_core::{
     RuntimeTableSchema, RuntimeType, RuntimeValue, RuntimeVector, ScopeId, VectorCollectionAddress,
     VectorValue,
 };
-use rrflow_db::{DataRuntime, LocalObjectStore, Repositories, RrflowKvStore, StorageEngine};
 use rrflow_inference::{
     EmbeddingBackend, EmbeddingJob, EmbeddingSourceReader, EmbeddingSourceSnapshot,
     FeatureHashBackend, NetworkPolicy, EMBEDDING_CONTRACT_VERSION,
 };
+use rrflow_kv::{DataRuntime, LocalObjectStore, Repositories, RrflowKvStore, StorageEngine};
 use rrflow_mx::RrflowMxStore;
 use rrflow_vector::{
     HnswConfig, HnswIndex, ScoreMetric, SearchMode, SearchRequest, VectorCandidate, VectorQuery,

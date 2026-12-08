@@ -11,7 +11,7 @@ impl RrdEngine {
         checked(binding.validate())?;
         checked(change.validate())?;
         let now = current_time()?;
-        let root = rrflow_db::filesystem::AnchoredPath::from_path(Path::new(&binding.root))
+        let root = rrflow_kv::filesystem::AnchoredPath::from_path(Path::new(&binding.root))
             .map_err(|error| unavailable(error.to_string()))?;
         let head = if root
             .try_exists()

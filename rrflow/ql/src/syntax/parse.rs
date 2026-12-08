@@ -11,7 +11,8 @@ pub fn parse_transaction_program(input: &str) -> Result<TransactionProgram, Pars
             ),
         ));
     }
-    let mut statements = input.split(';').map(str::trim).collect::<Vec<_>>();
+    let pieces = split_statements(input);
+    let mut statements = pieces.iter().map(|(_, piece)| *piece).collect::<Vec<_>>();
     if statements.last() == Some(&"") {
         statements.pop();
     }
@@ -45,25 +46,23 @@ pub fn parse_transaction_program(input: &str) -> Result<TransactionProgram, Pars
     };
     let mut schema = Vec::new();
     let mut mutation_bindings = Vec::with_capacity(statements.len() - 2);
-    for statement in &statements[1..statements.len() - 1] {
+    for (index, statement) in statements[1..statements.len() - 1].iter().enumerate() {
+        let at = pieces[index + 1].0;
         if is_schema_statement(statement) {
             if !mutation_bindings.is_empty() {
                 return Err(ParseError::new(
-                    input.find(statement).unwrap_or(0),
+                    at,
                     "schema statements come before MUTATE statements",
                 ));
             }
-            schema.push(parse_schema_statement(
-                statement,
-                input.find(statement).unwrap_or(0),
-            )?);
+            schema.push(parse_schema_statement(statement, at)?);
             continue;
         }
         let words = statement.split_whitespace().collect::<Vec<_>>();
         if words.len() != 2 || !words[0].eq_ignore_ascii_case("MUTATE") {
             return Err(ParseError::new(
                 input.find(statement).unwrap_or(0),
-                "transaction statements must be TABLE, DROP TABLE or MUTATE $binding",
+                "transaction statements must be schema statements or MUTATE $binding",
             ));
         }
         mutation_bindings.push(parameter(words[1], input.find(words[1]).unwrap_or(0))?);

@@ -11,11 +11,11 @@ use rrflow_core::{
     RuntimeTraceEvent, RuntimeValue, TraceBoundary, TraceDataClass, TraceLink, TraceOutcome,
     RUNTIME_TRACE_EVENT_TYPE,
 };
-use rrflow_db::{RuntimeReadBudget, StorageEngine};
 use rrflow_inference::{
     EmbeddingBackend, EmbeddingBackendDescriptor, EmbeddingCoordinator, EmbeddingJob,
     EmbeddingRequest, EmbeddingSourceReader, ExecutionTarget, PreparedEmbedding,
 };
+use rrflow_kv::{RuntimeReadBudget, StorageEngine};
 use rrflow_ql::Catalog;
 use rrflow_vector::{
     AccessPathKind, PreparedVectorSearch, ScoreMetric, SearchExecution, SearchMode, SearchRequest,

@@ -1,11 +1,11 @@
 use rrd_contract::{CanonicalId, InstallationTargetKind};
 use rrd_engine::RrdEngine;
-use rrflow_db::{verify_backup_catalogue, RrflowKvStore};
 use rrflow_engram::{
     BackupJobState, BackupReconcileOutcome, DesiredPhase, DesiredTarget, EngramRepository,
     LeaseRequest, MutationContext, ObservationRequest, ObservedPhase, ReceiptBoundary,
     ReceiptRequest, ScheduleBackup, SetDesired,
 };
+use rrflow_kv::{verify_backup_catalogue, RrflowKvStore};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::thread;

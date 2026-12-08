@@ -28,7 +28,7 @@ use rrd_contract::{
     ReadStampValidationEvidence, ReadStampValidationMethod, PROMPT_FLIGHT_EVENT_KIND,
     PROMPT_FLIGHT_FORMAT_VERSION, PROMPT_FLIGHT_KIND, PROMPT_FLIGHT_USE_KIND,
 };
-use rrflow_db::{RuntimeReadBudget, RuntimeVersionedSource};
+use rrflow_kv::{RuntimeReadBudget, RuntimeVersionedSource};
 use std::collections::BTreeSet;
 
 mod launch;

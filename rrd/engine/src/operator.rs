@@ -2,17 +2,17 @@
 //!
 //! This module is private: outward adapters receive [`crate::RrdEngine`] and
 //! engine-owned value types, never a second storage-opening handle or an
-//! `rrflow_db::StorageEngine` escape.
+//! `rrflow_kv::StorageEngine` escape.
 
 use crate::RrdEngine;
 use rrflow_core::{RuntimeCommit, RuntimeMutation};
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 use std::path::Path;
 
 pub use rrflow_core::{
     digest, Claim, ClaimReader, Millis, Predicate, Producer, Reader, ScopeId, Subject,
 };
-pub use rrflow_db::{
+pub use rrflow_kv::{
     BackupCatalogue, BackupEntry, Invocation as OperatorInvocation,
     InvocationInput as OperatorInvocationInput, LogicalArchiveInventory, LogicalRestoreReport,
     Outcome, RemovalReport, Trigger,
@@ -21,7 +21,7 @@ pub use rrflow_db::{
 pub type OperatorResult<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 impl RrdEngine {
-    fn persistent_storage(&self) -> OperatorResult<&rrflow_db::RrflowKvStore> {
+    fn persistent_storage(&self) -> OperatorResult<&rrflow_kv::RrflowKvStore> {
         self.storage
             .as_rrflow_kv()
             .ok_or_else(|| "operation requires a persistent RRD root".into())
@@ -74,7 +74,7 @@ impl RrdEngine {
             .observe(reader, subject, predicate, at)?)
     }
 
-    pub fn assert_claim(&self, claim: &Claim) -> OperatorResult<rrflow_db::AppendOutcome> {
+    pub fn assert_claim(&self, claim: &Claim) -> OperatorResult<rrflow_kv::AppendOutcome> {
         claim.validate()?;
         let _gate = self.admit_transaction(claim, "", "")?;
         let scope = ScopeId::new(format!("instance:{}", self.instance_id()))?;
@@ -117,7 +117,7 @@ impl RrdEngine {
             expected_cursor: read.commit_cursor,
             mutations,
         })?;
-        Ok(rrflow_db::AppendOutcome {
+        Ok(rrflow_kv::AppendOutcome {
             first_sequence: outcome
                 .first_claim_sequence
                 .ok_or("canonical claim commit did not assign a claim sequence")?,
@@ -160,7 +160,7 @@ impl RrdEngine {
         &self,
         archive: &Path,
     ) -> OperatorResult<LogicalArchiveInventory> {
-        Ok(rrflow_db::export_logical_archive(&self.storage, archive)?)
+        Ok(rrflow_kv::export_logical_archive(&self.storage, archive)?)
     }
 
     pub fn create_logical_backup(
@@ -169,7 +169,7 @@ impl RrdEngine {
         label: &str,
         now: Millis,
     ) -> OperatorResult<BackupEntry> {
-        Ok(rrflow_db::create_logical_backup(
+        Ok(rrflow_kv::create_logical_backup(
             &self.storage,
             catalogue,
             label,
@@ -190,7 +190,7 @@ impl RrdEngine {
     }
 
     pub fn inspect_logical_archive(archive: &Path) -> OperatorResult<LogicalArchiveInventory> {
-        Ok(rrflow_db::inspect_logical_archive(archive)?)
+        Ok(rrflow_kv::inspect_logical_archive(archive)?)
     }
 
     pub fn restore_logical_archive(
@@ -198,15 +198,15 @@ impl RrdEngine {
         db: &Path,
         now: Millis,
     ) -> OperatorResult<LogicalRestoreReport> {
-        Ok(rrflow_db::restore_logical_archive_to_new_root(
+        Ok(rrflow_kv::restore_logical_archive_to_new_root(
             archive, db, now,
         )?)
     }
 
     pub fn verify_backup_catalogue(
-        catalogue: &(impl rrflow_db::filesystem::AnchorInput + ?Sized),
+        catalogue: &(impl rrflow_kv::filesystem::AnchorInput + ?Sized),
     ) -> OperatorResult<BackupCatalogue> {
-        Ok(rrflow_db::verify_backup_catalogue(catalogue)?)
+        Ok(rrflow_kv::verify_backup_catalogue(catalogue)?)
     }
 
     pub fn restore_catalogued_backup(
@@ -215,7 +215,7 @@ impl RrdEngine {
         db: &Path,
         now: Millis,
     ) -> OperatorResult<LogicalRestoreReport> {
-        Ok(rrflow_db::restore_catalogued_backup(
+        Ok(rrflow_kv::restore_catalogued_backup(
             catalogue, backup_id, db, now,
         )?)
     }

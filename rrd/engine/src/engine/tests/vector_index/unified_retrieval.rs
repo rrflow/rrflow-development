@@ -134,19 +134,9 @@ pub(super) fn unified_retrieval_algebra_executes_multimodal_late_interaction_and
     };
     let mut mutations = vec![
         TransactionMutation::PutSchema {
-            registry: vector_fixture_schema(
+            schema: vector_fixture_schema(
                 "install unified retrieval fixture",
-                DataRecordSchema {
-                    properties: BTreeMap::from([(
-                        "body".into(),
-                        DataPropertySchema {
-                            value_type: DataValueType::String,
-                            required: true,
-                        },
-                    )]),
-                    allow_additional_properties: false,
-                    ..DataRecordSchema::default()
-                },
+                "(body string REQUIRED)",
             ),
         },
         document_mutation("alpha", "rrflow durable multimodal reasoning"),

@@ -1,7 +1,7 @@
 use crate::{bind, execute, plan, Catalog, Error, ExecutionBudget, Parameters, QueryRow, Result};
 use crate::{CursorExpr, Query};
 use rrflow_core::{digest, ScopeId};
-use rrflow_db::{RuntimeReadBudget, StorageEngine};
+use rrflow_kv::{RuntimeReadBudget, StorageEngine};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 

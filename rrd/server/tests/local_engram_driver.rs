@@ -1,12 +1,12 @@
 use rrd_contract::{CanonicalId, InstallationTargetKind};
 use rrd_engine::{EngineServingStop, RrdEngine};
-use rrflow_db::RrflowKvStore;
 use rrflow_engram::{
     DesiredInstance, DesiredPhase, DesiredTarget, DriverErrorKind, DriverRequest, EngramDriver,
     EngramRepository, LocalArgument, LocalDeployment, LocalDeploymentCatalog, LocalProcessDriver,
     LocalReadiness, LocalShutdown, MutationContext, OperationKind, OperationState,
     ReconcileBoundary, ReconcileOutcome, Reconciler, SetDesired, LOCAL_DEPLOYMENT_FORMAT,
 };
+use rrflow_kv::RrflowKvStore;
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

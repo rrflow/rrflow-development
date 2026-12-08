@@ -368,7 +368,7 @@ pub(super) fn check_sample_trace(bytes: &[u8], request_id: &str, credential: &st
         );
         matching[0]
     };
-    let storage = find("rrflow_db::diagnostic");
+    let storage = find("rrflow_kv::diagnostic");
     let service = find("rrd_server::diagnostic");
     let field = |name: &str| storage["fields"][name].as_u64().unwrap();
     let wait = field("mutex_wait_ns");

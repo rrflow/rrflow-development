@@ -12,7 +12,7 @@ pub(super) fn build(
     layout: &EngramLayout,
     paths: &[rrd_contract::InstallationManagedPath],
 ) -> Result<InstallationBootstrap> {
-    let formats = rrflow_db::RrflowKvStore::initialization_formats();
+    let formats = rrflow_kv::RrflowKvStore::initialization_formats();
     let mut private_directories: Vec<_> = paths[..4]
         .iter()
         .filter(|path| {

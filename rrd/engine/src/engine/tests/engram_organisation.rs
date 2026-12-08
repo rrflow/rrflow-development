@@ -4,88 +4,53 @@ use super::*;
 use std::collections::BTreeMap;
 
 use rrd_contract::{
-    ChangeMutationSnapshot, DataCategorySchema, DataCategoryTargets, DataDomainSchema,
-    DataLogicalModel, DataReference, DataSchemaMode, DataSchemaRegistry, DataTableSchema,
-    DataTagCardinality, DataTagReference, DataTagSchema, ReadChangefeed, ReadDataSchema,
+    ChangeMutationSnapshot, DataReference, DataSchema, ReadChangefeed, ReadDataSchema,
     ReadDataSnapshot,
 };
+use rrflow_core::{RuntimeSchemaRegistry, RuntimeType};
 
 fn canonical(value: &str) -> CanonicalId {
     CanonicalId::new(value).unwrap()
+}
+
+fn kind(value: &str) -> RuntimeType {
+    RuntimeType::new(value).unwrap()
 }
 
 fn scope() -> String {
     format!("instance:{}", instance().as_str())
 }
 
-fn domain(title: &str, parent: Option<&str>) -> DataDomainSchema {
-    DataDomainSchema {
-        title: title.into(),
-        description: String::new(),
-        parent: parent.map(canonical),
-    }
-}
-
-fn document_table() -> DataTableSchema {
-    DataTableSchema {
-        model: DataLogicalModel::Document,
-        mode: DataSchemaMode::Schemaless,
-        properties: BTreeMap::new(),
-        allow_additional_properties: false,
-    }
-}
-
 /// Revision 1 places `invoice` in `billing`; revision 2 moves it to the
 /// nested `invoices` domain and tags the kind.
-fn registry(revision: u64) -> DataSchemaRegistry {
-    let mut registry = DataSchemaRegistry {
+fn registry(revision: u64) -> DataSchema {
+    let mut statements = String::from(
+        "TABLE invoice document SCHEMALESS;\n\
+         TABLE customer document SCHEMALESS;\n\
+         DOMAIN billing TITLE \"Billing\";\n\
+         DOMAIN invoices TITLE \"Invoices\" PARENT billing;\n",
+    );
+    if revision == 1 {
+        statements.push_str("KIND invoice IN DOMAIN billing;\n");
+    } else {
+        statements.push_str(
+            "KIND invoice IN DOMAIN invoices;\n\
+             CATEGORY lifecycle TITLE \"Lifecycle\" TARGETS kinds_and_records CARDINALITY single;\n\
+             TAG lifecycle active TITLE \"Active\";\n\
+             KIND invoice TAG lifecycle active;\n",
+        );
+    }
+    DataSchema {
         revision,
         migration: format!("organise billing, revision {revision}"),
-        organisation: DataEngramOrganisation::default(),
-        tables: BTreeMap::from([
-            (canonical("invoice"), document_table()),
-            (canonical("customer"), document_table()),
-        ]),
-        records: BTreeMap::new(),
-        relations: BTreeMap::new(),
-        events: BTreeMap::new(),
-    };
-    let organisation = &mut registry.organisation;
-    organisation.domains = BTreeMap::from([
-        (canonical("billing"), domain("Billing", None)),
-        (canonical("invoices"), domain("Invoices", Some("billing"))),
-    ]);
-    if revision == 1 {
-        organisation.kind_domains = BTreeMap::from([(canonical("invoice"), canonical("billing"))]);
-    } else {
-        organisation.kind_domains = BTreeMap::from([(canonical("invoice"), canonical("invoices"))]);
-        organisation.categories = BTreeMap::from([(
-            canonical("lifecycle"),
-            DataCategorySchema {
-                title: "Lifecycle".into(),
-                description: String::new(),
-                targets: DataCategoryTargets::KindsAndRecords,
-                cardinality: DataTagCardinality::Single,
-                open: false,
-                tags: BTreeMap::from([(
-                    canonical("active"),
-                    DataTagSchema {
-                        title: "Active".into(),
-                        description: String::new(),
-                    },
-                )]),
-            },
-        )]);
-        organisation.kind_tags = BTreeMap::from([(
-            canonical("invoice"),
-            [DataTagReference {
-                category: canonical("lifecycle"),
-                tag: canonical("active"),
-            }]
-            .into(),
-        )]);
+        statements,
     }
-    registry
+}
+
+/// The catalogue a schema's rrflowQL text describes, so two spellings of
+/// one catalogue compare equal.
+fn catalogue(schema: &DataSchema) -> RuntimeSchemaRegistry {
+    rrflow_ql::parse_schema(&schema.statements, schema.revision, &schema.migration).unwrap()
 }
 
 fn commit(
@@ -141,7 +106,7 @@ fn current_schema(
     engine: &RrdEngine,
     lease: &rrd_contract::SessionLease,
     suffix: &str,
-) -> DataSchemaRegistry {
+) -> RuntimeSchemaRegistry {
     let snapshot = engine
         .read_data_schema(
             &lease.session_id,
@@ -156,7 +121,7 @@ fn current_schema(
         )
         .unwrap();
     snapshot.validate().unwrap();
-    snapshot.schema.unwrap()
+    catalogue(&snapshot.schema.unwrap())
 }
 
 #[test]
@@ -172,7 +137,7 @@ fn organisation_commits_moves_reads_back_and_survives_reopen() {
         &lease,
         vec![
             TransactionMutation::PutSchema {
-                registry: registry(1),
+                schema: registry(1),
             },
             TransactionMutation::PutRecord {
                 reference: invoice.clone(),
@@ -186,15 +151,13 @@ fn organisation_commits_moves_reads_back_and_survives_reopen() {
     )
     .unwrap();
     let installed = current_schema(&engine, &lease, "installed");
-    assert_eq!(installed, registry(1));
+    assert_eq!(installed, catalogue(&registry(1)));
     assert_eq!(
-        installed.organisation.domain_of_kind(&canonical("invoice")),
+        installed.organisation.domain_of_kind(&kind("invoice")),
         "billing"
     );
     assert_eq!(
-        installed
-            .organisation
-            .domain_of_kind(&canonical("customer")),
+        installed.organisation.domain_of_kind(&kind("customer")),
         "default"
     );
 
@@ -203,16 +166,16 @@ fn organisation_commits_moves_reads_back_and_survives_reopen() {
         &engine,
         &lease,
         vec![TransactionMutation::PutSchema {
-            registry: registry(2),
+            schema: registry(2),
         }],
         1_200,
         "move",
     )
     .unwrap();
     let moved = current_schema(&engine, &lease, "moved");
-    assert_eq!(moved, registry(2));
+    assert_eq!(moved, catalogue(&registry(2)));
     assert_eq!(
-        moved.organisation.domain_of_kind(&canonical("invoice")),
+        moved.organisation.domain_of_kind(&kind("invoice")),
         "invoices"
     );
 
@@ -237,12 +200,15 @@ fn organisation_commits_moves_reads_back_and_survives_reopen() {
         .iter()
         .filter_map(|change| match &change.mutation {
             ChangeMutationSnapshot::Data {
-                mutation: TransactionMutation::PutSchema { registry },
-            } => Some(registry.clone()),
+                mutation: TransactionMutation::PutSchema { schema },
+            } => Some(catalogue(schema)),
             _ => None,
         })
         .collect::<Vec<_>>();
-    assert_eq!(schemas, vec![registry(1), registry(2)]);
+    assert_eq!(
+        schemas,
+        vec![catalogue(&registry(1)), catalogue(&registry(2))]
+    );
     let records = changes
         .changes
         .iter()
@@ -279,7 +245,10 @@ fn organisation_commits_moves_reads_back_and_survives_reopen() {
     drop(engine);
     let reopened = RrdEngine::open(root.path(), instance(), TOKEN_KEY).unwrap();
     let lease = session(&reopened, "reopened");
-    assert_eq!(current_schema(&reopened, &lease, "reopened"), registry(2));
+    assert_eq!(
+        current_schema(&reopened, &lease, "reopened"),
+        catalogue(&registry(2))
+    );
 }
 
 #[test]
@@ -290,7 +259,7 @@ fn an_invalid_organisation_commits_nothing() {
         &engine,
         &lease,
         vec![TransactionMutation::PutSchema {
-            registry: registry(1),
+            schema: registry(1),
         }],
         1_100,
         "valid",
@@ -298,164 +267,19 @@ fn an_invalid_organisation_commits_nothing() {
     .unwrap();
     let mut unknown = registry(2);
     unknown
-        .organisation
-        .kind_domains
-        .insert(canonical("customer"), canonical("shipping"));
-    assert!(commit(
+        .statements
+        .push_str("KIND customer IN DOMAIN shipping;\n");
+    let error = commit(
         &engine,
         &lease,
-        vec![TransactionMutation::PutSchema { registry: unknown }],
+        vec![TransactionMutation::PutSchema { schema: unknown }],
         1_200,
         "unknown-domain",
     )
-    .is_err());
-    assert_eq!(current_schema(&engine, &lease, "unchanged"), registry(1));
-}
-
-/// One named way to break a valid organisation.
-type Breakage = (&'static str, Box<dyn Fn(&mut DataSchemaRegistry)>);
-
-#[test]
-fn public_and_kernel_validators_reject_the_same_organisations() {
-    let cases: Vec<Breakage> = vec![
-        (
-            "built-in domain",
-            Box::new(|r| {
-                r.organisation
-                    .domains
-                    .insert(canonical("default"), domain("Default", None));
-            }),
-        ),
-        (
-            "reserved domain",
-            Box::new(|r| {
-                r.organisation
-                    .domains
-                    .insert(canonical("rrflow-private"), domain("Private", None));
-            }),
-        ),
-        (
-            "parent rrflow",
-            Box::new(|r| {
-                r.organisation
-                    .domains
-                    .insert(canonical("inner"), domain("Inner", Some("rrflow")));
-            }),
-        ),
-        (
-            "unknown parent",
-            Box::new(|r| {
-                r.organisation
-                    .domains
-                    .insert(canonical("inner"), domain("Inner", Some("missing")));
-            }),
-        ),
-        (
-            "cycle",
-            Box::new(|r| {
-                r.organisation
-                    .domains
-                    .insert(canonical("billing"), domain("Billing", Some("invoices")));
-            }),
-        ),
-        (
-            "empty title",
-            Box::new(|r| {
-                r.organisation
-                    .domains
-                    .insert(canonical("blank"), domain(" ", None));
-            }),
-        ),
-        (
-            "unknown member domain",
-            Box::new(|r| {
-                r.organisation
-                    .kind_domains
-                    .insert(canonical("customer"), canonical("shipping"));
-            }),
-        ),
-        (
-            "redundant default",
-            Box::new(|r| {
-                r.organisation
-                    .kind_domains
-                    .insert(canonical("customer"), canonical("default"));
-            }),
-        ),
-        (
-            "unregistered kind",
-            Box::new(|r| {
-                r.organisation
-                    .kind_domains
-                    .insert(canonical("supplier"), canonical("billing"));
-            }),
-        ),
-        (
-            "kind placed in rrflow",
-            Box::new(|r| {
-                r.organisation
-                    .kind_domains
-                    .insert(canonical("customer"), canonical("rrflow"));
-            }),
-        ),
-        (
-            "engine-owned collection moved",
-            Box::new(|r| {
-                r.organisation
-                    .collection_domains
-                    .insert(canonical("rrflow-public-embedding"), canonical("billing"));
-            }),
-        ),
-        (
-            "unknown tag",
-            Box::new(|r| {
-                r.organisation.kind_tags.insert(
-                    canonical("customer"),
-                    [DataTagReference {
-                        category: canonical("lifecycle"),
-                        tag: canonical("retired"),
-                    }]
-                    .into(),
-                );
-            }),
-        ),
-        (
-            "empty kind tags",
-            Box::new(|r| {
-                r.organisation
-                    .kind_tags
-                    .insert(canonical("customer"), Default::default());
-            }),
-        ),
-    ];
-    let valid = registry(2);
-    TransactionMutation::PutSchema {
-        registry: valid.clone(),
-    }
-    .validate()
-    .unwrap();
-    super::super::runtime_schema(&valid)
-        .unwrap()
-        .validate()
-        .unwrap();
-    for (name, apply) in cases {
-        let mut registry = valid.clone();
-        apply(&mut registry);
-        assert!(
-            TransactionMutation::PutSchema {
-                registry: registry.clone()
-            }
-            .validate()
-            .is_err(),
-            "public validator accepted {name}"
-        );
-        assert!(
-            super::super::runtime_schema(&registry)
-                .and_then(|runtime| runtime
-                    .validate()
-                    .map_err(|error| ServiceError::Contract(error.to_string())))
-                .is_err(),
-            "kernel validator accepted {name}"
-        );
-    }
+    .unwrap_err();
+    assert!(error.to_string().contains("unknown domain"), "{error}");
+    assert_eq!(
+        current_schema(&engine, &lease, "unchanged"),
+        catalogue(&registry(1))
+    );
 }

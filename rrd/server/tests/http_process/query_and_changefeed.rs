@@ -1,7 +1,7 @@
 //! Authenticated rrflowQL queries, changefeed follow, managed backup and restore.
 
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 #[test]
 pub(super) fn authenticated_query_exposes_exact_rrflowql_rrd_query_executor_contract() {

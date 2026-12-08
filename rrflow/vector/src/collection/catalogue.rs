@@ -12,7 +12,7 @@ pub type CollectionResult<T> = std::result::Result<T, CollectionError>;
 
 #[derive(Debug)]
 pub enum CollectionError {
-    Store(rrflow_db::Error),
+    Store(rrflow_kv::Error),
     Invalid(String),
     Integrity(String),
     IdempotencyConflict,
@@ -38,8 +38,8 @@ impl fmt::Display for CollectionError {
 
 impl std::error::Error for CollectionError {}
 
-impl From<rrflow_db::Error> for CollectionError {
-    fn from(value: rrflow_db::Error) -> Self {
+impl From<rrflow_kv::Error> for CollectionError {
+    fn from(value: rrflow_kv::Error) -> Self {
         Self::Store(value)
     }
 }

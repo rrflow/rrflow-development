@@ -16,7 +16,7 @@ use rrflow_cx::{
     RrdRaftLogStore, RrdRaftNode, RrdRaftStateMachine, RrdRaftStore, RrdRaftTypeConfig,
     RrdSnapshotData, ShardId, ShardPlacement, ShardReadStamp, ZoneId, CLUSTER_CONTRACT_VERSION,
 };
-use rrflow_db::{is_rrflow_kv_database, LocalObjectStore, Repositories, RrflowKvStore};
+use rrflow_kv::{is_rrflow_kv_database, LocalObjectStore, Repositories, RrflowKvStore};
 use rrflow_lsm::{recover, Database, Durability, Mutation, SnapshotBundle, WriteBatch};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
@@ -29,7 +29,7 @@ struct RrdStoreBuilder;
 static TEST_SNAPSHOT_ORDINAL: AtomicU64 = AtomicU64::new(1);
 
 /// Every rrflowKV row key starts with the frozen typed-key format field: tag
-/// 0xf0 followed by the `RRKV0001` application format (see rrflow-db's golden
+/// 0xf0 followed by the `RRKV0001` application format (see rrflow-kv's golden
 /// key-layout fixture).
 const RRFLOW_KV_KEY_PREFIX: &[u8] = b"\xf0RRKV0001";
 

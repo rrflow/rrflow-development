@@ -26,7 +26,7 @@ use openraft::raft::{
 use openraft::{OptionalSend, Raft, Snapshot, Vote};
 use rrflow_core::digest::sha256_hex;
 use rrflow_core::ScopeId;
-use rrflow_db::LocalObjectStore;
+use rrflow_kv::LocalObjectStore;
 use rustls::client::WebPkiServerVerifier;
 use rustls::pki_types::{CertificateDer, CertificateRevocationListDer, PrivateKeyDer, ServerName};
 use rustls::server::WebPkiClientVerifier;

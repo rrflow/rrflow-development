@@ -7,7 +7,7 @@
 use super::engram_layout::EngramFilesystem;
 use super::installation::{project_entries, ProjectEntry};
 use super::*;
-use rrflow_db::filesystem::{AnchoredPath, OpenOptions};
+use rrflow_kv::filesystem::{AnchoredPath, OpenOptions};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::io::Write as _;

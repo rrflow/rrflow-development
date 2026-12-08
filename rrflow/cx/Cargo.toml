@@ -8,7 +8,7 @@ description = "Canonical Multi-AZ contracts and deterministic failure simulation
 
 [features]
 default = []
-object-transfer = ["dep:rrflow-db"]
+object-transfer = ["dep:rrflow-kv"]
 openraft-adapter = ["dep:openraft", "dep:rrflow-lsm", "dep:tokio", "object-transfer"]
 openraft-transport = [
     "openraft-adapter",
@@ -21,7 +21,7 @@ openraft-transport = [
 [dependencies]
 rrflow-core = { workspace = true }
 rrflow-lsm = { workspace = true, optional = true }
-rrflow-db = { workspace = true, optional = true }
+rrflow-kv = { workspace = true, optional = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 openraft = { version = "=0.9.25", optional = true, features = ["serde", "storage-v2"] }
@@ -33,7 +33,7 @@ x509-parser = { version = "0.18", optional = true }
 [dev-dependencies]
 rrflow-mx = { workspace = true }
 rcgen = "0.14"
-rrflow-db = { workspace = true }
+rrflow-kv = { workspace = true }
 tempfile = "3"
 tokio = { version = "1", features = ["fs", "io-util", "rt-multi-thread", "sync", "time"] }
 

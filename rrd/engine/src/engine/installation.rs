@@ -47,9 +47,9 @@ use rrflow_core::digest::Sha256 as IncrementalSha256;
 
 use rrflow_security::{Principal, PrincipalKind, ResourceGrant, SecurityState, SECURITY_FORMAT};
 
-use rrflow_db::filesystem::{AnchoredPath, OpenOptions};
+use rrflow_kv::filesystem::{AnchoredPath, OpenOptions};
 
-use rrflow_db::{ControlTransition, RrflowKvInspector};
+use rrflow_kv::{ControlTransition, RrflowKvInspector};
 
 use serde::de::DeserializeOwned;
 

@@ -1,7 +1,7 @@
 //! Loading each read path's rows within the budget.
 
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 impl ReadPath {
     pub(super) fn from_plan(plan: &PhysicalPlan, shape: &PlanShape) -> Result<Self> {
@@ -196,11 +196,11 @@ impl ReadPath {
                         shape.valid_at,
                         usize::try_from(max_keys).unwrap_or(usize::MAX),
                     )? {
-                        rrflow_db::IndexLookup::Records {
+                        rrflow_kv::IndexLookup::Records {
                             references,
                             keys_read,
                         } => (Some(references), None, keys_read),
-                        rrflow_db::IndexLookup::NotApplicable(_) => (None, None, 0),
+                        rrflow_kv::IndexLookup::NotApplicable(_) => (None, None, 0),
                     }
                 }
                 crate::plan::CommitIndexProbe::Bm25 {
@@ -210,7 +210,7 @@ impl ReadPath {
                     top_k,
                 } => match engine.runtime().lexical_search(
                     stamp,
-                    rrflow_db::LexicalQuery {
+                    rrflow_kv::LexicalQuery {
                         index: id,
                         text: query,
                         terms: *terms,
@@ -219,7 +219,7 @@ impl ReadPath {
                         max_keys,
                     },
                 )? {
-                    rrflow_db::LexicalSearch::Hits {
+                    rrflow_kv::LexicalSearch::Hits {
                         hits, keys_read, ..
                     } => {
                         let references = hits.iter().map(|hit| hit.record.clone()).collect();
@@ -240,7 +240,7 @@ impl ReadPath {
                         };
                         (Some(references), Some(ranked), keys_read)
                     }
-                    rrflow_db::LexicalSearch::NotApplicable(_) => (None, None, 0),
+                    rrflow_kv::LexicalSearch::NotApplicable(_) => (None, None, 0),
                 },
             };
             // The index's keys count against the same read budget.

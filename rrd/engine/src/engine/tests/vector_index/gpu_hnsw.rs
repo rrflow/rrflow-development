@@ -84,13 +84,7 @@ pub(super) fn prepare_gpu_index_fixture(engine: &RrdEngine) -> rrd_contract::Ses
         300,
         vec![
             TransactionMutation::PutSchema {
-                registry: vector_fixture_schema(
-                    "install GPU index fixture schema",
-                    DataRecordSchema {
-                        allow_additional_properties: true,
-                        ..DataRecordSchema::default()
-                    },
-                ),
+                schema: vector_fixture_schema("install GPU index fixture schema", "OPEN"),
             },
             document_mutation("gpu-a", "gpu alpha"),
             document_mutation("gpu-b", "gpu beta"),

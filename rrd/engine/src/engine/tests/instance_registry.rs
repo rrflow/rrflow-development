@@ -496,7 +496,7 @@ fn concurrent_writers_and_listers_never_corrupt_the_registry() {
 /// writer opens it.
 fn hold_lock(registry: &InstanceRegistry) -> std::fs::File {
     let path =
-        rrflow_db::filesystem::AnchoredPath::from_path(&registry.root().join(".lock")).unwrap();
+        rrflow_kv::filesystem::AnchoredPath::from_path(&registry.root().join(".lock")).unwrap();
     let lock = crate::engine::token_key::open_private_empty_anchored(&path, false).unwrap();
     lock.lock().unwrap();
     lock

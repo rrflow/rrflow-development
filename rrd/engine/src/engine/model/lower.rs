@@ -76,8 +76,13 @@ pub(in crate::engine) fn public_runtime_mutation(
         TransactionMutation::AssertClaim { .. } => RuntimeMutation::Claim {
             claim: public_claim(mutation, session_id)?,
         },
-        TransactionMutation::PutSchema { registry } => RuntimeMutation::Schema {
-            registry: runtime_schema(registry)?,
+        TransactionMutation::PutSchema { schema } => RuntimeMutation::Schema {
+            registry: rrflow_ql::parse_schema(
+                &schema.statements,
+                schema.revision,
+                &schema.migration,
+            )
+            .map_err(core_contract)?,
         },
         TransactionMutation::PutRecord {
             reference,
@@ -266,187 +271,6 @@ fn runtime_id(id: &CanonicalId) -> Result<RuntimeType> {
     RuntimeType::new(id.as_str()).map_err(core_contract)
 }
 
-fn runtime_organisation(
-    organisation: &DataEngramOrganisation,
-) -> Result<rrflow_core::RuntimeEngramOrganisation> {
-    let memberships = |entries: &BTreeMap<CanonicalId, CanonicalId>| {
-        entries
-            .iter()
-            .map(|(identity, domain)| Ok((runtime_id(identity)?, runtime_id(domain)?)))
-            .collect::<Result<BTreeMap<_, _>>>()
-    };
-    Ok(rrflow_core::RuntimeEngramOrganisation {
-        domains: organisation
-            .domains
-            .iter()
-            .map(|(id, domain)| {
-                Ok((
-                    runtime_id(id)?,
-                    rrflow_core::RuntimeDomainSchema {
-                        title: domain.title.clone(),
-                        description: domain.description.clone(),
-                        parent: domain.parent.as_ref().map(runtime_id).transpose()?,
-                    },
-                ))
-            })
-            .collect::<Result<_>>()?,
-        categories: organisation
-            .categories
-            .iter()
-            .map(|(id, category)| {
-                Ok((
-                    runtime_id(id)?,
-                    rrflow_core::RuntimeCategorySchema {
-                        title: category.title.clone(),
-                        description: category.description.clone(),
-                        targets: match category.targets {
-                            DataCategoryTargets::Kinds => {
-                                rrflow_core::RuntimeCategoryTargets::Kinds
-                            }
-                            DataCategoryTargets::Records => {
-                                rrflow_core::RuntimeCategoryTargets::Records
-                            }
-                            DataCategoryTargets::KindsAndRecords => {
-                                rrflow_core::RuntimeCategoryTargets::KindsAndRecords
-                            }
-                        },
-                        cardinality: match category.cardinality {
-                            DataTagCardinality::Single => {
-                                rrflow_core::RuntimeTagCardinality::Single
-                            }
-                            DataTagCardinality::Multiple => {
-                                rrflow_core::RuntimeTagCardinality::Multiple
-                            }
-                        },
-                        open: category.open,
-                        tags: category
-                            .tags
-                            .iter()
-                            .map(|(tag, schema)| {
-                                Ok((
-                                    runtime_id(tag)?,
-                                    rrflow_core::RuntimeTagSchema {
-                                        title: schema.title.clone(),
-                                        description: schema.description.clone(),
-                                    },
-                                ))
-                            })
-                            .collect::<Result<_>>()?,
-                    },
-                ))
-            })
-            .collect::<Result<_>>()?,
-        kind_domains: memberships(&organisation.kind_domains)?,
-        collection_domains: memberships(&organisation.collection_domains)?,
-        kind_tags: organisation
-            .kind_tags
-            .iter()
-            .map(|(kind, tags)| {
-                Ok((
-                    runtime_id(kind)?,
-                    tags.iter()
-                        .map(|reference| {
-                            Ok(rrflow_core::RuntimeTagRef {
-                                category: runtime_id(&reference.category)?,
-                                tag: runtime_id(&reference.tag)?,
-                            })
-                        })
-                        .collect::<Result<_>>()?,
-                ))
-            })
-            .collect::<Result<_>>()?,
-    })
-}
-
-pub(in crate::engine) fn runtime_schema(
-    registry: &DataSchemaRegistry,
-) -> Result<RuntimeSchemaRegistry> {
-    Ok(RuntimeSchemaRegistry {
-        revision: registry.revision,
-        migration: registry.migration.clone(),
-        organisation: runtime_organisation(&registry.organisation)?,
-        tables: registry
-            .tables
-            .iter()
-            .map(|(kind, table)| {
-                Ok((
-                    RuntimeType::new(kind.as_str()).map_err(core_contract)?,
-                    RuntimeTableSchema {
-                        model: runtime_logical_model(table.model),
-                        mode: match table.mode {
-                            DataSchemaMode::Strict => RuntimeSchemaMode::Strict,
-                            DataSchemaMode::Schemaless => RuntimeSchemaMode::Schemaless,
-                        },
-                        properties: runtime_property_schemas(&table.properties),
-                        allow_additional_properties: table.allow_additional_properties,
-                    },
-                ))
-            })
-            .collect::<Result<_>>()?,
-        records: registry
-            .records
-            .iter()
-            .map(|(kind, schema)| {
-                Ok((
-                    RuntimeType::new(kind.as_str()).map_err(core_contract)?,
-                    RuntimeRecordSchema {
-                        properties: runtime_property_schemas(&schema.properties),
-                        allow_additional_properties: schema.allow_additional_properties,
-                        unique_properties: schema.unique_properties.clone(),
-                    },
-                ))
-            })
-            .collect::<Result<_>>()?,
-        relations: registry
-            .relations
-            .iter()
-            .map(|(kind, schema)| {
-                Ok((
-                    RuntimeType::new(kind.as_str()).map_err(core_contract)?,
-                    RuntimeRelationSchema {
-                        from: schema
-                            .from
-                            .iter()
-                            .map(|kind| RuntimeType::new(kind.as_str()).map_err(core_contract))
-                            .collect::<Result<_>>()?,
-                        to: schema
-                            .to
-                            .iter()
-                            .map(|kind| RuntimeType::new(kind.as_str()).map_err(core_contract))
-                            .collect::<Result<_>>()?,
-                        properties: runtime_property_schemas(&schema.properties),
-                        allow_additional_properties: schema.allow_additional_properties,
-                        unique_pair: schema.unique_pair,
-                        max_outgoing: schema.max_outgoing,
-                        max_incoming: schema.max_incoming,
-                        on_delete_from: schema.on_delete_from.map(runtime_referential_action),
-                        on_delete_to: schema.on_delete_to.map(runtime_referential_action),
-                    },
-                ))
-            })
-            .collect::<Result<_>>()?,
-        events: registry
-            .events
-            .iter()
-            .map(|(kind, schema)| {
-                Ok((
-                    RuntimeType::new(kind.as_str()).map_err(core_contract)?,
-                    RuntimeEventSchema {
-                        subject_required: schema.subject_required,
-                        subject_types: schema
-                            .subject_types
-                            .iter()
-                            .map(|kind| RuntimeType::new(kind.as_str()).map_err(core_contract))
-                            .collect::<Result<_>>()?,
-                        properties: runtime_property_schemas(&schema.properties),
-                        allow_additional_properties: schema.allow_additional_properties,
-                    },
-                ))
-            })
-            .collect::<Result<_>>()?,
-    })
-}
-
 fn runtime_logical_model(model: DataLogicalModel) -> RuntimeLogicalModel {
     match model {
         DataLogicalModel::Document => RuntimeLogicalModel::Document,
@@ -465,46 +289,6 @@ fn runtime_logical_model(model: DataLogicalModel) -> RuntimeLogicalModel {
         DataLogicalModel::LifecycleRecord => RuntimeLogicalModel::LifecycleRecord,
         DataLogicalModel::LifecycleEvent => RuntimeLogicalModel::LifecycleEvent,
     }
-}
-
-fn runtime_referential_action(
-    action: rrd_contract::DataReferentialAction,
-) -> rrflow_core::RuntimeReferentialAction {
-    match action {
-        rrd_contract::DataReferentialAction::Reject => {
-            rrflow_core::RuntimeReferentialAction::Reject
-        }
-        rrd_contract::DataReferentialAction::Cascade => {
-            rrflow_core::RuntimeReferentialAction::Cascade
-        }
-    }
-}
-
-pub(in crate::engine) fn runtime_property_schemas(
-    properties: &BTreeMap<String, rrd_contract::DataPropertySchema>,
-) -> BTreeMap<String, RuntimePropertySchema> {
-    properties
-        .iter()
-        .map(|(name, schema)| {
-            (
-                name.clone(),
-                RuntimePropertySchema {
-                    value_type: match schema.value_type {
-                        DataValueType::Null => RuntimeValueType::Null,
-                        DataValueType::Bool => RuntimeValueType::Bool,
-                        DataValueType::Integer => RuntimeValueType::Integer,
-                        DataValueType::Unsigned => RuntimeValueType::Unsigned,
-                        DataValueType::Decimal => RuntimeValueType::Decimal,
-                        DataValueType::String => RuntimeValueType::String,
-                        DataValueType::Digest => RuntimeValueType::Digest,
-                        DataValueType::List => RuntimeValueType::List,
-                        DataValueType::Map => RuntimeValueType::Map,
-                    },
-                    required: schema.required,
-                },
-            )
-        })
-        .collect()
 }
 
 pub(in crate::engine) fn runtime_vector_value(value: &DataVectorValue) -> VectorValue {

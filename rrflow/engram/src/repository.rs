@@ -36,7 +36,7 @@ impl<'a, E: Repositories + ?Sized> EngramRepository<'a, E> {
                 document,
                 idempotent_replay: false,
             }),
-            Err(rrflow_db::Error::ControlConflict(_)) => {
+            Err(rrflow_kv::Error::ControlConflict(_)) => {
                 let existing = self.load()?.ok_or_else(|| {
                     Error::Invalid("engram create conflicted without state".into())
                 })?;

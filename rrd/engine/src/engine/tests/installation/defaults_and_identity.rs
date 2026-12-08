@@ -18,7 +18,7 @@ pub(super) fn every_default_page_cache_is_the_one_search_was_measured_with() {
         "the contract's default"
     );
     assert_eq!(
-        rrflow_db::DatabaseOptions::default().page_cache_bytes as u64,
+        rrflow_kv::DatabaseOptions::default().page_cache_bytes as u64,
         MEASURED,
         "the storage engine's default"
     );

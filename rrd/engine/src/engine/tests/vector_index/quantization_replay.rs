@@ -4,7 +4,7 @@
 
 use super::*;
 use rrd_contract::{BuildVectorQuantizationArtifactResult, SessionLease};
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 const DIMENSIONS: usize = 8;
 
@@ -57,20 +57,7 @@ fn fixture() -> (tempfile::TempDir, RrdEngine, SessionLease) {
         )
         .unwrap();
     let mut mutations = vec![TransactionMutation::PutSchema {
-        registry: vector_fixture_schema(
-            "install quantization replay fixture",
-            DataRecordSchema {
-                properties: BTreeMap::from([(
-                    "body".into(),
-                    DataPropertySchema {
-                        value_type: DataValueType::String,
-                        required: false,
-                    },
-                )]),
-                allow_additional_properties: true,
-                ..DataRecordSchema::default()
-            },
-        ),
+        schema: vector_fixture_schema("install quantization replay fixture", "(body string) OPEN"),
     }];
     for row in 0..6 {
         let id = format!("r{row}");
@@ -342,7 +329,7 @@ fn concurrent_builds_with_one_key_publish_one_generation() {
         .runtime()
         .read_versioned(
             &read,
-            &[rrflow_db::RuntimeVersionedSource::Records {
+            &[rrflow_kv::RuntimeVersionedSource::Records {
                 kind: Some(
                     rrflow_core::RuntimeType::new(
                         rrflow_vector::QUANTIZATION_LIFECYCLE_RECORD_TYPE,
@@ -350,7 +337,7 @@ fn concurrent_builds_with_one_key_publish_one_generation() {
                     .unwrap(),
                 ),
             }],
-            rrflow_db::RuntimeReadBudget::new(10_000).unwrap(),
+            rrflow_kv::RuntimeReadBudget::new(10_000).unwrap(),
         )
         .unwrap();
     assert_eq!(events.changes.len(), 1);

@@ -4,7 +4,7 @@ use rrflow_core::{
     RuntimeRecordSchema, RuntimeRef, RuntimeSchemaRegistry, RuntimeTableSchema, RuntimeType,
     RuntimeValue, RuntimeValueType, ScopeId,
 };
-use rrflow_db::{
+use rrflow_kv::{
     ControlTransition, Repositories, RrflowKvStore, RuntimeReadAccessPath, RuntimeReadBudget,
     StorageEngine,
 };
@@ -829,7 +829,7 @@ fn compound_unique_constraint_rejects_a_prospective_commit_even_when_index_is_st
     let cursor_before = read.commit_cursor;
     assert!(matches!(
         engine.runtime().commit_data_transaction(&transaction),
-        Err(rrflow_db::Error::IndexConstraint(message))
+        Err(rrflow_kv::Error::IndexConstraint(message))
             if message.contains("rejects overlapping duplicate records")
     ));
     assert_eq!(engine.runtime().cursor().unwrap(), cursor_before);

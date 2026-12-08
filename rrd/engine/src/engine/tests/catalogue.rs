@@ -1,112 +1,58 @@
 use std::collections::BTreeMap;
 
 use rrd_contract::{
-    CanonicalId, DataCategorySchema, DataCategoryTargets, DataDomainSchema, DataEngramOrganisation,
-    DataLogicalModel, DataPropertySchema, DataRecordSchema, DataReference, DataSchemaMode,
-    DataSchemaRegistry, DataTableSchema, DataTagCardinality, DataTagReference, DataTagSchema,
-    DataTarget, DataValueType, DataVectorValue, TransactionMutation,
+    CanonicalId, DataLogicalModel, DataReference, DataSchema, DataTarget, DataVectorValue,
+    TransactionMutation,
 };
+use rrflow_core::RuntimeMutation;
 
-/// One domain tree, one category and a kind placed and tagged in it.
-fn organised(document: &CanonicalId) -> DataEngramOrganisation {
-    let id = |value: &str| CanonicalId::new(value).unwrap();
-    DataEngramOrganisation {
-        domains: BTreeMap::from([
-            (
-                id("knowledge"),
-                DataDomainSchema {
-                    title: "Knowledge".into(),
-                    description: "What the project knows".into(),
-                    parent: None,
-                },
-            ),
-            (
-                id("articles"),
-                DataDomainSchema {
-                    title: "Articles".into(),
-                    description: String::new(),
-                    parent: Some(id("knowledge")),
-                },
-            ),
-        ]),
-        categories: BTreeMap::from([(
-            id("lifecycle"),
-            DataCategorySchema {
-                title: "Lifecycle".into(),
-                description: String::new(),
-                targets: DataCategoryTargets::KindsAndRecords,
-                cardinality: DataTagCardinality::Single,
-                open: true,
-                tags: BTreeMap::from([(
-                    id("active"),
-                    DataTagSchema {
-                        title: "Active".into(),
-                        description: String::new(),
-                    },
-                )]),
-            },
-        )]),
-        kind_domains: BTreeMap::from([(document.clone(), id("articles"))]),
-        collection_domains: BTreeMap::from([(id("article-text"), id("articles"))]),
-        kind_tags: BTreeMap::from([(
-            document.clone(),
-            [DataTagReference {
-                category: id("lifecycle"),
-                tag: id("active"),
-            }]
-            .into(),
-        )]),
-    }
-}
+/// One domain tree, one category and a kind placed and tagged in it, a strict
+/// document table and a schemaless vector table, all in rrflowQL.
+const ORGANISED_CATALOGUE: &str = "\
+DOMAIN knowledge TITLE \"Knowledge\" DESCRIPTION \"What the project knows\";
+DOMAIN articles TITLE \"Articles\" PARENT knowledge;
+CATEGORY lifecycle TITLE \"Lifecycle\" TARGETS kinds_and_records CARDINALITY single OPEN;
+TAG lifecycle active TITLE \"Active\";
+TABLE document document (title string REQUIRED);
+TABLE embedding vector SCHEMALESS;
+KIND document IN DOMAIN articles;
+COLLECTION article-text IN DOMAIN articles;
+KIND document TAG lifecycle active;
+";
 
 #[test]
-fn public_and_canonical_catalogues_round_trip_without_losing_model_or_mode() {
-    let document = CanonicalId::new("document").unwrap();
-    let embedding = CanonicalId::new("embedding").unwrap();
-    let public = DataSchemaRegistry {
-        revision: 7,
-        migration: "round-trip unified catalogue".into(),
-        organisation: organised(&document),
-        tables: BTreeMap::from([
-            (
-                document.clone(),
-                DataTableSchema {
-                    model: DataLogicalModel::Document,
-                    mode: DataSchemaMode::Strict,
-                    properties: BTreeMap::new(),
-                    allow_additional_properties: false,
-                },
-            ),
-            (
-                embedding,
-                DataTableSchema {
-                    model: DataLogicalModel::Vector,
-                    mode: DataSchemaMode::Schemaless,
-                    properties: BTreeMap::new(),
-                    allow_additional_properties: false,
-                },
-            ),
-        ]),
-        records: BTreeMap::from([(
-            document,
-            DataRecordSchema {
-                properties: BTreeMap::from([(
-                    "title".into(),
-                    DataPropertySchema {
-                        value_type: DataValueType::String,
-                        required: true,
-                    },
-                )]),
-                ..DataRecordSchema::default()
-            },
-        )]),
-        relations: BTreeMap::new(),
-        events: BTreeMap::new(),
+fn wire_and_canonical_catalogues_round_trip_without_losing_model_or_mode() {
+    let session = rrd_contract::CorrelationId::new("session-catalogue").unwrap();
+    let wire = TransactionMutation::PutSchema {
+        schema: DataSchema {
+            revision: 7,
+            migration: "round-trip unified catalogue".into(),
+            statements: ORGANISED_CATALOGUE.into(),
+        },
     };
+    let RuntimeMutation::Schema { registry } =
+        super::super::public_runtime_mutation(&wire, &session).unwrap()
+    else {
+        unreachable!()
+    };
+    registry.validate().unwrap();
+    assert_eq!(registry.revision, 7);
+    assert_eq!(registry.organisation.kind_tags.len(), 1);
 
-    let canonical = super::super::runtime_schema(&public).unwrap();
-    canonical.validate().unwrap();
-    assert_eq!(super::super::public_schema(&canonical).unwrap(), public);
+    let raised = super::super::public_data_mutation(&RuntimeMutation::Schema {
+        registry: registry.clone(),
+    })
+    .unwrap();
+    let TransactionMutation::PutSchema { schema } = &raised else {
+        unreachable!()
+    };
+    assert_eq!(schema.statements, rrflow_ql::schema_text(&registry));
+    let RuntimeMutation::Schema { registry: again } =
+        super::super::public_runtime_mutation(&raised, &session).unwrap()
+    else {
+        unreachable!()
+    };
+    assert_eq!(again, registry);
 }
 
 #[test]

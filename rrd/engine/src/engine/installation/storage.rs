@@ -70,7 +70,7 @@ fn observed_publication(path: &AnchoredPath, expected: &[u8]) -> Result<String> 
     let before = path
         .source_observation_for_file(&file)
         .map_err(storage_error)?;
-    if before.kind() != rrflow_db::filesystem::SourceKind::File
+    if before.kind() != rrflow_kv::filesystem::SourceKind::File
         || before.bytes() != expected.len() as u64
     {
         return Err(ServiceError::ProjectBindingMismatch);

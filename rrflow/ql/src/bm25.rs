@@ -7,7 +7,7 @@
 
 use crate::{Error, Result};
 use rrflow_core::digest;
-pub use rrflow_db::lexical::{
+pub use rrflow_kv::lexical::{
     analyze, analyze_with_offsets, bm25_contribution, Bm25Analyzer, Bm25Config, Bm25Identifiers,
     Bm25Offset, Bm25Stemmer, Bm25Tokenizer, TermMatch, MAX_TOKEN_CHARS,
 };

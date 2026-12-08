@@ -1,11 +1,11 @@
 use rrd_contract::CanonicalId;
-use rrflow_db::{Repositories, RrflowKvStore};
 use rrflow_engram::{
     public_snapshot, ApplyAuthority, AuthorityDesiredState, AuthorityObservedState,
     AuthorityReceipt, AuthorityReceiptBoundary, AuthorityResource, AuthorityResourceKind,
     AuthorityStatus, DesiredPhase, DesiredTarget, EngramRepository, Error, MutationContext,
     SetDesired,
 };
+use rrflow_kv::{Repositories, RrflowKvStore};
 
 fn id(value: &str) -> CanonicalId {
     CanonicalId::new(value).unwrap()

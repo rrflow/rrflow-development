@@ -114,20 +114,7 @@ fn engram(
         )
         .unwrap();
     let mut mutations = vec![TransactionMutation::PutSchema {
-        registry: vector_fixture_schema(
-            "install HNSW read path fixture",
-            DataRecordSchema {
-                properties: BTreeMap::from([(
-                    "body".into(),
-                    DataPropertySchema {
-                        value_type: DataValueType::String,
-                        required: false,
-                    },
-                )]),
-                allow_additional_properties: true,
-                ..DataRecordSchema::default()
-            },
-        ),
+        schema: vector_fixture_schema("install HNSW read path fixture", "(body string) OPEN"),
     }];
     for row in 0..DOCUMENTS {
         let id = format!("d{row}");
@@ -782,20 +769,7 @@ fn a_generation_over_the_cache_bound_still_serves_without_reading_the_corpus() {
         VectorMemoryTier::Cached,
     );
     let mut mutations = vec![TransactionMutation::PutSchema {
-        registry: vector_fixture_schema(
-            "install bypass fixture",
-            DataRecordSchema {
-                properties: BTreeMap::from([(
-                    "body".into(),
-                    DataPropertySchema {
-                        value_type: DataValueType::String,
-                        required: false,
-                    },
-                )]),
-                allow_additional_properties: true,
-                ..DataRecordSchema::default()
-            },
-        ),
+        schema: vector_fixture_schema("install bypass fixture", "(body string) OPEN"),
     }];
     for row in 0..DOCUMENTS {
         let id = format!("d{row}");

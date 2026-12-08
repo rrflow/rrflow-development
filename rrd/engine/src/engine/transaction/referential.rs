@@ -14,7 +14,7 @@ impl RrdEngine {
             .runtime()
             .resolve_relation_actions(
                 &transaction,
-                rrflow_db::RuntimeReadBudget::relation_integrity(read.commit_cursor, requested)?,
+                rrflow_kv::RuntimeReadBudget::relation_integrity(read.commit_cursor, requested)?,
             )
             .map_err(classify_rejected_commit)?;
         if let Some(evidence) = evidence {

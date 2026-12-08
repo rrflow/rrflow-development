@@ -110,7 +110,7 @@ fn require_denied(engram: &Engram, serve: bool) -> serde_json::Value {
 fn target(engram: &Engram, role: &str) -> PathBuf {
     let locator = rrd_engine::RrdEngine::read_project_locator(&engram.project).unwrap();
     let root = engram.project.join(locator.storage_root);
-    let inspector = rrflow_db::RrflowKvInspector::open(&root).unwrap();
+    let inspector = rrflow_kv::RrflowKvInspector::open(&root).unwrap();
     let physical = &inspector.inspection().physical;
     let relative = match role {
         "current" => "CURRENT".to_owned(),

@@ -387,8 +387,8 @@ impl RrdEngine {
             ) {
                 Ok(page) => page,
                 Err(
-                    rrflow_db::Error::ReadStampMismatch(_)
-                    | rrflow_db::Error::ReadStampUnavailable(_),
+                    rrflow_kv::Error::ReadStampMismatch(_)
+                    | rrflow_kv::Error::ReadStampUnavailable(_),
                 ) => {
                     // No archive has been committed for this interval. Keep
                     // the previous head and plan again from the new stamp.
@@ -551,16 +551,16 @@ impl RrdEngine {
     /// cursor. The gate is held for the commit alone, never for encoding.
     fn commit_cold_control(
         &self,
-        transition: rrflow_db::ControlTransition,
-    ) -> Result<rrflow_db::ControlJournalEntry> {
+        transition: rrflow_kv::ControlTransition,
+    ) -> Result<rrflow_kv::ControlJournalEntry> {
         let _gate = self.admit_transaction(&transition, COLD_REQUEST_ID, COLD_OPERATION_ID)?;
         Ok(self.storage.control().commit(&transition)?)
     }
 
     fn commit_cold_control_batch(
         &self,
-        transitions: &[rrflow_db::ControlTransition],
-    ) -> Result<Vec<rrflow_db::ControlJournalEntry>> {
+        transitions: &[rrflow_kv::ControlTransition],
+    ) -> Result<Vec<rrflow_kv::ControlJournalEntry>> {
         let _gate = self.admit_transaction(transitions, COLD_REQUEST_ID, COLD_OPERATION_ID)?;
         Ok(self.storage.control().commit_batch(transitions)?)
     }

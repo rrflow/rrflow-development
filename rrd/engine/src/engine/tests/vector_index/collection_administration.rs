@@ -77,43 +77,11 @@ pub(super) fn collection_filtered_hnsw_overlays_retirement_and_protects_payload_
         300,
         vec![
             TransactionMutation::PutSchema {
-                registry: DataSchemaRegistry {
-                    revision: 1,
-                    migration: "install filtered HNSW schema".into(),
-                    organisation: DataEngramOrganisation::default(),
-                    tables: BTreeMap::from([
-                        (
-                            CanonicalId::new("embedding").unwrap(),
-                            DataTableSchema {
-                                model: DataLogicalModel::Vector,
-                                mode: DataSchemaMode::Schemaless,
-                                properties: BTreeMap::new(),
-                                allow_additional_properties: false,
-                            },
-                        ),
-                        (
-                            CanonicalId::new("document").unwrap(),
-                            DataTableSchema {
-                                model: DataLogicalModel::Document,
-                                mode: DataSchemaMode::Schemaless,
-                                properties: BTreeMap::new(),
-                                allow_additional_properties: false,
-                            },
-                        ),
-                        (
-                            CanonicalId::new("object").unwrap(),
-                            DataTableSchema {
-                                model: DataLogicalModel::Object,
-                                mode: DataSchemaMode::Schemaless,
-                                properties: BTreeMap::new(),
-                                allow_additional_properties: false,
-                            },
-                        ),
-                    ]),
-                    records: BTreeMap::new(),
-                    relations: BTreeMap::new(),
-                    events: BTreeMap::new(),
-                },
+ schema: DataSchema {
+ revision: 1,
+ migration: "install filtered HNSW schema".into(),
+ statements: "TABLE embedding vector SCHEMALESS;\nTABLE document document SCHEMALESS;\nTABLE object object SCHEMALESS;".into(),
+},
             },
             TransactionMutation::PutRecord {
                 reference: reference("document", "alpha"),
@@ -401,33 +369,12 @@ pub(super) fn collection_point_and_payload_index_administration_is_atomic_and_re
         300,
         vec![
             TransactionMutation::PutSchema {
-                registry: DataSchemaRegistry {
+                schema: DataSchema {
                     revision: 1,
                     migration: "install multimodal point schema".into(),
-                    organisation: DataEngramOrganisation::default(),
-                    tables: BTreeMap::from([
-                        (
-                            CanonicalId::new("embedding").unwrap(),
-                            DataTableSchema {
-                                model: DataLogicalModel::Vector,
-                                mode: DataSchemaMode::Schemaless,
-                                properties: BTreeMap::new(),
-                                allow_additional_properties: false,
-                            },
-                        ),
-                        (
-                            CanonicalId::new("document").unwrap(),
-                            DataTableSchema {
-                                model: DataLogicalModel::Document,
-                                mode: DataSchemaMode::Schemaless,
-                                properties: BTreeMap::new(),
-                                allow_additional_properties: false,
-                            },
-                        ),
-                    ]),
-                    records: BTreeMap::new(),
-                    relations: BTreeMap::new(),
-                    events: BTreeMap::new(),
+                    statements:
+                        "TABLE embedding vector SCHEMALESS;\nTABLE document document SCHEMALESS;"
+                            .into(),
                 },
             },
             TransactionMutation::PutRecord {

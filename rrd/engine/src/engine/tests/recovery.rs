@@ -1,5 +1,5 @@
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 #[test]
 fn commit_reopens_replays_and_does_not_duplicate_claims() {

@@ -6,7 +6,7 @@
 //! type, in relation-reference order, over the complete authenticated change
 //! log. It shares no code with the native adjacency reader.
 
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 #[path = "graph_traversal/patterns.rs"]
 mod patterns;
 #[path = "query/transactions.rs"]
@@ -18,7 +18,7 @@ use rrflow_core::{
     RuntimeRelationSchema, RuntimeRetirement, RuntimeSchemaRegistry, RuntimeType, RuntimeValue,
     ScopeId,
 };
-use rrflow_db::{
+use rrflow_kv::{
     RrflowKvStore, RuntimeReadAccessPath, RuntimeReadBudget, RuntimeVersionedSource, StorageEngine,
 };
 use rrflow_mx::RrflowMxStore;

@@ -16,7 +16,7 @@
 //! an interrupt for a person to answer. Both return the same handle type, so
 //! code above the router cannot tell where a project runs.
 
-use rrflow_db::StoreAddress;
+use rrflow_kv::StoreAddress;
 use rrflow_security::{
     BoundaryDecision, BoundaryInterrupt, BoundaryProfile, BoundaryRequest, BoundaryRule,
 };

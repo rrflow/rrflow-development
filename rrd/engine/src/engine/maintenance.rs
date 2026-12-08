@@ -37,7 +37,7 @@ impl RrdEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rrflow_db::{Repositories, StorageEngine};
+    use rrflow_kv::{Repositories, StorageEngine};
     use rrflow_tx::Durability;
 
     #[test]

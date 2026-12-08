@@ -1,5 +1,5 @@
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 #[test]
 fn series_identity_uses_sample_table_and_id_through_reopen() {

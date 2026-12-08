@@ -1,7 +1,7 @@
 //! The index catalogue repository: ensure, build, publish and read.
 
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 impl<'a, E: StorageEngine> IndexCatalogueRepository<'a, E> {
     pub fn new(engine: &'a E, scope: ScopeId) -> Self {

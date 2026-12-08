@@ -1,7 +1,7 @@
 //! Choice scoring, abstention and the guards that deny or withhold assessment output.
 
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 #[test]
 pub(super) fn engine_executes_choice_score_and_evidence_limited_abstention() {

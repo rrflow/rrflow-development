@@ -4,7 +4,7 @@ use rrflow_core::{
     RuntimeRef, RuntimeRelation, RuntimeRelationSchema, RuntimeSchemaRegistry, RuntimeType,
     RuntimeValue, RuntimeValueType, ScopeId,
 };
-use rrflow_db::{Repositories, RuntimeReadBudget};
+use rrflow_kv::{Repositories, RuntimeReadBudget};
 use rrflow_mx::RrflowMxStore;
 use rrflow_ql::{
     bind, bind_graphql, derive_graphql_schema, lower_graphql, parse, Catalog, ExecutionBudget,

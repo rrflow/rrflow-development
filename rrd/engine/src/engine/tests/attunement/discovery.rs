@@ -3,7 +3,7 @@ use rrd_contract::{
     AttunementJobPage, AttunementSourceVerification, ListAttunementJobs,
     ATTUNEMENT_CONTRACT_VERSION,
 };
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 fn request(after_job_id: Option<CanonicalId>, limit: u16) -> ListAttunementJobs {
     ListAttunementJobs {

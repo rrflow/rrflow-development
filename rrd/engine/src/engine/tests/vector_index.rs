@@ -1,21 +1,20 @@
 use super::*;
 use rrd_contract::{
     ActivateVectorQuantizationArtifact, BackupCoverageSnapshot, BuildVectorQuantizationArtifact,
-    CreateInstanceBackup, DataEmbeddingProvenance, DataLogicalModel, DataProperties,
-    DataPropertySchema, DataRecordSchema, DataReference, DataSchemaMode, DataSchemaRegistry,
-    DataTableSchema, DataTarget, DataValueType, DataVectorNormalization, DataVectorValue,
-    DeleteVectorCollection, DeleteVectorPayloadIndex, EnsureQueryIndex, EnsureVectorIndex,
-    EnsureVectorPayloadIndex, ExecuteRetrievalQuery, HybridFusion, ListVectorCollections,
-    ListVectorPayloadIndexes, ListVectorQuantizationArtifacts, QueryBudget, QueryIndexKind,
-    QueryValue, ReadAccessPath, ReadEvidence, RestoreInstanceBackup,
-    RetireVectorQuantizationArtifact, RetrievalContextPair, RetrievalFusion, RetrievalOutput,
-    RetrievalPrefetch, RetrievalQuery, RetrievalRecommendStrategy, RetrievalRerankStage,
-    RetrievalResultShape, RetrievalVectorExample, RetrieveVectorPoints, SearchHybrid,
-    SearchVectors, VectorEmbeddingModel, VectorIndexBuildPolicy, VectorIndexBuildTarget,
-    VectorIndexConfiguration, VectorIndexDifferentialStatus, VectorIndexMaintenanceMode,
-    VectorPayloadCondition, VectorPayloadFilter, VectorPayloadIndexKind, VectorPayloadOperator,
-    VectorProductCompression, VectorQuantizationArtifactState, VectorQuantizationBits,
-    VectorQuantizationMethod, VectorSearchMode, VectorSearchQuery,
+    CreateInstanceBackup, DataEmbeddingProvenance, DataLogicalModel, DataProperties, DataReference,
+    DataSchema, DataTarget, DataVectorNormalization, DataVectorValue, DeleteVectorCollection,
+    DeleteVectorPayloadIndex, EnsureQueryIndex, EnsureVectorIndex, EnsureVectorPayloadIndex,
+    ExecuteRetrievalQuery, HybridFusion, ListVectorCollections, ListVectorPayloadIndexes,
+    ListVectorQuantizationArtifacts, QueryBudget, QueryIndexKind, QueryValue, ReadAccessPath,
+    ReadEvidence, RestoreInstanceBackup, RetireVectorQuantizationArtifact, RetrievalContextPair,
+    RetrievalFusion, RetrievalOutput, RetrievalPrefetch, RetrievalQuery,
+    RetrievalRecommendStrategy, RetrievalRerankStage, RetrievalResultShape, RetrievalVectorExample,
+    RetrieveVectorPoints, SearchHybrid, SearchVectors, VectorEmbeddingModel,
+    VectorIndexBuildPolicy, VectorIndexBuildTarget, VectorIndexConfiguration,
+    VectorIndexDifferentialStatus, VectorIndexMaintenanceMode, VectorPayloadCondition,
+    VectorPayloadFilter, VectorPayloadIndexKind, VectorPayloadOperator, VectorProductCompression,
+    VectorQuantizationArtifactState, VectorQuantizationBits, VectorQuantizationMethod,
+    VectorSearchMode, VectorSearchQuery,
 };
 use std::collections::BTreeMap;
 
@@ -74,36 +73,16 @@ fn document_mutation(id: &str, body: &str) -> TransactionMutation {
     }
 }
 
-fn vector_fixture_schema(
-    migration: impl Into<String>,
-    document: DataRecordSchema,
-) -> DataSchemaRegistry {
-    let document_kind = CanonicalId::new("document").unwrap();
-    let document_table = DataTableSchema {
-        model: DataLogicalModel::Relational,
-        mode: DataSchemaMode::Strict,
-        properties: BTreeMap::new(),
-        allow_additional_properties: false,
-    };
-    DataSchemaRegistry {
+/// A relational `document` table and a schemaless `embedding` vector table,
+/// written in rrflowQL. `document` is the text after `TABLE document
+/// relational`: its fields and `OPEN`.
+fn vector_fixture_schema(migration: impl Into<String>, document: &str) -> DataSchema {
+    DataSchema {
         revision: 1,
         migration: migration.into(),
-        organisation: DataEngramOrganisation::default(),
-        tables: BTreeMap::from([
-            (document_kind.clone(), document_table),
-            (
-                CanonicalId::new("embedding").unwrap(),
-                DataTableSchema {
-                    model: DataLogicalModel::Vector,
-                    mode: DataSchemaMode::Schemaless,
-                    properties: BTreeMap::new(),
-                    allow_additional_properties: false,
-                },
-            ),
-        ]),
-        records: BTreeMap::from([(document_kind, document)]),
-        relations: BTreeMap::new(),
-        events: BTreeMap::new(),
+        statements: format!(
+            "TABLE document relational {document};\nTABLE embedding vector SCHEMALESS;"
+        ),
     }
 }
 

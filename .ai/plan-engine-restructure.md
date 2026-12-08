@@ -240,3 +240,7 @@ Stays in `db/src`: `access/{index, lexical_index, vector, referential, function,
   - `rrflow/tx` (`rrflow-tx`) owns the transaction contract (`StorageTransaction`, generic over the store's error type), the commit and rollback receipts, the write set and its validation, `Durability`, and `MxTransaction` over rrflowMX. Uses `rrflow-lsm` and `rrflow-mx`; standalone.
   - `rrflow-db` keeps the store-opening port (`StorageEngine`), the persistent transaction and the Fjall comparison store, each implementing the contract with `rrflow_db::Error`. Nothing re-exports the moved types.
   - Not moved yet: read stamps (in `rrflow-core`), semantic commit planning (it builds keys with the key codec, which belongs to KV), the engine's transaction admission. Isolation and the conflict rule are fixed; no `config.rs` until they become choices.
+- 2026-12-08, phase 5 (rrflowKV) on `claude/project-thread-iuckna` (journal: `docs/evidence/change-journals/repository/rrflow-kv-crate-20261208.md`):
+  - `rrflow/db` moved whole to `rrflow/kv` (`rrflow-kv`); the store module is `hot`. Tracing every module showed archive, backup, the object store, `DataRuntime` and the claim writer all reach the store's internals, so nothing was left to call rrflowDB.
+  - rrflowQL, rrflowCX, vector, engram and security use `rrflow-kv`; no crate below the engine uses `rrflow-db`.
+  - Next on the same branch: `rrflow-db` returns as the commit coordinator; schema moves into rrflowQL, stored and sent as rrflowQL text.

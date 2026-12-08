@@ -8,7 +8,7 @@ use rrflow_core::{
     digest, ProjectionId, ProjectionStamp, ProjectionState, RuntimeValue, ScopeId,
     DATA_RUNTIME_CONTRACT_VERSION,
 };
-use rrflow_db::{
+use rrflow_kv::{
     ControlTransition, IndexCommitBindingDefinition, IndexCommitBindingKind, Repositories,
     RuntimeReadBudget, StorageEngine,
 };

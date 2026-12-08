@@ -1,5 +1,5 @@
 use rrflow_core::{DataTransaction, RuntimeCommit, RuntimeCommitOutcome};
-use rrflow_db::{Repositories, RuntimeReadBudget, StorageEngine};
+use rrflow_kv::{Repositories, RuntimeReadBudget, StorageEngine};
 
 /// Publish the fixture at its declared read cursor, including schema-authorized edge effects.
 pub fn publish(storage: &dyn StorageEngine, commit: RuntimeCommit) -> RuntimeCommitOutcome {

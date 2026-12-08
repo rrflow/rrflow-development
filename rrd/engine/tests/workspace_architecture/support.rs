@@ -435,7 +435,7 @@ pub(super) fn collect_authority_package_tree(
     violations: &mut Vec<PathBuf>,
 ) {
     if directory.join("Cargo.toml").is_file() {
-        if directory.ends_with("rrd/engine") || directory.ends_with("rrflow/db") {
+        if directory.ends_with("rrd/engine") || directory.ends_with("rrflow/kv") {
             return;
         }
         let source = directory.join("src");

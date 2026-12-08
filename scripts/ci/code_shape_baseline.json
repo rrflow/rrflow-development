@@ -30,14 +30,14 @@
    "lab/systems": 1,
    "rrd/engine": 4,
    "rrd/server": 2,
-   "rrflow/db": 2
+   "rrflow/kv": 2
   },
   "path_attribute": {
    "lab/qualification-storage": 6,
    "rrd/contract": 1,
    "rrd/engine": 1,
    "rrflow/cli": 1,
-   "rrflow/db": 5,
+   "rrflow/kv": 5,
    "rrflow/lsm": 5,
    "rrflow/lsm/fuzz/fuzz_targets": 1,
    "rrflow/ql": 1
@@ -49,7 +49,7 @@
    "rrd/engine": 1,
    "rrd/server": 1,
    "rrflow/cli": 1,
-   "rrflow/db": 1,
+   "rrflow/kv": 1,
    "rrflow/engram": 2,
    "rrflow/security": 1
   },
@@ -79,7 +79,7 @@
    "rrd/engine": 108,
    "rrd/server": 3,
    "rrflow/core": 6,
-   "rrflow/db": 1,
+   "rrflow/kv": 1,
    "rrflow/ql": 1,
    "rrflow/vector": 2
   }

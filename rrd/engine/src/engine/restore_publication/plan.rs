@@ -38,7 +38,7 @@ impl RrdEngine {
         require_directory(&paths.active, "active storage root")?;
 
         let backup = catalogued_backup(&paths.backups, backup_sha256)?;
-        rrflow_db::verify_restored_backup_objects_with_options(
+        rrflow_kv::verify_restored_backup_objects_with_options(
             &paths.backups,
             backup_sha256,
             &paths.candidate,

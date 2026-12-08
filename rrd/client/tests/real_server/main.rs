@@ -27,7 +27,7 @@ use rrflow_core::{
     RuntimeRecord, RuntimeRecordSchema, RuntimeRef, RuntimeType, RuntimeValue, RuntimeValueType,
     ScopeId,
 };
-use rrflow_db::{Repositories, RrflowKvStore};
+use rrflow_kv::{Repositories, RrflowKvStore};
 use rrflow_security::{
     Action, Principal, PrincipalKind, ResourceGrant, SecurityRepository, SecurityState,
     SECURITY_FORMAT,
@@ -154,23 +154,10 @@ fn deployment_mutations() -> Vec<TransactionMutation> {
     let corpus = deployment_corpus();
     let mut mutations = vec![json!({
         "mutation": "put_schema",
-        "registry": {
+        "schema": {
             "revision": 1,
             "migration": "install deployment conformance corpus",
-            "tables": {
-                "document": {"model": "relational", "mode": "strict"}
-            },
-            "records": {
-                "document": {
-                    "properties": {
-                        "body": {"value_type": "string", "required": true}
-                    },
-                    "allow_additional_properties": false,
-                    "unique_properties": []
-                }
-            },
-            "relations": {},
-            "events": {}
+            "statements": "TABLE document relational (body string REQUIRED);\n"
         }
     })];
     mutations.extend(corpus.documents.iter().map(|document| {

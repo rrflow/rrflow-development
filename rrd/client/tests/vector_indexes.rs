@@ -5,7 +5,7 @@ use rrd_contract::*;
 use rrd_engine::RrdEngine;
 use rrd_server::RrdHttpServer;
 use rrflow_core::digest;
-use rrflow_db::RrflowKvStore;
+use rrflow_kv::RrflowKvStore;
 use rrflow_security::{
     Action, Principal, PrincipalKind, ResourceGrant, SecurityRepository, SecurityState,
     SECURITY_FORMAT,
@@ -42,29 +42,17 @@ fn values(seed: usize) -> Vec<f32> {
         .collect()
 }
 
-fn schema() -> DataSchemaRegistry {
-    let table = |model| DataTableSchema {
-        model,
-        mode: DataSchemaMode::Schemaless,
-        properties: BTreeMap::new(),
-        allow_additional_properties: false,
-    };
-    DataSchemaRegistry {
+fn schema() -> DataSchema {
+    DataSchema {
         revision: 1,
         migration: "install vector index fixture".into(),
-        organisation: DataEngramOrganisation::default(),
-        tables: BTreeMap::from([
-            (canonical("document"), table(DataLogicalModel::Document)),
-            (canonical("embedding"), table(DataLogicalModel::Vector)),
-        ]),
-        records: BTreeMap::new(),
-        relations: BTreeMap::new(),
-        events: BTreeMap::new(),
+        statements: "TABLE document document SCHEMALESS;\nTABLE embedding vector SCHEMALESS;\n"
+            .into(),
     }
 }
 
 fn points() -> Vec<TransactionMutation> {
-    let mut mutations = vec![TransactionMutation::PutSchema { registry: schema() }];
+    let mut mutations = vec![TransactionMutation::PutSchema { schema: schema() }];
     for point in 0..POINTS {
         let id = format!("p{point}");
         mutations.push(TransactionMutation::PutRecord {

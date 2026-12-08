@@ -1,7 +1,7 @@
 //! Security authority initialization, sessions and JWT exchange.
 
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 #[test]
 pub(super) fn initialized_security_authority_binds_sessions_and_denies_ungranted_routes() {

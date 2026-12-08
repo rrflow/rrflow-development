@@ -58,7 +58,7 @@ pub(in crate::engine) fn public_data_mutation(
             ));
         }
         RuntimeMutation::Schema { registry } => TransactionMutation::PutSchema {
-            registry: public_schema(registry)?,
+            schema: public_schema(registry),
         },
         RuntimeMutation::Record { record } => TransactionMutation::PutRecord {
             reference: public_change_ref(&record.reference)?,
@@ -191,186 +191,12 @@ pub(in crate::engine) fn public_properties(
         .collect()
 }
 
-fn public_organisation(
-    organisation: &rrflow_core::RuntimeEngramOrganisation,
-) -> Result<DataEngramOrganisation> {
-    let id = |value: &RuntimeType| public_change_id(value.as_str());
-    let memberships = |entries: &BTreeMap<RuntimeType, RuntimeType>| {
-        entries
-            .iter()
-            .map(|(identity, domain)| Ok((id(identity)?, id(domain)?)))
-            .collect::<Result<BTreeMap<_, _>>>()
-    };
-    Ok(DataEngramOrganisation {
-        domains: organisation
-            .domains
-            .iter()
-            .map(|(domain_id, domain)| {
-                Ok((
-                    id(domain_id)?,
-                    DataDomainSchema {
-                        title: domain.title.clone(),
-                        description: domain.description.clone(),
-                        parent: domain.parent.as_ref().map(id).transpose()?,
-                    },
-                ))
-            })
-            .collect::<Result<_>>()?,
-        categories: organisation
-            .categories
-            .iter()
-            .map(|(category_id, category)| {
-                Ok((
-                    id(category_id)?,
-                    DataCategorySchema {
-                        title: category.title.clone(),
-                        description: category.description.clone(),
-                        targets: match category.targets {
-                            rrflow_core::RuntimeCategoryTargets::Kinds => {
-                                DataCategoryTargets::Kinds
-                            }
-                            rrflow_core::RuntimeCategoryTargets::Records => {
-                                DataCategoryTargets::Records
-                            }
-                            rrflow_core::RuntimeCategoryTargets::KindsAndRecords => {
-                                DataCategoryTargets::KindsAndRecords
-                            }
-                        },
-                        cardinality: match category.cardinality {
-                            rrflow_core::RuntimeTagCardinality::Single => {
-                                DataTagCardinality::Single
-                            }
-                            rrflow_core::RuntimeTagCardinality::Multiple => {
-                                DataTagCardinality::Multiple
-                            }
-                        },
-                        open: category.open,
-                        tags: category
-                            .tags
-                            .iter()
-                            .map(|(tag, schema)| {
-                                Ok((
-                                    id(tag)?,
-                                    DataTagSchema {
-                                        title: schema.title.clone(),
-                                        description: schema.description.clone(),
-                                    },
-                                ))
-                            })
-                            .collect::<Result<_>>()?,
-                    },
-                ))
-            })
-            .collect::<Result<_>>()?,
-        kind_domains: memberships(&organisation.kind_domains)?,
-        collection_domains: memberships(&organisation.collection_domains)?,
-        kind_tags: organisation
-            .kind_tags
-            .iter()
-            .map(|(kind, tags)| {
-                Ok((
-                    id(kind)?,
-                    tags.iter()
-                        .map(|reference| {
-                            Ok(DataTagReference {
-                                category: id(&reference.category)?,
-                                tag: id(&reference.tag)?,
-                            })
-                        })
-                        .collect::<Result<_>>()?,
-                ))
-            })
-            .collect::<Result<_>>()?,
-    })
-}
-
-pub(in crate::engine) fn public_schema(
-    registry: &RuntimeSchemaRegistry,
-) -> Result<DataSchemaRegistry> {
-    Ok(DataSchemaRegistry {
+pub(in crate::engine) fn public_schema(registry: &RuntimeSchemaRegistry) -> DataSchema {
+    DataSchema {
         revision: registry.revision,
         migration: registry.migration.clone(),
-        organisation: public_organisation(&registry.organisation)?,
-        tables: registry
-            .tables
-            .iter()
-            .map(|(kind, table)| {
-                Ok((
-                    public_change_id(kind.as_str())?,
-                    DataTableSchema {
-                        model: public_logical_model(table.model),
-                        mode: match table.mode {
-                            RuntimeSchemaMode::Strict => DataSchemaMode::Strict,
-                            RuntimeSchemaMode::Schemaless => DataSchemaMode::Schemaless,
-                        },
-                        properties: public_property_schemas(&table.properties),
-                        allow_additional_properties: table.allow_additional_properties,
-                    },
-                ))
-            })
-            .collect::<Result<_>>()?,
-        records: registry
-            .records
-            .iter()
-            .map(|(kind, schema)| {
-                Ok((
-                    public_change_id(kind.as_str())?,
-                    DataRecordSchema {
-                        properties: public_property_schemas(&schema.properties),
-                        allow_additional_properties: schema.allow_additional_properties,
-                        unique_properties: schema.unique_properties.clone(),
-                    },
-                ))
-            })
-            .collect::<Result<_>>()?,
-        relations: registry
-            .relations
-            .iter()
-            .map(|(kind, schema)| {
-                Ok((
-                    public_change_id(kind.as_str())?,
-                    DataRelationSchema {
-                        from: schema
-                            .from
-                            .iter()
-                            .map(|kind| public_change_id(kind.as_str()))
-                            .collect::<Result<_>>()?,
-                        to: schema
-                            .to
-                            .iter()
-                            .map(|kind| public_change_id(kind.as_str()))
-                            .collect::<Result<_>>()?,
-                        properties: public_property_schemas(&schema.properties),
-                        allow_additional_properties: schema.allow_additional_properties,
-                        unique_pair: schema.unique_pair,
-                        max_outgoing: schema.max_outgoing,
-                        max_incoming: schema.max_incoming,
-                        on_delete_from: schema.on_delete_from.map(data_referential_action),
-                        on_delete_to: schema.on_delete_to.map(data_referential_action),
-                    },
-                ))
-            })
-            .collect::<Result<_>>()?,
-        events: registry
-            .events
-            .iter()
-            .map(|(kind, schema)| {
-                Ok((
-                    public_change_id(kind.as_str())?,
-                    DataEventSchema {
-                        subject_required: schema.subject_required,
-                        subject_types: schema
-                            .subject_types
-                            .iter()
-                            .map(|kind| public_change_id(kind.as_str()))
-                            .collect::<Result<_>>()?,
-                        properties: public_property_schemas(&schema.properties),
-                        allow_additional_properties: schema.allow_additional_properties,
-                    },
-                ))
-            })
-            .collect::<Result<_>>()?,
-    })
+        statements: rrflow_ql::schema_text(registry),
+    }
 }
 
 pub(in crate::engine) fn public_logical_model(model: RuntimeLogicalModel) -> DataLogicalModel {
@@ -391,33 +217,6 @@ pub(in crate::engine) fn public_logical_model(model: RuntimeLogicalModel) -> Dat
         RuntimeLogicalModel::LifecycleRecord => DataLogicalModel::LifecycleRecord,
         RuntimeLogicalModel::LifecycleEvent => DataLogicalModel::LifecycleEvent,
     }
-}
-
-pub(in crate::engine) fn public_property_schemas(
-    properties: &BTreeMap<String, RuntimePropertySchema>,
-) -> BTreeMap<String, DataPropertySchema> {
-    properties
-        .iter()
-        .map(|(name, schema)| {
-            (
-                name.clone(),
-                DataPropertySchema {
-                    value_type: match schema.value_type {
-                        RuntimeValueType::Null => DataValueType::Null,
-                        RuntimeValueType::Bool => DataValueType::Bool,
-                        RuntimeValueType::Integer => DataValueType::Integer,
-                        RuntimeValueType::Unsigned => DataValueType::Unsigned,
-                        RuntimeValueType::Decimal => DataValueType::Decimal,
-                        RuntimeValueType::String => DataValueType::String,
-                        RuntimeValueType::Digest => DataValueType::Digest,
-                        RuntimeValueType::List => DataValueType::List,
-                        RuntimeValueType::Map => DataValueType::Map,
-                    },
-                    required: schema.required,
-                },
-            )
-        })
-        .collect()
 }
 
 pub(in crate::engine) fn public_vector_value(value: &VectorValue) -> DataVectorValue {
@@ -460,18 +259,5 @@ pub(in crate::engine) fn public_geo_value(value: &GeoValue) -> DataGeoValue {
             southwest: point(southwest),
             northeast: point(northeast),
         },
-    }
-}
-
-fn data_referential_action(
-    action: rrflow_core::RuntimeReferentialAction,
-) -> rrd_contract::DataReferentialAction {
-    match action {
-        rrflow_core::RuntimeReferentialAction::Reject => {
-            rrd_contract::DataReferentialAction::Reject
-        }
-        rrflow_core::RuntimeReferentialAction::Cascade => {
-            rrd_contract::DataReferentialAction::Cascade
-        }
     }
 }

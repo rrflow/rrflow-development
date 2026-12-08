@@ -182,7 +182,7 @@ One package, one branch, one pull request. A package is complete when nothing of
 | 2 | `rrflow-mx` | merged 2026-11-28 (pull request 523) |
 | 3 | This framework | this pull request |
 | 4 | `rrflow-tx`: the transaction contract, its write set, `Durability` and the transaction over rrflowMX, with its own `error.rs` | this pull request. Not yet in it: read stamps, semantic commit planning, the engine's transaction admission, and a `config.rs` (isolation and the conflict rule are fixed today) |
-| 5 | `rrflow-kv` out of `rrflow-db` | |
+| 5 | `rrflow-kv` out of `rrflow-db` | the whole crate moved to `rrflow/kv` as `rrflow-kv` in the pull request for this branch; rrflowQL, rrflowCX, vector search, the engram and security crates now use `rrflow-kv` and none uses `rrflow-db`. Not yet: `rrflow-db` returns as the commit coordinator (package 7), and the semantic commit, repositories and snapshots it owns still live in `rrflow-kv` |
 | 6 | `rrflow-ql`, `rrflow-cx`, `rrflow-vector`, `rrflow-engram`, `rrflow-security` cut to what the table allows; `pending` is empty | |
 | 7 | `rrflow-db` is what remains | |
 | 8 | `rrflow-core` reorganized: a module stays only while two crates use it | |
@@ -213,7 +213,7 @@ Read before this framework was written. Each line says what was read.
   - The claim keyspace and the claim operations (`as_of`, `claim_as_of`) read on valid time only; a later correction always wins. `ReadDataSnapshot` takes valid time only and reads at the current head.
   - Defect found and fixed on 2026-11-29: the query path ordered a claim's versions by log cursor, while the core reducer orders them newest valid time first and then newest transaction time. A backdated claim displaced the claim in force, and corrections recorded out of order resolved to the older one. Both now resolve through `rrflow_core::temporal::resolve_claim_versions`, the one order every reader uses; `rrflow/ql/src/execute/rows/tests.rs` holds the three cases.
 - **rrflowMX.** One lock around every read, a copy of every value returned, and no removal of old versions. Correct as the reference side of the conformance tests; not a hot-path design. (`rrflow/mx/src/store.rs`, read in full.)
-- **Errors.** `rrflow-db` has one error enum with 45 variants that every layer shares. (`rrflow/db/src/error.rs`.)
+- **Errors.** `rrflow-db` has one error enum with 45 variants that every layer shares. (`rrflow/kv/src/error.rs`.)
 - **Vector search.** `rrflow/vector/src` was read and compared, capability by capability, with an established vector engine. No benchmark was run; every line is from reading code. It is kept as RRFlow's capabilities and gaps only (owner, 2026-11-30).
 
   | Capability | RRFlow today | Missing |
@@ -236,7 +236,7 @@ Read before this framework was written. Each line says what was read.
 
 ## 7. Standalone crates
 
-A crate that could become its own repository is marked `standalone` in `architecture.toml`. Its dependencies of every kind are only other standalone crates, and `cargo test -p <crate> --locked` passes alone. Every first-party dependency is declared once in the root manifest and used with `workspace = true`, so moving a crate out is one edit. Standalone today: `rrflow-core`, `rrflow-arrow`, `rrflow-lsm`, `rrflow-cld` (one recorded exception: a test uses `rrflow-db`), `rrflow-mx`, `rrflow-tx`.
+A crate that could become its own repository is marked `standalone` in `architecture.toml`. Its dependencies of every kind are only other standalone crates, and `cargo test -p <crate> --locked` passes alone. Every first-party dependency is declared once in the root manifest and used with `workspace = true`, so moving a crate out is one edit. Standalone today: `rrflow-core`, `rrflow-arrow`, `rrflow-lsm`, `rrflow-cld` (one recorded exception: a test uses `rrflow-kv`), `rrflow-mx`, `rrflow-tx`.
 
 ## 8. The workspace map
 

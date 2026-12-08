@@ -17,11 +17,11 @@ struct Progress {
 }
 
 enum PublicationError {
-    Store(rrflow_db::Error),
+    Store(rrflow_kv::Error),
     Engine(ServiceError),
 }
-impl From<rrflow_db::Error> for PublicationError {
-    fn from(error: rrflow_db::Error) -> Self {
+impl From<rrflow_kv::Error> for PublicationError {
+    fn from(error: rrflow_kv::Error) -> Self {
         Self::Store(error)
     }
 }
@@ -40,7 +40,7 @@ impl From<PublicationError> for ServiceError {
 }
 impl PublicationError {
     fn known_size_rejection(&self) -> bool {
-        matches!(self, Self::Store(rrflow_db::Error::WriteBatchLimit { .. }))
+        matches!(self, Self::Store(rrflow_kv::Error::WriteBatchLimit { .. }))
     }
 }
 

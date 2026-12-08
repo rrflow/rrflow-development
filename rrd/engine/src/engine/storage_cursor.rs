@@ -2,7 +2,7 @@
 use super::*;
 use rrd_contract::{InspectStorageCursor, StorageCursorAction, StorageCursorSnapshot};
 use rrflow_core::{RuntimeType, ScopeId};
-use rrflow_db::StorageInspectionCursor;
+use rrflow_kv::StorageInspectionCursor;
 
 pub(super) struct RetainedCursor {
     cursor: StorageInspectionCursor,

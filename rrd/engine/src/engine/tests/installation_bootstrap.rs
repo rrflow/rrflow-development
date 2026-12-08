@@ -3,7 +3,7 @@ use super::*;
 use crate::engine::clock::FixedClock;
 use crate::engine::installation::recovery::InstallApplyStage;
 use rrd_contract::InstallationTargetKind;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -277,8 +277,8 @@ fn bundled_bootstrap_closes_observed_files_records_and_inactive_specializations(
             .runtime()
             .read_versioned(
                 &read,
-                &rrflow_db::RuntimeVersionedSource::all(),
-                rrflow_db::RuntimeReadBudget::new(1024).unwrap(),
+                &rrflow_kv::RuntimeVersionedSource::all(),
+                rrflow_kv::RuntimeReadBudget::new(1024).unwrap(),
             )
             .unwrap();
         assert_eq!(changes.changes.len(), 2);
@@ -295,7 +295,7 @@ fn bundled_bootstrap_closes_observed_files_records_and_inactive_specializations(
             ]
         ));
         drop(engine);
-        let inspected = rrflow_db::RrflowKvInspector::open(&project.path().join(storage)).unwrap();
+        let inspected = rrflow_kv::RrflowKvInspector::open(&project.path().join(storage)).unwrap();
         assert_eq!(
             inspected.inspection().physical.application_format,
             Some(bootstrap.storage_generation.application_format)

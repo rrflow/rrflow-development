@@ -412,8 +412,8 @@ impl RrdRaftStateMachine {
         completed_at: u64,
     ) -> std::result::Result<ArtifactTransferReceipt, StorageError<u64>>
     where
-        S: rrflow_db::ImmutableObjectStore,
-        T: rrflow_db::ImmutableObjectStore,
+        S: rrflow_kv::ImmutableObjectStore,
+        T: rrflow_kv::ImmutableObjectStore,
     {
         let subject = ErrorSubject::Snapshot(Some(meta.signature()));
         snapshot

@@ -1,5 +1,5 @@
 use super::*;
-use rrflow_db::filesystem::AnchoredPath;
+use rrflow_kv::filesystem::AnchoredPath;
 
 const BACKUP_OPERATION_FORMAT: u16 = 1;
 
@@ -86,7 +86,7 @@ impl RrdEngine {
         };
 
         let root = self.backup_root()?;
-        let catalogue = rrflow_db::verify_backup_catalogue(&root)?;
+        let catalogue = rrflow_kv::verify_backup_catalogue(&root)?;
         let matching = catalogue
             .backups
             .iter()
@@ -99,7 +99,7 @@ impl RrdEngine {
         }
         let entry = match matching.first() {
             Some(entry) => (*entry).clone(),
-            None => rrflow_db::create_application_backup(
+            None => rrflow_kv::create_application_backup(
                 &self.storage,
                 &self.objects,
                 &root,
@@ -108,7 +108,7 @@ impl RrdEngine {
                 &installed_control_families(&self.instance),
             )?,
         };
-        let catalogue = rrflow_db::verify_backup_catalogue(&root)?;
+        let catalogue = rrflow_kv::verify_backup_catalogue(&root)?;
         let result = CreateInstanceBackupResult {
             backup: public_backup(&entry),
             catalogue_revision: catalogue.revision,
@@ -152,9 +152,9 @@ impl RrdEngine {
         )?;
         self.require_persistent_root("backup catalogue reads")?;
         let catalogue = if request.verify_archives {
-            rrflow_db::verify_backup_catalogue(&self.backup_root()?)?
+            rrflow_kv::verify_backup_catalogue(&self.backup_root()?)?
         } else {
-            rrflow_db::load_backup_catalogue(&self.backup_root()?)?
+            rrflow_kv::load_backup_catalogue(&self.backup_root()?)?
         };
         Ok(public_backup_catalogue(&catalogue, request.verify_archives))
     }
@@ -223,7 +223,7 @@ impl RrdEngine {
         };
 
         let backup_root = self.backup_root()?;
-        let catalogue = rrflow_db::verify_backup_catalogue(&backup_root)?;
+        let catalogue = rrflow_kv::verify_backup_catalogue(&backup_root)?;
         let backup = catalogue
             .backups
             .iter()
@@ -239,7 +239,7 @@ impl RrdEngine {
             // existing store, so an empty or foreign directory fails closed
             // instead of becoming a new database, and the handle is released
             // before object verification reopens the root.
-            let restored = rrflow_db::RrflowKvStore::open_existing_anchored(
+            let restored = rrflow_kv::RrflowKvStore::open_existing_anchored(
                 &target,
                 super::instance::installed_storage_options(&self.engram_configuration.storage)?,
             )?;
@@ -251,7 +251,7 @@ impl RrdEngine {
                 ));
             }
             drop(restored);
-            rrflow_db::verify_restored_backup_objects_with_options(
+            rrflow_kv::verify_restored_backup_objects_with_options(
                 &backup_root,
                 &request.backup_sha256,
                 &target,
@@ -259,7 +259,7 @@ impl RrdEngine {
             )?;
             (backup.archive.clone(), true, true)
         } else {
-            let report = rrflow_db::restore_catalogued_backup_with_options(
+            let report = rrflow_kv::restore_catalogued_backup_with_options(
                 &backup_root,
                 &request.backup_sha256,
                 &target,
@@ -368,7 +368,7 @@ fn restore_operation_key(
 }
 
 fn public_backup_catalogue(
-    catalogue: &rrflow_db::BackupCatalogue,
+    catalogue: &rrflow_kv::BackupCatalogue,
     archives_verified: bool,
 ) -> InstanceBackupCatalogueSnapshot {
     InstanceBackupCatalogueSnapshot {
@@ -380,7 +380,7 @@ fn public_backup_catalogue(
     }
 }
 
-fn public_backup(entry: &rrflow_db::BackupEntry) -> InstanceBackupSnapshot {
+fn public_backup(entry: &rrflow_kv::BackupEntry) -> InstanceBackupSnapshot {
     InstanceBackupSnapshot {
         backup_sha256: entry.backup_id.clone(),
         label: entry.label.clone(),
@@ -399,22 +399,22 @@ fn public_backup(entry: &rrflow_db::BackupEntry) -> InstanceBackupSnapshot {
 }
 
 fn public_backup_coverage(
-    value: rrflow_db::BackupCoverage,
+    value: rrflow_kv::BackupCoverage,
 ) -> rrd_contract::BackupCoverageSnapshot {
     match value {
-        rrflow_db::BackupCoverage::Included => rrd_contract::BackupCoverageSnapshot::Included,
-        rrflow_db::BackupCoverage::ReferencedOnly => {
+        rrflow_kv::BackupCoverage::Included => rrd_contract::BackupCoverageSnapshot::Included,
+        rrflow_kv::BackupCoverage::ReferencedOnly => {
             rrd_contract::BackupCoverageSnapshot::ReferencedOnly
         }
-        rrflow_db::BackupCoverage::RebuildRequired => {
+        rrflow_kv::BackupCoverage::RebuildRequired => {
             rrd_contract::BackupCoverageSnapshot::RebuildRequired
         }
-        rrflow_db::BackupCoverage::Excluded => rrd_contract::BackupCoverageSnapshot::Excluded,
+        rrflow_kv::BackupCoverage::Excluded => rrd_contract::BackupCoverageSnapshot::Excluded,
     }
 }
 
 pub(super) fn public_archive(
-    inventory: &rrflow_db::LogicalArchiveInventory,
+    inventory: &rrflow_kv::LogicalArchiveInventory,
 ) -> LogicalArchiveSnapshot {
     LogicalArchiveSnapshot {
         format_version: inventory.format_version,

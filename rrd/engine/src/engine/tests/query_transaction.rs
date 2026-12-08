@@ -1,10 +1,10 @@
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 use std::collections::BTreeMap;
 
 use rrd_contract::{
-    DataLogicalModel, DataReference, DataSchemaMode, DataSchemaRegistry, DataTableSchema,
-    DataTarget, ExecuteQuery, ExecuteQueryTransaction, QueryBudget, QueryValue, ReadDataSnapshot,
+    DataLogicalModel, DataReference, DataSchema, DataTarget, ExecuteQuery, ExecuteQueryTransaction,
+    QueryBudget, QueryValue, ReadDataSnapshot,
 };
 
 fn reference(kind: &str, value: &str) -> DataReference {
@@ -61,22 +61,10 @@ fn query_transaction_commit_cancel_failure_replay_and_reopen_share_one_authority
         .unwrap();
     let document = reference("document", "alpha");
     let schema = TransactionMutation::PutSchema {
-        registry: DataSchemaRegistry {
+        schema: DataSchema {
             revision: 1,
             migration: "install query transaction schema".into(),
-            organisation: DataEngramOrganisation::default(),
-            tables: BTreeMap::from([(
-                document.kind.clone(),
-                DataTableSchema {
-                    model: DataLogicalModel::Document,
-                    mode: DataSchemaMode::Schemaless,
-                    properties: BTreeMap::new(),
-                    allow_additional_properties: false,
-                },
-            )]),
-            records: BTreeMap::new(),
-            relations: BTreeMap::new(),
-            events: BTreeMap::new(),
+            statements: "TABLE document document SCHEMALESS;".into(),
         },
     };
     let create = TransactionMutation::PutRecord {

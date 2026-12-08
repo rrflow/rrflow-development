@@ -59,7 +59,7 @@ pub(super) fn canonical_local_state_root(supplied: &Path) -> Result<PathBuf> {
 }
 
 pub(super) fn require_direct_directory(
-    path: &(impl rrflow_db::filesystem::AnchorInput + ?Sized),
+    path: &(impl rrflow_kv::filesystem::AnchorInput + ?Sized),
     name: &str,
 ) -> Result<()> {
     let path = path

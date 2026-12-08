@@ -1,6 +1,6 @@
 use super::*;
 use rrd_contract::{DataSchemaSnapshot, ReadDataSchema};
-use rrflow_db::{Repositories, RuntimeReadBudget, RuntimeVersionedSource};
+use rrflow_kv::{Repositories, RuntimeReadBudget, RuntimeVersionedSource};
 
 impl RrdEngine {
     /// Read the native catalogue at one authenticated stamp without scanning
@@ -47,9 +47,8 @@ impl RrdEngine {
                 }
                 _ => None,
             })
-            .map(public_schema)
-            .transpose()?;
-        if schema.as_ref().map(|registry| registry.revision) != read.schema_revision {
+            .map(public_schema);
+        if schema.as_ref().map(|schema| schema.revision) != read.schema_revision {
             return Err(ServiceError::Query(
                 "stamped schema revision is unavailable".into(),
             ));

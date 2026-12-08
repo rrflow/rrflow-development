@@ -29,5 +29,5 @@ name = "columnar"
 harness = false
 
 [dev-dependencies]
-rrflow-db = { workspace = true }
+rrflow-kv = { workspace = true }
 tempfile = "3"

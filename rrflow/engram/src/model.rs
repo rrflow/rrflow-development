@@ -13,7 +13,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 
 #[derive(Debug)]
 pub enum Error {
-    Store(rrflow_db::Error),
+    Store(rrflow_kv::Error),
     Invalid(String),
     NotFound(String),
     AlreadyExists(String),
@@ -44,8 +44,8 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-impl From<rrflow_db::Error> for Error {
-    fn from(error: rrflow_db::Error) -> Self {
+impl From<rrflow_kv::Error> for Error {
+    fn from(error: rrflow_kv::Error) -> Self {
         Self::Store(error)
     }
 }

@@ -36,7 +36,7 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(compare({("a.rs", "causal_log_page"): 2}, {("a.rs", "causal_log_page"): 2}), [])
 
     def test_an_unlisted_read_fails(self):
-        failures = compare({("rrflow/db/tests/new.rs", "unstamped_causal_log_page"): 1}, {})
+        failures = compare({("rrflow/kv/tests/new.rs", "unstamped_causal_log_page"): 1}, {})
         self.assertEqual(len(failures), 1)
         self.assertIn("is not listed", failures[0])
 

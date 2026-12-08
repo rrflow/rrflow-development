@@ -24,7 +24,7 @@ use rrflow_security::{
 
 use rrd_server::{HttpError, RrdHttpServer, RrdJwtVerificationKey, RRD_MAX_BODY_BYTES};
 
-use rrflow_db::RrflowKvStore;
+use rrflow_kv::RrflowKvStore;
 
 use serde_json::{json, Value};
 
@@ -85,9 +85,9 @@ fn authenticated_storage_diagnostic_trace_correlates_store_without_secrets() {
     let output = Arc::new(Mutex::new(Vec::new()));
     let writer_output = output.clone();
     let filter = if timing_enabled {
-        "rrflow_db::diagnostic=debug,rrd_server::diagnostic=debug,rrd_engine::transaction_diagnostic=debug"
+        "rrflow_kv::diagnostic=debug,rrd_server::diagnostic=debug,rrd_engine::transaction_diagnostic=debug"
     } else {
-        "rrflow_db::diagnostic=debug,rrd_server::diagnostic=debug"
+        "rrflow_kv::diagnostic=debug,rrd_server::diagnostic=debug"
     };
     let subscriber = tracing_subscriber::fmt()
         .json()
@@ -254,7 +254,7 @@ fn authenticated_storage_diagnostic_trace_correlates_store_without_secrets() {
     }
     let event = events
         .iter()
-        .find(|event| event["target"] == "rrflow_db::diagnostic")
+        .find(|event| event["target"] == "rrflow_kv::diagnostic")
         .expect("actual HTTP diagnostic must emit a store timing event");
     assert_eq!(
         event["span"]["request_sha256"],

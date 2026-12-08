@@ -229,7 +229,7 @@ impl CompactDenseSegment {
     /// Durably stages and atomically publishes this immutable artifact. An
     /// existing path is accepted only when it contains the same verified bytes.
     pub fn write_atomic(&self, path: impl AsRef<Path>) -> Result<()> {
-        use rrflow_db::filesystem::{AnchoredPath, OpenOptions};
+        use rrflow_kv::filesystem::{AnchoredPath, OpenOptions};
         let path = AnchoredPath::from_path(path.as_ref())
             .map_err(|error| runtime_error(error.to_string()))?;
         let parent = path

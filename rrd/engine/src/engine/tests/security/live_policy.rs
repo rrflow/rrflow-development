@@ -11,7 +11,7 @@ use rrflow_core::{
     RuntimeRecord, RuntimeRecordSchema, RuntimeRef, RuntimeSchemaRegistry, RuntimeType,
     RuntimeValueType, ScopeId,
 };
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 const LIVE: &str = "FROM record:document AT VALID 100 KNOWN HEAD PROJECT *";
 

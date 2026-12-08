@@ -1,26 +1,24 @@
 use rrd_contract::{
     transaction_operation_sha256, AuditDecision, AuditPhase, BeginTransaction, CanonicalId,
-    CloseSession, CommitTransaction, CorrelationId, CreateSession, DataEngramOrganisation,
-    DataLogicalModel, DataProperties, DataPropertySchema, DataRecordSchema, DataReference,
-    DataRelationSchema, DataSchemaMode, DataSchemaRegistry, DataTableSchema, DataValueType,
-    DataVectorValue, DiagnosticAuthority, DiagnosticStorageEvidenceLevel, EngramDesiredPhase,
-    EnsureQueryIndex, EnsureVectorCollection, InstallationManagedPathKind, InstallationTargetKind,
-    NamedVectorDefinition, QueryBudget, QueryIndexKind, QueryValue, ReadAudit, ReadChangefeed,
-    ReadDiagnosticSnapshot, RequestContext, ResourceId, ResourceKind, ResourcePath, SecurityAction,
-    SessionLimits, StorageProfileKind, TransactionMutation, VectorMemoryTier, VectorSearchMetric,
-    VectorValueKind, MEMORY_PROVIDER_IDENTITY_KIND, MEMORY_REPRESENTS_KIND, MEMORY_SEAT_KIND,
+    CloseSession, CommitTransaction, CorrelationId, CreateSession, DataProperties, DataReference,
+    DataSchema, DataVectorValue, DiagnosticAuthority, DiagnosticStorageEvidenceLevel,
+    EngramDesiredPhase, EnsureQueryIndex, EnsureVectorCollection, InstallationManagedPathKind,
+    InstallationTargetKind, NamedVectorDefinition, QueryBudget, QueryIndexKind, QueryValue,
+    ReadAudit, ReadChangefeed, ReadDiagnosticSnapshot, RequestContext, ResourceId, ResourceKind,
+    ResourcePath, SecurityAction, SessionLimits, StorageProfileKind, TransactionMutation,
+    VectorMemoryTier, VectorSearchMetric, VectorValueKind,
 };
 use rrd_engine::{
     EngramAdminAction, EngramAdminResult, Invocation, InvocationCredential, RrdEngine,
     RrdOperation, ServiceError,
 };
 use rrflow_core::{digest, Claim, Predicate, Producer, Subject};
-use rrflow_db::Repositories;
 use rrflow_engram::{
     DesiredPhase, DesiredTarget, EngramRepository, LeaseRequest, LocalEngramPermission,
     LocalOperatorPolicy, MutationContext, ObservationRequest, ObservedPhase, ReceiptBoundary,
     ReceiptRequest, ScheduleBackup, SetDesired, SetRecoveryPolicy, LOCAL_OPERATOR_POLICY_FORMAT,
 };
+use rrflow_kv::Repositories;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -225,47 +223,11 @@ fn one_authority_coordinates_security_data_catalogues_audit_and_reopen() {
     let document = reference("document", "document-a");
     let mutations = vec![
         TransactionMutation::PutSchema {
-            registry: DataSchemaRegistry {
-                revision: 2,
-                migration: "install authority fixture schema".into(),
-                organisation: DataEngramOrganisation::default(),
-                tables: BTreeMap::from([
-                    (
-                        canonical("document"),
-                        DataTableSchema {
-                            model: DataLogicalModel::Relational,
-                            mode: DataSchemaMode::Strict,
-                            properties: BTreeMap::new(),
-                            allow_additional_properties: false,
-                        },
-                    ),
-                    (
-                        canonical("embedding"),
-                        DataTableSchema {
-                            model: DataLogicalModel::Vector,
-                            mode: DataSchemaMode::Schemaless,
-                            properties: BTreeMap::new(),
-                            allow_additional_properties: false,
-                        },
-                    ),
-                ]),
-                records: BTreeMap::from([(
-                    canonical("document"),
-                    DataRecordSchema {
-                        properties: BTreeMap::from([(
-                            "title".into(),
-                            DataPropertySchema {
-                                value_type: DataValueType::String,
-                                required: true,
-                            },
-                        )]),
-                        allow_additional_properties: false,
-                        unique_properties: BTreeSet::new(),
-                    },
-                )]),
-                relations: BTreeMap::new(),
-                events: BTreeMap::new(),
-            }
+ schema: DataSchema {
+ revision: 2,
+ migration: "install authority fixture schema".into(),
+ statements: "TABLE document relational (title string REQUIRED);\nTABLE embedding vector SCHEMALESS;".into(),
+}
             .carrying_memory_engram(),
         },
         TransactionMutation::PutRecord {
@@ -661,7 +623,7 @@ fn engram_recovery_prune_and_restore_are_one_fenced_engine_workflow() {
     fs::write(&policy_path, serde_json::to_vec(&policy).unwrap()).unwrap();
     private(&policy_path);
 
-    let authority = rrflow_db::RrflowKvStore::open(&database).unwrap();
+    let authority = rrflow_kv::RrflowKvStore::open(&database).unwrap();
     let repository = EngramRepository::new(&authority, canonical("engram-a"));
     let engram_context = |at, request: &str, operation: &str| MutationContext {
         at,
@@ -743,7 +705,7 @@ fn engram_recovery_prune_and_restore_are_one_fenced_engine_workflow() {
     drop(authority);
 
     for (job, scheduled_at) in [("backup-one", 100), ("backup-two", 200)] {
-        let authority = rrflow_db::RrflowKvStore::open(&database).unwrap();
+        let authority = rrflow_kv::RrflowKvStore::open(&database).unwrap();
         EngramRepository::new(&authority, canonical("engram-a"))
             .schedule_backup(&ScheduleBackup {
                 context: engram_context(scheduled_at, job, job),
@@ -768,7 +730,7 @@ fn engram_recovery_prune_and_restore_are_one_fenced_engine_workflow() {
             .unwrap();
         }
     }
-    let before = rrflow_db::verify_backup_catalogue(&catalogue_root).unwrap();
+    let before = rrflow_kv::verify_backup_catalogue(&catalogue_root).unwrap();
     assert_eq!(before.backups.len(), 2);
     assert!(
         !state_root.join("backups").exists(),
@@ -806,7 +768,7 @@ fn engram_recovery_prune_and_restore_are_one_fenced_engine_workflow() {
         Some(4_000)
     );
     assert!(pruned.recovery.prune_intents.is_empty());
-    let physical = rrflow_db::verify_backup_catalogue(&catalogue_root).unwrap();
+    let physical = rrflow_kv::verify_backup_catalogue(&catalogue_root).unwrap();
     assert_eq!(physical.backups.len(), 1);
     assert_eq!(physical.backups[0].backup_id, second_id);
     let prune_replay = RrdEngine::prune_engram_backups_store(
@@ -924,7 +886,7 @@ fn engram_recovery_prune_and_restore_are_one_fenced_engine_workflow() {
     assert!(restore_replay.idempotent_replay);
 
     let gap_target = restores_root.join("restore-gap");
-    rrflow_db::restore_catalogued_backup(&catalogue_root, &second_id, &gap_target, 4_250).unwrap();
+    rrflow_kv::restore_catalogued_backup(&catalogue_root, &second_id, &gap_target, 4_250).unwrap();
     let recovered_gap = RrdEngine::restore_engram_backup_store(
         &database,
         canonical("engram-control-instance"),
@@ -977,7 +939,7 @@ fn engram_recovery_prune_and_restore_are_one_fenced_engine_workflow() {
     );
 
     let divergent_target = restores_root.join("restore-divergent");
-    let divergent = rrflow_db::RrflowKvStore::open(&divergent_target).unwrap();
+    let divergent = rrflow_kv::RrflowKvStore::open(&divergent_target).unwrap();
     divergent
         .claims()
         .append_batch(&[Claim::new(
@@ -1022,75 +984,14 @@ trait CarryingMemoryEngram {
     fn carrying_memory_engram(self) -> Self;
 }
 
-impl CarryingMemoryEngram for DataSchemaRegistry {
+impl CarryingMemoryEngram for DataSchema {
     fn carrying_memory_engram(mut self) -> Self {
-        let seat = canonical(MEMORY_SEAT_KIND);
-        let provider = canonical(MEMORY_PROVIDER_IDENTITY_KIND);
-        let represents = canonical(MEMORY_REPRESENTS_KIND);
-        for (kind, model) in [
-            (&seat, DataLogicalModel::GraphNode),
-            (&provider, DataLogicalModel::GraphNode),
-            (&represents, DataLogicalModel::GraphRelation),
-        ] {
-            self.tables.insert(
-                kind.clone(),
-                DataTableSchema {
-                    model,
-                    mode: DataSchemaMode::Strict,
-                    properties: BTreeMap::new(),
-                    allow_additional_properties: false,
-                },
-            );
-        }
-        for (kind, fields) in [
-            (
-                &seat,
-                [
-                    ("display_name", DataValueType::String),
-                    ("purpose", DataValueType::String),
-                ],
-            ),
-            (
-                &provider,
-                [
-                    ("provider", DataValueType::String),
-                    ("subject_sha256", DataValueType::Digest),
-                ],
-            ),
-        ] {
-            self.records.insert(
-                kind.clone(),
-                DataRecordSchema {
-                    properties: fields
-                        .into_iter()
-                        .map(|(name, value_type)| {
-                            (
-                                name.into(),
-                                DataPropertySchema {
-                                    value_type,
-                                    required: true,
-                                },
-                            )
-                        })
-                        .collect(),
-                    allow_additional_properties: false,
-                    unique_properties: BTreeSet::new(),
-                },
-            );
-        }
-        self.relations.insert(
-            represents,
-            DataRelationSchema {
-                from: BTreeSet::from([provider]),
-                to: BTreeSet::from([seat]),
-                properties: BTreeMap::new(),
-                allow_additional_properties: false,
-                unique_pair: true,
-                max_outgoing: Some(1),
-                max_incoming: None,
-                on_delete_from: None,
-                on_delete_to: None,
-            },
+        self.statements.push_str(
+            "\nTABLE rrflow-seat graph_node (display_name string REQUIRED, purpose string REQUIRED);\n\
+             TABLE rrflow-provider-identity graph_node \
+             (provider string REQUIRED, subject_sha256 digest REQUIRED);\n\
+             TABLE rrflow-represents graph_relation FROM rrflow-provider-identity TO rrflow-seat \
+             UNIQUE PAIR MAX OUT 1;",
         );
         self
     }

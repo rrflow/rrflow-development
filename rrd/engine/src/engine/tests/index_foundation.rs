@@ -1,11 +1,9 @@
 use super::*;
 use rrd_contract::{
-    DataGeoPoint, DataGeoValue, DataLogicalModel, DataPropertySchema, DataRecordSchema,
-    DataReference, DataSchemaMode, DataSchemaRegistry, DataTableSchema, DataValueType,
-    EnsureQueryIndex, ExecuteQuery, QueryBudget, QueryFullTextConfiguration, QueryIndexKind,
-    QueryTextStemmer, QueryValue,
+    DataGeoPoint, DataGeoValue, DataReference, DataSchema, EnsureQueryIndex, ExecuteQuery,
+    QueryBudget, QueryFullTextConfiguration, QueryIndexKind, QueryTextStemmer, QueryValue,
 };
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 use std::collections::{BTreeMap, BTreeSet};
 
 fn reference(kind: &str, value: &str) -> DataReference {
@@ -101,34 +99,10 @@ fn public_ensure_rebuilds_legacy_identities_without_disabling_uniqueness() {
         &lease,
         vec![
             TransactionMutation::PutSchema {
-                registry: DataSchemaRegistry {
+                schema: DataSchema {
                     revision: 1,
                     migration: "identity index fixture".into(),
-                    organisation: DataEngramOrganisation::default(),
-                    tables: BTreeMap::from([(
-                        CanonicalId::new("document").unwrap(),
-                        DataTableSchema {
-                            model: DataLogicalModel::Relational,
-                            mode: DataSchemaMode::Strict,
-                            properties: BTreeMap::new(),
-                            allow_additional_properties: false,
-                        },
-                    )]),
-                    records: BTreeMap::from([(
-                        CanonicalId::new("document").unwrap(),
-                        DataRecordSchema {
-                            properties: BTreeMap::from([(
-                                "category".into(),
-                                DataPropertySchema {
-                                    value_type: DataValueType::String,
-                                    required: true,
-                                },
-                            )]),
-                            ..DataRecordSchema::default()
-                        },
-                    )]),
-                    relations: BTreeMap::new(),
-                    events: BTreeMap::new(),
+                    statements: "TABLE document relational (category string REQUIRED);".into(),
                 },
             },
             TransactionMutation::PutRecord {
@@ -243,55 +217,11 @@ fn public_engine_owns_every_index_family_and_enforces_unique_commits() {
         &lease,
         vec![
             TransactionMutation::PutSchema {
-                registry: DataSchemaRegistry {
-                    revision: 1,
-                    migration: "install index foundation fixture".into(),
-                    organisation: DataEngramOrganisation::default(),
-                    tables: BTreeMap::from([
-                        (
-                            CanonicalId::new("document").unwrap(),
-                            DataTableSchema {
-                                model: DataLogicalModel::Relational,
-                                mode: DataSchemaMode::Strict,
-                                properties: BTreeMap::new(),
-                                allow_additional_properties: false,
-                            },
-                        ),
-                        (
-                            CanonicalId::new("location").unwrap(),
-                            DataTableSchema {
-                                model: DataLogicalModel::Geo,
-                                mode: DataSchemaMode::Schemaless,
-                                properties: BTreeMap::new(),
-                                allow_additional_properties: false,
-                            },
-                        ),
-                    ]),
-                    records: BTreeMap::from([(
-                        CanonicalId::new("document").unwrap(),
-                        DataRecordSchema {
-                            properties: BTreeMap::from([
-                                (
-                                    "category".into(),
-                                    DataPropertySchema {
-                                        value_type: DataValueType::String,
-                                        required: true,
-                                    },
-                                ),
-                                (
-                                    "body".into(),
-                                    DataPropertySchema {
-                                        value_type: DataValueType::String,
-                                        required: true,
-                                    },
-                                ),
-                            ]),
-                            ..DataRecordSchema::default()
-                        },
-                    )]),
-                    relations: BTreeMap::new(),
-                    events: BTreeMap::new(),
-                },
+ schema: DataSchema {
+ revision: 1,
+ migration: "install index foundation fixture".into(),
+ statements: "TABLE document relational (category string REQUIRED, body string REQUIRED);\nTABLE location geo SCHEMALESS;".into(),
+},
             },
             TransactionMutation::PutRecord {
                 reference: document.clone(),

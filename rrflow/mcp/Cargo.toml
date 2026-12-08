@@ -18,7 +18,7 @@ tokio = { version = "1", features = ["rt", "time"] }
 rrflow-core = { workspace = true }
 rrflow-security = { workspace = true }
 rrd-server = { workspace = true }
-rrflow-db = { workspace = true }
+rrflow-kv = { workspace = true }
 tempfile = "3"
 tokio = { version = "1", features = ["rt-multi-thread", "sync"] }
 

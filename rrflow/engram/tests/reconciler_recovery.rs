@@ -1,11 +1,11 @@
 use rrd_contract::CanonicalId;
 use rrflow_core::digest;
-use rrflow_db::{Repositories, RrflowKvStore};
 use rrflow_engram::{
     DesiredPhase, DesiredTarget, DriverEffect, DriverError, DriverObservation, DriverRequest,
     EngramDriver, EngramRepository, MutationContext, ObservedPhase, OperationState,
     ReconcileBoundary, ReconcileOutcome, Reconciler, SetDesired,
 };
+use rrflow_kv::{Repositories, RrflowKvStore};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

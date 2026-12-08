@@ -1,10 +1,10 @@
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 use std::collections::BTreeMap;
 
 use rrd_contract::{
-    DataLogicalModel, DataReference, DataSchemaMode, DataSchemaRegistry, DataTableSchema,
-    DataTarget, QueryValue, ReadAccessPath, ReadDataSnapshot,
+    DataLogicalModel, DataReference, DataSchema, DataTarget, QueryValue, ReadAccessPath,
+    ReadDataSnapshot,
 };
 
 fn data_ref(kind: &str, value: &str) -> DataReference {
@@ -92,33 +92,11 @@ fn public_engine_reads_updates_event_corrections_and_retirements_at_one_stamp() 
     let document = data_ref("document", "alpha");
     let initial = vec![
         TransactionMutation::PutSchema {
-            registry: DataSchemaRegistry {
+            schema: DataSchema {
                 revision: 1,
                 migration: "install CRUD fixture".into(),
-                organisation: DataEngramOrganisation::default(),
-                tables: BTreeMap::from([
-                    (
-                        document.kind.clone(),
-                        DataTableSchema {
-                            model: DataLogicalModel::Document,
-                            mode: DataSchemaMode::Schemaless,
-                            properties: BTreeMap::new(),
-                            allow_additional_properties: false,
-                        },
-                    ),
-                    (
-                        CanonicalId::new("observed").unwrap(),
-                        DataTableSchema {
-                            model: DataLogicalModel::Event,
-                            mode: DataSchemaMode::Schemaless,
-                            properties: BTreeMap::new(),
-                            allow_additional_properties: false,
-                        },
-                    ),
-                ]),
-                records: BTreeMap::new(),
-                relations: BTreeMap::new(),
-                events: BTreeMap::new(),
+                statements: "TABLE document document SCHEMALESS;\nTABLE observed event SCHEMALESS;"
+                    .into(),
             },
         },
         TransactionMutation::PutRecord {

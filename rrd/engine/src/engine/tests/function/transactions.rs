@@ -1,7 +1,7 @@
 //! Transaction binding effects, retries, prepared receipts and lost acknowledgements.
 
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 #[test]
 pub(super) fn transaction_binding_effects_commit_atomically_and_failures_leave_data_unchanged() {
@@ -57,51 +57,13 @@ pub(super) fn transaction_binding_effects_commit_atomically_and_failures_leave_d
         .unwrap();
     let person = CanonicalId::new("person").unwrap();
     let changed = CanonicalId::new("person-changed").unwrap();
-    let registry = DataSchemaRegistry {
+    let registry = DataSchema {
         revision: 1,
         migration: "install transaction function binding fixture".into(),
-        organisation: DataEngramOrganisation::default(),
-        tables: BTreeMap::from([
-            (
-                person.clone(),
-                DataTableSchema {
-                    model: DataLogicalModel::Document,
-                    mode: DataSchemaMode::Strict,
-                    properties: BTreeMap::new(),
-                    allow_additional_properties: false,
-                },
-            ),
-            (
-                changed.clone(),
-                DataTableSchema {
-                    model: DataLogicalModel::Event,
-                    mode: DataSchemaMode::Strict,
-                    properties: BTreeMap::new(),
-                    allow_additional_properties: false,
-                },
-            ),
-        ]),
-        records: BTreeMap::from([(
-            person.clone(),
-            DataRecordSchema {
-                properties: BTreeMap::new(),
-                allow_additional_properties: true,
-                unique_properties: BTreeSet::new(),
-            },
-        )]),
-        relations: BTreeMap::new(),
-        events: BTreeMap::from([(
-            changed.clone(),
-            DataEventSchema {
-                subject_required: false,
-                subject_types: BTreeSet::new(),
-                properties: BTreeMap::new(),
-                allow_additional_properties: true,
-            },
-        )]),
+        statements: "TABLE person document OPEN;\nTABLE person-changed event OPEN;".into(),
     };
     let mutations = vec![
-        TransactionMutation::PutSchema { registry },
+        TransactionMutation::PutSchema { schema: registry },
         TransactionMutation::PutRecord {
             reference: DataReference {
                 kind: person.clone(),

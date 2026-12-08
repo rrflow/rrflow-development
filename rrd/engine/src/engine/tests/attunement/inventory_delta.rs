@@ -1,6 +1,6 @@
 use super::*;
 use rrflow_core::{ReadStamp, RuntimeCommit, RuntimeLogicalModel, RuntimeType};
-use rrflow_db::{Repositories, RuntimeReadBudget, RuntimeVersionedSource};
+use rrflow_kv::{Repositories, RuntimeReadBudget, RuntimeVersionedSource};
 
 #[test]
 #[ignore = "POAM-006: a cancelled successor refresh leaves KNOWN HEAD reading a partially refreshed root while the completed checkpoint still reads the old one; the repair is not written"]

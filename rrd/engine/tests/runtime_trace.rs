@@ -4,7 +4,7 @@ use rrflow_core::{
     RuntimeTraceEvent, RuntimeType, ScopeId, TraceBoundary, TraceDataClass, TraceOperation,
     TraceOutcome,
 };
-use rrflow_db::{Repositories, RrflowKvStore, StorageEngine};
+use rrflow_kv::{Repositories, RrflowKvStore, StorageEngine};
 use rrflow_mx::RrflowMxStore;
 use std::sync::{Arc, Barrier};
 

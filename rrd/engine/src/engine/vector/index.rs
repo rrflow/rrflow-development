@@ -139,7 +139,7 @@ impl RrdEngine {
             &request.collection_id,
             &request.vector_name,
         );
-        let data = rrflow_db::DataRuntimeRef::new(&self.storage, &self.objects);
+        let data = rrflow_kv::DataRuntimeRef::new(&self.storage, &self.objects);
         let mut runtime = crate::reopen_vector_runtime(&data, &scope, candidates.clone())
             .map_err(|error| ServiceError::Vector(error.to_string()))?;
         let index_id = CanonicalId::new(format!(
@@ -303,7 +303,7 @@ fn replay_vector_index<E>(
     read_evidence: rrd_contract::ReadEvidence,
 ) -> Result<EnsureVectorIndexResult>
 where
-    E: rrflow_db::StorageEngine,
+    E: rrflow_kv::StorageEngine,
 {
     let entry = crate::vector_artifact_catalog_entries(storage, descriptor.scope())
         .map_err(|error| ServiceError::Vector(error.to_string()))?

@@ -55,7 +55,7 @@ func repositoryRoot() (string, error) {
 	}
 	for {
 		if _, statErr := os.Stat(
-			filepath.Join(directory, "crates", "transport", "rrd-contract"),
+			filepath.Join(directory, "rrd", "contract"),
 		); statErr == nil {
 			return directory, nil
 		}

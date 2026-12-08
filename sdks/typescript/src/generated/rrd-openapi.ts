@@ -1,4 +1,4 @@
-// OpenAPI SHA-256: f52a121e060ff10b411338ab0547865ad9b36a86a749cea329b6b9818d9fb80d
+// OpenAPI SHA-256: f6ff6ee493a2d42074f2f726e08a823b8f94d35643d9ca94e4aa52a21aadb878
 export interface paths {
     "/v1/attunement/cancel": {
         parameters: {
@@ -551,7 +551,7 @@ export interface paths {
         put?: never;
         /**
          * Read the data schema at one read stamp
-         * @description Returns the schema registry at the current read stamp, or null when no schema is committed, with known_at_cursor, the read manifest digest, and read evidence. Reads only schema versions within max_storage_keys (1..=1000000) and never scans application data. scope must equal instance:{id}; principals whose grant carries a data policy are refused.
+         * @description Returns the schema as rrflowQL statements at the current read stamp, or null when no schema is committed, with known_at_cursor, the read manifest digest, and read evidence. Reads only schema versions within max_storage_keys (1..=1000000) and never scans application data. scope must equal instance:{id}; principals whose grant carries a data policy are refused.
          */
         post: operations["data-schema-read"];
         delete?: never;
@@ -2142,163 +2142,16 @@ export interface components {
                                     } | {
                                         /** @constant */
                                         mutation: "put_schema";
-                                        registry: {
-                                            /** @default {} */
-                                            events: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    allow_additional_properties: boolean;
-                                                    /** @default {} */
-                                                    properties: {
-                                                        [key: string]: {
-                                                            /** @default false */
-                                                            required: boolean;
-                                                            /** @enum {string} */
-                                                            value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                        };
-                                                    };
-                                                    /** @default false */
-                                                    subject_required: boolean;
-                                                    /** @default [] */
-                                                    subject_types: string[];
-                                                };
-                                            };
+                                        /**
+                                         * @description One engram's table catalogue, written as rrflowQL schema statements
+                                         *     (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+                                         *     parses, validates and prints it; the contract only bounds it.
+                                         */
+                                        schema: {
                                             migration: string;
-                                            /**
-                                             * @description Domains, categories and memberships of one engram catalogue. A kind or
-                                             *     collection without an entry belongs to `default`, or to `rrflow` when its
-                                             *     identity starts with `rrflow-`.
-                                             */
-                                            organisation?: {
-                                                categories?: {
-                                                    [key: string]: {
-                                                        /** @enum {string} */
-                                                        cardinality: "single" | "multiple";
-                                                        description?: string;
-                                                        /** @default false */
-                                                        open: boolean;
-                                                        /** @default {} */
-                                                        tags: {
-                                                            [key: string]: {
-                                                                description?: string;
-                                                                title: string;
-                                                            };
-                                                        };
-                                                        /** @enum {string} */
-                                                        targets: "kinds" | "records" | "kinds_and_records";
-                                                        title: string;
-                                                    };
-                                                };
-                                                collection_domains?: {
-                                                    [key: string]: string;
-                                                };
-                                                domains?: {
-                                                    [key: string]: {
-                                                        description?: string;
-                                                        /** @description Omitted, or `default`, for a top-level domain. */
-                                                        parent?: string | null;
-                                                        title: string;
-                                                    };
-                                                };
-                                                kind_domains?: {
-                                                    [key: string]: string;
-                                                };
-                                                kind_tags?: {
-                                                    [key: string]: {
-                                                        /**
-                                                         * @description A canonical public identifier component.
-                                                         *
-                                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                         *     labels are separate data and may use arbitrary Unicode.
-                                                         */
-                                                        category: string;
-                                                        /**
-                                                         * @description A canonical public identifier component.
-                                                         *
-                                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                         *     labels are separate data and may use arbitrary Unicode.
-                                                         */
-                                                        tag: string;
-                                                    }[];
-                                                };
-                                            };
-                                            /** @default {} */
-                                            records: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    allow_additional_properties: boolean;
-                                                    /** @default {} */
-                                                    properties: {
-                                                        [key: string]: {
-                                                            /** @default false */
-                                                            required: boolean;
-                                                            /** @enum {string} */
-                                                            value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                        };
-                                                    };
-                                                    /** @default [] */
-                                                    unique_properties: string[];
-                                                };
-                                            };
-                                            /** @default {} */
-                                            relations: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    allow_additional_properties: boolean;
-                                                    /** @default [] */
-                                                    from: string[];
-                                                    /** Format: uint64 */
-                                                    max_incoming?: number | null;
-                                                    /** Format: uint64 */
-                                                    max_outgoing?: number | null;
-                                                    /**
-                                                     * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                     *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                     * @enum {string|null}
-                                                     */
-                                                    on_delete_from?: "reject" | "cascade" | null;
-                                                    /**
-                                                     * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                     *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                     * @enum {string|null}
-                                                     */
-                                                    on_delete_to?: "reject" | "cascade" | null;
-                                                    /** @default {} */
-                                                    properties: {
-                                                        [key: string]: {
-                                                            /** @default false */
-                                                            required: boolean;
-                                                            /** @enum {string} */
-                                                            value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                        };
-                                                    };
-                                                    /** @default [] */
-                                                    to: string[];
-                                                    /** @default false */
-                                                    unique_pair: boolean;
-                                                };
-                                            };
                                             /** Format: uint64 */
                                             revision: number;
-                                            tables: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    allow_additional_properties: boolean;
-                                                    /** @enum {string} */
-                                                    mode: "strict" | "schemaless";
-                                                    /** @enum {string} */
-                                                    model: "document" | "relational" | "graph_node" | "graph_relation" | "key_value" | "vector" | "event" | "time_series" | "geo" | "object" | "reasoning_claim" | "reasoning_record" | "reasoning_event" | "lifecycle_record" | "lifecycle_event";
-                                                    /** @default {} */
-                                                    properties: {
-                                                        [key: string]: {
-                                                            /** @default false */
-                                                            required: boolean;
-                                                            /** @enum {string} */
-                                                            value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                        };
-                                                    };
-                                                };
-                                            };
+                                            statements: string;
                                         };
                                     } | {
                                         /** @constant */
@@ -11360,163 +11213,16 @@ export interface operations {
                                             } | {
                                                 /** @constant */
                                                 mutation: "put_schema";
-                                                registry: {
-                                                    /** @default {} */
-                                                    events: {
-                                                        [key: string]: {
-                                                            /** @default false */
-                                                            allow_additional_properties: boolean;
-                                                            /** @default {} */
-                                                            properties: {
-                                                                [key: string]: {
-                                                                    /** @default false */
-                                                                    required: boolean;
-                                                                    /** @enum {string} */
-                                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                                };
-                                                            };
-                                                            /** @default false */
-                                                            subject_required: boolean;
-                                                            /** @default [] */
-                                                            subject_types: string[];
-                                                        };
-                                                    };
+                                                /**
+                                                 * @description One engram's table catalogue, written as rrflowQL schema statements
+                                                 *     (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+                                                 *     parses, validates and prints it; the contract only bounds it.
+                                                 */
+                                                schema: {
                                                     migration: string;
-                                                    /**
-                                                     * @description Domains, categories and memberships of one engram catalogue. A kind or
-                                                     *     collection without an entry belongs to `default`, or to `rrflow` when its
-                                                     *     identity starts with `rrflow-`.
-                                                     */
-                                                    organisation?: {
-                                                        categories?: {
-                                                            [key: string]: {
-                                                                /** @enum {string} */
-                                                                cardinality: "single" | "multiple";
-                                                                description?: string;
-                                                                /** @default false */
-                                                                open: boolean;
-                                                                /** @default {} */
-                                                                tags: {
-                                                                    [key: string]: {
-                                                                        description?: string;
-                                                                        title: string;
-                                                                    };
-                                                                };
-                                                                /** @enum {string} */
-                                                                targets: "kinds" | "records" | "kinds_and_records";
-                                                                title: string;
-                                                            };
-                                                        };
-                                                        collection_domains?: {
-                                                            [key: string]: string;
-                                                        };
-                                                        domains?: {
-                                                            [key: string]: {
-                                                                description?: string;
-                                                                /** @description Omitted, or `default`, for a top-level domain. */
-                                                                parent?: string | null;
-                                                                title: string;
-                                                            };
-                                                        };
-                                                        kind_domains?: {
-                                                            [key: string]: string;
-                                                        };
-                                                        kind_tags?: {
-                                                            [key: string]: {
-                                                                /**
-                                                                 * @description A canonical public identifier component.
-                                                                 *
-                                                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                                 *     labels are separate data and may use arbitrary Unicode.
-                                                                 */
-                                                                category: string;
-                                                                /**
-                                                                 * @description A canonical public identifier component.
-                                                                 *
-                                                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                                 *     labels are separate data and may use arbitrary Unicode.
-                                                                 */
-                                                                tag: string;
-                                                            }[];
-                                                        };
-                                                    };
-                                                    /** @default {} */
-                                                    records: {
-                                                        [key: string]: {
-                                                            /** @default false */
-                                                            allow_additional_properties: boolean;
-                                                            /** @default {} */
-                                                            properties: {
-                                                                [key: string]: {
-                                                                    /** @default false */
-                                                                    required: boolean;
-                                                                    /** @enum {string} */
-                                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                                };
-                                                            };
-                                                            /** @default [] */
-                                                            unique_properties: string[];
-                                                        };
-                                                    };
-                                                    /** @default {} */
-                                                    relations: {
-                                                        [key: string]: {
-                                                            /** @default false */
-                                                            allow_additional_properties: boolean;
-                                                            /** @default [] */
-                                                            from: string[];
-                                                            /** Format: uint64 */
-                                                            max_incoming?: number | null;
-                                                            /** Format: uint64 */
-                                                            max_outgoing?: number | null;
-                                                            /**
-                                                             * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                             *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                             * @enum {string|null}
-                                                             */
-                                                            on_delete_from?: "reject" | "cascade" | null;
-                                                            /**
-                                                             * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                             *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                             * @enum {string|null}
-                                                             */
-                                                            on_delete_to?: "reject" | "cascade" | null;
-                                                            /** @default {} */
-                                                            properties: {
-                                                                [key: string]: {
-                                                                    /** @default false */
-                                                                    required: boolean;
-                                                                    /** @enum {string} */
-                                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                                };
-                                                            };
-                                                            /** @default [] */
-                                                            to: string[];
-                                                            /** @default false */
-                                                            unique_pair: boolean;
-                                                        };
-                                                    };
                                                     /** Format: uint64 */
                                                     revision: number;
-                                                    tables: {
-                                                        [key: string]: {
-                                                            /** @default false */
-                                                            allow_additional_properties: boolean;
-                                                            /** @enum {string} */
-                                                            mode: "strict" | "schemaless";
-                                                            /** @enum {string} */
-                                                            model: "document" | "relational" | "graph_node" | "graph_relation" | "key_value" | "vector" | "event" | "time_series" | "geo" | "object" | "reasoning_claim" | "reasoning_record" | "reasoning_event" | "lifecycle_record" | "lifecycle_event";
-                                                            /** @default {} */
-                                                            properties: {
-                                                                [key: string]: {
-                                                                    /** @default false */
-                                                                    required: boolean;
-                                                                    /** @enum {string} */
-                                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                                };
-                                                            };
-                                                        };
-                                                    };
+                                                    statements: string;
                                                 };
                                             } | {
                                                 /** @constant */
@@ -12403,163 +12109,16 @@ export interface operations {
                                             } | {
                                                 /** @constant */
                                                 mutation: "put_schema";
-                                                registry: {
-                                                    /** @default {} */
-                                                    events: {
-                                                        [key: string]: {
-                                                            /** @default false */
-                                                            allow_additional_properties: boolean;
-                                                            /** @default {} */
-                                                            properties: {
-                                                                [key: string]: {
-                                                                    /** @default false */
-                                                                    required: boolean;
-                                                                    /** @enum {string} */
-                                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                                };
-                                                            };
-                                                            /** @default false */
-                                                            subject_required: boolean;
-                                                            /** @default [] */
-                                                            subject_types: string[];
-                                                        };
-                                                    };
+                                                /**
+                                                 * @description One engram's table catalogue, written as rrflowQL schema statements
+                                                 *     (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+                                                 *     parses, validates and prints it; the contract only bounds it.
+                                                 */
+                                                schema: {
                                                     migration: string;
-                                                    /**
-                                                     * @description Domains, categories and memberships of one engram catalogue. A kind or
-                                                     *     collection without an entry belongs to `default`, or to `rrflow` when its
-                                                     *     identity starts with `rrflow-`.
-                                                     */
-                                                    organisation?: {
-                                                        categories?: {
-                                                            [key: string]: {
-                                                                /** @enum {string} */
-                                                                cardinality: "single" | "multiple";
-                                                                description?: string;
-                                                                /** @default false */
-                                                                open: boolean;
-                                                                /** @default {} */
-                                                                tags: {
-                                                                    [key: string]: {
-                                                                        description?: string;
-                                                                        title: string;
-                                                                    };
-                                                                };
-                                                                /** @enum {string} */
-                                                                targets: "kinds" | "records" | "kinds_and_records";
-                                                                title: string;
-                                                            };
-                                                        };
-                                                        collection_domains?: {
-                                                            [key: string]: string;
-                                                        };
-                                                        domains?: {
-                                                            [key: string]: {
-                                                                description?: string;
-                                                                /** @description Omitted, or `default`, for a top-level domain. */
-                                                                parent?: string | null;
-                                                                title: string;
-                                                            };
-                                                        };
-                                                        kind_domains?: {
-                                                            [key: string]: string;
-                                                        };
-                                                        kind_tags?: {
-                                                            [key: string]: {
-                                                                /**
-                                                                 * @description A canonical public identifier component.
-                                                                 *
-                                                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                                 *     labels are separate data and may use arbitrary Unicode.
-                                                                 */
-                                                                category: string;
-                                                                /**
-                                                                 * @description A canonical public identifier component.
-                                                                 *
-                                                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                                 *     labels are separate data and may use arbitrary Unicode.
-                                                                 */
-                                                                tag: string;
-                                                            }[];
-                                                        };
-                                                    };
-                                                    /** @default {} */
-                                                    records: {
-                                                        [key: string]: {
-                                                            /** @default false */
-                                                            allow_additional_properties: boolean;
-                                                            /** @default {} */
-                                                            properties: {
-                                                                [key: string]: {
-                                                                    /** @default false */
-                                                                    required: boolean;
-                                                                    /** @enum {string} */
-                                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                                };
-                                                            };
-                                                            /** @default [] */
-                                                            unique_properties: string[];
-                                                        };
-                                                    };
-                                                    /** @default {} */
-                                                    relations: {
-                                                        [key: string]: {
-                                                            /** @default false */
-                                                            allow_additional_properties: boolean;
-                                                            /** @default [] */
-                                                            from: string[];
-                                                            /** Format: uint64 */
-                                                            max_incoming?: number | null;
-                                                            /** Format: uint64 */
-                                                            max_outgoing?: number | null;
-                                                            /**
-                                                             * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                             *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                             * @enum {string|null}
-                                                             */
-                                                            on_delete_from?: "reject" | "cascade" | null;
-                                                            /**
-                                                             * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                             *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                             * @enum {string|null}
-                                                             */
-                                                            on_delete_to?: "reject" | "cascade" | null;
-                                                            /** @default {} */
-                                                            properties: {
-                                                                [key: string]: {
-                                                                    /** @default false */
-                                                                    required: boolean;
-                                                                    /** @enum {string} */
-                                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                                };
-                                                            };
-                                                            /** @default [] */
-                                                            to: string[];
-                                                            /** @default false */
-                                                            unique_pair: boolean;
-                                                        };
-                                                    };
                                                     /** Format: uint64 */
                                                     revision: number;
-                                                    tables: {
-                                                        [key: string]: {
-                                                            /** @default false */
-                                                            allow_additional_properties: boolean;
-                                                            /** @enum {string} */
-                                                            mode: "strict" | "schemaless";
-                                                            /** @enum {string} */
-                                                            model: "document" | "relational" | "graph_node" | "graph_relation" | "key_value" | "vector" | "event" | "time_series" | "geo" | "object" | "reasoning_claim" | "reasoning_record" | "reasoning_event" | "lifecycle_record" | "lifecycle_event";
-                                                            /** @default {} */
-                                                            properties: {
-                                                                [key: string]: {
-                                                                    /** @default false */
-                                                                    required: boolean;
-                                                                    /** @enum {string} */
-                                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                                };
-                                                            };
-                                                        };
-                                                    };
+                                                    statements: string;
                                                 };
                                             } | {
                                                 /** @constant */
@@ -13497,163 +13056,16 @@ export interface operations {
                                         } | {
                                             /** @constant */
                                             mutation: "put_schema";
-                                            registry: {
-                                                /** @default {} */
-                                                events: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                        /** @default false */
-                                                        subject_required: boolean;
-                                                        /** @default [] */
-                                                        subject_types: string[];
-                                                    };
-                                                };
+                                            /**
+                                             * @description One engram's table catalogue, written as rrflowQL schema statements
+                                             *     (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+                                             *     parses, validates and prints it; the contract only bounds it.
+                                             */
+                                            schema: {
                                                 migration: string;
-                                                /**
-                                                 * @description Domains, categories and memberships of one engram catalogue. A kind or
-                                                 *     collection without an entry belongs to `default`, or to `rrflow` when its
-                                                 *     identity starts with `rrflow-`.
-                                                 */
-                                                organisation?: {
-                                                    categories?: {
-                                                        [key: string]: {
-                                                            /** @enum {string} */
-                                                            cardinality: "single" | "multiple";
-                                                            description?: string;
-                                                            /** @default false */
-                                                            open: boolean;
-                                                            /** @default {} */
-                                                            tags: {
-                                                                [key: string]: {
-                                                                    description?: string;
-                                                                    title: string;
-                                                                };
-                                                            };
-                                                            /** @enum {string} */
-                                                            targets: "kinds" | "records" | "kinds_and_records";
-                                                            title: string;
-                                                        };
-                                                    };
-                                                    collection_domains?: {
-                                                        [key: string]: string;
-                                                    };
-                                                    domains?: {
-                                                        [key: string]: {
-                                                            description?: string;
-                                                            /** @description Omitted, or `default`, for a top-level domain. */
-                                                            parent?: string | null;
-                                                            title: string;
-                                                        };
-                                                    };
-                                                    kind_domains?: {
-                                                        [key: string]: string;
-                                                    };
-                                                    kind_tags?: {
-                                                        [key: string]: {
-                                                            /**
-                                                             * @description A canonical public identifier component.
-                                                             *
-                                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                             *     labels are separate data and may use arbitrary Unicode.
-                                                             */
-                                                            category: string;
-                                                            /**
-                                                             * @description A canonical public identifier component.
-                                                             *
-                                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                             *     labels are separate data and may use arbitrary Unicode.
-                                                             */
-                                                            tag: string;
-                                                        }[];
-                                                    };
-                                                };
-                                                /** @default {} */
-                                                records: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                        /** @default [] */
-                                                        unique_properties: string[];
-                                                    };
-                                                };
-                                                /** @default {} */
-                                                relations: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @default [] */
-                                                        from: string[];
-                                                        /** Format: uint64 */
-                                                        max_incoming?: number | null;
-                                                        /** Format: uint64 */
-                                                        max_outgoing?: number | null;
-                                                        /**
-                                                         * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                         *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                         * @enum {string|null}
-                                                         */
-                                                        on_delete_from?: "reject" | "cascade" | null;
-                                                        /**
-                                                         * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                         *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                         * @enum {string|null}
-                                                         */
-                                                        on_delete_to?: "reject" | "cascade" | null;
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                        /** @default [] */
-                                                        to: string[];
-                                                        /** @default false */
-                                                        unique_pair: boolean;
-                                                    };
-                                                };
                                                 /** Format: uint64 */
                                                 revision: number;
-                                                tables: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @enum {string} */
-                                                        mode: "strict" | "schemaless";
-                                                        /** @enum {string} */
-                                                        model: "document" | "relational" | "graph_node" | "graph_relation" | "key_value" | "vector" | "event" | "time_series" | "geo" | "object" | "reasoning_claim" | "reasoning_record" | "reasoning_event" | "lifecycle_record" | "lifecycle_event";
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                    };
-                                                };
+                                                statements: string;
                                             };
                                         } | {
                                             /** @constant */
@@ -14535,163 +13947,16 @@ export interface operations {
                                         } | {
                                             /** @constant */
                                             mutation: "put_schema";
-                                            registry: {
-                                                /** @default {} */
-                                                events: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                        /** @default false */
-                                                        subject_required: boolean;
-                                                        /** @default [] */
-                                                        subject_types: string[];
-                                                    };
-                                                };
+                                            /**
+                                             * @description One engram's table catalogue, written as rrflowQL schema statements
+                                             *     (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+                                             *     parses, validates and prints it; the contract only bounds it.
+                                             */
+                                            schema: {
                                                 migration: string;
-                                                /**
-                                                 * @description Domains, categories and memberships of one engram catalogue. A kind or
-                                                 *     collection without an entry belongs to `default`, or to `rrflow` when its
-                                                 *     identity starts with `rrflow-`.
-                                                 */
-                                                organisation?: {
-                                                    categories?: {
-                                                        [key: string]: {
-                                                            /** @enum {string} */
-                                                            cardinality: "single" | "multiple";
-                                                            description?: string;
-                                                            /** @default false */
-                                                            open: boolean;
-                                                            /** @default {} */
-                                                            tags: {
-                                                                [key: string]: {
-                                                                    description?: string;
-                                                                    title: string;
-                                                                };
-                                                            };
-                                                            /** @enum {string} */
-                                                            targets: "kinds" | "records" | "kinds_and_records";
-                                                            title: string;
-                                                        };
-                                                    };
-                                                    collection_domains?: {
-                                                        [key: string]: string;
-                                                    };
-                                                    domains?: {
-                                                        [key: string]: {
-                                                            description?: string;
-                                                            /** @description Omitted, or `default`, for a top-level domain. */
-                                                            parent?: string | null;
-                                                            title: string;
-                                                        };
-                                                    };
-                                                    kind_domains?: {
-                                                        [key: string]: string;
-                                                    };
-                                                    kind_tags?: {
-                                                        [key: string]: {
-                                                            /**
-                                                             * @description A canonical public identifier component.
-                                                             *
-                                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                             *     labels are separate data and may use arbitrary Unicode.
-                                                             */
-                                                            category: string;
-                                                            /**
-                                                             * @description A canonical public identifier component.
-                                                             *
-                                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                             *     labels are separate data and may use arbitrary Unicode.
-                                                             */
-                                                            tag: string;
-                                                        }[];
-                                                    };
-                                                };
-                                                /** @default {} */
-                                                records: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                        /** @default [] */
-                                                        unique_properties: string[];
-                                                    };
-                                                };
-                                                /** @default {} */
-                                                relations: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @default [] */
-                                                        from: string[];
-                                                        /** Format: uint64 */
-                                                        max_incoming?: number | null;
-                                                        /** Format: uint64 */
-                                                        max_outgoing?: number | null;
-                                                        /**
-                                                         * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                         *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                         * @enum {string|null}
-                                                         */
-                                                        on_delete_from?: "reject" | "cascade" | null;
-                                                        /**
-                                                         * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                         *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                         * @enum {string|null}
-                                                         */
-                                                        on_delete_to?: "reject" | "cascade" | null;
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                        /** @default [] */
-                                                        to: string[];
-                                                        /** @default false */
-                                                        unique_pair: boolean;
-                                                    };
-                                                };
                                                 /** Format: uint64 */
                                                 revision: number;
-                                                tables: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @enum {string} */
-                                                        mode: "strict" | "schemaless";
-                                                        /** @enum {string} */
-                                                        model: "document" | "relational" | "graph_node" | "graph_relation" | "key_value" | "vector" | "event" | "time_series" | "geo" | "object" | "reasoning_claim" | "reasoning_record" | "reasoning_event" | "lifecycle_record" | "lifecycle_event";
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                    };
-                                                };
+                                                statements: string;
                                             };
                                         } | {
                                             /** @constant */
@@ -24453,163 +23718,16 @@ export interface operations {
                                     values_decoded: number;
                                 };
                                 read_manifest_sha256: string;
+                                /**
+                                 * @description One engram's table catalogue, written as rrflowQL schema statements
+                                 *     (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+                                 *     parses, validates and prints it; the contract only bounds it.
+                                 */
                                 schema?: {
-                                    /** @default {} */
-                                    events: {
-                                        [key: string]: {
-                                            /** @default false */
-                                            allow_additional_properties: boolean;
-                                            /** @default {} */
-                                            properties: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    required: boolean;
-                                                    /** @enum {string} */
-                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                };
-                                            };
-                                            /** @default false */
-                                            subject_required: boolean;
-                                            /** @default [] */
-                                            subject_types: string[];
-                                        };
-                                    };
                                     migration: string;
-                                    /**
-                                     * @description Domains, categories and memberships of one engram catalogue. A kind or
-                                     *     collection without an entry belongs to `default`, or to `rrflow` when its
-                                     *     identity starts with `rrflow-`.
-                                     */
-                                    organisation?: {
-                                        categories?: {
-                                            [key: string]: {
-                                                /** @enum {string} */
-                                                cardinality: "single" | "multiple";
-                                                description?: string;
-                                                /** @default false */
-                                                open: boolean;
-                                                /** @default {} */
-                                                tags: {
-                                                    [key: string]: {
-                                                        description?: string;
-                                                        title: string;
-                                                    };
-                                                };
-                                                /** @enum {string} */
-                                                targets: "kinds" | "records" | "kinds_and_records";
-                                                title: string;
-                                            };
-                                        };
-                                        collection_domains?: {
-                                            [key: string]: string;
-                                        };
-                                        domains?: {
-                                            [key: string]: {
-                                                description?: string;
-                                                /** @description Omitted, or `default`, for a top-level domain. */
-                                                parent?: string | null;
-                                                title: string;
-                                            };
-                                        };
-                                        kind_domains?: {
-                                            [key: string]: string;
-                                        };
-                                        kind_tags?: {
-                                            [key: string]: {
-                                                /**
-                                                 * @description A canonical public identifier component.
-                                                 *
-                                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                 *     labels are separate data and may use arbitrary Unicode.
-                                                 */
-                                                category: string;
-                                                /**
-                                                 * @description A canonical public identifier component.
-                                                 *
-                                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                 *     labels are separate data and may use arbitrary Unicode.
-                                                 */
-                                                tag: string;
-                                            }[];
-                                        };
-                                    };
-                                    /** @default {} */
-                                    records: {
-                                        [key: string]: {
-                                            /** @default false */
-                                            allow_additional_properties: boolean;
-                                            /** @default {} */
-                                            properties: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    required: boolean;
-                                                    /** @enum {string} */
-                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                };
-                                            };
-                                            /** @default [] */
-                                            unique_properties: string[];
-                                        };
-                                    };
-                                    /** @default {} */
-                                    relations: {
-                                        [key: string]: {
-                                            /** @default false */
-                                            allow_additional_properties: boolean;
-                                            /** @default [] */
-                                            from: string[];
-                                            /** Format: uint64 */
-                                            max_incoming?: number | null;
-                                            /** Format: uint64 */
-                                            max_outgoing?: number | null;
-                                            /**
-                                             * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                             *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                             * @enum {string|null}
-                                             */
-                                            on_delete_from?: "reject" | "cascade" | null;
-                                            /**
-                                             * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                             *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                             * @enum {string|null}
-                                             */
-                                            on_delete_to?: "reject" | "cascade" | null;
-                                            /** @default {} */
-                                            properties: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    required: boolean;
-                                                    /** @enum {string} */
-                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                };
-                                            };
-                                            /** @default [] */
-                                            to: string[];
-                                            /** @default false */
-                                            unique_pair: boolean;
-                                        };
-                                    };
                                     /** Format: uint64 */
                                     revision: number;
-                                    tables: {
-                                        [key: string]: {
-                                            /** @default false */
-                                            allow_additional_properties: boolean;
-                                            /** @enum {string} */
-                                            mode: "strict" | "schemaless";
-                                            /** @enum {string} */
-                                            model: "document" | "relational" | "graph_node" | "graph_relation" | "key_value" | "vector" | "event" | "time_series" | "geo" | "object" | "reasoning_claim" | "reasoning_record" | "reasoning_event" | "lifecycle_record" | "lifecycle_event";
-                                            /** @default {} */
-                                            properties: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    required: boolean;
-                                                    /** @enum {string} */
-                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                };
-                                            };
-                                        };
-                                    };
+                                    statements: string;
                                 } | null;
                                 scope: string;
                             };
@@ -24697,163 +23815,16 @@ export interface operations {
                                     values_decoded: number;
                                 };
                                 read_manifest_sha256: string;
+                                /**
+                                 * @description One engram's table catalogue, written as rrflowQL schema statements
+                                 *     (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+                                 *     parses, validates and prints it; the contract only bounds it.
+                                 */
                                 schema?: {
-                                    /** @default {} */
-                                    events: {
-                                        [key: string]: {
-                                            /** @default false */
-                                            allow_additional_properties: boolean;
-                                            /** @default {} */
-                                            properties: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    required: boolean;
-                                                    /** @enum {string} */
-                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                };
-                                            };
-                                            /** @default false */
-                                            subject_required: boolean;
-                                            /** @default [] */
-                                            subject_types: string[];
-                                        };
-                                    };
                                     migration: string;
-                                    /**
-                                     * @description Domains, categories and memberships of one engram catalogue. A kind or
-                                     *     collection without an entry belongs to `default`, or to `rrflow` when its
-                                     *     identity starts with `rrflow-`.
-                                     */
-                                    organisation?: {
-                                        categories?: {
-                                            [key: string]: {
-                                                /** @enum {string} */
-                                                cardinality: "single" | "multiple";
-                                                description?: string;
-                                                /** @default false */
-                                                open: boolean;
-                                                /** @default {} */
-                                                tags: {
-                                                    [key: string]: {
-                                                        description?: string;
-                                                        title: string;
-                                                    };
-                                                };
-                                                /** @enum {string} */
-                                                targets: "kinds" | "records" | "kinds_and_records";
-                                                title: string;
-                                            };
-                                        };
-                                        collection_domains?: {
-                                            [key: string]: string;
-                                        };
-                                        domains?: {
-                                            [key: string]: {
-                                                description?: string;
-                                                /** @description Omitted, or `default`, for a top-level domain. */
-                                                parent?: string | null;
-                                                title: string;
-                                            };
-                                        };
-                                        kind_domains?: {
-                                            [key: string]: string;
-                                        };
-                                        kind_tags?: {
-                                            [key: string]: {
-                                                /**
-                                                 * @description A canonical public identifier component.
-                                                 *
-                                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                 *     labels are separate data and may use arbitrary Unicode.
-                                                 */
-                                                category: string;
-                                                /**
-                                                 * @description A canonical public identifier component.
-                                                 *
-                                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                 *     labels are separate data and may use arbitrary Unicode.
-                                                 */
-                                                tag: string;
-                                            }[];
-                                        };
-                                    };
-                                    /** @default {} */
-                                    records: {
-                                        [key: string]: {
-                                            /** @default false */
-                                            allow_additional_properties: boolean;
-                                            /** @default {} */
-                                            properties: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    required: boolean;
-                                                    /** @enum {string} */
-                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                };
-                                            };
-                                            /** @default [] */
-                                            unique_properties: string[];
-                                        };
-                                    };
-                                    /** @default {} */
-                                    relations: {
-                                        [key: string]: {
-                                            /** @default false */
-                                            allow_additional_properties: boolean;
-                                            /** @default [] */
-                                            from: string[];
-                                            /** Format: uint64 */
-                                            max_incoming?: number | null;
-                                            /** Format: uint64 */
-                                            max_outgoing?: number | null;
-                                            /**
-                                             * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                             *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                             * @enum {string|null}
-                                             */
-                                            on_delete_from?: "reject" | "cascade" | null;
-                                            /**
-                                             * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                             *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                             * @enum {string|null}
-                                             */
-                                            on_delete_to?: "reject" | "cascade" | null;
-                                            /** @default {} */
-                                            properties: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    required: boolean;
-                                                    /** @enum {string} */
-                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                };
-                                            };
-                                            /** @default [] */
-                                            to: string[];
-                                            /** @default false */
-                                            unique_pair: boolean;
-                                        };
-                                    };
                                     /** Format: uint64 */
                                     revision: number;
-                                    tables: {
-                                        [key: string]: {
-                                            /** @default false */
-                                            allow_additional_properties: boolean;
-                                            /** @enum {string} */
-                                            mode: "strict" | "schemaless";
-                                            /** @enum {string} */
-                                            model: "document" | "relational" | "graph_node" | "graph_relation" | "key_value" | "vector" | "event" | "time_series" | "geo" | "object" | "reasoning_claim" | "reasoning_record" | "reasoning_event" | "lifecycle_record" | "lifecycle_event";
-                                            /** @default {} */
-                                            properties: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    required: boolean;
-                                                    /** @enum {string} */
-                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                };
-                                            };
-                                        };
-                                    };
+                                    statements: string;
                                 } | null;
                                 scope: string;
                             };
@@ -25103,163 +24074,16 @@ export interface operations {
                                             } | {
                                                 /** @constant */
                                                 mutation: "put_schema";
-                                                registry: {
-                                                    /** @default {} */
-                                                    events: {
-                                                        [key: string]: {
-                                                            /** @default false */
-                                                            allow_additional_properties: boolean;
-                                                            /** @default {} */
-                                                            properties: {
-                                                                [key: string]: {
-                                                                    /** @default false */
-                                                                    required: boolean;
-                                                                    /** @enum {string} */
-                                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                                };
-                                                            };
-                                                            /** @default false */
-                                                            subject_required: boolean;
-                                                            /** @default [] */
-                                                            subject_types: string[];
-                                                        };
-                                                    };
+                                                /**
+                                                 * @description One engram's table catalogue, written as rrflowQL schema statements
+                                                 *     (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+                                                 *     parses, validates and prints it; the contract only bounds it.
+                                                 */
+                                                schema: {
                                                     migration: string;
-                                                    /**
-                                                     * @description Domains, categories and memberships of one engram catalogue. A kind or
-                                                     *     collection without an entry belongs to `default`, or to `rrflow` when its
-                                                     *     identity starts with `rrflow-`.
-                                                     */
-                                                    organisation?: {
-                                                        categories?: {
-                                                            [key: string]: {
-                                                                /** @enum {string} */
-                                                                cardinality: "single" | "multiple";
-                                                                description?: string;
-                                                                /** @default false */
-                                                                open: boolean;
-                                                                /** @default {} */
-                                                                tags: {
-                                                                    [key: string]: {
-                                                                        description?: string;
-                                                                        title: string;
-                                                                    };
-                                                                };
-                                                                /** @enum {string} */
-                                                                targets: "kinds" | "records" | "kinds_and_records";
-                                                                title: string;
-                                                            };
-                                                        };
-                                                        collection_domains?: {
-                                                            [key: string]: string;
-                                                        };
-                                                        domains?: {
-                                                            [key: string]: {
-                                                                description?: string;
-                                                                /** @description Omitted, or `default`, for a top-level domain. */
-                                                                parent?: string | null;
-                                                                title: string;
-                                                            };
-                                                        };
-                                                        kind_domains?: {
-                                                            [key: string]: string;
-                                                        };
-                                                        kind_tags?: {
-                                                            [key: string]: {
-                                                                /**
-                                                                 * @description A canonical public identifier component.
-                                                                 *
-                                                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                                 *     labels are separate data and may use arbitrary Unicode.
-                                                                 */
-                                                                category: string;
-                                                                /**
-                                                                 * @description A canonical public identifier component.
-                                                                 *
-                                                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                                 *     labels are separate data and may use arbitrary Unicode.
-                                                                 */
-                                                                tag: string;
-                                                            }[];
-                                                        };
-                                                    };
-                                                    /** @default {} */
-                                                    records: {
-                                                        [key: string]: {
-                                                            /** @default false */
-                                                            allow_additional_properties: boolean;
-                                                            /** @default {} */
-                                                            properties: {
-                                                                [key: string]: {
-                                                                    /** @default false */
-                                                                    required: boolean;
-                                                                    /** @enum {string} */
-                                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                                };
-                                                            };
-                                                            /** @default [] */
-                                                            unique_properties: string[];
-                                                        };
-                                                    };
-                                                    /** @default {} */
-                                                    relations: {
-                                                        [key: string]: {
-                                                            /** @default false */
-                                                            allow_additional_properties: boolean;
-                                                            /** @default [] */
-                                                            from: string[];
-                                                            /** Format: uint64 */
-                                                            max_incoming?: number | null;
-                                                            /** Format: uint64 */
-                                                            max_outgoing?: number | null;
-                                                            /**
-                                                             * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                             *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                             * @enum {string|null}
-                                                             */
-                                                            on_delete_from?: "reject" | "cascade" | null;
-                                                            /**
-                                                             * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                             *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                             * @enum {string|null}
-                                                             */
-                                                            on_delete_to?: "reject" | "cascade" | null;
-                                                            /** @default {} */
-                                                            properties: {
-                                                                [key: string]: {
-                                                                    /** @default false */
-                                                                    required: boolean;
-                                                                    /** @enum {string} */
-                                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                                };
-                                                            };
-                                                            /** @default [] */
-                                                            to: string[];
-                                                            /** @default false */
-                                                            unique_pair: boolean;
-                                                        };
-                                                    };
                                                     /** Format: uint64 */
                                                     revision: number;
-                                                    tables: {
-                                                        [key: string]: {
-                                                            /** @default false */
-                                                            allow_additional_properties: boolean;
-                                                            /** @enum {string} */
-                                                            mode: "strict" | "schemaless";
-                                                            /** @enum {string} */
-                                                            model: "document" | "relational" | "graph_node" | "graph_relation" | "key_value" | "vector" | "event" | "time_series" | "geo" | "object" | "reasoning_claim" | "reasoning_record" | "reasoning_event" | "lifecycle_record" | "lifecycle_event";
-                                                            /** @default {} */
-                                                            properties: {
-                                                                [key: string]: {
-                                                                    /** @default false */
-                                                                    required: boolean;
-                                                                    /** @enum {string} */
-                                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                                };
-                                                            };
-                                                        };
-                                                    };
+                                                    statements: string;
                                                 };
                                             } | {
                                                 /** @constant */
@@ -27162,163 +25986,16 @@ export interface operations {
                                         snapshot_id_sha256: string;
                                     }[];
                                 };
+                                /**
+                                 * @description One engram's table catalogue, written as rrflowQL schema statements
+                                 *     (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+                                 *     parses, validates and prints it; the contract only bounds it.
+                                 */
                                 schema?: {
-                                    /** @default {} */
-                                    events: {
-                                        [key: string]: {
-                                            /** @default false */
-                                            allow_additional_properties: boolean;
-                                            /** @default {} */
-                                            properties: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    required: boolean;
-                                                    /** @enum {string} */
-                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                };
-                                            };
-                                            /** @default false */
-                                            subject_required: boolean;
-                                            /** @default [] */
-                                            subject_types: string[];
-                                        };
-                                    };
                                     migration: string;
-                                    /**
-                                     * @description Domains, categories and memberships of one engram catalogue. A kind or
-                                     *     collection without an entry belongs to `default`, or to `rrflow` when its
-                                     *     identity starts with `rrflow-`.
-                                     */
-                                    organisation?: {
-                                        categories?: {
-                                            [key: string]: {
-                                                /** @enum {string} */
-                                                cardinality: "single" | "multiple";
-                                                description?: string;
-                                                /** @default false */
-                                                open: boolean;
-                                                /** @default {} */
-                                                tags: {
-                                                    [key: string]: {
-                                                        description?: string;
-                                                        title: string;
-                                                    };
-                                                };
-                                                /** @enum {string} */
-                                                targets: "kinds" | "records" | "kinds_and_records";
-                                                title: string;
-                                            };
-                                        };
-                                        collection_domains?: {
-                                            [key: string]: string;
-                                        };
-                                        domains?: {
-                                            [key: string]: {
-                                                description?: string;
-                                                /** @description Omitted, or `default`, for a top-level domain. */
-                                                parent?: string | null;
-                                                title: string;
-                                            };
-                                        };
-                                        kind_domains?: {
-                                            [key: string]: string;
-                                        };
-                                        kind_tags?: {
-                                            [key: string]: {
-                                                /**
-                                                 * @description A canonical public identifier component.
-                                                 *
-                                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                 *     labels are separate data and may use arbitrary Unicode.
-                                                 */
-                                                category: string;
-                                                /**
-                                                 * @description A canonical public identifier component.
-                                                 *
-                                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                 *     labels are separate data and may use arbitrary Unicode.
-                                                 */
-                                                tag: string;
-                                            }[];
-                                        };
-                                    };
-                                    /** @default {} */
-                                    records: {
-                                        [key: string]: {
-                                            /** @default false */
-                                            allow_additional_properties: boolean;
-                                            /** @default {} */
-                                            properties: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    required: boolean;
-                                                    /** @enum {string} */
-                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                };
-                                            };
-                                            /** @default [] */
-                                            unique_properties: string[];
-                                        };
-                                    };
-                                    /** @default {} */
-                                    relations: {
-                                        [key: string]: {
-                                            /** @default false */
-                                            allow_additional_properties: boolean;
-                                            /** @default [] */
-                                            from: string[];
-                                            /** Format: uint64 */
-                                            max_incoming?: number | null;
-                                            /** Format: uint64 */
-                                            max_outgoing?: number | null;
-                                            /**
-                                             * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                             *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                             * @enum {string|null}
-                                             */
-                                            on_delete_from?: "reject" | "cascade" | null;
-                                            /**
-                                             * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                             *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                             * @enum {string|null}
-                                             */
-                                            on_delete_to?: "reject" | "cascade" | null;
-                                            /** @default {} */
-                                            properties: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    required: boolean;
-                                                    /** @enum {string} */
-                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                };
-                                            };
-                                            /** @default [] */
-                                            to: string[];
-                                            /** @default false */
-                                            unique_pair: boolean;
-                                        };
-                                    };
                                     /** Format: uint64 */
                                     revision: number;
-                                    tables: {
-                                        [key: string]: {
-                                            /** @default false */
-                                            allow_additional_properties: boolean;
-                                            /** @enum {string} */
-                                            mode: "strict" | "schemaless";
-                                            /** @enum {string} */
-                                            model: "document" | "relational" | "graph_node" | "graph_relation" | "key_value" | "vector" | "event" | "time_series" | "geo" | "object" | "reasoning_claim" | "reasoning_record" | "reasoning_event" | "lifecycle_record" | "lifecycle_event";
-                                            /** @default {} */
-                                            properties: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    required: boolean;
-                                                    /** @enum {string} */
-                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                };
-                                            };
-                                        };
-                                    };
+                                    statements: string;
                                 } | null;
                                 scope: string;
                                 sections: {
@@ -27859,163 +26536,16 @@ export interface operations {
                                             } | {
                                                 /** @constant */
                                                 mutation: "put_schema";
-                                                registry: {
-                                                    /** @default {} */
-                                                    events: {
-                                                        [key: string]: {
-                                                            /** @default false */
-                                                            allow_additional_properties: boolean;
-                                                            /** @default {} */
-                                                            properties: {
-                                                                [key: string]: {
-                                                                    /** @default false */
-                                                                    required: boolean;
-                                                                    /** @enum {string} */
-                                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                                };
-                                                            };
-                                                            /** @default false */
-                                                            subject_required: boolean;
-                                                            /** @default [] */
-                                                            subject_types: string[];
-                                                        };
-                                                    };
+                                                /**
+                                                 * @description One engram's table catalogue, written as rrflowQL schema statements
+                                                 *     (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+                                                 *     parses, validates and prints it; the contract only bounds it.
+                                                 */
+                                                schema: {
                                                     migration: string;
-                                                    /**
-                                                     * @description Domains, categories and memberships of one engram catalogue. A kind or
-                                                     *     collection without an entry belongs to `default`, or to `rrflow` when its
-                                                     *     identity starts with `rrflow-`.
-                                                     */
-                                                    organisation?: {
-                                                        categories?: {
-                                                            [key: string]: {
-                                                                /** @enum {string} */
-                                                                cardinality: "single" | "multiple";
-                                                                description?: string;
-                                                                /** @default false */
-                                                                open: boolean;
-                                                                /** @default {} */
-                                                                tags: {
-                                                                    [key: string]: {
-                                                                        description?: string;
-                                                                        title: string;
-                                                                    };
-                                                                };
-                                                                /** @enum {string} */
-                                                                targets: "kinds" | "records" | "kinds_and_records";
-                                                                title: string;
-                                                            };
-                                                        };
-                                                        collection_domains?: {
-                                                            [key: string]: string;
-                                                        };
-                                                        domains?: {
-                                                            [key: string]: {
-                                                                description?: string;
-                                                                /** @description Omitted, or `default`, for a top-level domain. */
-                                                                parent?: string | null;
-                                                                title: string;
-                                                            };
-                                                        };
-                                                        kind_domains?: {
-                                                            [key: string]: string;
-                                                        };
-                                                        kind_tags?: {
-                                                            [key: string]: {
-                                                                /**
-                                                                 * @description A canonical public identifier component.
-                                                                 *
-                                                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                                 *     labels are separate data and may use arbitrary Unicode.
-                                                                 */
-                                                                category: string;
-                                                                /**
-                                                                 * @description A canonical public identifier component.
-                                                                 *
-                                                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                                 *     labels are separate data and may use arbitrary Unicode.
-                                                                 */
-                                                                tag: string;
-                                                            }[];
-                                                        };
-                                                    };
-                                                    /** @default {} */
-                                                    records: {
-                                                        [key: string]: {
-                                                            /** @default false */
-                                                            allow_additional_properties: boolean;
-                                                            /** @default {} */
-                                                            properties: {
-                                                                [key: string]: {
-                                                                    /** @default false */
-                                                                    required: boolean;
-                                                                    /** @enum {string} */
-                                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                                };
-                                                            };
-                                                            /** @default [] */
-                                                            unique_properties: string[];
-                                                        };
-                                                    };
-                                                    /** @default {} */
-                                                    relations: {
-                                                        [key: string]: {
-                                                            /** @default false */
-                                                            allow_additional_properties: boolean;
-                                                            /** @default [] */
-                                                            from: string[];
-                                                            /** Format: uint64 */
-                                                            max_incoming?: number | null;
-                                                            /** Format: uint64 */
-                                                            max_outgoing?: number | null;
-                                                            /**
-                                                             * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                             *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                             * @enum {string|null}
-                                                             */
-                                                            on_delete_from?: "reject" | "cascade" | null;
-                                                            /**
-                                                             * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                             *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                             * @enum {string|null}
-                                                             */
-                                                            on_delete_to?: "reject" | "cascade" | null;
-                                                            /** @default {} */
-                                                            properties: {
-                                                                [key: string]: {
-                                                                    /** @default false */
-                                                                    required: boolean;
-                                                                    /** @enum {string} */
-                                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                                };
-                                                            };
-                                                            /** @default [] */
-                                                            to: string[];
-                                                            /** @default false */
-                                                            unique_pair: boolean;
-                                                        };
-                                                    };
                                                     /** Format: uint64 */
                                                     revision: number;
-                                                    tables: {
-                                                        [key: string]: {
-                                                            /** @default false */
-                                                            allow_additional_properties: boolean;
-                                                            /** @enum {string} */
-                                                            mode: "strict" | "schemaless";
-                                                            /** @enum {string} */
-                                                            model: "document" | "relational" | "graph_node" | "graph_relation" | "key_value" | "vector" | "event" | "time_series" | "geo" | "object" | "reasoning_claim" | "reasoning_record" | "reasoning_event" | "lifecycle_record" | "lifecycle_event";
-                                                            /** @default {} */
-                                                            properties: {
-                                                                [key: string]: {
-                                                                    /** @default false */
-                                                                    required: boolean;
-                                                                    /** @enum {string} */
-                                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                                };
-                                                            };
-                                                        };
-                                                    };
+                                                    statements: string;
                                                 };
                                             } | {
                                                 /** @constant */
@@ -29918,163 +28448,16 @@ export interface operations {
                                         snapshot_id_sha256: string;
                                     }[];
                                 };
+                                /**
+                                 * @description One engram's table catalogue, written as rrflowQL schema statements
+                                 *     (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+                                 *     parses, validates and prints it; the contract only bounds it.
+                                 */
                                 schema?: {
-                                    /** @default {} */
-                                    events: {
-                                        [key: string]: {
-                                            /** @default false */
-                                            allow_additional_properties: boolean;
-                                            /** @default {} */
-                                            properties: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    required: boolean;
-                                                    /** @enum {string} */
-                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                };
-                                            };
-                                            /** @default false */
-                                            subject_required: boolean;
-                                            /** @default [] */
-                                            subject_types: string[];
-                                        };
-                                    };
                                     migration: string;
-                                    /**
-                                     * @description Domains, categories and memberships of one engram catalogue. A kind or
-                                     *     collection without an entry belongs to `default`, or to `rrflow` when its
-                                     *     identity starts with `rrflow-`.
-                                     */
-                                    organisation?: {
-                                        categories?: {
-                                            [key: string]: {
-                                                /** @enum {string} */
-                                                cardinality: "single" | "multiple";
-                                                description?: string;
-                                                /** @default false */
-                                                open: boolean;
-                                                /** @default {} */
-                                                tags: {
-                                                    [key: string]: {
-                                                        description?: string;
-                                                        title: string;
-                                                    };
-                                                };
-                                                /** @enum {string} */
-                                                targets: "kinds" | "records" | "kinds_and_records";
-                                                title: string;
-                                            };
-                                        };
-                                        collection_domains?: {
-                                            [key: string]: string;
-                                        };
-                                        domains?: {
-                                            [key: string]: {
-                                                description?: string;
-                                                /** @description Omitted, or `default`, for a top-level domain. */
-                                                parent?: string | null;
-                                                title: string;
-                                            };
-                                        };
-                                        kind_domains?: {
-                                            [key: string]: string;
-                                        };
-                                        kind_tags?: {
-                                            [key: string]: {
-                                                /**
-                                                 * @description A canonical public identifier component.
-                                                 *
-                                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                 *     labels are separate data and may use arbitrary Unicode.
-                                                 */
-                                                category: string;
-                                                /**
-                                                 * @description A canonical public identifier component.
-                                                 *
-                                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                 *     labels are separate data and may use arbitrary Unicode.
-                                                 */
-                                                tag: string;
-                                            }[];
-                                        };
-                                    };
-                                    /** @default {} */
-                                    records: {
-                                        [key: string]: {
-                                            /** @default false */
-                                            allow_additional_properties: boolean;
-                                            /** @default {} */
-                                            properties: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    required: boolean;
-                                                    /** @enum {string} */
-                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                };
-                                            };
-                                            /** @default [] */
-                                            unique_properties: string[];
-                                        };
-                                    };
-                                    /** @default {} */
-                                    relations: {
-                                        [key: string]: {
-                                            /** @default false */
-                                            allow_additional_properties: boolean;
-                                            /** @default [] */
-                                            from: string[];
-                                            /** Format: uint64 */
-                                            max_incoming?: number | null;
-                                            /** Format: uint64 */
-                                            max_outgoing?: number | null;
-                                            /**
-                                             * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                             *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                             * @enum {string|null}
-                                             */
-                                            on_delete_from?: "reject" | "cascade" | null;
-                                            /**
-                                             * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                             *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                             * @enum {string|null}
-                                             */
-                                            on_delete_to?: "reject" | "cascade" | null;
-                                            /** @default {} */
-                                            properties: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    required: boolean;
-                                                    /** @enum {string} */
-                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                };
-                                            };
-                                            /** @default [] */
-                                            to: string[];
-                                            /** @default false */
-                                            unique_pair: boolean;
-                                        };
-                                    };
                                     /** Format: uint64 */
                                     revision: number;
-                                    tables: {
-                                        [key: string]: {
-                                            /** @default false */
-                                            allow_additional_properties: boolean;
-                                            /** @enum {string} */
-                                            mode: "strict" | "schemaless";
-                                            /** @enum {string} */
-                                            model: "document" | "relational" | "graph_node" | "graph_relation" | "key_value" | "vector" | "event" | "time_series" | "geo" | "object" | "reasoning_claim" | "reasoning_record" | "reasoning_event" | "lifecycle_record" | "lifecycle_event";
-                                            /** @default {} */
-                                            properties: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    required: boolean;
-                                                    /** @enum {string} */
-                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                };
-                                            };
-                                        };
-                                    };
+                                    statements: string;
                                 } | null;
                                 scope: string;
                                 sections: {
@@ -38596,163 +36979,16 @@ export interface operations {
                             } | {
                                 /** @constant */
                                 mutation: "put_schema";
-                                registry: {
-                                    /** @default {} */
-                                    events?: {
-                                        [key: string]: {
-                                            /** @default false */
-                                            allow_additional_properties?: boolean;
-                                            /** @default {} */
-                                            properties?: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    required?: boolean;
-                                                    /** @enum {string} */
-                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                };
-                                            };
-                                            /** @default false */
-                                            subject_required?: boolean;
-                                            /** @default [] */
-                                            subject_types?: string[];
-                                        };
-                                    };
+                                /**
+                                 * @description One engram's table catalogue, written as rrflowQL schema statements
+                                 *     (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+                                 *     parses, validates and prints it; the contract only bounds it.
+                                 */
+                                schema: {
                                     migration: string;
-                                    /**
-                                     * @description Domains, categories and memberships of one engram catalogue. A kind or
-                                     *     collection without an entry belongs to `default`, or to `rrflow` when its
-                                     *     identity starts with `rrflow-`.
-                                     */
-                                    organisation?: {
-                                        categories?: {
-                                            [key: string]: {
-                                                /** @enum {string} */
-                                                cardinality: "single" | "multiple";
-                                                description?: string;
-                                                /** @default false */
-                                                open?: boolean;
-                                                /** @default {} */
-                                                tags?: {
-                                                    [key: string]: {
-                                                        description?: string;
-                                                        title: string;
-                                                    };
-                                                };
-                                                /** @enum {string} */
-                                                targets: "kinds" | "records" | "kinds_and_records";
-                                                title: string;
-                                            };
-                                        };
-                                        collection_domains?: {
-                                            [key: string]: string;
-                                        };
-                                        domains?: {
-                                            [key: string]: {
-                                                description?: string;
-                                                /** @description Omitted, or `default`, for a top-level domain. */
-                                                parent?: string | null;
-                                                title: string;
-                                            };
-                                        };
-                                        kind_domains?: {
-                                            [key: string]: string;
-                                        };
-                                        kind_tags?: {
-                                            [key: string]: {
-                                                /**
-                                                 * @description A canonical public identifier component.
-                                                 *
-                                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                 *     labels are separate data and may use arbitrary Unicode.
-                                                 */
-                                                category: string;
-                                                /**
-                                                 * @description A canonical public identifier component.
-                                                 *
-                                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                 *     labels are separate data and may use arbitrary Unicode.
-                                                 */
-                                                tag: string;
-                                            }[];
-                                        };
-                                    };
-                                    /** @default {} */
-                                    records?: {
-                                        [key: string]: {
-                                            /** @default false */
-                                            allow_additional_properties?: boolean;
-                                            /** @default {} */
-                                            properties?: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    required?: boolean;
-                                                    /** @enum {string} */
-                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                };
-                                            };
-                                            /** @default [] */
-                                            unique_properties?: string[];
-                                        };
-                                    };
-                                    /** @default {} */
-                                    relations?: {
-                                        [key: string]: {
-                                            /** @default false */
-                                            allow_additional_properties?: boolean;
-                                            /** @default [] */
-                                            from?: string[];
-                                            /** Format: uint64 */
-                                            max_incoming?: number | null;
-                                            /** Format: uint64 */
-                                            max_outgoing?: number | null;
-                                            /**
-                                             * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                             *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                             * @enum {string|null}
-                                             */
-                                            on_delete_from?: "reject" | "cascade" | null;
-                                            /**
-                                             * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                             *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                             * @enum {string|null}
-                                             */
-                                            on_delete_to?: "reject" | "cascade" | null;
-                                            /** @default {} */
-                                            properties?: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    required?: boolean;
-                                                    /** @enum {string} */
-                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                };
-                                            };
-                                            /** @default [] */
-                                            to?: string[];
-                                            /** @default false */
-                                            unique_pair?: boolean;
-                                        };
-                                    };
                                     /** Format: uint64 */
                                     revision: number;
-                                    tables: {
-                                        [key: string]: {
-                                            /** @default false */
-                                            allow_additional_properties?: boolean;
-                                            /** @enum {string} */
-                                            mode: "strict" | "schemaless";
-                                            /** @enum {string} */
-                                            model: "document" | "relational" | "graph_node" | "graph_relation" | "key_value" | "vector" | "event" | "time_series" | "geo" | "object" | "reasoning_claim" | "reasoning_record" | "reasoning_event" | "lifecycle_record" | "lifecycle_event";
-                                            /** @default {} */
-                                            properties?: {
-                                                [key: string]: {
-                                                    /** @default false */
-                                                    required?: boolean;
-                                                    /** @enum {string} */
-                                                    value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                };
-                                            };
-                                        };
-                                    };
+                                    statements: string;
                                 };
                             } | {
                                 /** @constant */
@@ -40764,163 +39000,16 @@ export interface operations {
                                         } | {
                                             /** @constant */
                                             mutation: "put_schema";
-                                            registry: {
-                                                /** @default {} */
-                                                events: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                        /** @default false */
-                                                        subject_required: boolean;
-                                                        /** @default [] */
-                                                        subject_types: string[];
-                                                    };
-                                                };
+                                            /**
+                                             * @description One engram's table catalogue, written as rrflowQL schema statements
+                                             *     (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+                                             *     parses, validates and prints it; the contract only bounds it.
+                                             */
+                                            schema: {
                                                 migration: string;
-                                                /**
-                                                 * @description Domains, categories and memberships of one engram catalogue. A kind or
-                                                 *     collection without an entry belongs to `default`, or to `rrflow` when its
-                                                 *     identity starts with `rrflow-`.
-                                                 */
-                                                organisation?: {
-                                                    categories?: {
-                                                        [key: string]: {
-                                                            /** @enum {string} */
-                                                            cardinality: "single" | "multiple";
-                                                            description?: string;
-                                                            /** @default false */
-                                                            open: boolean;
-                                                            /** @default {} */
-                                                            tags: {
-                                                                [key: string]: {
-                                                                    description?: string;
-                                                                    title: string;
-                                                                };
-                                                            };
-                                                            /** @enum {string} */
-                                                            targets: "kinds" | "records" | "kinds_and_records";
-                                                            title: string;
-                                                        };
-                                                    };
-                                                    collection_domains?: {
-                                                        [key: string]: string;
-                                                    };
-                                                    domains?: {
-                                                        [key: string]: {
-                                                            description?: string;
-                                                            /** @description Omitted, or `default`, for a top-level domain. */
-                                                            parent?: string | null;
-                                                            title: string;
-                                                        };
-                                                    };
-                                                    kind_domains?: {
-                                                        [key: string]: string;
-                                                    };
-                                                    kind_tags?: {
-                                                        [key: string]: {
-                                                            /**
-                                                             * @description A canonical public identifier component.
-                                                             *
-                                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                             *     labels are separate data and may use arbitrary Unicode.
-                                                             */
-                                                            category: string;
-                                                            /**
-                                                             * @description A canonical public identifier component.
-                                                             *
-                                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                             *     labels are separate data and may use arbitrary Unicode.
-                                                             */
-                                                            tag: string;
-                                                        }[];
-                                                    };
-                                                };
-                                                /** @default {} */
-                                                records: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                        /** @default [] */
-                                                        unique_properties: string[];
-                                                    };
-                                                };
-                                                /** @default {} */
-                                                relations: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @default [] */
-                                                        from: string[];
-                                                        /** Format: uint64 */
-                                                        max_incoming?: number | null;
-                                                        /** Format: uint64 */
-                                                        max_outgoing?: number | null;
-                                                        /**
-                                                         * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                         *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                         * @enum {string|null}
-                                                         */
-                                                        on_delete_from?: "reject" | "cascade" | null;
-                                                        /**
-                                                         * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                         *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                         * @enum {string|null}
-                                                         */
-                                                        on_delete_to?: "reject" | "cascade" | null;
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                        /** @default [] */
-                                                        to: string[];
-                                                        /** @default false */
-                                                        unique_pair: boolean;
-                                                    };
-                                                };
                                                 /** Format: uint64 */
                                                 revision: number;
-                                                tables: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @enum {string} */
-                                                        mode: "strict" | "schemaless";
-                                                        /** @enum {string} */
-                                                        model: "document" | "relational" | "graph_node" | "graph_relation" | "key_value" | "vector" | "event" | "time_series" | "geo" | "object" | "reasoning_claim" | "reasoning_record" | "reasoning_event" | "lifecycle_record" | "lifecycle_event";
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                    };
-                                                };
+                                                statements: string;
                                             };
                                         } | {
                                             /** @constant */
@@ -41828,163 +39917,16 @@ export interface operations {
                                         } | {
                                             /** @constant */
                                             mutation: "put_schema";
-                                            registry: {
-                                                /** @default {} */
-                                                events: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                        /** @default false */
-                                                        subject_required: boolean;
-                                                        /** @default [] */
-                                                        subject_types: string[];
-                                                    };
-                                                };
+                                            /**
+                                             * @description One engram's table catalogue, written as rrflowQL schema statements
+                                             *     (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+                                             *     parses, validates and prints it; the contract only bounds it.
+                                             */
+                                            schema: {
                                                 migration: string;
-                                                /**
-                                                 * @description Domains, categories and memberships of one engram catalogue. A kind or
-                                                 *     collection without an entry belongs to `default`, or to `rrflow` when its
-                                                 *     identity starts with `rrflow-`.
-                                                 */
-                                                organisation?: {
-                                                    categories?: {
-                                                        [key: string]: {
-                                                            /** @enum {string} */
-                                                            cardinality: "single" | "multiple";
-                                                            description?: string;
-                                                            /** @default false */
-                                                            open: boolean;
-                                                            /** @default {} */
-                                                            tags: {
-                                                                [key: string]: {
-                                                                    description?: string;
-                                                                    title: string;
-                                                                };
-                                                            };
-                                                            /** @enum {string} */
-                                                            targets: "kinds" | "records" | "kinds_and_records";
-                                                            title: string;
-                                                        };
-                                                    };
-                                                    collection_domains?: {
-                                                        [key: string]: string;
-                                                    };
-                                                    domains?: {
-                                                        [key: string]: {
-                                                            description?: string;
-                                                            /** @description Omitted, or `default`, for a top-level domain. */
-                                                            parent?: string | null;
-                                                            title: string;
-                                                        };
-                                                    };
-                                                    kind_domains?: {
-                                                        [key: string]: string;
-                                                    };
-                                                    kind_tags?: {
-                                                        [key: string]: {
-                                                            /**
-                                                             * @description A canonical public identifier component.
-                                                             *
-                                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                             *     labels are separate data and may use arbitrary Unicode.
-                                                             */
-                                                            category: string;
-                                                            /**
-                                                             * @description A canonical public identifier component.
-                                                             *
-                                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                             *     labels are separate data and may use arbitrary Unicode.
-                                                             */
-                                                            tag: string;
-                                                        }[];
-                                                    };
-                                                };
-                                                /** @default {} */
-                                                records: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                        /** @default [] */
-                                                        unique_properties: string[];
-                                                    };
-                                                };
-                                                /** @default {} */
-                                                relations: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @default [] */
-                                                        from: string[];
-                                                        /** Format: uint64 */
-                                                        max_incoming?: number | null;
-                                                        /** Format: uint64 */
-                                                        max_outgoing?: number | null;
-                                                        /**
-                                                         * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                         *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                         * @enum {string|null}
-                                                         */
-                                                        on_delete_from?: "reject" | "cascade" | null;
-                                                        /**
-                                                         * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                         *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                         * @enum {string|null}
-                                                         */
-                                                        on_delete_to?: "reject" | "cascade" | null;
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                        /** @default [] */
-                                                        to: string[];
-                                                        /** @default false */
-                                                        unique_pair: boolean;
-                                                    };
-                                                };
                                                 /** Format: uint64 */
                                                 revision: number;
-                                                tables: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @enum {string} */
-                                                        mode: "strict" | "schemaless";
-                                                        /** @enum {string} */
-                                                        model: "document" | "relational" | "graph_node" | "graph_relation" | "key_value" | "vector" | "event" | "time_series" | "geo" | "object" | "reasoning_claim" | "reasoning_record" | "reasoning_event" | "lifecycle_record" | "lifecycle_event";
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                    };
-                                                };
+                                                statements: string;
                                             };
                                         } | {
                                             /** @constant */
@@ -49298,163 +47240,16 @@ export interface operations {
                         } | {
                             /** @constant */
                             mutation: "put_schema";
-                            registry: {
-                                /** @default {} */
-                                events?: {
-                                    [key: string]: {
-                                        /** @default false */
-                                        allow_additional_properties?: boolean;
-                                        /** @default {} */
-                                        properties?: {
-                                            [key: string]: {
-                                                /** @default false */
-                                                required?: boolean;
-                                                /** @enum {string} */
-                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                            };
-                                        };
-                                        /** @default false */
-                                        subject_required?: boolean;
-                                        /** @default [] */
-                                        subject_types?: string[];
-                                    };
-                                };
+                            /**
+                             * @description One engram's table catalogue, written as rrflowQL schema statements
+                             *     (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+                             *     parses, validates and prints it; the contract only bounds it.
+                             */
+                            schema: {
                                 migration: string;
-                                /**
-                                 * @description Domains, categories and memberships of one engram catalogue. A kind or
-                                 *     collection without an entry belongs to `default`, or to `rrflow` when its
-                                 *     identity starts with `rrflow-`.
-                                 */
-                                organisation?: {
-                                    categories?: {
-                                        [key: string]: {
-                                            /** @enum {string} */
-                                            cardinality: "single" | "multiple";
-                                            description?: string;
-                                            /** @default false */
-                                            open?: boolean;
-                                            /** @default {} */
-                                            tags?: {
-                                                [key: string]: {
-                                                    description?: string;
-                                                    title: string;
-                                                };
-                                            };
-                                            /** @enum {string} */
-                                            targets: "kinds" | "records" | "kinds_and_records";
-                                            title: string;
-                                        };
-                                    };
-                                    collection_domains?: {
-                                        [key: string]: string;
-                                    };
-                                    domains?: {
-                                        [key: string]: {
-                                            description?: string;
-                                            /** @description Omitted, or `default`, for a top-level domain. */
-                                            parent?: string | null;
-                                            title: string;
-                                        };
-                                    };
-                                    kind_domains?: {
-                                        [key: string]: string;
-                                    };
-                                    kind_tags?: {
-                                        [key: string]: {
-                                            /**
-                                             * @description A canonical public identifier component.
-                                             *
-                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                             *     labels are separate data and may use arbitrary Unicode.
-                                             */
-                                            category: string;
-                                            /**
-                                             * @description A canonical public identifier component.
-                                             *
-                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                             *     labels are separate data and may use arbitrary Unicode.
-                                             */
-                                            tag: string;
-                                        }[];
-                                    };
-                                };
-                                /** @default {} */
-                                records?: {
-                                    [key: string]: {
-                                        /** @default false */
-                                        allow_additional_properties?: boolean;
-                                        /** @default {} */
-                                        properties?: {
-                                            [key: string]: {
-                                                /** @default false */
-                                                required?: boolean;
-                                                /** @enum {string} */
-                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                            };
-                                        };
-                                        /** @default [] */
-                                        unique_properties?: string[];
-                                    };
-                                };
-                                /** @default {} */
-                                relations?: {
-                                    [key: string]: {
-                                        /** @default false */
-                                        allow_additional_properties?: boolean;
-                                        /** @default [] */
-                                        from?: string[];
-                                        /** Format: uint64 */
-                                        max_incoming?: number | null;
-                                        /** Format: uint64 */
-                                        max_outgoing?: number | null;
-                                        /**
-                                         * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                         *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                         * @enum {string|null}
-                                         */
-                                        on_delete_from?: "reject" | "cascade" | null;
-                                        /**
-                                         * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                         *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                         * @enum {string|null}
-                                         */
-                                        on_delete_to?: "reject" | "cascade" | null;
-                                        /** @default {} */
-                                        properties?: {
-                                            [key: string]: {
-                                                /** @default false */
-                                                required?: boolean;
-                                                /** @enum {string} */
-                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                            };
-                                        };
-                                        /** @default [] */
-                                        to?: string[];
-                                        /** @default false */
-                                        unique_pair?: boolean;
-                                    };
-                                };
                                 /** Format: uint64 */
                                 revision: number;
-                                tables: {
-                                    [key: string]: {
-                                        /** @default false */
-                                        allow_additional_properties?: boolean;
-                                        /** @enum {string} */
-                                        mode: "strict" | "schemaless";
-                                        /** @enum {string} */
-                                        model: "document" | "relational" | "graph_node" | "graph_relation" | "key_value" | "vector" | "event" | "time_series" | "geo" | "object" | "reasoning_claim" | "reasoning_record" | "reasoning_event" | "lifecycle_record" | "lifecycle_event";
-                                        /** @default {} */
-                                        properties?: {
-                                            [key: string]: {
-                                                /** @default false */
-                                                required?: boolean;
-                                                /** @enum {string} */
-                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                            };
-                                        };
-                                    };
-                                };
+                                statements: string;
                             };
                         } | {
                             /** @constant */
@@ -50399,163 +48194,16 @@ export interface operations {
                         } | {
                             /** @constant */
                             mutation: "put_schema";
-                            registry: {
-                                /** @default {} */
-                                events?: {
-                                    [key: string]: {
-                                        /** @default false */
-                                        allow_additional_properties?: boolean;
-                                        /** @default {} */
-                                        properties?: {
-                                            [key: string]: {
-                                                /** @default false */
-                                                required?: boolean;
-                                                /** @enum {string} */
-                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                            };
-                                        };
-                                        /** @default false */
-                                        subject_required?: boolean;
-                                        /** @default [] */
-                                        subject_types?: string[];
-                                    };
-                                };
+                            /**
+                             * @description One engram's table catalogue, written as rrflowQL schema statements
+                             *     (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+                             *     parses, validates and prints it; the contract only bounds it.
+                             */
+                            schema: {
                                 migration: string;
-                                /**
-                                 * @description Domains, categories and memberships of one engram catalogue. A kind or
-                                 *     collection without an entry belongs to `default`, or to `rrflow` when its
-                                 *     identity starts with `rrflow-`.
-                                 */
-                                organisation?: {
-                                    categories?: {
-                                        [key: string]: {
-                                            /** @enum {string} */
-                                            cardinality: "single" | "multiple";
-                                            description?: string;
-                                            /** @default false */
-                                            open?: boolean;
-                                            /** @default {} */
-                                            tags?: {
-                                                [key: string]: {
-                                                    description?: string;
-                                                    title: string;
-                                                };
-                                            };
-                                            /** @enum {string} */
-                                            targets: "kinds" | "records" | "kinds_and_records";
-                                            title: string;
-                                        };
-                                    };
-                                    collection_domains?: {
-                                        [key: string]: string;
-                                    };
-                                    domains?: {
-                                        [key: string]: {
-                                            description?: string;
-                                            /** @description Omitted, or `default`, for a top-level domain. */
-                                            parent?: string | null;
-                                            title: string;
-                                        };
-                                    };
-                                    kind_domains?: {
-                                        [key: string]: string;
-                                    };
-                                    kind_tags?: {
-                                        [key: string]: {
-                                            /**
-                                             * @description A canonical public identifier component.
-                                             *
-                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                             *     labels are separate data and may use arbitrary Unicode.
-                                             */
-                                            category: string;
-                                            /**
-                                             * @description A canonical public identifier component.
-                                             *
-                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                             *     labels are separate data and may use arbitrary Unicode.
-                                             */
-                                            tag: string;
-                                        }[];
-                                    };
-                                };
-                                /** @default {} */
-                                records?: {
-                                    [key: string]: {
-                                        /** @default false */
-                                        allow_additional_properties?: boolean;
-                                        /** @default {} */
-                                        properties?: {
-                                            [key: string]: {
-                                                /** @default false */
-                                                required?: boolean;
-                                                /** @enum {string} */
-                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                            };
-                                        };
-                                        /** @default [] */
-                                        unique_properties?: string[];
-                                    };
-                                };
-                                /** @default {} */
-                                relations?: {
-                                    [key: string]: {
-                                        /** @default false */
-                                        allow_additional_properties?: boolean;
-                                        /** @default [] */
-                                        from?: string[];
-                                        /** Format: uint64 */
-                                        max_incoming?: number | null;
-                                        /** Format: uint64 */
-                                        max_outgoing?: number | null;
-                                        /**
-                                         * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                         *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                         * @enum {string|null}
-                                         */
-                                        on_delete_from?: "reject" | "cascade" | null;
-                                        /**
-                                         * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                         *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                         * @enum {string|null}
-                                         */
-                                        on_delete_to?: "reject" | "cascade" | null;
-                                        /** @default {} */
-                                        properties?: {
-                                            [key: string]: {
-                                                /** @default false */
-                                                required?: boolean;
-                                                /** @enum {string} */
-                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                            };
-                                        };
-                                        /** @default [] */
-                                        to?: string[];
-                                        /** @default false */
-                                        unique_pair?: boolean;
-                                    };
-                                };
                                 /** Format: uint64 */
                                 revision: number;
-                                tables: {
-                                    [key: string]: {
-                                        /** @default false */
-                                        allow_additional_properties?: boolean;
-                                        /** @enum {string} */
-                                        mode: "strict" | "schemaless";
-                                        /** @enum {string} */
-                                        model: "document" | "relational" | "graph_node" | "graph_relation" | "key_value" | "vector" | "event" | "time_series" | "geo" | "object" | "reasoning_claim" | "reasoning_record" | "reasoning_event" | "lifecycle_record" | "lifecycle_event";
-                                        /** @default {} */
-                                        properties?: {
-                                            [key: string]: {
-                                                /** @default false */
-                                                required?: boolean;
-                                                /** @enum {string} */
-                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                            };
-                                        };
-                                    };
-                                };
+                                statements: string;
                             };
                         } | {
                             /** @constant */
@@ -51389,163 +49037,16 @@ export interface operations {
                                 } | {
                                     /** @constant */
                                     mutation: "put_schema";
-                                    registry: {
-                                        /** @default {} */
-                                        events: {
-                                            [key: string]: {
-                                                /** @default false */
-                                                allow_additional_properties: boolean;
-                                                /** @default {} */
-                                                properties: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        required: boolean;
-                                                        /** @enum {string} */
-                                                        value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                    };
-                                                };
-                                                /** @default false */
-                                                subject_required: boolean;
-                                                /** @default [] */
-                                                subject_types: string[];
-                                            };
-                                        };
+                                    /**
+                                     * @description One engram's table catalogue, written as rrflowQL schema statements
+                                     *     (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+                                     *     parses, validates and prints it; the contract only bounds it.
+                                     */
+                                    schema: {
                                         migration: string;
-                                        /**
-                                         * @description Domains, categories and memberships of one engram catalogue. A kind or
-                                         *     collection without an entry belongs to `default`, or to `rrflow` when its
-                                         *     identity starts with `rrflow-`.
-                                         */
-                                        organisation?: {
-                                            categories?: {
-                                                [key: string]: {
-                                                    /** @enum {string} */
-                                                    cardinality: "single" | "multiple";
-                                                    description?: string;
-                                                    /** @default false */
-                                                    open: boolean;
-                                                    /** @default {} */
-                                                    tags: {
-                                                        [key: string]: {
-                                                            description?: string;
-                                                            title: string;
-                                                        };
-                                                    };
-                                                    /** @enum {string} */
-                                                    targets: "kinds" | "records" | "kinds_and_records";
-                                                    title: string;
-                                                };
-                                            };
-                                            collection_domains?: {
-                                                [key: string]: string;
-                                            };
-                                            domains?: {
-                                                [key: string]: {
-                                                    description?: string;
-                                                    /** @description Omitted, or `default`, for a top-level domain. */
-                                                    parent?: string | null;
-                                                    title: string;
-                                                };
-                                            };
-                                            kind_domains?: {
-                                                [key: string]: string;
-                                            };
-                                            kind_tags?: {
-                                                [key: string]: {
-                                                    /**
-                                                     * @description A canonical public identifier component.
-                                                     *
-                                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                     *     labels are separate data and may use arbitrary Unicode.
-                                                     */
-                                                    category: string;
-                                                    /**
-                                                     * @description A canonical public identifier component.
-                                                     *
-                                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                     *     labels are separate data and may use arbitrary Unicode.
-                                                     */
-                                                    tag: string;
-                                                }[];
-                                            };
-                                        };
-                                        /** @default {} */
-                                        records: {
-                                            [key: string]: {
-                                                /** @default false */
-                                                allow_additional_properties: boolean;
-                                                /** @default {} */
-                                                properties: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        required: boolean;
-                                                        /** @enum {string} */
-                                                        value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                    };
-                                                };
-                                                /** @default [] */
-                                                unique_properties: string[];
-                                            };
-                                        };
-                                        /** @default {} */
-                                        relations: {
-                                            [key: string]: {
-                                                /** @default false */
-                                                allow_additional_properties: boolean;
-                                                /** @default [] */
-                                                from: string[];
-                                                /** Format: uint64 */
-                                                max_incoming?: number | null;
-                                                /** Format: uint64 */
-                                                max_outgoing?: number | null;
-                                                /**
-                                                 * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                 *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                 * @enum {string|null}
-                                                 */
-                                                on_delete_from?: "reject" | "cascade" | null;
-                                                /**
-                                                 * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                 *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                 * @enum {string|null}
-                                                 */
-                                                on_delete_to?: "reject" | "cascade" | null;
-                                                /** @default {} */
-                                                properties: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        required: boolean;
-                                                        /** @enum {string} */
-                                                        value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                    };
-                                                };
-                                                /** @default [] */
-                                                to: string[];
-                                                /** @default false */
-                                                unique_pair: boolean;
-                                            };
-                                        };
                                         /** Format: uint64 */
                                         revision: number;
-                                        tables: {
-                                            [key: string]: {
-                                                /** @default false */
-                                                allow_additional_properties: boolean;
-                                                /** @enum {string} */
-                                                mode: "strict" | "schemaless";
-                                                /** @enum {string} */
-                                                model: "document" | "relational" | "graph_node" | "graph_relation" | "key_value" | "vector" | "event" | "time_series" | "geo" | "object" | "reasoning_claim" | "reasoning_record" | "reasoning_event" | "lifecycle_record" | "lifecycle_event";
-                                                /** @default {} */
-                                                properties: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        required: boolean;
-                                                        /** @enum {string} */
-                                                        value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                    };
-                                                };
-                                            };
-                                        };
+                                        statements: string;
                                     };
                                 } | {
                                     /** @constant */
@@ -52380,163 +49881,16 @@ export interface operations {
                                         } | {
                                             /** @constant */
                                             mutation: "put_schema";
-                                            registry: {
-                                                /** @default {} */
-                                                events: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                        /** @default false */
-                                                        subject_required: boolean;
-                                                        /** @default [] */
-                                                        subject_types: string[];
-                                                    };
-                                                };
+                                            /**
+                                             * @description One engram's table catalogue, written as rrflowQL schema statements
+                                             *     (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+                                             *     parses, validates and prints it; the contract only bounds it.
+                                             */
+                                            schema: {
                                                 migration: string;
-                                                /**
-                                                 * @description Domains, categories and memberships of one engram catalogue. A kind or
-                                                 *     collection without an entry belongs to `default`, or to `rrflow` when its
-                                                 *     identity starts with `rrflow-`.
-                                                 */
-                                                organisation?: {
-                                                    categories?: {
-                                                        [key: string]: {
-                                                            /** @enum {string} */
-                                                            cardinality: "single" | "multiple";
-                                                            description?: string;
-                                                            /** @default false */
-                                                            open: boolean;
-                                                            /** @default {} */
-                                                            tags: {
-                                                                [key: string]: {
-                                                                    description?: string;
-                                                                    title: string;
-                                                                };
-                                                            };
-                                                            /** @enum {string} */
-                                                            targets: "kinds" | "records" | "kinds_and_records";
-                                                            title: string;
-                                                        };
-                                                    };
-                                                    collection_domains?: {
-                                                        [key: string]: string;
-                                                    };
-                                                    domains?: {
-                                                        [key: string]: {
-                                                            description?: string;
-                                                            /** @description Omitted, or `default`, for a top-level domain. */
-                                                            parent?: string | null;
-                                                            title: string;
-                                                        };
-                                                    };
-                                                    kind_domains?: {
-                                                        [key: string]: string;
-                                                    };
-                                                    kind_tags?: {
-                                                        [key: string]: {
-                                                            /**
-                                                             * @description A canonical public identifier component.
-                                                             *
-                                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                             *     labels are separate data and may use arbitrary Unicode.
-                                                             */
-                                                            category: string;
-                                                            /**
-                                                             * @description A canonical public identifier component.
-                                                             *
-                                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                             *     labels are separate data and may use arbitrary Unicode.
-                                                             */
-                                                            tag: string;
-                                                        }[];
-                                                    };
-                                                };
-                                                /** @default {} */
-                                                records: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                        /** @default [] */
-                                                        unique_properties: string[];
-                                                    };
-                                                };
-                                                /** @default {} */
-                                                relations: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @default [] */
-                                                        from: string[];
-                                                        /** Format: uint64 */
-                                                        max_incoming?: number | null;
-                                                        /** Format: uint64 */
-                                                        max_outgoing?: number | null;
-                                                        /**
-                                                         * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                         *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                         * @enum {string|null}
-                                                         */
-                                                        on_delete_from?: "reject" | "cascade" | null;
-                                                        /**
-                                                         * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                         *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                         * @enum {string|null}
-                                                         */
-                                                        on_delete_to?: "reject" | "cascade" | null;
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                        /** @default [] */
-                                                        to: string[];
-                                                        /** @default false */
-                                                        unique_pair: boolean;
-                                                    };
-                                                };
                                                 /** Format: uint64 */
                                                 revision: number;
-                                                tables: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @enum {string} */
-                                                        mode: "strict" | "schemaless";
-                                                        /** @enum {string} */
-                                                        model: "document" | "relational" | "graph_node" | "graph_relation" | "key_value" | "vector" | "event" | "time_series" | "geo" | "object" | "reasoning_claim" | "reasoning_record" | "reasoning_event" | "lifecycle_record" | "lifecycle_event";
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                    };
-                                                };
+                                                statements: string;
                                             };
                                         } | {
                                             /** @constant */
@@ -53426,163 +50780,16 @@ export interface operations {
                                 } | {
                                     /** @constant */
                                     mutation: "put_schema";
-                                    registry: {
-                                        /** @default {} */
-                                        events: {
-                                            [key: string]: {
-                                                /** @default false */
-                                                allow_additional_properties: boolean;
-                                                /** @default {} */
-                                                properties: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        required: boolean;
-                                                        /** @enum {string} */
-                                                        value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                    };
-                                                };
-                                                /** @default false */
-                                                subject_required: boolean;
-                                                /** @default [] */
-                                                subject_types: string[];
-                                            };
-                                        };
+                                    /**
+                                     * @description One engram's table catalogue, written as rrflowQL schema statements
+                                     *     (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+                                     *     parses, validates and prints it; the contract only bounds it.
+                                     */
+                                    schema: {
                                         migration: string;
-                                        /**
-                                         * @description Domains, categories and memberships of one engram catalogue. A kind or
-                                         *     collection without an entry belongs to `default`, or to `rrflow` when its
-                                         *     identity starts with `rrflow-`.
-                                         */
-                                        organisation?: {
-                                            categories?: {
-                                                [key: string]: {
-                                                    /** @enum {string} */
-                                                    cardinality: "single" | "multiple";
-                                                    description?: string;
-                                                    /** @default false */
-                                                    open: boolean;
-                                                    /** @default {} */
-                                                    tags: {
-                                                        [key: string]: {
-                                                            description?: string;
-                                                            title: string;
-                                                        };
-                                                    };
-                                                    /** @enum {string} */
-                                                    targets: "kinds" | "records" | "kinds_and_records";
-                                                    title: string;
-                                                };
-                                            };
-                                            collection_domains?: {
-                                                [key: string]: string;
-                                            };
-                                            domains?: {
-                                                [key: string]: {
-                                                    description?: string;
-                                                    /** @description Omitted, or `default`, for a top-level domain. */
-                                                    parent?: string | null;
-                                                    title: string;
-                                                };
-                                            };
-                                            kind_domains?: {
-                                                [key: string]: string;
-                                            };
-                                            kind_tags?: {
-                                                [key: string]: {
-                                                    /**
-                                                     * @description A canonical public identifier component.
-                                                     *
-                                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                     *     labels are separate data and may use arbitrary Unicode.
-                                                     */
-                                                    category: string;
-                                                    /**
-                                                     * @description A canonical public identifier component.
-                                                     *
-                                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                     *     labels are separate data and may use arbitrary Unicode.
-                                                     */
-                                                    tag: string;
-                                                }[];
-                                            };
-                                        };
-                                        /** @default {} */
-                                        records: {
-                                            [key: string]: {
-                                                /** @default false */
-                                                allow_additional_properties: boolean;
-                                                /** @default {} */
-                                                properties: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        required: boolean;
-                                                        /** @enum {string} */
-                                                        value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                    };
-                                                };
-                                                /** @default [] */
-                                                unique_properties: string[];
-                                            };
-                                        };
-                                        /** @default {} */
-                                        relations: {
-                                            [key: string]: {
-                                                /** @default false */
-                                                allow_additional_properties: boolean;
-                                                /** @default [] */
-                                                from: string[];
-                                                /** Format: uint64 */
-                                                max_incoming?: number | null;
-                                                /** Format: uint64 */
-                                                max_outgoing?: number | null;
-                                                /**
-                                                 * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                 *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                 * @enum {string|null}
-                                                 */
-                                                on_delete_from?: "reject" | "cascade" | null;
-                                                /**
-                                                 * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                 *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                 * @enum {string|null}
-                                                 */
-                                                on_delete_to?: "reject" | "cascade" | null;
-                                                /** @default {} */
-                                                properties: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        required: boolean;
-                                                        /** @enum {string} */
-                                                        value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                    };
-                                                };
-                                                /** @default [] */
-                                                to: string[];
-                                                /** @default false */
-                                                unique_pair: boolean;
-                                            };
-                                        };
                                         /** Format: uint64 */
                                         revision: number;
-                                        tables: {
-                                            [key: string]: {
-                                                /** @default false */
-                                                allow_additional_properties: boolean;
-                                                /** @enum {string} */
-                                                mode: "strict" | "schemaless";
-                                                /** @enum {string} */
-                                                model: "document" | "relational" | "graph_node" | "graph_relation" | "key_value" | "vector" | "event" | "time_series" | "geo" | "object" | "reasoning_claim" | "reasoning_record" | "reasoning_event" | "lifecycle_record" | "lifecycle_event";
-                                                /** @default {} */
-                                                properties: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        required: boolean;
-                                                        /** @enum {string} */
-                                                        value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                    };
-                                                };
-                                            };
-                                        };
+                                        statements: string;
                                     };
                                 } | {
                                     /** @constant */
@@ -54417,163 +51624,16 @@ export interface operations {
                                         } | {
                                             /** @constant */
                                             mutation: "put_schema";
-                                            registry: {
-                                                /** @default {} */
-                                                events: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                        /** @default false */
-                                                        subject_required: boolean;
-                                                        /** @default [] */
-                                                        subject_types: string[];
-                                                    };
-                                                };
+                                            /**
+                                             * @description One engram's table catalogue, written as rrflowQL schema statements
+                                             *     (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+                                             *     parses, validates and prints it; the contract only bounds it.
+                                             */
+                                            schema: {
                                                 migration: string;
-                                                /**
-                                                 * @description Domains, categories and memberships of one engram catalogue. A kind or
-                                                 *     collection without an entry belongs to `default`, or to `rrflow` when its
-                                                 *     identity starts with `rrflow-`.
-                                                 */
-                                                organisation?: {
-                                                    categories?: {
-                                                        [key: string]: {
-                                                            /** @enum {string} */
-                                                            cardinality: "single" | "multiple";
-                                                            description?: string;
-                                                            /** @default false */
-                                                            open: boolean;
-                                                            /** @default {} */
-                                                            tags: {
-                                                                [key: string]: {
-                                                                    description?: string;
-                                                                    title: string;
-                                                                };
-                                                            };
-                                                            /** @enum {string} */
-                                                            targets: "kinds" | "records" | "kinds_and_records";
-                                                            title: string;
-                                                        };
-                                                    };
-                                                    collection_domains?: {
-                                                        [key: string]: string;
-                                                    };
-                                                    domains?: {
-                                                        [key: string]: {
-                                                            description?: string;
-                                                            /** @description Omitted, or `default`, for a top-level domain. */
-                                                            parent?: string | null;
-                                                            title: string;
-                                                        };
-                                                    };
-                                                    kind_domains?: {
-                                                        [key: string]: string;
-                                                    };
-                                                    kind_tags?: {
-                                                        [key: string]: {
-                                                            /**
-                                                             * @description A canonical public identifier component.
-                                                             *
-                                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                             *     labels are separate data and may use arbitrary Unicode.
-                                                             */
-                                                            category: string;
-                                                            /**
-                                                             * @description A canonical public identifier component.
-                                                             *
-                                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
-                                                             *     labels are separate data and may use arbitrary Unicode.
-                                                             */
-                                                            tag: string;
-                                                        }[];
-                                                    };
-                                                };
-                                                /** @default {} */
-                                                records: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                        /** @default [] */
-                                                        unique_properties: string[];
-                                                    };
-                                                };
-                                                /** @default {} */
-                                                relations: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @default [] */
-                                                        from: string[];
-                                                        /** Format: uint64 */
-                                                        max_incoming?: number | null;
-                                                        /** Format: uint64 */
-                                                        max_outgoing?: number | null;
-                                                        /**
-                                                         * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                         *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                         * @enum {string|null}
-                                                         */
-                                                        on_delete_from?: "reject" | "cascade" | null;
-                                                        /**
-                                                         * @description Native edge endpoint policy. Omitted rules reject a dangling retirement.
-                                                         *     CASCADE retires the edge identity; it does not delete the opposite record.
-                                                         * @enum {string|null}
-                                                         */
-                                                        on_delete_to?: "reject" | "cascade" | null;
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                        /** @default [] */
-                                                        to: string[];
-                                                        /** @default false */
-                                                        unique_pair: boolean;
-                                                    };
-                                                };
                                                 /** Format: uint64 */
                                                 revision: number;
-                                                tables: {
-                                                    [key: string]: {
-                                                        /** @default false */
-                                                        allow_additional_properties: boolean;
-                                                        /** @enum {string} */
-                                                        mode: "strict" | "schemaless";
-                                                        /** @enum {string} */
-                                                        model: "document" | "relational" | "graph_node" | "graph_relation" | "key_value" | "vector" | "event" | "time_series" | "geo" | "object" | "reasoning_claim" | "reasoning_record" | "reasoning_event" | "lifecycle_record" | "lifecycle_event";
-                                                        /** @default {} */
-                                                        properties: {
-                                                            [key: string]: {
-                                                                /** @default false */
-                                                                required: boolean;
-                                                                /** @enum {string} */
-                                                                value_type: "null" | "bool" | "integer" | "unsigned" | "decimal" | "string" | "digest" | "list" | "map";
-                                                            };
-                                                        };
-                                                    };
-                                                };
+                                                statements: string;
                                             };
                                         } | {
                                             /** @constant */

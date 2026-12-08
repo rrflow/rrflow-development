@@ -169,7 +169,7 @@ impl RrdEngine {
                 catalogue,
                 idempotent_replay: false,
             }),
-            Err(error @ rrflow_db::Error::ControlConflict(_)) => {
+            Err(error @ rrflow_kv::Error::ControlConflict(_)) => {
                 if let Some(catalogue) = self.knowledge_receipt(
                     &receipt_key,
                     session_id,

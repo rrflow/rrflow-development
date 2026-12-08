@@ -79,19 +79,9 @@ pub(super) fn quantization_build_list_activate_retire_update_and_recovery_share_
         &lease,
         300,
         std::iter::once(TransactionMutation::PutSchema {
-            registry: vector_fixture_schema(
+            schema: vector_fixture_schema(
                 "install quantization fixture schema",
-                DataRecordSchema {
-                    properties: BTreeMap::from([(
-                        "body".into(),
-                        DataPropertySchema {
-                            value_type: DataValueType::String,
-                            required: false,
-                        },
-                    )]),
-                    allow_additional_properties: true,
-                    ..DataRecordSchema::default()
-                },
+                "(body string) OPEN",
             ),
         })
         .chain((0..12).flat_map(|row| {

@@ -1,7 +1,7 @@
 use rrd_contract::{CanonicalId, InstallationTargetKind};
 use rrd_engine::RrdEngine;
 use rrd_server::RrdHttpServer;
-use rrflow_db::RrflowKvStore;
+use rrflow_kv::RrflowKvStore;
 use rrflow_security::{Action, SecurityRepository};
 use serde_json::{json, Value};
 use std::io::Write as _;

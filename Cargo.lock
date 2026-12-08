@@ -5712,8 +5712,8 @@ dependencies = [
  "rrd-engine",
  "rrd-server",
  "rrflow-core",
- "rrflow-db",
  "rrflow-engram",
+ "rrflow-kv",
  "rrflow-security",
  "rustls",
  "serde",
@@ -5750,10 +5750,10 @@ dependencies = [
  "rrflow-cld",
  "rrflow-core",
  "rrflow-cx",
- "rrflow-db",
  "rrflow-engram",
  "rrflow-inference",
  "rrflow-knowledge",
+ "rrflow-kv",
  "rrflow-mx",
  "rrflow-observability",
  "rrflow-ql",
@@ -5785,8 +5785,8 @@ dependencies = [
  "rrd-contract",
  "rrd-engine",
  "rrflow-core",
- "rrflow-db",
  "rrflow-engram",
+ "rrflow-kv",
  "rrflow-security",
  "rustls",
  "rustls-pemfile",
@@ -5842,7 +5842,7 @@ dependencies = [
  "parquet",
  "rrflow-arrow",
  "rrflow-core",
- "rrflow-db",
+ "rrflow-kv",
  "serde",
  "serde_json",
  "tempfile",
@@ -5862,8 +5862,8 @@ dependencies = [
  "rrd-engine",
  "rrd-server",
  "rrflow-core",
- "rrflow-db",
  "rrflow-engram",
+ "rrflow-kv",
  "rrflow-lab-qualification-storage",
  "rrflow-ql",
  "rrflow-security",
@@ -5894,7 +5894,7 @@ dependencies = [
  "openraft",
  "rcgen",
  "rrflow-core",
- "rrflow-db",
+ "rrflow-kv",
  "rrflow-lsm",
  "rrflow-mx",
  "rustls",
@@ -5926,24 +5926,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "rrflow-db"
-version = "1.0.0"
-dependencies = [
- "fjall",
- "rrflow-core",
- "rrflow-lsm",
- "rrflow-mx",
- "rrflow-tx",
- "serde",
- "serde_json",
- "sha2",
- "tempfile",
- "tracing",
- "tracing-subscriber",
- "unicode-normalization",
-]
-
-[[package]]
 name = "rrflow-edge"
 version = "1.0.0"
 dependencies = [
@@ -5958,7 +5940,7 @@ version = "1.0.0"
 dependencies = [
  "rrd-contract",
  "rrflow-core",
- "rrflow-db",
+ "rrflow-kv",
  "rrflow-mx",
  "serde",
  "serde_json",
@@ -5975,7 +5957,7 @@ dependencies = [
  "fastembed",
  "rrd-contract",
  "rrflow-core",
- "rrflow-db",
+ "rrflow-kv",
  "rrflow-mx",
  "serde",
  "serde_json",
@@ -5994,6 +5976,24 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+]
+
+[[package]]
+name = "rrflow-kv"
+version = "1.0.0"
+dependencies = [
+ "fjall",
+ "rrflow-core",
+ "rrflow-lsm",
+ "rrflow-mx",
+ "rrflow-tx",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "tracing",
+ "tracing-subscriber",
+ "unicode-normalization",
 ]
 
 [[package]]
@@ -6153,7 +6153,7 @@ dependencies = [
  "rrd-engine",
  "rrd-server",
  "rrflow-core",
- "rrflow-db",
+ "rrflow-kv",
  "rrflow-security",
  "serde",
  "serde_json",
@@ -6191,7 +6191,7 @@ dependencies = [
  "futures-timer",
  "rrflow-arrow",
  "rrflow-core",
- "rrflow-db",
+ "rrflow-kv",
  "rrflow-mx",
  "rrflow-tx",
  "serde",
@@ -6209,7 +6209,7 @@ dependencies = [
  "hmac",
  "rrd-contract",
  "rrflow-core",
- "rrflow-db",
+ "rrflow-kv",
  "rrflow-mx",
  "serde",
  "serde_json",
@@ -6232,7 +6232,7 @@ version = "1.0.0"
 dependencies = [
  "memmap2",
  "rrflow-core",
- "rrflow-db",
+ "rrflow-kv",
  "rrflow-mx",
  "serde",
  "serde_json",

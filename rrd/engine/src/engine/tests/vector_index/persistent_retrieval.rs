@@ -46,19 +46,9 @@ pub(super) fn persistent_retrieval_indexes_and_hybrid_fusion_survive_reopen_and_
         300,
         vec![
             TransactionMutation::PutSchema {
-                registry: vector_fixture_schema(
+                schema: vector_fixture_schema(
                     "install vector fixture schema",
-                    DataRecordSchema {
-                        properties: BTreeMap::from([(
-                            "body".into(),
-                            DataPropertySchema {
-                                value_type: DataValueType::String,
-                                required: true,
-                            },
-                        )]),
-                        allow_additional_properties: true,
-                        ..DataRecordSchema::default()
-                    },
+                    "(body string REQUIRED) OPEN",
                 ),
             },
             document_mutation("alpha", "rrflow durable reasoning"),

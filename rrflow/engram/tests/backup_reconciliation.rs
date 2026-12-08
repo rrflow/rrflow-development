@@ -1,6 +1,5 @@
 use rrd_contract::CanonicalId;
 use rrflow_core::digest;
-use rrflow_db::{RrflowKvStore, StorageEngine};
 use rrflow_engram::{
     BackupCompleteRequest, BackupDriverRequest, BackupJobState, BackupLeaseRequest,
     BackupReconcileBoundary, BackupReconcileOutcome, BackupReconciler, BackupResult, DesiredPhase,
@@ -8,6 +7,7 @@ use rrflow_engram::{
     MutationContext, ObservationRequest, ObservedPhase, ReceiptBoundary, ReceiptRequest,
     ScheduleBackup, SetDesired,
 };
+use rrflow_kv::{RrflowKvStore, StorageEngine};
 use std::fs;
 use std::path::PathBuf;
 

@@ -2,238 +2,84 @@
 
 use super::*;
 
+/// The wire carries a catalogue as rrflowQL text. The contract bounds it;
+/// rrflowQL reads it and the schema authority judges it.
 #[test]
-pub(super) fn unified_catalogue_is_strict_round_trippable_and_rejects_mode_confusion() {
-    let document = CanonicalId::new("document").unwrap();
-    let mut registry = DataSchemaRegistry {
+pub(super) fn schema_travels_as_bounded_rrflowql_text() {
+    let schema = DataSchema {
         revision: 1,
         migration: "freeze public catalogue".into(),
-        organisation: DataEngramOrganisation {
-            domains: BTreeMap::from([(
-                CanonicalId::new("knowledge").unwrap(),
-                DataDomainSchema {
-                    title: "Knowledge".into(),
-                    description: String::new(),
-                    parent: None,
-                },
-            )]),
-            kind_domains: BTreeMap::from([(
-                document.clone(),
-                CanonicalId::new("knowledge").unwrap(),
-            )]),
-            ..DataEngramOrganisation::default()
-        },
-        tables: BTreeMap::from([
-            (
-                document.clone(),
-                DataTableSchema {
-                    model: DataLogicalModel::Document,
-                    mode: DataSchemaMode::Strict,
-                    properties: BTreeMap::new(),
-                    allow_additional_properties: false,
-                },
-            ),
-            (
-                CanonicalId::new("kv").unwrap(),
-                DataTableSchema {
-                    model: DataLogicalModel::KeyValue,
-                    mode: DataSchemaMode::Schemaless,
-                    properties: BTreeMap::new(),
-                    allow_additional_properties: false,
-                },
-            ),
-        ]),
-        records: BTreeMap::from([(document.clone(), DataRecordSchema::default())]),
-        relations: BTreeMap::new(),
-        events: BTreeMap::new(),
+        statements: "DOMAIN knowledge TITLE \"Knowledge\";\n\
+                     TABLE document document;\n\
+                     TABLE kv key_value SCHEMALESS;\n\
+                     KIND document IN DOMAIN knowledge;\n"
+            .into(),
     };
     let mutation = TransactionMutation::PutSchema {
-        registry: registry.clone(),
+        schema: schema.clone(),
     };
     mutation.validate().unwrap();
     let encoded = serde_json::to_value(&mutation).unwrap();
-    let decoded: TransactionMutation = serde_json::from_value(encoded).unwrap();
+    assert_eq!(encoded["mutation"], "put_schema");
+    assert_eq!(encoded["schema"]["statements"], schema.statements.as_str());
+    let decoded: TransactionMutation = serde_json::from_value(encoded.clone()).unwrap();
     assert_eq!(decoded, mutation);
 
-    registry.tables.get_mut(&document).unwrap().mode = DataSchemaMode::Schemaless;
-    assert!(TransactionMutation::PutSchema { registry }
-        .validate()
-        .is_err());
-}
-
-pub(super) fn organised_schema(organisation: serde_json::Value) -> serde_json::Value {
-    serde_json::json!({
-        "mutation": "put_schema",
-        "registry": {
-            "revision": 1,
-            "migration": "organise the engram",
-            "organisation": organisation,
-            "tables": {
-                "invoice": {"model": "document", "mode": "schemaless"},
-                "rrflow-seat": {"model": "document", "mode": "schemaless"}
-            }
-        }
-    })
-}
-
-pub(super) fn put_schema_error(organisation: serde_json::Value) -> String {
-    let mutation: TransactionMutation =
-        serde_json::from_value(organised_schema(organisation)).unwrap();
-    mutation.validate().unwrap_err().to_string()
-}
-
-#[test]
-pub(super) fn engram_organisation_is_validated_at_the_public_boundary() {
-    let billing = serde_json::json!({"billing": {"title": "Billing"}});
-    let accepted: TransactionMutation =
-        serde_json::from_value(organised_schema(serde_json::json!({
-            "domains": {
-                "billing": {"title": "Billing", "description": "Invoices and payments"},
-                "invoices": {"title": "Invoices", "parent": "billing"}
+    for (broken, expected) in [
+        (
+            DataSchema {
+                revision: 0,
+                ..schema.clone()
             },
-            "categories": {
-                "lifecycle": {
-                    "title": "Lifecycle",
-                    "targets": "kinds_and_records",
-                    "cardinality": "single",
-                    "tags": {"active": {"title": "Active"}}
-                }
+            "positive revision",
+        ),
+        (
+            DataSchema {
+                migration: " ".into(),
+                ..schema.clone()
             },
-            "kind_domains": {"invoice": "invoices"},
-            "collection_domains": {"invoice-text": "invoices"},
-            "kind_tags": {"invoice": [{"category": "lifecycle", "tag": "active"}]}
-        })))
-        .unwrap();
-    accepted.validate().unwrap();
-    let TransactionMutation::PutSchema { registry } = &accepted else {
-        unreachable!()
-    };
-    let invoice = CanonicalId::new("invoice").unwrap();
-    let seat = CanonicalId::new("rrflow-seat").unwrap();
-    assert_eq!(registry.organisation.domain_of_kind(&invoice), "invoices");
-    assert_eq!(registry.organisation.domain_of_kind(&seat), "rrflow");
-
-    for (organisation, expected) in [
-        (
-            serde_json::json!({"domains": {"default": {"title": "Default"}}}),
-            "built in or reserved",
+            "positive revision",
         ),
         (
-            serde_json::json!({"domains": {"rrflow-private": {"title": "Private"}}}),
-            "built in or reserved",
+            DataSchema {
+                statements: " ".into(),
+                ..schema.clone()
+            },
+            "requires rrflowQL schema statements",
         ),
         (
-            serde_json::json!({"domains": {"billing": {"title": "Billing", "parent": "rrflow"}}}),
-            "inside rrflow",
+            DataSchema {
+                statements: "TABLE a document;\0".into(),
+                ..schema.clone()
+            },
+            "NUL",
         ),
         (
-            serde_json::json!({"domains": {"billing": {"title": "Billing", "parent": "missing"}}}),
-            "unknown parent",
-        ),
-        (
-            serde_json::json!({"domains": {
-                "a": {"title": "A", "parent": "b"},
-                "b": {"title": "B", "parent": "a"}
-            }}),
-            "cycle",
-        ),
-        (
-            serde_json::json!({"domains": {"billing": {"title": " "}}}),
-            "needs a title",
-        ),
-        (
-            serde_json::json!({"domains": billing.clone(), "kind_domains": {"invoice": "shipping"}}),
-            "unknown domain",
-        ),
-        (
-            serde_json::json!({"domains": billing.clone(), "kind_domains": {"invoice": "default"}}),
-            "omit the entry",
-        ),
-        (
-            serde_json::json!({"domains": billing.clone(), "kind_domains": {"customer": "billing"}}),
-            "unregistered table type",
-        ),
-        (
-            serde_json::json!({"domains": billing.clone(), "kind_domains": {"rrflow-seat": "billing"}}),
-            "always belongs to rrflow",
-        ),
-        (
-            serde_json::json!({"kind_domains": {"invoice": "rrflow"}}),
-            "cannot be placed in rrflow",
-        ),
-        (
-            serde_json::json!({"kind_tags": {"invoice": [{"category": "lifecycle", "tag": "active"}]}}),
-            "unknown category",
-        ),
-        (
-            serde_json::json!({
-                "categories": {"lifecycle": {
-                    "title": "Lifecycle", "targets": "records", "cardinality": "single",
-                    "tags": {"active": {"title": "Active"}}
-                }},
-                "kind_tags": {"invoice": [{"category": "lifecycle", "tag": "active"}]}
-            }),
-            "does not tag table types",
-        ),
-        (
-            serde_json::json!({
-                "categories": {"lifecycle": {
-                    "title": "Lifecycle", "targets": "kinds", "cardinality": "single",
-                    "tags": {"active": {"title": "Active"}, "retired": {"title": "Retired"}}
-                }},
-                "kind_tags": {"invoice": [
-                    {"category": "lifecycle", "tag": "active"},
-                    {"category": "lifecycle", "tag": "retired"}
-                ]}
-            }),
-            "single-tag category",
+            DataSchema {
+                statements: "x".repeat(MAX_DATA_SCHEMA_BYTES + 1),
+                ..schema.clone()
+            },
+            "at most",
         ),
     ] {
-        let error = put_schema_error(organisation.clone());
-        assert!(error.contains(expected), "{organisation}: {error}");
+        let error = TransactionMutation::PutSchema { schema: broken }
+            .validate()
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains(expected),
+            "{error} does not say {expected:?}"
+        );
     }
 
-    // The retired namespace/database label is no longer part of the contract.
-    let mut legacy = organised_schema(serde_json::json!({}));
-    legacy["registry"]["catalogue"] =
-        serde_json::json!({"namespace": "default", "database": "default"});
-    assert!(serde_json::from_value::<TransactionMutation>(legacy).is_err());
-
-    // A default organisation is omitted, so existing registries serialize unchanged.
-    let mut unorganised = organised_schema(serde_json::json!({}));
-    unorganised["registry"]
-        .as_object_mut()
-        .unwrap()
-        .remove("organisation");
-    let decoded: TransactionMutation = serde_json::from_value(unorganised).unwrap();
-    let encoded = serde_json::to_value(&decoded).unwrap();
-    assert!(encoded["registry"].get("organisation").is_none());
-}
-
-#[test]
-pub(super) fn public_schema_requires_one_explicit_nonempty_table_map() {
-    let document = CanonicalId::new("document").unwrap();
-    let registry = DataSchemaRegistry {
-        revision: 1,
-        migration: "reject inferred public table models".into(),
-        organisation: DataEngramOrganisation::default(),
-        tables: BTreeMap::new(),
-        records: BTreeMap::from([(document, DataRecordSchema::default())]),
-        relations: BTreeMap::new(),
-        events: BTreeMap::new(),
-    };
-    assert!(TransactionMutation::PutSchema {
-        registry: registry.clone()
-    }
-    .validate()
-    .is_err());
-
-    let mut encoded = serde_json::to_value(TransactionMutation::PutSchema { registry }).unwrap();
-    encoded["registry"]
-        .as_object_mut()
-        .unwrap()
-        .remove("tables");
-    assert!(serde_json::from_value::<TransactionMutation>(encoded).is_err());
+    // The structured catalogue is gone from the wire: it no longer decodes.
+    let mut structured = encoded;
+    structured["schema"] = serde_json::json!({
+        "revision": 1,
+        "migration": "old shape",
+        "tables": {"document": {"model": "document", "mode": "schemaless"}}
+    });
+    assert!(serde_json::from_value::<TransactionMutation>(structured).is_err());
 }
 
 #[test]

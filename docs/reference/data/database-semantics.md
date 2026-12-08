@@ -26,7 +26,7 @@ binds the examined baseline and commands; this is not full SurrealDB parity.
 | TurboQuant | A derived vector candidate index, governed by collection, generation, source stamp, eligibility and search mode; canonical vectors remain available for exact scoring. | Authoritative data, universal exact recall, or a required stage for every query. |
 
 Source boundaries: [kernel values](../../../rrflow/core/src/runtime/model.rs),
-[semantic commit plan](../../../rrflow/db/src/access/semantic_commit/plan.rs),
+[semantic commit plan](../../../rrflow/kv/src/access/semantic_commit/plan.rs),
 [QL planner](../../../rrflow/ql/src/plan/planner.rs),
 [physical transactions](../../../rrflow/lsm/src/database/transactions.rs),
 [cold publication](../../../rrd/engine/src/engine/cold_history.rs),
@@ -103,9 +103,9 @@ visible-version selection still contribute work. RRFlow's adjacency keys are
 ordered by scope, endpoint, relation kind, opposite endpoint and relation ID,
 supporting bounded prefix scans. Historical traversal must resolve relation
 versions at the requested stamp rather than trusting only current adjacency.
-See [key encoding](../../../rrflow/db/src/keyspaces/runtime.rs),
-[write effects](../../../rrflow/db/src/access/semantic_commit/effects.rs)
-and [constraints](../../../rrflow/db/src/access/semantic_commit/constraints.rs).
+See [key encoding](../../../rrflow/kv/src/keyspaces/runtime.rs),
+[write effects](../../../rrflow/kv/src/access/semantic_commit/effects.rs)
+and [constraints](../../../rrflow/kv/src/access/semantic_commit/constraints.rs).
 SurrealDB's `RELATE` similarly creates edge records; this statement does not
 assert identical internal key bytes. [RELATE](https://surrealdb.com/docs/reference/query-language/statements/relate).
 
@@ -164,7 +164,7 @@ establish a fan-out latency target, independent concurrent semantic commits, or
 vector/geo subject cascade cleanup. Those remain separate acceptance work.
 
 Implementation: [kernel temporal policy](../../../rrflow/core/src/runtime/referential.rs),
-[bounded dependency selection](../../../rrflow/db/src/access/referential.rs),
+[bounded dependency selection](../../../rrflow/kv/src/access/referential.rs),
 [engine preparation](../../../rrd/engine/src/engine/transaction/referential.rs),
 and [package evidence](../../evidence/change-journals/gate-h/temporal-referential-actions-20261122.md).
 

@@ -3,7 +3,7 @@ use rrflow_core::{
     RuntimeRecord, RuntimeRecordSchema, RuntimeRef, RuntimeSchemaRegistry, RuntimeTableSchema,
     RuntimeType, RuntimeValue, RuntimeVector, ScopeId, VectorCollectionAddress, VectorValue,
 };
-use rrflow_db::{Repositories, RrflowKvStore, StorageEngine};
+use rrflow_kv::{Repositories, RrflowKvStore, StorageEngine};
 use rrflow_mx::RrflowMxStore;
 use rrflow_vector::{search_changes_exact, ScoreMetric, SearchMode, SearchRequest, VectorQuery};
 use tempfile::tempdir;

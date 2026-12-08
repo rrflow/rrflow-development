@@ -2,7 +2,7 @@
 //! Ancestor traversal and mount confinement remain the installation boundary's
 //! responsibility; this module does not claim an atomic filesystem snapshot.
 
-use rrflow_db::filesystem::AnchoredPath;
+use rrflow_kv::filesystem::AnchoredPath;
 use std::fs::{File, Metadata};
 use std::io::{self, Read, Write};
 #[cfg(test)]

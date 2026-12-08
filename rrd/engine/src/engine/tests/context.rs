@@ -2,13 +2,12 @@ use super::*;
 use crate::ServiceErrorKind;
 use rrd_contract::{
     AssembleContext, ContextAccessPath, ContextEvidenceKind, ContextPlanStageKind,
-    ContextPlanStageStatus, DataEngramOrganisation, DataLogicalModel, DataReference,
-    DataSchemaMode, DataSchemaRegistry, DataTableSchema, EmbeddingInput, EmbeddingNetworkPolicy,
-    EnsureVectorCollection, GenerateEmbeddings, ListEmbeddingModels, NamedVectorDefinition,
-    QueryValue, ReadAccessPath, VectorEmbeddingModel, VectorMemoryTier, VectorSearchMetric,
-    VectorValueKind,
+    ContextPlanStageStatus, DataLogicalModel, DataReference, DataSchema, EmbeddingInput,
+    EmbeddingNetworkPolicy, EnsureVectorCollection, GenerateEmbeddings, ListEmbeddingModels,
+    NamedVectorDefinition, QueryValue, ReadAccessPath, VectorEmbeddingModel, VectorMemoryTier,
+    VectorSearchMetric, VectorValueKind,
 };
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 use std::collections::BTreeMap;
 
 fn reference(kind: &str, id: &str) -> DataReference {
@@ -32,24 +31,11 @@ fn a_packet_over_varied_text_validates_after_crossing_the_wire() {
             "operation-wire-session",
         )
         .unwrap();
-    let kind = CanonicalId::new("note").unwrap();
     let mut mutations = vec![TransactionMutation::PutSchema {
-        registry: DataSchemaRegistry {
+        schema: DataSchema {
             revision: 1,
             migration: "install varied text fixture".into(),
-            organisation: DataEngramOrganisation::default(),
-            tables: BTreeMap::from([(
-                kind,
-                DataTableSchema {
-                    model: DataLogicalModel::GraphNode,
-                    mode: DataSchemaMode::Schemaless,
-                    properties: BTreeMap::new(),
-                    allow_additional_properties: false,
-                },
-            )]),
-            records: BTreeMap::new(),
-            relations: BTreeMap::new(),
-            events: BTreeMap::new(),
+            statements: "TABLE note graph_node SCHEMALESS;".into(),
         },
     }];
     let words = [
@@ -224,37 +210,14 @@ fn context_flows_through_one_engine_stamp_and_survives_reopen() {
     let alpha = reference("note", "alpha");
     let beta = reference("note", "beta");
     let gamma = reference("note", "gamma");
-    let relation_kind = CanonicalId::new("supports").unwrap();
-    let mutations = vec![
+    let mutations =
+        vec![
         TransactionMutation::PutSchema {
-            registry: DataSchemaRegistry {
-                revision: 1,
-                migration: "install context graph fixture".into(),
-                organisation: DataEngramOrganisation::default(),
-                tables: BTreeMap::from([
-                    (
-                        alpha.kind.clone(),
-                        DataTableSchema {
-                            model: DataLogicalModel::GraphNode,
-                            mode: DataSchemaMode::Schemaless,
-                            properties: BTreeMap::new(),
-                            allow_additional_properties: false,
-                        },
-                    ),
-                    (
-                        relation_kind.clone(),
-                        DataTableSchema {
-                            model: DataLogicalModel::GraphRelation,
-                            mode: DataSchemaMode::Schemaless,
-                            properties: BTreeMap::new(),
-                            allow_additional_properties: false,
-                        },
-                    ),
-                ]),
-                records: BTreeMap::new(),
-                relations: BTreeMap::new(),
-                events: BTreeMap::new(),
-            },
+ schema: DataSchema {
+ revision: 1,
+ migration: "install context graph fixture".into(),
+ statements: "TABLE note graph_node SCHEMALESS;\nTABLE supports graph_relation SCHEMALESS;".into(),
+},
         },
         TransactionMutation::PutRecord {
             reference: alpha.clone(),
@@ -564,33 +527,11 @@ fn context_discovers_matching_local_vector_retrieval_without_caller_wiring() {
     let embedding = reference("embedding", "semantic-alpha");
     let initial = vec![
         TransactionMutation::PutSchema {
-            registry: DataSchemaRegistry {
+            schema: DataSchema {
                 revision: 1,
                 migration: "install semantic context fixture".into(),
-                organisation: DataEngramOrganisation::default(),
-                tables: BTreeMap::from([
-                    (
-                        note.kind.clone(),
-                        DataTableSchema {
-                            model: DataLogicalModel::GraphNode,
-                            mode: DataSchemaMode::Schemaless,
-                            properties: BTreeMap::new(),
-                            allow_additional_properties: false,
-                        },
-                    ),
-                    (
-                        embedding.kind.clone(),
-                        DataTableSchema {
-                            model: DataLogicalModel::Vector,
-                            mode: DataSchemaMode::Schemaless,
-                            properties: BTreeMap::new(),
-                            allow_additional_properties: false,
-                        },
-                    ),
-                ]),
-                records: BTreeMap::new(),
-                relations: BTreeMap::new(),
-                events: BTreeMap::new(),
+                statements: "TABLE note graph_node SCHEMALESS;\nTABLE embedding vector SCHEMALESS;"
+                    .into(),
             },
         },
         TransactionMutation::PutRecord {
@@ -771,22 +712,10 @@ fn context_reads_active_claims_from_the_same_runtime_snapshot() {
         .unwrap();
     let mutations = vec![
         TransactionMutation::PutSchema {
-            registry: DataSchemaRegistry {
+            schema: DataSchema {
                 revision: 1,
                 migration: "install claim context fixture".into(),
-                organisation: DataEngramOrganisation::default(),
-                tables: BTreeMap::from([(
-                    CanonicalId::new("claim").unwrap(),
-                    DataTableSchema {
-                        model: DataLogicalModel::ReasoningClaim,
-                        mode: DataSchemaMode::Schemaless,
-                        properties: BTreeMap::new(),
-                        allow_additional_properties: false,
-                    },
-                )]),
-                records: BTreeMap::new(),
-                relations: BTreeMap::new(),
-                events: BTreeMap::new(),
+                statements: "TABLE claim reasoning_claim SCHEMALESS;".into(),
             },
         },
         TransactionMutation::AssertClaim {
@@ -1005,30 +934,12 @@ fn context_graph_anchors_require_visible_records_in_memory_and_after_reopen() {
             )
             .unwrap();
         let mut mutations = vec![TransactionMutation::PutSchema {
-            registry: DataSchemaRegistry {
+            schema: DataSchema {
                 revision: 1,
                 migration: "temporal context anchors".into(),
-                organisation: DataEngramOrganisation::default(),
-                tables: [
-                    ("note", DataLogicalModel::GraphNode),
-                    ("supports", DataLogicalModel::GraphRelation),
-                ]
-                .into_iter()
-                .map(|(name, model)| {
-                    (
-                        CanonicalId::new(name).unwrap(),
-                        DataTableSchema {
-                            model,
-                            mode: DataSchemaMode::Schemaless,
-                            properties: BTreeMap::new(),
-                            allow_additional_properties: false,
-                        },
-                    )
-                })
-                .collect(),
-                records: BTreeMap::new(),
-                relations: BTreeMap::new(),
-                events: BTreeMap::new(),
+                statements:
+                    "TABLE note graph_node SCHEMALESS;\nTABLE supports graph_relation SCHEMALESS;"
+                        .into(),
             },
         }];
         for (name, valid_from, valid_to) in [

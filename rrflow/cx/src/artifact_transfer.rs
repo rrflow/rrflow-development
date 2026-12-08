@@ -6,7 +6,7 @@ use crate::{
     ArtifactTransferRpcResult, ClusterError, NodeId, Result,
 };
 use rrflow_core::{RuntimeMutation, ScopeId};
-use rrflow_db::{
+use rrflow_kv::{
     publish_durable_rename, sync_directory_metadata, Error as StoreError, ImmutableObjectStore,
     LocalObjectStore, StorageEngine,
 };

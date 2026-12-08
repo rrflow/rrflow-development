@@ -104,7 +104,7 @@ impl RrdEngine {
                             "recovery retention decision has no prune candidates".into(),
                         ));
                     }
-                    let catalogue = rrflow_db::verify_backup_catalogue(&catalogue_root)?;
+                    let catalogue = rrflow_kv::verify_backup_catalogue(&catalogue_root)?;
                     let mut engram_inventory = decision.retained_backup_ids.clone();
                     engram_inventory.extend(decision.prune_candidate_backup_ids.clone());
                     engram_inventory.sort();
@@ -164,9 +164,9 @@ impl RrdEngine {
                         retained_backup_ids: state.retained_backup_ids.clone(),
                         prune_candidate_backup_ids: state.prune_candidate_backup_ids.clone(),
                     })?;
-                let physical = rrflow_db::prune_backup_catalogue(
+                let physical = rrflow_kv::prune_backup_catalogue(
                     &catalogue_root,
-                    &rrflow_db::BackupPrunePlan {
+                    &rrflow_kv::BackupPrunePlan {
                         expected_catalogue_sha256: state.expected_catalogue_sha256.clone(),
                         retained_backup_ids: state.retained_backup_ids.clone(),
                         prune_candidate_backup_ids: state.prune_candidate_backup_ids.clone(),
@@ -349,7 +349,7 @@ impl RrdEngine {
                             "recovery point is unavailable for this instance".into(),
                         ));
                     }
-                    let catalogue = rrflow_db::verify_backup_catalogue(&catalogue_root)?;
+                    let catalogue = rrflow_kv::verify_backup_catalogue(&catalogue_root)?;
                     let entry = catalogue
                         .backups
                         .iter()
@@ -407,7 +407,7 @@ impl RrdEngine {
                     backup_id: backup_sha256.clone(),
                     expires_at: None,
                 })?;
-                let catalogue = rrflow_db::verify_backup_catalogue(&catalogue_root)?;
+                let catalogue = rrflow_kv::verify_backup_catalogue(&catalogue_root)?;
                 let entry = catalogue
                     .backups
                     .iter()
@@ -438,14 +438,14 @@ impl RrdEngine {
                         ));
                     }
                     drop(restored);
-                    rrflow_db::verify_restored_backup_objects(
+                    rrflow_kv::verify_restored_backup_objects(
                         &catalogue_root,
                         &backup_sha256,
                         &target,
                     )?;
                     (entry.archive.clone(), true, true)
                 } else {
-                    let report = rrflow_db::restore_catalogued_backup(
+                    let report = rrflow_kv::restore_catalogued_backup(
                         &catalogue_root,
                         &backup_sha256,
                         &target,
@@ -461,7 +461,7 @@ impl RrdEngine {
                         ));
                     }
                     drop(restored);
-                    rrflow_db::verify_restored_backup_objects(
+                    rrflow_kv::verify_restored_backup_objects(
                         &catalogue_root,
                         &backup_sha256,
                         &target,

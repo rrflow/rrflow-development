@@ -183,7 +183,7 @@ pub(in crate::engine::attunement) fn execute(
     let mut started_workers = 0;
     let mut groups: Vec<Group> = Vec::new();
     let timeout = Duration::from_millis(policy.max_elapsed_ms);
-    let limit = rrflow_db::PHYSICAL_BATCH_PAYLOAD_BYTES;
+    let limit = rrflow_kv::PHYSICAL_BATCH_PAYLOAD_BYTES;
     // The store's physical encoding of a batch is many times its JSON size,
     // so one measurement early in the batch sets how much JSON can be
     // gathered; the exact measurement before publishing is the authority.

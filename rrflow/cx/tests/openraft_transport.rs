@@ -21,7 +21,7 @@ use rrflow_cx::{
     RrdTransportBinding, RrdTransportGate, RrdTransportOperation, RrdTransportTrust, ShardId,
     ShardPlacement, ZoneId, CLUSTER_CONTRACT_VERSION,
 };
-use rrflow_db::LocalObjectStore;
+use rrflow_kv::LocalObjectStore;
 use rustls::pki_types::{CertificateRevocationListDer, PrivateKeyDer, PrivatePkcs8KeyDer};
 use rustls::RootCertStore;
 use std::collections::{BTreeMap, BTreeSet};

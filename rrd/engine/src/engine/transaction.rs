@@ -386,7 +386,7 @@ impl RrdEngine {
         // Diagnostic scope starts after authorized intent persistence. Neither
         // authentication nor the intent's own physical write can select it.
         #[cfg(feature = "crash-test")]
-        let _domain_crash = rrflow_db::crash_test::enter_domain(&request.operation_sha256);
+        let _domain_crash = rrflow_kv::crash_test::enter_domain(&request.operation_sha256);
         let accepted_receipt = if matches!(transaction_scope.as_str(), "claims" | "data") {
             let intent = state
                 .transactions
@@ -464,24 +464,24 @@ impl RrdEngine {
                             // intent for exact retry and crash reconciliation.
                             if matches!(
                                 error,
-                                rrflow_db::Error::Core(_)
-                                    | rrflow_db::Error::SourcePageLimit { .. }
-                                    | rrflow_db::Error::TransactionLimit { .. }
-                                    | rrflow_db::Error::WriteBatchLimit { .. }
-                                    | rrflow_db::Error::MutableLimit { .. }
-                                    | rrflow_db::Error::MaintenanceLimit { .. }
-                                    | rrflow_db::Error::DiskAdmission { .. }
-                                    | rrflow_db::Error::CheckpointLimit { .. }
-                                    | rrflow_db::Error::ReclamationPending
-                                    | rrflow_db::Error::ReclamationLimit { .. }
-                                    | rrflow_db::Error::RuntimeConflict { .. }
-                                    | rrflow_db::Error::TransactionConflict { .. }
-                                    | rrflow_db::Error::DanglingRuntimeReference(_)
-                                    | rrflow_db::Error::RuntimeTargetNotFound(_)
-                                    | rrflow_db::Error::RuntimeSchemaMissing(_)
-                                    | rrflow_db::Error::RuntimeSchemaConflict { .. }
-                                    | rrflow_db::Error::IndexConstraint(_)
-                                    | rrflow_db::Error::RuntimeReadBudgetExceeded { .. }
+                                rrflow_kv::Error::Core(_)
+                                    | rrflow_kv::Error::SourcePageLimit { .. }
+                                    | rrflow_kv::Error::TransactionLimit { .. }
+                                    | rrflow_kv::Error::WriteBatchLimit { .. }
+                                    | rrflow_kv::Error::MutableLimit { .. }
+                                    | rrflow_kv::Error::MaintenanceLimit { .. }
+                                    | rrflow_kv::Error::DiskAdmission { .. }
+                                    | rrflow_kv::Error::CheckpointLimit { .. }
+                                    | rrflow_kv::Error::ReclamationPending
+                                    | rrflow_kv::Error::ReclamationLimit { .. }
+                                    | rrflow_kv::Error::RuntimeConflict { .. }
+                                    | rrflow_kv::Error::TransactionConflict { .. }
+                                    | rrflow_kv::Error::DanglingRuntimeReference(_)
+                                    | rrflow_kv::Error::RuntimeTargetNotFound(_)
+                                    | rrflow_kv::Error::RuntimeSchemaMissing(_)
+                                    | rrflow_kv::Error::RuntimeSchemaConflict { .. }
+                                    | rrflow_kv::Error::IndexConstraint(_)
+                                    | rrflow_kv::Error::RuntimeReadBudgetExceeded { .. }
                             ) {
                                 self.finish_rejected_transaction(
                                     transaction_id,
@@ -522,8 +522,8 @@ impl RrdEngine {
         )?;
         #[cfg(feature = "crash-test")]
         if let Some(root) = &self.storage_root {
-            rrflow_db::crash_test::boundary(
-                rrflow_db::crash_test::Point::ReceiptPersisted,
+            rrflow_kv::crash_test::boundary(
+                rrflow_kv::crash_test::Point::ReceiptPersisted,
                 root.diagnostic_path(),
             );
         }
@@ -780,16 +780,16 @@ fn require_same_commit(
 // This classifier is used only after exact outcome reconciliation found no
 // commit. A physical conflict can map to RuntimeConflict without an advanced
 // cursor, so only a strictly newer cursor proves this read stamp is stale.
-fn classify_rejected_commit(error: rrflow_db::Error) -> ServiceError {
+fn classify_rejected_commit(error: rrflow_kv::Error) -> ServiceError {
     match error {
-        rrflow_db::Error::DanglingRuntimeReference(reason) => ServiceError::Query(reason),
-        rrflow_db::Error::Core(rrflow_core::Error::InvalidRuntime { reason }) => {
+        rrflow_kv::Error::DanglingRuntimeReference(reason) => ServiceError::Query(reason),
+        rrflow_kv::Error::Core(rrflow_core::Error::InvalidRuntime { reason }) => {
             ServiceError::Query(reason)
         }
-        rrflow_db::Error::RuntimeConflict { expected, actual } if actual > expected => {
+        rrflow_kv::Error::RuntimeConflict { expected, actual } if actual > expected => {
             ServiceError::TransactionSnapshotStale { expected, actual }
         }
-        rrflow_db::Error::TransactionLimit { .. } | rrflow_db::Error::SourcePageLimit { .. } => {
+        rrflow_kv::Error::TransactionLimit { .. } | rrflow_kv::Error::SourcePageLimit { .. } => {
             ServiceError::StorageAdmission(error.to_string())
         }
         other => other.into(),

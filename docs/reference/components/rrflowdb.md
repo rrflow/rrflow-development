@@ -8,7 +8,7 @@
 
 The database: where a commit of records, relations, claims, vectors and the rest becomes one atomic set of keys, and where a read is taken at one stamp.
 
-- **Crate:** `rrflow/db`, package `rrflow-db`.
+- **Crate:** none on this branch. The crate that was `rrflow/db` moved whole to `rrflow/kv` on 2026-12-08, because nearly all of it was the key-value store. `rrflow-db` returns as the commit coordinator over rrflowKV and rrflowQL.
 - **The crate's own words:** "The semantic storage boundary shared by persistent rrflowKV and volatile rrflowMX. rrflowKV is the only durable implementation. rrflowMX is the non-durable conformance and embedded-memory profile. Both expose the same stamped transactions, temporal claims, snapshots, audit chain, and projection work". (`src/lib.rs`)
 - **The owner's table, 2026-11-26:** "Top-level multimodal coordinator uniting document, graph, relational, BM25, and ANN/TurboQuant engines", depending on "All crates above".
 - **The owner, 2026-11-25:** "a true database port running the ability to create new instances new ports while having it optimzied acid, concurrent writes, dynamically triggers bm25, ANN, turboquant".

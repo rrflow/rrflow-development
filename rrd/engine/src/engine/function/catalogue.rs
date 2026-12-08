@@ -1,7 +1,7 @@
 use super::super::*;
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine as _;
-use rrflow_db::{
+use rrflow_kv::{
     FunctionArtifactMediaTypeRecord, FunctionArtifactRecord, FunctionCatalogueMembershipRecord,
     FunctionCataloguePublication, FunctionCatalogueSnapshot, FunctionDefinitionRecord,
     Repositories, TransactionFunctionBindingRecord, FUNCTION_CATALOGUE_STATE_FORMAT_VERSION,
@@ -410,9 +410,9 @@ fn validate_transaction_binding_successor(
     }
 }
 
-fn map_function_store_error(error: rrflow_db::Error) -> ServiceError {
+fn map_function_store_error(error: rrflow_kv::Error) -> ServiceError {
     match error {
-        rrflow_db::Error::FunctionConstraint(message)
+        rrflow_kv::Error::FunctionConstraint(message)
             if message.contains("expected revision")
                 || message.contains("already contains other bytes") =>
         {

@@ -1,5 +1,5 @@
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 #[test]
 fn inline_session_retention_persists_a_reader_fence_and_rejects_unknown_formats() {

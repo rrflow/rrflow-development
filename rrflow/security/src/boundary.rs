@@ -20,7 +20,7 @@
 //! This module decides and holds no storage. Nothing calls it yet.
 
 use crate::{Error, Result};
-use rrflow_db::StoreAddress;
+use rrflow_kv::StoreAddress;
 use serde::{Deserialize, Serialize};
 
 #[cfg(test)]

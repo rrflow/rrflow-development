@@ -10,7 +10,7 @@ use super::policy::CompiledPolicy;
 use super::DefaultInstallProfile;
 use crate::engine::{Result, ServiceError};
 use rrflow_core::digest::Sha256 as IncrementalSha256;
-use rrflow_db::filesystem::{AnchoredPath, SourceKind, SourceLeaf, SourceObservation};
+use rrflow_kv::filesystem::{AnchoredPath, SourceKind, SourceLeaf, SourceObservation};
 
 use std::fs::Metadata;
 use std::io::Read;

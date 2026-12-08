@@ -1,12 +1,11 @@
 use super::*;
 use rrd_contract::{
-    DataLogicalModel, DataReference, DataSchemaMode, DataSchemaRegistry, DataTableSchema,
-    DataTarget, ExecuteQuery, LaunchPromptFlight, ListPromptFlights, PromptFlightContextMode,
-    PromptFlightContextRequest, PromptFlightProvider, PromptFlightStage, PromptFlightStatus,
-    QueryBudget, QueryValue, ReadAccessPath, ReadDataSnapshot, ReadPromptFlight,
-    PROMPT_FLIGHT_EVENT_KIND, PROMPT_FLIGHT_KIND, PROMPT_FLIGHT_USE_KIND,
+    DataReference, DataSchema, DataTarget, ExecuteQuery, LaunchPromptFlight, ListPromptFlights,
+    PromptFlightContextMode, PromptFlightContextRequest, PromptFlightProvider, PromptFlightStage,
+    PromptFlightStatus, QueryBudget, QueryValue, ReadAccessPath, ReadDataSnapshot,
+    ReadPromptFlight, PROMPT_FLIGHT_EVENT_KIND, PROMPT_FLIGHT_KIND, PROMPT_FLIGHT_USE_KIND,
 };
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 use std::collections::{BTreeMap, BTreeSet};
 
 const INSTANCE_SCOPE: &str = "instance:test-instance";
@@ -97,22 +96,10 @@ pub(super) fn seed_notes(
     let note = CanonicalId::new("note").unwrap();
     let mutations = vec![
         TransactionMutation::PutSchema {
-            registry: DataSchemaRegistry {
+            schema: DataSchema {
                 revision: 1,
                 migration: "install flight fixture".into(),
-                organisation: DataEngramOrganisation::default(),
-                tables: BTreeMap::from([(
-                    note.clone(),
-                    DataTableSchema {
-                        model: DataLogicalModel::Document,
-                        mode: DataSchemaMode::Schemaless,
-                        properties: BTreeMap::new(),
-                        allow_additional_properties: false,
-                    },
-                )]),
-                records: BTreeMap::new(),
-                relations: BTreeMap::new(),
-                events: BTreeMap::new(),
+                statements: "TABLE note document SCHEMALESS;".into(),
             },
         },
         TransactionMutation::PutRecord {
@@ -541,12 +528,6 @@ fn a_flight_whose_context_ranks_a_claim_among_records_reads_back_whole() {
     let (_root, engine) = isolated_engine();
     let lease = session(&engine, "flight-sparse-rank-session");
     let note = CanonicalId::new("note").unwrap();
-    let table = |model| DataTableSchema {
-        model,
-        mode: DataSchemaMode::Schemaless,
-        properties: BTreeMap::new(),
-        allow_additional_properties: false,
-    };
     let record = |name: &str, body: &str| TransactionMutation::PutRecord {
         reference: DataReference {
             kind: note.clone(),
@@ -558,20 +539,12 @@ fn a_flight_whose_context_ranks_a_claim_among_records_reads_back_whole() {
     };
     let mutations = vec![
         TransactionMutation::PutSchema {
-            registry: DataSchemaRegistry {
+            schema: DataSchema {
                 revision: 1,
                 migration: "install sparse rank fixture".into(),
-                organisation: DataEngramOrganisation::default(),
-                tables: BTreeMap::from([
-                    (note.clone(), table(DataLogicalModel::Document)),
-                    (
-                        CanonicalId::new("claim").unwrap(),
-                        table(DataLogicalModel::ReasoningClaim),
-                    ),
-                ]),
-                records: BTreeMap::new(),
-                relations: BTreeMap::new(),
-                events: BTreeMap::new(),
+                statements:
+                    "TABLE note document SCHEMALESS;\nTABLE claim reasoning_claim SCHEMALESS;"
+                        .into(),
             },
         },
         record("alpha", "Restore the durable session from its token."),

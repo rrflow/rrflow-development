@@ -186,15 +186,15 @@ in this review. Paths not listed remain unreviewed for this coverage claim.
 
 | Complete file | Git blob at inspected revision |
 |---|---|
-| [crates/persistence/rrd-store/Cargo.toml](../../../../rrflow/db/Cargo.toml) | `4ca888256f0346449b0716f8f2cc506afe145710` |
-| [crates/persistence/rrd-store/src/lib.rs](../../../../rrflow/db/src/lib.rs) | `5431d1b33f64e34426406439bca09260d095035c` |
-| [crates/persistence/rrd-store/src/engine.rs](../../../../rrflow/db/src/engine.rs) | `a05820095f8845d7e5018f4ca60c1b8648159475` |
+| [crates/persistence/rrd-store/Cargo.toml](../../../../rrflow/kv/Cargo.toml) | `4ca888256f0346449b0716f8f2cc506afe145710` |
+| [crates/persistence/rrd-store/src/lib.rs](../../../../rrflow/kv/src/lib.rs) | `5431d1b33f64e34426406439bca09260d095035c` |
+| [crates/persistence/rrd-store/src/engine.rs](../../../../rrflow/kv/src/engine.rs) | `a05820095f8845d7e5018f4ca60c1b8648159475` |
 | [crates/persistence/rrd-store/src/transaction.rs](../../../../rrflow/tx/src/transaction.rs) | `0daa7b16252e066c322a2ef6cf1fa5cf63451a29` |
 | [crates/persistence/rrd-store/src/columnar.rs](https://github.com/rrflow/rrflow-development/blob/38d1b3b1ceaa09e0c8a1266c8591490cc03d5257/rrflow/db/src/columnar.rs) | `5caba76e5685f344db636d60f894b8dfd4215da2` |
 | [crates/persistence/rrd-store/src/columnar_reference.rs](https://github.com/rrflow/rrflow-development/blob/38d1b3b1ceaa09e0c8a1266c8591490cc03d5257/rrflow/db/src/columnar_reference.rs) | `05379d91470837095e883ab5be22663b93244530` |
 | [crates/persistence/rrd-store/src/columnar_reference/vortex.rs](https://github.com/rrflow/rrflow-development/blob/38d1b3b1ceaa09e0c8a1266c8591490cc03d5257/rrflow/db/src/columnar_reference/vortex.rs) | `20799f0b425844abe38d2cdeb2d7632bbe356778` |
 | [crates/persistence/rrd-store/src/columnar_reference/parquet.rs](https://github.com/rrflow/rrflow-development/blob/38d1b3b1ceaa09e0c8a1266c8591490cc03d5257/rrflow/db/src/columnar_reference/parquet.rs) | `44b4b6368ea539c32e78745dfaaca58a3917ee19` |
-| [crates/persistence/rrd-store/src/access/semantic_commit/plan.rs](../../../../rrflow/db/src/access/semantic_commit/plan.rs) | `fe23b861c6dac25ff715812950a7287621bfc85f` |
+| [crates/persistence/rrd-store/src/access/semantic_commit/plan.rs](../../../../rrflow/kv/src/access/semantic_commit/plan.rs) | `fe23b861c6dac25ff715812950a7287621bfc85f` |
 | [crates/persistence/rrd-store/tests/columnar_reference.rs](https://github.com/rrflow/rrflow-development/blob/38d1b3b1ceaa09e0c8a1266c8591490cc03d5257/rrflow/db/tests/columnar_reference.rs) | `d7c6ce4b87d87d01991bc3239070d61e40c7bbe3` |
 | [crates/persistence/rrd-store/examples/columnar_comparison.rs](https://github.com/rrflow/rrflow-development/blob/38d1b3b1ceaa09e0c8a1266c8591490cc03d5257/rrflow/db/examples/columnar_comparison.rs) | `2768646f8e889e1da08bafb677c87f97e96c4985` |
 | [rrflow/ql/Cargo.toml](../../../../rrflow/ql/Cargo.toml) | `0e9e54c39c76f44cd38376f7f9843e921223b99e` |

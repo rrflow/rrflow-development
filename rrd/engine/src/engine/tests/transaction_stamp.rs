@@ -1,5 +1,5 @@
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 #[test]
 fn catalogue_mutation_advances_the_transaction_read_stamp() {

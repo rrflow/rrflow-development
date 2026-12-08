@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// Canonical state is rrflowKV truth applied through rrflow-db, so its
+/// Canonical state is rrflowKV truth applied through rrflow-kv, so its
 /// database carries the rrflowKV application format; the local Raft log and
 /// vote database is adapter-private and has none.
 pub(super) fn open_adapter_database(

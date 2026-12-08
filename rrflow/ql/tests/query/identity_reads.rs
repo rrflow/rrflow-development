@@ -1,5 +1,5 @@
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 fn run<E: StorageEngine>(engine: &E, text: &str, keys: u64) -> rrflow_ql::QueryExecution {
     let catalog = fixture_catalog(engine);

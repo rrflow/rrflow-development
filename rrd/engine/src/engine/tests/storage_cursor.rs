@@ -5,7 +5,7 @@ use rrflow_core::{
     RuntimeCommit, RuntimeLogicalModel, RuntimeMutation, RuntimeProperties, RuntimeRecord,
     RuntimeRecordSchema, RuntimeRef, RuntimeSchemaRegistry, RuntimeType, ScopeId,
 };
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 #[test]
 fn physical_cursor_denial_is_resource_exhausted_and_retry_releases_owners() {

@@ -30,7 +30,7 @@ impl RrdEngine {
             &self.storage,
             &scope,
             std::slice::from_ref(&definition.source),
-            rrflow_db::RuntimeReadBudget::new(request.budget.max_storage_keys)
+            rrflow_kv::RuntimeReadBudget::new(request.budget.max_storage_keys)
                 .map_err(|error| ServiceError::Query(error.to_string()))?,
         )
         .map_err(|error| ServiceError::Query(error.to_string()))?;

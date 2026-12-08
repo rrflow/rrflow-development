@@ -530,7 +530,7 @@ fn runtime_conflict_trace_is_closed_correlatable_and_bounded() {
             details: BTreeMap::new(),
         },
     };
-    let engine_error = rrd_engine::ServiceError::from(rrflow_db::Error::RuntimeConflict {
+    let engine_error = rrd_engine::ServiceError::from(rrflow_kv::Error::RuntimeConflict {
         expected: 7,
         actual: 9,
     });
@@ -631,8 +631,8 @@ fn structured_snapshot_conflict_is_closed_and_retains_diagnostic_evidence() {
 
 #[test]
 fn pinned_read_denial_reports_only_exact_numeric_resource_values() {
-    let read = rrflow_db::Error::ProjectedReadLimit {
-        resource: rrflow_db::ProjectedReadResource::PinnedBytes,
+    let read = rrflow_kv::Error::ProjectedReadLimit {
+        resource: rrflow_kv::ProjectedReadResource::PinnedBytes,
         limit: 4_294_967_296,
         observed: 4_294_967_297,
     };
@@ -664,29 +664,29 @@ fn pinned_read_denial_reports_only_exact_numeric_resource_values() {
 fn diagnostic_labels_distinguish_storage_conflicts_without_private_data() {
     let cases = [
         (
-            rrflow_db::Error::RuntimeConflict {
+            rrflow_kv::Error::RuntimeConflict {
                 expected: 7,
                 actual: 9,
             },
             "storage-runtime-conflict",
         ),
         (
-            rrflow_db::Error::RuntimeSchemaConflict {
+            rrflow_kv::Error::RuntimeSchemaConflict {
                 expected: 1,
                 actual: 2,
             },
             "storage-schema-conflict",
         ),
         (
-            rrflow_db::Error::IdempotencyConflict("secret-key".into()),
+            rrflow_kv::Error::IdempotencyConflict("secret-key".into()),
             "storage-idempotency-conflict",
         ),
         (
-            rrflow_db::Error::ControlConflict("secret-control".into()),
+            rrflow_kv::Error::ControlConflict("secret-control".into()),
             "storage-control-conflict",
         ),
         (
-            rrflow_db::Error::ReadStampMismatch("secret-stamp".into()),
+            rrflow_kv::Error::ReadStampMismatch("secret-stamp".into()),
             "storage-read-stamp-conflict",
         ),
     ];
@@ -727,7 +727,7 @@ fn diagnostic_labels_distinguish_storage_conflicts_without_private_data() {
 
 #[test]
 fn diagnostic_labels_attribute_read_pressure_without_changing_internal_semantics() {
-    use rrflow_db::ProjectedReadResource as Resource;
+    use rrflow_kv::ProjectedReadResource as Resource;
     for (resource, label) in [
         (Resource::ActiveViews, "read-active-views"),
         (Resource::Ranges, "read-ranges"),
@@ -742,14 +742,14 @@ fn diagnostic_labels_attribute_read_pressure_without_changing_internal_semantics
         (Resource::BatchAllocatedBytes, "read-batch-allocated-bytes"),
         (Resource::RetainedOutputBytes, "read-retained-output-bytes"),
     ] {
-        let error = rrd_engine::ServiceError::from(rrflow_db::Error::ProjectedReadLimit {
+        let error = rrd_engine::ServiceError::from(rrflow_kv::Error::ProjectedReadLimit {
             resource,
             limit: 5,
             observed: 6,
         });
         assert_eq!(error.kind(), rrd_engine::ServiceErrorKind::Internal);
         assert_eq!(engine_error_label(&error.to_string()), Some(label));
-        let read_error = rrflow_db::Error::ProjectedReadLimit {
+        let read_error = rrflow_kv::Error::ProjectedReadLimit {
             resource,
             limit: 5,
             observed: 6,
@@ -778,23 +778,23 @@ fn diagnostic_labels_attribute_read_pressure_without_changing_internal_semantics
     }
     for (error, label) in [
         (
-            rrflow_db::Error::SourcePageLimit {
+            rrflow_kv::Error::SourcePageLimit {
                 limit: 5,
                 observed: 6,
             },
             "read-source-pages",
         ),
         (
-            rrflow_db::Error::TransactionLimit {
-                resource: rrflow_db::TransactionResource::Active,
+            rrflow_kv::Error::TransactionLimit {
+                resource: rrflow_kv::TransactionResource::Active,
                 limit: 5,
                 observed: 6,
             },
             "transaction-active",
         ),
         (
-            rrflow_db::Error::TransactionLimit {
-                resource: rrflow_db::TransactionResource::BufferedBytes,
+            rrflow_kv::Error::TransactionLimit {
+                resource: rrflow_kv::TransactionResource::BufferedBytes,
                 limit: 5,
                 observed: 6,
             },
@@ -820,29 +820,29 @@ fn diagnostic_labels_attribute_read_pressure_without_changing_internal_semantics
 fn read_admission_uses_real_store_error_labels_without_private_details() {
     let cases = [
         (
-            rrflow_db::Error::ProjectedReadLimit {
-                resource: rrflow_db::ProjectedReadResource::Runs,
+            rrflow_kv::Error::ProjectedReadLimit {
+                resource: rrflow_kv::ProjectedReadResource::Runs,
                 limit: 5,
                 observed: 6,
             },
             "read-runs",
         ),
         (
-            rrflow_db::Error::SourcePageLimit {
+            rrflow_kv::Error::SourcePageLimit {
                 limit: 5,
                 observed: 6,
             },
             "read-source-pages",
         ),
         (
-            rrflow_db::Error::SegmentHandleLimit {
+            rrflow_kv::Error::SegmentHandleLimit {
                 limit: 5,
                 observed: 6,
             },
             "read-segment-handles",
         ),
         (
-            rrflow_db::Error::CheckpointLimit {
+            rrflow_kv::Error::CheckpointLimit {
                 limit: 5,
                 observed: 6,
             },
@@ -866,7 +866,7 @@ fn read_admission_uses_real_store_error_labels_without_private_details() {
 
 #[test]
 fn diagnostic_labels_identify_control_state_capacity_from_the_real_validator() {
-    let error = rrflow_db::ControlTransition {
+    let error = rrflow_kv::ControlTransition {
         key: "server/state/test/capacity".into(),
         expected: None,
         replacement: Some(vec![0; 1024 * 1024 + 1]),

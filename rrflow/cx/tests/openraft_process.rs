@@ -17,7 +17,7 @@ use rrflow_cx::{
     RrdTransportOperation, ShardId, ShardPlacement, ZoneId, CLUSTER_CONTRACT_VERSION,
     RRFLOW_NODE_CONFIG_VERSION, RRFLOW_NODE_CONTROL_VERSION,
 };
-use rrflow_db::{LocalObjectStore, Repositories, RrflowKvStore};
+use rrflow_kv::{LocalObjectStore, Repositories, RrflowKvStore};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::{BufRead, BufReader, Write};

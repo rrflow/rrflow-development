@@ -1,8 +1,8 @@
 use super::*;
 use crate::engine::engram_control::EngineLocalBackupDriver;
 use rrd_contract::InstallationTargetKind;
-use rrflow_db::BackupCoverage;
 use rrflow_engram::{BackupDriverRequest, DriverErrorKind, EngramBackupDriver};
+use rrflow_kv::BackupCoverage;
 use std::path::{Path, PathBuf};
 
 fn test_executable() -> PathBuf {
@@ -72,7 +72,7 @@ fn a_managed_instance_backup_lands_in_its_own_installed_catalogue() {
 
     let project = state_root.join("instances/project-a");
     let catalogue_root = project.join(".rrflow/rrd/backups").join(installed.as_str());
-    let catalogue = rrflow_db::verify_backup_catalogue(&catalogue_root).unwrap();
+    let catalogue = rrflow_kv::verify_backup_catalogue(&catalogue_root).unwrap();
     assert_eq!(catalogue.catalogue_sha256, result.catalogue_sha256);
     let entry = catalogue
         .backups

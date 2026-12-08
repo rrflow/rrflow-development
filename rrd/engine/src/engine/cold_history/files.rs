@@ -12,10 +12,10 @@ pub(super) fn native(value: u64) -> Result<usize> {
     })
 }
 
-pub(super) fn cold_source_error(error: rrflow_db::Error) -> ServiceError {
+pub(super) fn cold_source_error(error: rrflow_kv::Error) -> ServiceError {
     match error {
-        rrflow_db::Error::ColdHistorySourceDeadline => ServiceError::DeadlineExceeded,
-        rrflow_db::Error::ColdHistorySourceLimit { .. } => {
+        rrflow_kv::Error::ColdHistorySourceDeadline => ServiceError::DeadlineExceeded,
+        rrflow_kv::Error::ColdHistorySourceLimit { .. } => {
             ServiceError::ConfigurationLimit(error.to_string())
         }
         other => other.into(),

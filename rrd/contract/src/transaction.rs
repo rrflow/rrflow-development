@@ -3,7 +3,6 @@
 use crate::*;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 
 /// Document, relation, and other data mutations that an adapter submits to the engine.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -20,7 +19,7 @@ pub enum TransactionMutation {
         confidence: Option<f32>,
     },
     PutSchema {
-        registry: DataSchemaRegistry,
+        schema: DataSchema,
     },
     PutRecord {
         reference: DataReference,
@@ -127,7 +126,7 @@ impl TransactionMutation {
                 }
                 Ok(())
             }
-            Self::PutSchema { registry } => validate_data_schema(registry),
+            Self::PutSchema { schema } => schema.validate(),
             Self::PutRecord {
                 valid_from,
                 valid_to,
@@ -261,302 +260,6 @@ pub(crate) fn validate_data_properties(properties: &DataProperties) -> Result<()
     Ok(())
 }
 
-pub(crate) fn validate_data_schema(registry: &DataSchemaRegistry) -> Result<()> {
-    if registry.revision == 0 || registry.migration.trim().is_empty() {
-        return invalid("data schema requires a positive revision and migration description");
-    }
-    if registry.tables.is_empty() {
-        return invalid("data schema requires an explicit non-empty table map");
-    }
-    for (kind, table) in &registry.tables {
-        if table.mode == DataSchemaMode::Schemaless
-            && (!table.properties.is_empty() || table.allow_additional_properties)
-        {
-            return invalid(format!(
-                "schemaless table {kind} cannot declare a strict property contract"
-            ));
-        }
-        let family = data_model_family(table.model);
-        if matches!(family, "record" | "relation" | "event")
-            && (!table.properties.is_empty() || table.allow_additional_properties)
-        {
-            return invalid(format!(
-                "table {kind} must keep {family} properties in its specialized schema"
-            ));
-        }
-        let specialized = match family {
-            "record" => registry.records.contains_key(kind),
-            "relation" => registry.relations.contains_key(kind),
-            "event" => registry.events.contains_key(kind),
-            _ => false,
-        };
-        if matches!(family, "record" | "relation" | "event") {
-            match (table.mode, specialized) {
-                (DataSchemaMode::Strict, false) => {
-                    return invalid(format!(
-                        "strict table {kind} lacks its specialized {family} schema"
-                    ));
-                }
-                (DataSchemaMode::Schemaless, true) => {
-                    return invalid(format!(
-                        "schemaless table {kind} also declares a strict {family} schema"
-                    ));
-                }
-                _ => {}
-            }
-        }
-    }
-    for kind in registry.records.keys() {
-        validate_specialized_data_table(registry, kind, "record")?;
-    }
-    for kind in registry.relations.keys() {
-        validate_specialized_data_table(registry, kind, "relation")?;
-    }
-    for kind in registry.events.keys() {
-        validate_specialized_data_table(registry, kind, "event")?;
-    }
-    for schema in registry.records.values() {
-        if schema
-            .unique_properties
-            .iter()
-            .any(|name| !schema.properties.contains_key(name))
-        {
-            return invalid("record schema unique properties must be declared properties");
-        }
-    }
-    for schema in registry.relations.values() {
-        if schema.from.is_empty()
-            || schema.to.is_empty()
-            || schema.max_outgoing == Some(0)
-            || schema.max_incoming == Some(0)
-        {
-            return invalid("relation schema requires endpoints and positive cardinality limits");
-        }
-    }
-    validate_data_organisation(registry)
-}
-
-/// Public-boundary checks of the engram organisation. `rrflow-core` repeats them
-/// as the authority at commit; an engine parity test keeps the two aligned.
-pub(crate) fn validate_data_organisation(registry: &DataSchemaRegistry) -> Result<()> {
-    let organisation = &registry.organisation;
-    let is_builtin = |domain: &str| domain == DATA_DEFAULT_DOMAIN || domain == DATA_ENGINE_DOMAIN;
-    let is_reserved =
-        |id: &str| id == DATA_ENGINE_DOMAIN || id.starts_with(DATA_ENGINE_OWNED_PREFIX);
-    if organisation.domains.len() + 2 > MAX_DATA_DOMAINS {
-        return invalid(format!(
-            "an engram may declare at most {} domains besides default and rrflow",
-            MAX_DATA_DOMAINS - 2
-        ));
-    }
-    for (id, domain) in &organisation.domains {
-        if is_builtin(id.as_str()) || is_reserved(id.as_str()) {
-            return invalid(format!(
-                "domain {} is built in or reserved for the engine and cannot be declared",
-                id.as_str()
-            ));
-        }
-        validate_data_label("domain", id, &domain.title, &domain.description)?;
-        if let Some(parent) = &domain.parent {
-            if parent.as_str() == DATA_ENGINE_DOMAIN {
-                return invalid(format!(
-                    "domain {} cannot be placed inside rrflow",
-                    id.as_str()
-                ));
-            }
-            if parent.as_str() != DATA_DEFAULT_DOMAIN && !organisation.domains.contains_key(parent)
-            {
-                return invalid(format!(
-                    "domain {} names unknown parent {}",
-                    id.as_str(),
-                    parent.as_str()
-                ));
-            }
-        }
-        let mut depth = 1;
-        let mut current = id;
-        while let Some(parent) = organisation.domains[current]
-            .parent
-            .as_ref()
-            .filter(|parent| parent.as_str() != DATA_DEFAULT_DOMAIN)
-        {
-            depth += 1;
-            if parent == id || depth > MAX_DATA_DOMAIN_DEPTH {
-                return invalid(format!(
-                    "domain {} is deeper than {MAX_DATA_DOMAIN_DEPTH} levels or part of a cycle",
-                    id.as_str()
-                ));
-            }
-            current = parent;
-        }
-    }
-    let memberships = organisation
-        .kind_domains
-        .iter()
-        .map(|entry| ("table type", entry))
-        .chain(
-            organisation
-                .collection_domains
-                .iter()
-                .map(|entry| ("vector collection", entry)),
-        );
-    for (subject, (identity, domain)) in memberships {
-        if subject == "table type" && !registry.tables.contains_key(identity) {
-            return invalid(format!(
-                "domain membership names unregistered table type {}",
-                identity.as_str()
-            ));
-        }
-        if identity.as_str().starts_with(DATA_ENGINE_OWNED_PREFIX) {
-            return invalid(format!(
-                "engine-owned {subject} {} always belongs to rrflow",
-                identity.as_str()
-            ));
-        }
-        if domain.as_str() == DATA_ENGINE_DOMAIN {
-            return invalid(format!(
-                "{subject} {} is not engine-owned and cannot be placed in rrflow",
-                identity.as_str()
-            ));
-        }
-        if domain.as_str() == DATA_DEFAULT_DOMAIN {
-            return invalid(format!(
-                "{subject} {} already belongs to default; omit the entry instead",
-                identity.as_str()
-            ));
-        }
-        if !organisation.domains.contains_key(domain) {
-            return invalid(format!(
-                "{subject} {} names unknown domain {}",
-                identity.as_str(),
-                domain.as_str()
-            ));
-        }
-    }
-    if organisation.categories.len() > MAX_DATA_CATEGORIES {
-        return invalid(format!(
-            "an engram may declare at most {MAX_DATA_CATEGORIES} categories"
-        ));
-    }
-    for (id, category) in &organisation.categories {
-        if is_reserved(id.as_str()) {
-            return invalid(format!(
-                "category {} is reserved for the engine",
-                id.as_str()
-            ));
-        }
-        validate_data_label("category", id, &category.title, &category.description)?;
-        if category.tags.len() > MAX_DATA_TAGS_PER_CATEGORY {
-            return invalid(format!(
-                "category {} may declare at most {MAX_DATA_TAGS_PER_CATEGORY} tags",
-                id.as_str()
-            ));
-        }
-        for (tag, schema) in &category.tags {
-            validate_data_label("tag", tag, &schema.title, &schema.description)?;
-        }
-    }
-    for (kind, tags) in &organisation.kind_tags {
-        if !registry.tables.contains_key(kind) {
-            return invalid(format!(
-                "kind tags name unregistered table type {}",
-                kind.as_str()
-            ));
-        }
-        if tags.is_empty() || tags.len() > MAX_DATA_TAGS_PER_KIND {
-            return invalid(format!(
-                "table type {} must carry 1 to {MAX_DATA_TAGS_PER_KIND} tags, or omit the entry",
-                kind.as_str()
-            ));
-        }
-        let mut single = BTreeSet::new();
-        for reference in tags {
-            let Some(category) = organisation.categories.get(&reference.category) else {
-                return invalid(format!(
-                    "table type {} uses unknown category {}",
-                    kind.as_str(),
-                    reference.category.as_str()
-                ));
-            };
-            if category.targets == DataCategoryTargets::Records {
-                return invalid(format!(
-                    "category {} does not tag table types",
-                    reference.category.as_str()
-                ));
-            }
-            if !category.tags.contains_key(&reference.tag) {
-                return invalid(format!(
-                    "table type {} uses unknown tag {}:{}",
-                    kind.as_str(),
-                    reference.category.as_str(),
-                    reference.tag.as_str()
-                ));
-            }
-            if category.cardinality == DataTagCardinality::Single
-                && !single.insert(&reference.category)
-            {
-                return invalid(format!(
-                    "table type {} carries more than one tag of single-tag category {}",
-                    kind.as_str(),
-                    reference.category.as_str()
-                ));
-            }
-        }
-    }
-    Ok(())
-}
-
-pub(crate) fn validate_data_label(
-    subject: &str,
-    id: &CanonicalId,
-    title: &str,
-    description: &str,
-) -> Result<()> {
-    if title.trim().is_empty() || title.len() > MAX_DATA_ORGANISATION_TITLE_BYTES {
-        return invalid(format!(
-            "{subject} {} needs a title of 1 to {MAX_DATA_ORGANISATION_TITLE_BYTES} bytes",
-            id.as_str()
-        ));
-    }
-    if description.len() > MAX_DATA_ORGANISATION_DESCRIPTION_BYTES {
-        return invalid(format!(
-            "{subject} {} description exceeds {MAX_DATA_ORGANISATION_DESCRIPTION_BYTES} bytes",
-            id.as_str()
-        ));
-    }
-    if title
-        .chars()
-        .chain(description.chars())
-        .any(char::is_control)
-    {
-        return invalid(format!(
-            "{subject} {} title and description cannot contain control characters",
-            id.as_str()
-        ));
-    }
-    Ok(())
-}
-
-pub(crate) fn data_model_family(model: DataLogicalModel) -> &'static str {
-    match model {
-        DataLogicalModel::Document
-        | DataLogicalModel::Relational
-        | DataLogicalModel::GraphNode
-        | DataLogicalModel::KeyValue
-        | DataLogicalModel::ReasoningRecord
-        | DataLogicalModel::LifecycleRecord => "record",
-        DataLogicalModel::GraphRelation => "relation",
-        DataLogicalModel::Event
-        | DataLogicalModel::ReasoningEvent
-        | DataLogicalModel::LifecycleEvent => "event",
-        DataLogicalModel::Vector => "vector",
-        DataLogicalModel::TimeSeries => "time_series",
-        DataLogicalModel::Geo => "geo",
-        DataLogicalModel::Object => "object",
-        DataLogicalModel::ReasoningClaim => "claim",
-    }
-}
-
 pub(crate) fn data_model_is_event(model: DataLogicalModel) -> bool {
     matches!(
         model,
@@ -564,24 +267,6 @@ pub(crate) fn data_model_is_event(model: DataLogicalModel) -> bool {
             | DataLogicalModel::ReasoningEvent
             | DataLogicalModel::LifecycleEvent
     )
-}
-
-pub(crate) fn validate_specialized_data_table(
-    registry: &DataSchemaRegistry,
-    kind: &CanonicalId,
-    family: &str,
-) -> Result<()> {
-    let table = registry.tables.get(kind).ok_or_else(|| {
-        ContractError(format!(
-            "specialized {family} schema {kind} has no explicit table entry"
-        ))
-    })?;
-    if data_model_family(table.model) != family || table.mode != DataSchemaMode::Strict {
-        return invalid(format!(
-            "table {kind} conflicts with its strict specialized {family} schema"
-        ));
-    }
-    Ok(())
 }
 
 pub(crate) fn validate_data_vector(value: &DataVectorValue) -> Result<usize> {

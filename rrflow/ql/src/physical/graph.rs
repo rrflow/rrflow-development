@@ -17,7 +17,7 @@ use rrflow_core::{
     RuntimeChange, RuntimeLogicalModel, RuntimeMutation, RuntimeRef, RuntimeRelation, RuntimeType,
     RuntimeValue, ScopeId,
 };
-use rrflow_db::{RuntimeAdjacencyDirection, RuntimeVersionedSource};
+use rrflow_kv::{RuntimeAdjacencyDirection, RuntimeVersionedSource};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 pub(crate) mod pattern;

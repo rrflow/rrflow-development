@@ -3,7 +3,7 @@
 //! their authenticated commit identity, never a second copy of their contents.
 use super::*;
 use rrflow_attunement::inventory::EntryKind;
-use rrflow_db::{Repositories, RuntimeReadBudget, RuntimeVersionedSource};
+use rrflow_kv::{Repositories, RuntimeReadBudget, RuntimeVersionedSource};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) const SNAPSHOT: &str = "source-tree-snapshot";

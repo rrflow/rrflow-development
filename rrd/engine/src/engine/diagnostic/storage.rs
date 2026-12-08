@@ -19,8 +19,8 @@ pub(super) fn diagnostic_storage(
         )));
     }
     let (evidence_level, rrflow_kv) = match evidence.evidence_level.as_str() {
-        rrflow_db::LOGICAL_ONLY_EVIDENCE => (DiagnosticStorageEvidenceLevel::LogicalOnly, None),
-        rrflow_db::RRFLOW_KV_COUNTER_EVIDENCE => (
+        rrflow_kv::LOGICAL_ONLY_EVIDENCE => (DiagnosticStorageEvidenceLevel::LogicalOnly, None),
+        rrflow_kv::RRFLOW_KV_COUNTER_EVIDENCE => (
             DiagnosticStorageEvidenceLevel::RrflowKvCounters,
             Some(rrflow_kv_snapshot(&evidence, &rrflow_cld)?),
         ),

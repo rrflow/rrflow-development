@@ -29,8 +29,8 @@ pub(in crate::engine) fn read_vector_versions(
         .runtime()
         .read_versioned(
             read,
-            &[rrflow_db::RuntimeVersionedSource::Vectors { kind: None }],
-            rrflow_db::RuntimeReadBudget::new(max_storage_keys)
+            &[rrflow_kv::RuntimeVersionedSource::Vectors { kind: None }],
+            rrflow_kv::RuntimeReadBudget::new(max_storage_keys)
                 .map_err(|error| ServiceError::Vector(error.to_string()))?,
         )
         .map_err(super::error::storage_read_error)?;
@@ -45,14 +45,14 @@ pub(in crate::engine) fn read_vector_search_versions(
     let direct = crate::runtime::vector_catalog::read_vector_catalogue_versions(
         &engine.storage,
         read,
-        &[rrflow_db::RuntimeVersionedSource::Vectors { kind: None }],
-        rrflow_db::RuntimeReadBudget::new(max_storage_keys)?,
+        &[rrflow_kv::RuntimeVersionedSource::Vectors { kind: None }],
+        rrflow_kv::RuntimeReadBudget::new(max_storage_keys)?,
     )
     .map_err(super::error::storage_read_error)?;
     public_vector_read(direct)
 }
 
-fn public_vector_read(direct: rrflow_db::RuntimeVersionedRead) -> Result<DirectVectorRead> {
+fn public_vector_read(direct: rrflow_kv::RuntimeVersionedRead) -> Result<DirectVectorRead> {
     let selected_versions = u64::try_from(direct.changes.len())
         .map_err(|_| ServiceError::Vector("selected vector versions exceed u64".into()))?;
     Ok(DirectVectorRead {

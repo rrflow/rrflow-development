@@ -25,7 +25,7 @@ use super::token_key::{
     write_private_anchored,
 };
 use super::*;
-use rrflow_db::filesystem::AnchoredPath;
+use rrflow_kv::filesystem::AnchoredPath;
 use std::ffi::OsString;
 use std::fs::{File, TryLockError};
 use std::time::Duration;

@@ -476,22 +476,10 @@ pub(super) fn quantization_lifecycle_serves_turboquant_and_replays_over_http() {
         .to_owned();
     let mut mutations = vec![json!({
         "mutation": "put_schema",
-        "registry": {
+        "schema": {
             "revision": 1,
             "migration": "quantization fixture",
-            "tables": {
-                "document": {"model": "relational", "mode": "strict"},
-                "embedding": {"model": "vector", "mode": "schemaless"}
-            },
-            "records": {
-                "document": {
-                    "properties": {},
-                    "allow_additional_properties": true,
-                    "unique_properties": []
-                }
-            },
-            "relations": {},
-            "events": {}
+            "statements": "TABLE document relational OPEN;\nTABLE embedding vector SCHEMALESS;\n"
         }
     })];
     for (id, values) in [

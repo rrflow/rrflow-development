@@ -53,13 +53,9 @@ fn public_query_transaction_preserves_corrections_cancel_and_replay_across_resta
     let original = program(
         "BEGIN; MUTATE $schema; MUTATE $first; MUTATE $second; MUTATE $edge; COMMIT;",
         json!({
-            "schema": {"mutation": "put_schema", "registry": {"revision": 1,
-                "migration": "public temporal graph proof", "tables": {
-                    "document": {"model": "document", "mode": "schemaless"},
-                    "linked": {"model": "graph_relation", "mode": "strict"}},
-                "records": {}, "events": {}, "relations": {"linked": {
-                    "from": ["document"], "to": ["document"], "properties": {},
-                    "allow_additional_properties": true, "unique_pair": true}}}},
+            "schema": {"mutation": "put_schema", "schema": {"revision": 1,
+                "migration": "public temporal graph proof",
+                "statements": "TABLE document document SCHEMALESS;\nTABLE linked graph_relation FROM document TO document UNIQUE PAIR OPEN;\n"}},
             "first": document("alpha", "Original"), "second": document("beta", "Evidence"),
             "edge": {"mutation": "put_relation", "reference": {"kind": "linked", "id": "evidence"},
                 "from": {"kind": "document", "id": "alpha"}, "to": {"kind": "document", "id": "beta"},
@@ -150,16 +146,16 @@ fn temporal_relation_refusal_cascade_and_terminal_leases_survive_restart() {
     let session_id = payload(&created)["session_id"].as_str().unwrap().to_owned();
     let token = payload(&created)["token"].as_str().unwrap().to_owned();
     let session = (session_id.as_str(), token.as_str());
+    let statements = |on_delete_to: &str| {
+        format!(
+            "TABLE document document SCHEMALESS;\nTABLE linked graph_relation FROM document TO document ON DELETE FROM REJECT ON DELETE TO {on_delete_to} OPEN;\n"
+        )
+    };
     let mut schema = json!({"revision": 1, "migration": "temporal endpoint policy",
-        "tables": {"document": {"model": "document", "mode": "schemaless"},
-            "linked": {"model": "graph_relation", "mode": "strict"}},
-        "records": {}, "events": {}, "relations": {"linked": {
-            "from": ["document"], "to": ["document"], "properties": {},
-            "allow_additional_properties": true,
-            "on_delete_from": "reject", "on_delete_to": "reject"}}});
+        "statements": statements("REJECT")});
     let seed = program(
         "BEGIN; MUTATE $schema; MUTATE $first; MUTATE $second; MUTATE $edge; COMMIT;",
-        json!({"schema": {"mutation": "put_schema", "registry": schema},
+        json!({"schema": {"mutation": "put_schema", "schema": schema},
             "first": document("alpha", "Source"), "second": document("beta", "Target"),
             "edge": {"mutation": "put_relation", "reference": {"kind": "linked", "id": "evidence"},
                 "from": {"kind": "document", "id": "alpha"}, "to": {"kind": "document", "id": "beta"},
@@ -194,10 +190,10 @@ fn temporal_relation_refusal_cascade_and_terminal_leases_survive_restart() {
         );
     }
     schema["revision"] = json!(2);
-    schema["relations"]["linked"]["on_delete_to"] = json!("cascade");
+    schema["statements"] = json!(statements("CASCADE"));
     let cascade = program(
         "BEGIN; MUTATE $schema; MUTATE $retirement; COMMIT;",
-        json!({"schema": {"mutation": "put_schema", "registry": schema},
+        json!({"schema": {"mutation": "put_schema", "schema": schema},
             "retirement": retirement}),
         "relation-cascade",
     );

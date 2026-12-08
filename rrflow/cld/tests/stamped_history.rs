@@ -14,7 +14,7 @@ use rrflow_core::{
     RuntimeRetirement, RuntimeSchemaRegistry, RuntimeTableSchema, RuntimeType, RuntimeValue,
     ScopeId,
 };
-use rrflow_db::{Repositories, RrflowKvStore};
+use rrflow_kv::{Repositories, RrflowKvStore};
 use std::{
     collections::BTreeMap,
     time::{Duration, Instant},

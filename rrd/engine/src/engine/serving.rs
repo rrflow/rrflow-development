@@ -19,7 +19,7 @@ use super::installation::{
     publish_new_file, read_locator, read_locator_anchored, read_regular_bounded,
 };
 use super::*;
-use rrflow_db::filesystem::AnchoredPath;
+use rrflow_kv::filesystem::AnchoredPath;
 use std::net::SocketAddr;
 
 pub(super) const SERVING_RECORD_RELATIVE_PATH: &str = ".rrflow/serving.json";
@@ -461,7 +461,7 @@ fn replace_file(path: &AnchoredPath, temporary: &AnchoredPath, bytes: &[u8]) -> 
 
     let storage = |error: std::io::Error| ServiceError::Storage(error.to_string());
     let written = (|| -> std::io::Result<()> {
-        let mut options = rrflow_db::filesystem::OpenOptions::new();
+        let mut options = rrflow_kv::filesystem::OpenOptions::new();
         options.write(true).create_new(true);
         let mut file = options.open(temporary)?;
         file.write_all(bytes)?;

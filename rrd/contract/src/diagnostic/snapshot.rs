@@ -92,7 +92,7 @@ pub struct DiagnosticSnapshot {
     pub readiness: Readiness,
     pub product_capabilities: ProductCapabilityCatalogue,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub schema: Option<DataSchemaRegistry>,
+    pub schema: Option<DataSchema>,
     pub models: DiagnosticModelCatalogueSnapshot,
     pub graph: DiagnosticGraphSnapshot,
     pub graph_difference: DiagnosticGraphDifference,

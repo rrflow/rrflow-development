@@ -25,7 +25,7 @@ use rrflow_core::{
     digest::sha256_hex, ObjectReference, ReadStamp, RuntimeCommit, RuntimeCommitOutcome,
     RuntimeSchemaRegistry, ScopeId,
 };
-use rrflow_db::{
+use rrflow_kv::{
     create_rrflow_kv_database, is_rrflow_kv_database, prepare_rrflow_kv_commit,
     rrflow_kv_commit_context, rrflow_kv_commit_outcome, rrflow_kv_snapshot_all_object_references,
     rrflow_kv_snapshot_artifact_view, rrflow_kv_snapshot_object_references, Error as StoreError,

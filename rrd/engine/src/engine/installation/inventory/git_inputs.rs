@@ -5,7 +5,7 @@ use rrflow_attunement::git::{
     TrackedKind, TrackedPaths,
 };
 use rrflow_core::digest::sha256_hex;
-use rrflow_db::filesystem::{AnchoredPath, SourceKind, SourceLeaf};
+use rrflow_kv::filesystem::{AnchoredPath, SourceKind, SourceLeaf};
 use std::io::{ErrorKind, Read};
 
 /// One Git input as it was read: its observation and, for a file, the digest

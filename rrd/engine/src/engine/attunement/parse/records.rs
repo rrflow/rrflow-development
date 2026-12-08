@@ -3,7 +3,7 @@
 
 use super::*;
 use rrflow_core::RuntimeRetirement;
-use rrflow_db::{RuntimeReadBudget, RuntimeVersionedSource};
+use rrflow_kv::{RuntimeReadBudget, RuntimeVersionedSource};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod facts;

@@ -1,6 +1,6 @@
 //! Reuse only equal current authenticated facts, never a prior-head assumption.
 use super::*;
-use rrflow_db::{Repositories, RuntimeReadBudget, RuntimeVersionedSource};
+use rrflow_kv::{Repositories, RuntimeReadBudget, RuntimeVersionedSource};
 use std::collections::BTreeMap;
 
 pub(super) fn filter(

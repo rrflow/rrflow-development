@@ -97,67 +97,67 @@
       "operation": "explicit diagnostic graph comparison"
     },
     {
-      "path": "rrflow/db/src/access/semantic_commit/retirements.rs",
+      "path": "rrflow/kv/src/access/semantic_commit/retirements.rs",
       "kind": "data_snapshot_reducer",
       "count": 1,
       "operation": "retirement validation over directly selected versions"
     },
     {
-      "path": "rrflow/db/src/access/semantic_commit/tests/temporal.rs",
+      "path": "rrflow/kv/src/access/semantic_commit/tests/temporal.rs",
       "kind": "data_snapshot_reducer",
       "count": 1,
       "operation": "bounded versioned snapshot oracle for cascade and historical reopen checks"
     },
     {
-      "path": "rrflow/db/src/repository/runtime.rs",
+      "path": "rrflow/kv/src/repository/runtime.rs",
       "kind": "data_snapshot_reducer",
       "count": 1,
       "operation": "data snapshot over directly selected versions"
     },
     {
-      "path": "rrflow/db/src/repository/runtime/commits.rs",
+      "path": "rrflow/kv/src/repository/runtime/commits.rs",
       "kind": "data_snapshot_reducer",
       "count": 1,
       "operation": "transaction data preview over directly selected versions"
     },
     {
-      "path": "rrflow/db/src/repository/runtime/commits.rs",
+      "path": "rrflow/kv/src/repository/runtime/commits.rs",
       "kind": "graph_snapshot_reducer",
       "count": 1,
       "operation": "transaction graph preview over directly selected versions"
     },
     {
-      "path": "rrflow/db/tests/direct_read_paths.rs",
+      "path": "rrflow/kv/tests/direct_read_paths.rs",
       "kind": "causal_log_page",
       "count": 1,
       "operation": "exact all-model change-log oracle"
     },
     {
-      "path": "rrflow/db/tests/direct_read_paths.rs",
+      "path": "rrflow/kv/tests/direct_read_paths.rs",
       "kind": "data_snapshot_reducer",
       "count": 1,
       "operation": "exact all-model data reducer oracle"
     },
     {
-      "path": "rrflow/db/tests/adjacency_reads.rs",
+      "path": "rrflow/kv/tests/adjacency_reads.rs",
       "kind": "causal_log_page",
       "count": 2,
       "operation": "exact commit-path adjacency index oracle"
     },
     {
-      "path": "rrflow/db/tests/catalog_revision.rs",
+      "path": "rrflow/kv/tests/catalog_revision.rs",
       "kind": "causal_log_page",
       "count": 3,
       "operation": "stale and fresh catalogue-revision log API characterization"
     },
     {
-      "path": "rrflow/db/tests/snapshot.rs",
+      "path": "rrflow/kv/tests/snapshot.rs",
       "kind": "causal_log_page",
       "count": 5,
       "operation": "bounded authenticated change-page and stamp characterization"
     },
     {
-      "path": "rrflow/db/tests/snapshot.rs",
+      "path": "rrflow/kv/tests/snapshot.rs",
       "kind": "graph_snapshot_reducer",
       "count": 1,
       "operation": "exact graph reducer oracle"
@@ -169,19 +169,19 @@
       "operation": "public change-feed page at a caller-supplied cursor"
     },
     {
-      "path": "rrflow/db/src/backup/retention.rs",
+      "path": "rrflow/kv/src/backup/retention.rs",
       "kind": "unstamped_causal_log_page",
       "count": 1,
       "operation": "explicit backup object-reference scan to the backup watermark"
     },
     {
-      "path": "rrflow/db/src/archive/export.rs",
+      "path": "rrflow/kv/src/archive/export.rs",
       "kind": "unstamped_causal_log_page",
       "count": 1,
       "operation": "explicit logical-archive export paging"
     },
     {
-      "path": "rrflow/db/src/archive/restore.rs",
+      "path": "rrflow/kv/src/archive/restore.rs",
       "kind": "unstamped_causal_log_page",
       "count": 2,
       "operation": "explicit archive-restore commit and watermark verification"
@@ -229,13 +229,13 @@
       "operation": "stamped cold-history page oracles"
     },
     {
-      "path": "rrflow/db/tests/project_address.rs",
+      "path": "rrflow/kv/tests/project_address.rs",
       "kind": "unstamped_causal_log_page",
       "count": 1,
       "operation": "oracle that two projects in one store keep separate logs"
     },
     {
-      "path": "rrflow/db/tests/cold_history_paging.rs",
+      "path": "rrflow/kv/tests/cold_history_paging.rs",
       "kind": "unstamped_causal_log_page",
       "count": 1,
       "operation": "cold-history paging oracle"
@@ -259,49 +259,49 @@
       "operation": "OpenRaft storage transfer oracle"
     },
     {
-      "path": "rrflow/db/tests/durability.rs",
+      "path": "rrflow/kv/tests/durability.rs",
       "kind": "unstamped_causal_log_page",
       "count": 1,
       "operation": "process-kill durability oracle"
     },
     {
-      "path": "rrflow/db/tests/logical_archive.rs",
+      "path": "rrflow/kv/tests/logical_archive.rs",
       "kind": "unstamped_causal_log_page",
       "count": 2,
       "operation": "archive export and restore log-coordinate oracle"
     },
     {
-      "path": "rrflow/db/tests/logical_archive_resilience.rs",
+      "path": "rrflow/kv/tests/logical_archive_resilience.rs",
       "kind": "unstamped_causal_log_page",
       "count": 2,
       "operation": "archive-resilience runtime equality oracle"
     },
     {
-      "path": "rrflow/db/tests/runtime.rs",
+      "path": "rrflow/kv/tests/runtime.rs",
       "kind": "unstamped_causal_log_page",
       "count": 7,
       "operation": "change-page, scope-filter, and reopen hash-chain characterization"
     },
     {
-      "path": "rrflow/db/tests/semantic_commit_atomicity.rs",
+      "path": "rrflow/kv/tests/semantic_commit_atomicity.rs",
       "kind": "unstamped_causal_log_page",
       "count": 1,
       "operation": "semantic commit atomicity oracle"
     },
     {
-      "path": "rrflow/db/tests/snapshot.rs",
+      "path": "rrflow/kv/tests/snapshot.rs",
       "kind": "unstamped_causal_log_page",
       "count": 3,
       "operation": "live and mixed-scope change-page characterization"
     },
     {
-      "path": "rrflow/db/tests/snapshot.rs",
+      "path": "rrflow/kv/tests/snapshot.rs",
       "kind": "snapshot_causal_log_page",
       "count": 13,
       "operation": "snapshot-lease change-page characterization"
     },
     {
-      "path": "rrflow/db/tests/trace.rs",
+      "path": "rrflow/kv/tests/trace.rs",
       "kind": "unstamped_causal_log_page",
       "count": 1,
       "operation": "store trace oracle over committed changes"

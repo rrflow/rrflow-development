@@ -150,7 +150,7 @@ impl RrdEngine {
             .references
             .iter()
             .map(|reference| {
-                Ok(rrflow_db::RuntimeVersionedSource::Identity {
+                Ok(rrflow_kv::RuntimeVersionedSource::Identity {
                     model: rrflow_core::RuntimeLogicalModel::Vector,
                     reference: runtime_ref(reference)?,
                 })
@@ -162,7 +162,7 @@ impl RrdEngine {
                 .read_versioned(
                     &read,
                     &sources,
-                    rrflow_db::RuntimeReadBudget::new(request.max_storage_keys)?,
+                    rrflow_kv::RuntimeReadBudget::new(request.max_storage_keys)?,
                 )
                 .map_err(crate::engine::error::storage_read_error)?,
         )?;

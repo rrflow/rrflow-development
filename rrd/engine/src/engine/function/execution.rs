@@ -1,5 +1,5 @@
 use super::super::*;
-use rrflow_db::{
+use rrflow_kv::{
     FunctionInvocationReceiptRecord, Repositories, FUNCTION_INVOCATION_RECEIPT_FORMAT_VERSION,
 };
 

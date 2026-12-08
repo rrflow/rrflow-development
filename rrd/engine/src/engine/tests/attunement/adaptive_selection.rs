@@ -1,5 +1,5 @@
 use super::*;
-use rrflow_db::Repositories;
+use rrflow_kv::Repositories;
 
 #[test]
 fn selected_supported_effects_finish_replay_and_reopen_without_fixed_verify() {
