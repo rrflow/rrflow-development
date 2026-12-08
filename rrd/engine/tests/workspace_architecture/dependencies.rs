@@ -12,6 +12,7 @@ pub(super) const LAB_TIERS: [&[&str]; 4] = [
         "rrflow-lab-evals",
         "rrflow-lab-probes",
         "rrflow-lab-tuning",
+        "rrflow-lab-console",
     ],
     // A definition pack carries tests, systems and references, so it reads the
     // benchmark catalog and references below it.
