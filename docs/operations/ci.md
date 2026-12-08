@@ -234,24 +234,21 @@ run in the `changes` job and the verify policy step.
 ## Pull request limits
 
 After lane selection, the `changes` job runs `scripts/ci/check_pr_governance.py`
-and fails a pull request that breaks a work-in-progress limit; size alone only warns. The limits
+and fails a pull request that is empty, stacked or stale; size alone only warns. The checks
 exist because on 2026-11-09 the repository held 27 open pull requests, 20 of
 them drafts, most 130 to 420 commits behind `main`, with two merged into
 `main` carrying no file changes; prose in `AGENTS.md` had not prevented any
 of it.
 
-| Limit | Value | Lifted by the `integration` label | Evidence |
-|---|---|---|---|
-| changed files | at least one | never | #298 and #299 merged with zero changes |
-| base branch | `main` | never | eight stacked lab pull requests could not enter the queue in turn |
-| merge-base age | 3 days | never | DORA's trunk-based capability: merge to trunk at least daily, three or fewer active branches |
-| hand-written changed lines | 400, advisory only | not needed | The cited studies (Sadowski et al., ICSE-SEIP 2018; Cisco/SmartBear, 2,500 reviews) measure human line-by-line review. The owner lands complete packages as one pull request, generated projections are not reviewed line by line (GitHub collapses `linguist-generated` files), and size labels in practice (Kubernetes `size/*`) inform rather than block. Above 400 hand-written lines the job prints a warning that points the reviewer to the change brief and traceability map; generated SDK, OpenAPI, signal, schema-golden and lockfile lines are excluded from the count. Changed 2026-11-13 at the owner's direction |
-| open pull requests | 5 | yes | teams running parallel agents size concurrency by pull requests awaiting review; conflicts grow faster than linearly with parallel agents |
-| open per author | 3 | yes | open-source projects admitting agents cap contributors at about three open pull requests |
+| Check | Value | Evidence |
+|---|---|---|
+| changed files | at least one | #298 and #299 merged with zero changes |
+| base branch | `main` | eight stacked lab pull requests could not enter the queue in turn |
+| merge-base age | 3 days | DORA's trunk-based capability: merge to trunk at least daily, three or fewer active branches |
+| hand-written changed lines | 400, advisory only | The cited studies (Sadowski et al., ICSE-SEIP 2018; Cisco/SmartBear, 2,500 reviews) measure human line-by-line review. The owner lands complete packages as one pull request, generated projections are not reviewed line by line (GitHub collapses `linguist-generated` files), and size labels in practice (Kubernetes `size/*`) inform rather than block. Above 400 hand-written lines the job prints a warning that points the reviewer to the change brief and traceability map; generated SDK, OpenAPI, signal, schema-golden and lockfile lines are excluded from the count. Changed 2026-11-13 at the owner's direction |
 
-Pull requests opened before 2026-11-10 are the backlog being absorbed: the
-empty-diff, base-branch and merge-base rules apply to them, the two counts
-and the size limit do not, and they are not counted against newer ones.
+**How many pull requests are open is not limited.** A cap of five open and three by one author, lifted by an `integration` label, stood here from 2026-11-10. The owner removed it on 2026-12-08: "THAT IS THE DUMBEST FUCKING LIMIT EVER", "I NEVER REQUESTED IT", "GET IT THE FUCK OUT OF MY CODEBASE". On 2026-12-06 it had refused a finished, verified pull request (#566) because three drafts from other sessions were open under the same account, and it opened a merge alarm for that. The cap, the label and the exemption for pull requests older than the cap are gone from `scripts/ci/check_pr_governance.py`; the check no longer reads the list of open pull requests.
+
 `scripts/ci/test_pr_governance.py` is the regression corpus. The evidence is
 correlational and partly vendor-reported; the numbers are starting values
 to be changed from measurement, in this record, not from taste.
