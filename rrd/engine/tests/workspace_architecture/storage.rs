@@ -413,12 +413,22 @@ pub(super) fn schema_catalogue_has_one_explicit_logical_model_authority() {
         !core_schema.contains(optional_table_field),
         "RuntimeSchemaRegistry tables must not regain an omitted encoding"
     );
-    assert!(
-        !public_contract.contains(optional_table_field),
-        "DataSchemaRegistry tables must not regain an omitted wire encoding"
-    );
     assert!(core_schema.contains("runtime schema must declare an explicit canonical table map"));
-    assert!(public_contract.contains("data schema requires an explicit non-empty table map"));
+    // The wire carries the catalogue as rrflowQL text; rrflowQL is the one
+    // reader, so the contract holds no second structured catalogue.
+    assert!(public_contract.contains("data schema requires rrflowQL schema statements"));
+    for retired_wire_catalogue in [
+        "pub struct DataSchemaRegistry",
+        "pub struct DataTableSchema",
+        "pub struct DataRecordSchema",
+        "pub struct DataRelationSchema",
+        "pub enum DataSchemaMode",
+    ] {
+        assert!(
+            !public_contract.contains(retired_wire_catalogue),
+            "the wire contract revived a structured catalogue: {retired_wire_catalogue}"
+        );
+    }
     for paired_author in [
         "pub fn define_record_table(",
         "pub fn define_relation_table(",

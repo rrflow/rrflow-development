@@ -111,3 +111,103 @@ fn refusals_name_what_is_wrong() {
         );
     }
 }
+
+/// The engram organisation rules, checked where the catalogue is read: in
+/// rrflowQL text, validated by the schema authority.
+#[test]
+fn organisation_refusals_name_the_rule() {
+    let tables = "TABLE invoice document SCHEMALESS; TABLE rrflow-seat document SCHEMALESS;";
+    let billing = "DOMAIN billing TITLE \"Billing\";";
+    let lifecycle = |targets: &str| {
+        format!(
+            "CATEGORY lifecycle TITLE \"Lifecycle\" TARGETS {targets} CARDINALITY single; \
+             TAG lifecycle active TITLE \"Active\"; TAG lifecycle retired TITLE \"Retired\";"
+        )
+    };
+    for (statements, expected) in [
+        (
+            "DOMAIN default TITLE \"Default\"".to_owned(),
+            "built in or reserved",
+        ),
+        (
+            "DOMAIN rrflow-private TITLE \"Private\"".to_owned(),
+            "built in or reserved",
+        ),
+        (
+            "DOMAIN billing TITLE \"Billing\" PARENT rrflow".to_owned(),
+            "inside rrflow",
+        ),
+        (
+            "DOMAIN billing TITLE \"Billing\" PARENT missing".to_owned(),
+            "unknown parent",
+        ),
+        (
+            "DOMAIN a TITLE \"A\" PARENT b; DOMAIN b TITLE \"B\" PARENT a".to_owned(),
+            "its own ancestor",
+        ),
+        ("DOMAIN billing TITLE \" \"".to_owned(), "needs a title"),
+        (
+            format!("{billing} KIND invoice IN DOMAIN shipping"),
+            "unknown domain",
+        ),
+        (
+            format!("{billing} KIND invoice IN DOMAIN default"),
+            "omit the entry",
+        ),
+        (
+            format!("{billing} KIND customer IN DOMAIN billing"),
+            "unregistered table type",
+        ),
+        (
+            format!("{billing} KIND rrflow-seat IN DOMAIN billing"),
+            "always belongs to rrflow",
+        ),
+        (
+            "KIND invoice IN DOMAIN rrflow".to_owned(),
+            "cannot be placed in rrflow",
+        ),
+        (
+            "KIND invoice TAG lifecycle active".to_owned(),
+            "unknown category",
+        ),
+        (
+            format!("{} KIND invoice TAG lifecycle active", lifecycle("records")),
+            "does not tag table types",
+        ),
+        (
+            format!(
+                "{} KIND invoice TAG lifecycle active; KIND invoice TAG lifecycle retired",
+                lifecycle("kinds")
+            ),
+            "single-tag category",
+        ),
+        ("DOMAIN billing TITLE \"Billing\"".to_owned(), "table"),
+    ] {
+        let text = if expected == "table" {
+            statements.clone()
+        } else {
+            format!("{tables} {statements}")
+        };
+        let error = parse_schema(&text, 1, "refusal").expect_err(&text);
+        assert!(
+            error.to_string().contains(expected),
+            "{text}: {error} does not say {expected:?}"
+        );
+    }
+    let accepted = format!(
+        "{tables} DOMAIN billing TITLE \"Billing\" DESCRIPTION \"Invoices and payments\"; \
+         DOMAIN invoices TITLE \"Invoices\" PARENT billing; {} \
+         KIND invoice IN DOMAIN invoices; COLLECTION invoice-text IN DOMAIN invoices; \
+         KIND invoice TAG lifecycle active",
+        lifecycle("kinds_and_records")
+    );
+    let registry = parse_schema(&accepted, 1, "organise the engram").unwrap();
+    assert_eq!(
+        registry.organisation.kind_domains[&kind("invoice")],
+        kind("invoices")
+    );
+    assert!(!registry
+        .organisation
+        .kind_domains
+        .contains_key(&kind("rrflow-seat")));
+}

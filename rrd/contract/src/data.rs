@@ -3,7 +3,7 @@
 use crate::*;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 pub type DataValue = QueryValue;
 pub type DataProperties = BTreeMap<String, DataValue>;
@@ -27,84 +27,6 @@ pub enum DataTarget {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
-pub enum DataValueType {
-    Null,
-    Bool,
-    Integer,
-    Unsigned,
-    Decimal,
-    String,
-    Digest,
-    List,
-    Map,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct DataPropertySchema {
-    pub value_type: DataValueType,
-    #[serde(default)]
-    pub required: bool,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct DataRecordSchema {
-    #[serde(default)]
-    pub properties: BTreeMap<String, DataPropertySchema>,
-    #[serde(default)]
-    pub allow_additional_properties: bool,
-    #[serde(default)]
-    pub unique_properties: BTreeSet<String>,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct DataRelationSchema {
-    #[serde(default)]
-    pub from: BTreeSet<CanonicalId>,
-    #[serde(default)]
-    pub to: BTreeSet<CanonicalId>,
-    #[serde(default)]
-    pub properties: BTreeMap<String, DataPropertySchema>,
-    #[serde(default)]
-    pub allow_additional_properties: bool,
-    #[serde(default)]
-    pub unique_pair: bool,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub max_outgoing: Option<u64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub max_incoming: Option<u64>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub on_delete_from: Option<DataReferentialAction>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub on_delete_to: Option<DataReferentialAction>,
-}
-
-/// Native edge endpoint policy. Omitted rules reject a dangling retirement.
-/// CASCADE retires the edge identity; it does not delete the opposite record.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum DataReferentialAction {
-    Reject,
-    Cascade,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct DataEventSchema {
-    #[serde(default)]
-    pub subject_required: bool,
-    #[serde(default)]
-    pub subject_types: BTreeSet<CanonicalId>,
-    #[serde(default)]
-    pub properties: BTreeMap<String, DataPropertySchema>,
-    #[serde(default)]
-    pub allow_additional_properties: bool,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
 pub enum DataLogicalModel {
     Document,
     Relational,
@@ -123,163 +45,40 @@ pub enum DataLogicalModel {
     LifecycleEvent,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum DataSchemaMode {
-    Strict,
-    Schemaless,
-}
+/// Largest catalogue a client may send or read, in bytes of rrflowQL text.
+pub const MAX_DATA_SCHEMA_BYTES: usize = 1024 * 1024;
 
+/// One engram's table catalogue, written as rrflowQL schema statements
+/// (`TABLE`, `DOMAIN`, `CATEGORY`, `TAG`, `KIND`, `COLLECTION`). rrflowQL
+/// parses, validates and prints it; the contract only bounds it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-pub struct DataTableSchema {
-    pub model: DataLogicalModel,
-    pub mode: DataSchemaMode,
-    #[serde(default)]
-    pub properties: BTreeMap<String, DataPropertySchema>,
-    #[serde(default)]
-    pub allow_additional_properties: bool,
-}
-
-/// Built-in domain holding every kind and collection not placed elsewhere.
-pub const DATA_DEFAULT_DOMAIN: &str = "default";
-/// Built-in domain holding the engine-owned kinds and collections.
-pub const DATA_ENGINE_DOMAIN: &str = "rrflow";
-/// Identity prefix that marks a kind or collection as engine-owned.
-pub const DATA_ENGINE_OWNED_PREFIX: &str = "rrflow-";
-pub const MAX_DATA_DOMAINS: usize = 256;
-pub const MAX_DATA_DOMAIN_DEPTH: usize = 8;
-pub const MAX_DATA_CATEGORIES: usize = 64;
-pub const MAX_DATA_TAGS_PER_CATEGORY: usize = 4_096;
-pub const MAX_DATA_TAGS_PER_KIND: usize = 64;
-pub const MAX_DATA_ORGANISATION_TITLE_BYTES: usize = 128;
-pub const MAX_DATA_ORGANISATION_DESCRIPTION_BYTES: usize = 1_024;
-
-/// One configurable part of an engram's catalogue, such as a service, package
-/// or subject area. The engram organisation contract owns its rules.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct DataDomainSchema {
-    pub title: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub description: String,
-    /// Omitted, or `default`, for a top-level domain.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub parent: Option<CanonicalId>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum DataCategoryTargets {
-    Kinds,
-    Records,
-    KindsAndRecords,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum DataTagCardinality {
-    Single,
-    Multiple,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct DataTagSchema {
-    pub title: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub description: String,
-}
-
-/// A governed vocabulary of tags.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct DataCategorySchema {
-    pub title: String,
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub description: String,
-    pub targets: DataCategoryTargets,
-    pub cardinality: DataTagCardinality,
-    #[serde(default)]
-    pub open: bool,
-    #[serde(default)]
-    pub tags: BTreeMap<CanonicalId, DataTagSchema>,
-}
-
-#[derive(
-    Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
-)]
-#[serde(deny_unknown_fields)]
-pub struct DataTagReference {
-    pub category: CanonicalId,
-    pub tag: CanonicalId,
-}
-
-/// Domains, categories and memberships of one engram catalogue. A kind or
-/// collection without an entry belongs to `default`, or to `rrflow` when its
-/// identity starts with `rrflow-`.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct DataEngramOrganisation {
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub domains: BTreeMap<CanonicalId, DataDomainSchema>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub categories: BTreeMap<CanonicalId, DataCategorySchema>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub kind_domains: BTreeMap<CanonicalId, CanonicalId>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub collection_domains: BTreeMap<CanonicalId, CanonicalId>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub kind_tags: BTreeMap<CanonicalId, BTreeSet<DataTagReference>>,
-}
-
-impl DataEngramOrganisation {
-    pub fn is_default(&self) -> bool {
-        self.domains.is_empty()
-            && self.categories.is_empty()
-            && self.kind_domains.is_empty()
-            && self.collection_domains.is_empty()
-            && self.kind_tags.is_empty()
-    }
-
-    /// The one domain a kind belongs to.
-    pub fn domain_of_kind<'a>(&'a self, kind: &'a CanonicalId) -> &'a str {
-        self.kind_domains
-            .get(kind)
-            .map_or_else(|| default_data_domain(kind.as_str()), CanonicalId::as_str)
-    }
-
-    /// The one domain a vector collection belongs to.
-    pub fn domain_of_collection<'a>(&'a self, collection: &'a CanonicalId) -> &'a str {
-        self.collection_domains.get(collection).map_or_else(
-            || default_data_domain(collection.as_str()),
-            CanonicalId::as_str,
-        )
-    }
-}
-
-pub(crate) fn default_data_domain(identity: &str) -> &'static str {
-    if identity.starts_with(DATA_ENGINE_OWNED_PREFIX) {
-        DATA_ENGINE_DOMAIN
-    } else {
-        DATA_DEFAULT_DOMAIN
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct DataSchemaRegistry {
+pub struct DataSchema {
     pub revision: u64,
     pub migration: String,
-    #[serde(default, skip_serializing_if = "DataEngramOrganisation::is_default")]
-    pub organisation: DataEngramOrganisation,
-    pub tables: BTreeMap<CanonicalId, DataTableSchema>,
-    #[serde(default)]
-    pub records: BTreeMap<CanonicalId, DataRecordSchema>,
-    #[serde(default)]
-    pub relations: BTreeMap<CanonicalId, DataRelationSchema>,
-    #[serde(default)]
-    pub events: BTreeMap<CanonicalId, DataEventSchema>,
+    pub statements: String,
+}
+
+impl DataSchema {
+    pub fn validate(&self) -> Result<()> {
+        if self.revision == 0 || self.migration.trim().is_empty() {
+            return invalid("data schema requires a positive revision and migration description");
+        }
+        if self.statements.trim().is_empty() {
+            return invalid("data schema requires rrflowQL schema statements");
+        }
+        if self.statements.len() > MAX_DATA_SCHEMA_BYTES
+            || self.migration.len() > MAX_DATA_SCHEMA_BYTES
+        {
+            return invalid(format!(
+                "data schema text may hold at most {MAX_DATA_SCHEMA_BYTES} bytes"
+            ));
+        }
+        if self.statements.contains('\0') || self.migration.contains('\0') {
+            return invalid("data schema text cannot contain NUL");
+        }
+        Ok(())
+    }
 }
 
 /// Bounded, authenticated catalogue discovery for database administration.
@@ -308,7 +107,7 @@ pub struct DataSchemaSnapshot {
     pub scope: String,
     pub known_at_cursor: u64,
     pub read_manifest_sha256: String,
-    pub schema: Option<DataSchemaRegistry>,
+    pub schema: Option<DataSchema>,
     pub read_evidence: ReadEvidence,
 }
 
@@ -322,13 +121,7 @@ impl DataSchemaSnapshot {
         validate_sha256(&self.read_manifest_sha256, "schema read manifest")?;
         self.read_evidence.validate()?;
         if let Some(schema) = &self.schema {
-            if schema.revision == 0 {
-                return invalid("schema revision must be non-zero");
-            }
-            TransactionMutation::PutSchema {
-                registry: schema.clone(),
-            }
-            .validate()?;
+            schema.validate()?;
         }
         Ok(())
     }

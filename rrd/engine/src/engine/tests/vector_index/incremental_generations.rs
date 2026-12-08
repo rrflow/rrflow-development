@@ -94,19 +94,9 @@ fn fixture(documents: usize, unrelated: usize) -> (tempfile::TempDir, RrdEngine,
     ensure_collection(&engine, &lease, "documents", "body-embedding");
     ensure_collection(&engine, &lease, "archive", "archive-embedding");
     let mut mutations = vec![TransactionMutation::PutSchema {
-        registry: vector_fixture_schema(
+        schema: vector_fixture_schema(
             "install incremental generation fixture",
-            DataRecordSchema {
-                properties: BTreeMap::from([(
-                    "body".into(),
-                    DataPropertySchema {
-                        value_type: DataValueType::String,
-                        required: false,
-                    },
-                )]),
-                allow_additional_properties: true,
-                ..DataRecordSchema::default()
-            },
+            "(body string) OPEN",
         ),
     }];
     for row in 0..documents {

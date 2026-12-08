@@ -47,19 +47,9 @@ pub(super) fn application_backup_restores_turboquant_payload_before_instance_act
         300,
         vec![
             TransactionMutation::PutSchema {
-                registry: vector_fixture_schema(
+                schema: vector_fixture_schema(
                     "install backup vector fixture schema",
-                    DataRecordSchema {
-                        properties: BTreeMap::from([(
-                            "body".into(),
-                            DataPropertySchema {
-                                value_type: DataValueType::String,
-                                required: false,
-                            },
-                        )]),
-                        allow_additional_properties: true,
-                        ..DataRecordSchema::default()
-                    },
+                    "(body string) OPEN",
                 ),
             },
             document_mutation("alpha", "rrflow backup alpha"),

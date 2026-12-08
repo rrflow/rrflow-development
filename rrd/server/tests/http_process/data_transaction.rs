@@ -80,48 +80,19 @@ pub(super) fn data_transaction_atomically_commits_every_public_model_and_replays
     let mutations = json!([
         {
             "mutation": "put_schema",
-            "registry": {
+            "schema": {
                 "revision": 1,
                 "migration": "bootstrap all public data models",
-                "tables": {
-                    "document": {"model": "relational", "mode": "strict"},
-                    "series": {"model": "relational", "mode": "strict"},
-                    "linked": {"model": "graph_relation", "mode": "strict"},
-                    "observed": {"model": "event", "mode": "strict"},
-                    "embedding": {"model": "vector", "mode": "schemaless"},
-                    "sample": {"model": "time_series", "mode": "schemaless"},
-                    "location": {"model": "geo", "mode": "schemaless"},
-                    "object": {"model": "object", "mode": "schemaless"}
-                },
-                "records": {
-                    "document": {
-                        "properties": {"title": {"value_type": "string", "required": true}},
-                        "allow_additional_properties": false,
-                        "unique_properties": []
-                    },
-                    "series": {
-                        "properties": {},
-                        "allow_additional_properties": true,
-                        "unique_properties": []
-                    }
-                },
-                "relations": {
-                    "linked": {
-                        "from": ["document"],
-                        "to": ["document"],
-                        "properties": {},
-                        "allow_additional_properties": true,
-                        "unique_pair": true
-                    }
-                },
-                "events": {
-                    "observed": {
-                        "subject_required": true,
-                        "subject_types": ["document"],
-                        "properties": {},
-                        "allow_additional_properties": true
-                    }
-                }
+                "statements": concat!(
+                    "TABLE document relational (title string REQUIRED);\n",
+                    "TABLE series relational OPEN;\n",
+                    "TABLE linked graph_relation FROM document TO document UNIQUE PAIR OPEN;\n",
+                    "TABLE observed event SUBJECT REQUIRED OF document OPEN;\n",
+                    "TABLE embedding vector SCHEMALESS;\n",
+                    "TABLE sample time_series SCHEMALESS;\n",
+                    "TABLE location geo SCHEMALESS;\n",
+                    "TABLE object object SCHEMALESS;\n",
+                )
             }
         },
         {

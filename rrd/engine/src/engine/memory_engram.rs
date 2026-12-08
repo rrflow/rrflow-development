@@ -1,11 +1,9 @@
 use super::*;
 use rrd_contract::{
-    AssembleContext, ContextReadStamp, DataEngramOrganisation, DataPropertySchema,
-    MemoryEngramPlan, MemoryWarp, PersistMemoryEngram, ProviderRepresentation, ResolveMemoryWarp,
-    ResolveSeatIdentity, ResolvedMemoryWarp, SeatIdentity, MEMORY_PROVIDER_IDENTITY_KIND,
-    MEMORY_REPRESENTS_KIND, MEMORY_SEAT_KIND,
+    AssembleContext, ContextReadStamp, MemoryEngramPlan, MemoryWarp, PersistMemoryEngram,
+    ProviderRepresentation, ResolveMemoryWarp, ResolveSeatIdentity, ResolvedMemoryWarp,
+    SeatIdentity, MEMORY_PROVIDER_IDENTITY_KIND, MEMORY_REPRESENTS_KIND, MEMORY_SEAT_KIND,
 };
-use std::collections::BTreeSet;
 
 impl RrdEngine {
     /// Builds canonical schema/record/relation mutations for one durable seat.
@@ -30,13 +28,7 @@ impl RrdEngine {
             operation_id,
         )?;
         let scope = self.query_scope(&request.scope)?;
-        let current = self
-            .storage
-            .runtime()
-            .schema(&scope)?
-            .as_ref()
-            .map(public_schema)
-            .transpose()?;
+        let current = self.storage.runtime().schema(&scope)?;
         build_memory_engram_plan(request, current)
     }
 
@@ -217,7 +209,7 @@ impl RrdEngine {
 /// and the cold-start transaction. It performs no authentication or I/O.
 pub(crate) fn build_memory_engram_plan(
     request: &PersistMemoryEngram,
-    current: Option<DataSchemaRegistry>,
+    current: Option<RuntimeSchemaRegistry>,
 ) -> Result<MemoryEngramPlan> {
     request
         .validate()
@@ -225,7 +217,9 @@ pub(crate) fn build_memory_engram_plan(
     let (schema, schema_changed) = memory_engram_schema(current)?;
     let mut mutations = Vec::with_capacity(2 + request.representations.len() * 2);
     if schema_changed {
-        mutations.push(TransactionMutation::PutSchema { registry: schema });
+        mutations.push(TransactionMutation::PutSchema {
+            schema: public_schema(&schema),
+        });
     }
     mutations.push(TransactionMutation::PutRecord {
         reference: DataReference {
@@ -291,98 +285,30 @@ pub(crate) fn build_memory_engram_plan(
     Ok(plan)
 }
 
-fn memory_engram_schema(current: Option<DataSchemaRegistry>) -> Result<(DataSchemaRegistry, bool)> {
-    let mut registry = current.unwrap_or_else(|| DataSchemaRegistry {
-        revision: 0,
-        migration: "memory engram bootstrap".into(),
-        organisation: DataEngramOrganisation::default(),
-        tables: BTreeMap::new(),
-        records: BTreeMap::new(),
-        relations: BTreeMap::new(),
-        events: BTreeMap::new(),
-    });
-    let seat_kind = canonical(MEMORY_SEAT_KIND)?;
-    let provider_kind = canonical(MEMORY_PROVIDER_IDENTITY_KIND)?;
-    let represents_kind = canonical(MEMORY_REPRESENTS_KIND)?;
-    let seat_properties = BTreeMap::from([
-        ("display_name".into(), required(DataValueType::String)),
-        ("purpose".into(), required(DataValueType::String)),
-    ]);
-    let provider_properties = BTreeMap::from([
-        ("provider".into(), required(DataValueType::String)),
-        ("subject_sha256".into(), required(DataValueType::Digest)),
-    ]);
-    let expected_tables = [
-        (
-            seat_kind.clone(),
-            DataTableSchema {
-                model: DataLogicalModel::GraphNode,
-                mode: DataSchemaMode::Strict,
-                properties: BTreeMap::new(),
-                allow_additional_properties: false,
-            },
-        ),
-        (
-            provider_kind.clone(),
-            DataTableSchema {
-                model: DataLogicalModel::GraphNode,
-                mode: DataSchemaMode::Strict,
-                properties: BTreeMap::new(),
-                allow_additional_properties: false,
-            },
-        ),
-        (
-            represents_kind.clone(),
-            DataTableSchema {
-                model: DataLogicalModel::GraphRelation,
-                mode: DataSchemaMode::Strict,
-                properties: BTreeMap::new(),
-                allow_additional_properties: false,
-            },
-        ),
-    ];
-    let expected_records = [
-        (
-            seat_kind.clone(),
-            DataRecordSchema {
-                properties: seat_properties,
-                allow_additional_properties: false,
-                unique_properties: BTreeSet::new(),
-            },
-        ),
-        (
-            provider_kind.clone(),
-            DataRecordSchema {
-                properties: provider_properties,
-                allow_additional_properties: false,
-                unique_properties: BTreeSet::new(),
-            },
-        ),
-    ];
-    let expected_relation = DataRelationSchema {
-        from: BTreeSet::from([provider_kind]),
-        to: BTreeSet::from([seat_kind]),
-        properties: BTreeMap::new(),
-        allow_additional_properties: false,
-        unique_pair: true,
-        max_outgoing: Some(1),
-        max_incoming: None,
-        on_delete_from: None,
-        on_delete_to: None,
-    };
+/// The engine-owned memory engram tables, written in rrflowQL.
+const MEMORY_ENGRAM_SCHEMA: &str = "\
+TABLE rrflow-seat graph_node (display_name string REQUIRED, purpose string REQUIRED);
+TABLE rrflow-provider-identity graph_node (provider string REQUIRED, subject_sha256 digest REQUIRED);
+TABLE rrflow-represents graph_relation FROM rrflow-provider-identity TO rrflow-seat UNIQUE PAIR MAX OUT 1;
+";
+
+fn memory_engram_schema(
+    current: Option<RuntimeSchemaRegistry>,
+) -> Result<(RuntimeSchemaRegistry, bool)> {
+    let expected = rrflow_ql::parse_schema(MEMORY_ENGRAM_SCHEMA, 1, "memory engram tables")
+        .map_err(core_contract)?;
+    let mut registry =
+        current.unwrap_or_else(|| RuntimeSchemaRegistry::empty(0, "memory engram bootstrap"));
     let mut changed = false;
-    for (kind, expected) in expected_tables {
-        changed |= install_exact(&mut registry.tables, kind, expected, "table")?;
+    for (kind, table) in expected.tables {
+        changed |= install_exact(&mut registry.tables, kind, table, "table")?;
     }
-    for (kind, expected) in expected_records {
-        changed |= install_exact(&mut registry.records, kind, expected, "record schema")?;
+    for (kind, record) in expected.records {
+        changed |= install_exact(&mut registry.records, kind, record, "record schema")?;
     }
-    changed |= install_exact(
-        &mut registry.relations,
-        represents_kind,
-        expected_relation,
-        "relation schema",
-    )?;
+    for (kind, relation) in expected.relations {
+        changed |= install_exact(&mut registry.relations, kind, relation, "relation schema")?;
+    }
     if changed {
         registry.revision = registry.revision.checked_add(1).ok_or_else(|| {
             ServiceError::Contract("memory engram schema revision overflowed".into())
@@ -393,27 +319,21 @@ fn memory_engram_schema(current: Option<DataSchemaRegistry>) -> Result<(DataSche
 }
 
 fn install_exact<T: PartialEq>(
-    entries: &mut BTreeMap<CanonicalId, T>,
-    kind: CanonicalId,
+    entries: &mut BTreeMap<RuntimeType, T>,
+    kind: RuntimeType,
     expected: T,
     description: &str,
 ) -> Result<bool> {
     match entries.get(&kind) {
         Some(existing) if existing == &expected => Ok(false),
         Some(_) => Err(ServiceError::StorageConflict(format!(
-            "memory engram {description} {kind} conflicts with the canonical definition"
+            "memory engram {description} {} conflicts with the canonical definition",
+            kind.as_str()
         ))),
         None => {
             entries.insert(kind, expected);
             Ok(true)
         }
-    }
-}
-
-fn required(value_type: DataValueType) -> DataPropertySchema {
-    DataPropertySchema {
-        value_type,
-        required: true,
     }
 }
 

@@ -215,68 +215,22 @@ impl Workload {
                 .checked_add(1)
                 .ok_or("schema revision overflow")?;
             registry.migration = "installed capacity corpus".into();
-            for (name, model) in [
-                (WORKLOAD_RECORD_KIND, DataLogicalModel::Document),
-                ("capacity_link", DataLogicalModel::GraphRelation),
-                ("capacity_vector", DataLogicalModel::Vector),
-            ] {
+            for name in [WORKLOAD_RECORD_KIND, "capacity_link", "capacity_vector"] {
                 check(
-                    !registry.tables.contains_key(&id(name)),
+                    !registry
+                        .statements
+                        .lines()
+                        .any(|line| line.starts_with(&format!("TABLE {name} "))),
                     "capacity table already exists",
                 )?;
-                registry.tables.insert(
-                    id(name),
-                    DataTableSchema {
-                        model,
-                        mode: if model == DataLogicalModel::Vector {
-                            DataSchemaMode::Schemaless
-                        } else {
-                            DataSchemaMode::Strict
-                        },
-                        properties: BTreeMap::new(),
-                        allow_additional_properties: false,
-                    },
-                );
             }
-            registry.records.insert(
-                id(WORKLOAD_RECORD_KIND),
-                DataRecordSchema {
-                    properties: BTreeMap::from([
-                        (
-                            "body".into(),
-                            DataPropertySchema {
-                                value_type: DataValueType::String,
-                                required: false,
-                            },
-                        ),
-                        (
-                            "revision".into(),
-                            DataPropertySchema {
-                                value_type: DataValueType::Unsigned,
-                                required: false,
-                            },
-                        ),
-                    ]),
-                    ..Default::default()
-                },
-            );
-            registry.relations.insert(
-                id("capacity_link"),
-                DataRelationSchema {
-                    from: BTreeSet::from([id(WORKLOAD_RECORD_KIND)]),
-                    to: BTreeSet::from([id(WORKLOAD_RECORD_KIND)]),
-                    properties: BTreeMap::from([(
-                        "revision".into(),
-                        DataPropertySchema {
-                            value_type: DataValueType::Unsigned,
-                            required: true,
-                        },
-                    )]),
-                    ..Default::default()
-                },
-            );
+            registry.statements.push_str(&format!(
+                "TABLE {WORKLOAD_RECORD_KIND} document (body string, revision unsigned);\n\
+                 TABLE capacity_link graph_relation FROM {WORKLOAD_RECORD_KIND} TO {WORKLOAD_RECORD_KIND} (revision unsigned REQUIRED);\n\
+                 TABLE capacity_vector vector SCHEMALESS;\n"
+            ));
             let mutations = vec![
-                TransactionMutation::PutSchema { registry },
+                TransactionMutation::PutSchema { schema: registry },
                 TransactionMutation::PutRecord {
                     reference: reference(WORKLOAD_RECORD_KIND, "anchor"),
                     valid_from: self.valid_at,

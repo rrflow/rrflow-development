@@ -3,12 +3,10 @@
 use rrd_client::{RequestOptions, RrdClient, Session};
 use rrd_contract::{
     transaction_operation_sha256, AbortTransaction, BeginTransaction, CanonicalId, CommitReceipt,
-    CommitTransaction, DataLogicalModel, DataPropertySchema, DataRecordSchema, DataReference,
-    DataRelationSchema, DataSchemaMode, DataSchemaRegistry, DataTableSchema, DataValueType,
-    ExecuteQuery, QueryBudget, QueryResult, QueryValue, ReadDataSchema, TransactionLease,
-    TransactionMutation,
+    CommitTransaction, DataReference, DataSchema, ExecuteQuery, QueryBudget, QueryResult,
+    QueryValue, ReadDataSchema, TransactionLease, TransactionMutation,
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 pub const PROJECT: &str = "devpulse_project";
@@ -88,10 +86,23 @@ pub async fn abort(
     Ok(())
 }
 
-pub fn extend_schema(mut schema: DataSchemaRegistry) -> Result<DataSchemaRegistry> {
+const EXAMPLE_SCHEMA: &str = "\
+TABLE devpulse_project relational (name string REQUIRED, slug string REQUIRED UNIQUE);
+TABLE devpulse_task relational (status string REQUIRED, title string REQUIRED);
+TABLE devpulse_owns graph_relation FROM devpulse_project TO devpulse_task UNIQUE PAIR MAX IN 1;
+TABLE devpulse_document document (metadata map REQUIRED, title string REQUIRED);
+TABLE devpulse_supports graph_relation FROM devpulse_document TO devpulse_task (reason string REQUIRED) UNIQUE PAIR;
+";
+
+pub fn extend_schema(mut schema: DataSchema) -> Result<DataSchema> {
     if [PROJECT, TASK, OWNS, DOCUMENT, SUPPORTS]
         .iter()
-        .any(|kind| schema.tables.contains_key(&id(kind)))
+        .any(|kind| {
+            schema
+                .statements
+                .lines()
+                .any(|line| line.starts_with(&format!("TABLE {kind} ")))
+        })
     {
         return Err("example tables already exist; use read or update instead of init".into());
     }
@@ -100,119 +111,7 @@ pub fn extend_schema(mut schema: DataSchemaRegistry) -> Result<DataSchemaRegistr
         .checked_add(1)
         .ok_or("schema revision overflow")?;
     schema.migration = "add DevPulse local database example tables".into();
-    for (kind, fields, unique) in [
-        (
-            PROJECT,
-            vec!["slug", "name"],
-            BTreeSet::from(["slug".into()]),
-        ),
-        (TASK, vec!["title", "status"], BTreeSet::new()),
-    ] {
-        schema.tables.insert(
-            id(kind),
-            DataTableSchema {
-                model: DataLogicalModel::Relational,
-                mode: DataSchemaMode::Strict,
-                properties: BTreeMap::new(),
-                allow_additional_properties: false,
-            },
-        );
-        schema.records.insert(
-            id(kind),
-            DataRecordSchema {
-                properties: fields
-                    .into_iter()
-                    .map(|field| {
-                        (
-                            field.into(),
-                            DataPropertySchema {
-                                value_type: DataValueType::String,
-                                required: true,
-                            },
-                        )
-                    })
-                    .collect(),
-                allow_additional_properties: false,
-                unique_properties: unique,
-            },
-        );
-    }
-    schema.tables.insert(
-        id(OWNS),
-        DataTableSchema {
-            model: DataLogicalModel::GraphRelation,
-            mode: DataSchemaMode::Strict,
-            properties: BTreeMap::new(),
-            allow_additional_properties: false,
-        },
-    );
-    schema.relations.insert(
-        id(OWNS),
-        DataRelationSchema {
-            from: BTreeSet::from([id(PROJECT)]),
-            to: BTreeSet::from([id(TASK)]),
-            unique_pair: true,
-            max_incoming: Some(1),
-            ..Default::default()
-        },
-    );
-    schema.tables.insert(
-        id(DOCUMENT),
-        DataTableSchema {
-            model: DataLogicalModel::Document,
-            mode: DataSchemaMode::Strict,
-            properties: BTreeMap::new(),
-            allow_additional_properties: false,
-        },
-    );
-    schema.records.insert(
-        id(DOCUMENT),
-        DataRecordSchema {
-            properties: BTreeMap::from([
-                (
-                    "title".into(),
-                    DataPropertySchema {
-                        value_type: DataValueType::String,
-                        required: true,
-                    },
-                ),
-                (
-                    "metadata".into(),
-                    DataPropertySchema {
-                        value_type: DataValueType::Map,
-                        required: true,
-                    },
-                ),
-            ]),
-            allow_additional_properties: false,
-            unique_properties: BTreeSet::new(),
-        },
-    );
-    schema.tables.insert(
-        id(SUPPORTS),
-        DataTableSchema {
-            model: DataLogicalModel::GraphRelation,
-            mode: DataSchemaMode::Strict,
-            properties: BTreeMap::new(),
-            allow_additional_properties: false,
-        },
-    );
-    schema.relations.insert(
-        id(SUPPORTS),
-        DataRelationSchema {
-            from: BTreeSet::from([id(DOCUMENT)]),
-            to: BTreeSet::from([id(TASK)]),
-            properties: BTreeMap::from([(
-                "reason".into(),
-                DataPropertySchema {
-                    value_type: DataValueType::String,
-                    required: true,
-                },
-            )]),
-            unique_pair: true,
-            ..Default::default()
-        },
-    );
+    schema.statements.push_str(EXAMPLE_SCHEMA);
     Ok(schema)
 }
 
@@ -258,9 +157,9 @@ pub fn document_record(title: &str, revision: u64, at: u64) -> TransactionMutati
     }
 }
 
-pub fn seed_mutations(schema: DataSchemaRegistry, at: u64) -> Vec<TransactionMutation> {
+pub fn seed_mutations(schema: DataSchema, at: u64) -> Vec<TransactionMutation> {
     vec![
-        TransactionMutation::PutSchema { registry: schema },
+        TransactionMutation::PutSchema { schema },
         project_record("local-project", "local-ai", at),
         task_record("Build with rrflowDB", "open", at),
         TransactionMutation::PutRelation {

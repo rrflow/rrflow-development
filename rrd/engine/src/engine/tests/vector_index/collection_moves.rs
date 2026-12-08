@@ -223,14 +223,7 @@ fn engram() -> (tempfile::TempDir, RrdEngine, SessionLease) {
         ensure_collection(&engine, &lease, collection);
     }
     let mut mutations = vec![TransactionMutation::PutSchema {
-        registry: vector_fixture_schema(
-            "install collection moves fixture",
-            DataRecordSchema {
-                properties: BTreeMap::new(),
-                allow_additional_properties: true,
-                ..DataRecordSchema::default()
-            },
-        ),
+        schema: vector_fixture_schema("install collection moves fixture", "OPEN"),
     }];
     for (row, id) in IDENTITIES.iter().enumerate() {
         mutations.push(document_mutation(id, "collection moves"));

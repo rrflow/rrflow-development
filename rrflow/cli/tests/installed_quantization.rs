@@ -309,18 +309,12 @@ fn installed_engine_builds_activates_and_searches_turboquant() {
                 )
                 .await
                 .unwrap();
-            let mut registry = serde_json::to_value(installed.schema.unwrap()).unwrap();
-            registry["revision"] = serde_json::json!(registry["revision"].as_u64().unwrap() + 1);
-            registry["migration"] = serde_json::json!("add installed TurboQuant documents");
-            registry["tables"]["document"] =
-                serde_json::json!({"model": "relational", "mode": "strict"});
-            registry["tables"]["embedding"] =
-                serde_json::json!({"model": "vector", "mode": "schemaless"});
-            registry["records"]["document"] = serde_json::json!({
-                "properties": {},
-                "allow_additional_properties": true,
-                "unique_properties": []
-            });
+            let mut schema = installed.schema.unwrap();
+            schema.revision += 1;
+            schema.migration = "add installed TurboQuant documents".into();
+            schema
+                .statements
+                .push_str("TABLE document relational OPEN;\nTABLE embedding vector SCHEMALESS;\n");
             client
                 .ensure_vector_collection(
                     &session,
@@ -362,7 +356,7 @@ fn installed_engine_builds_activates_and_searches_turboquant() {
                 .await
                 .unwrap();
             let mut mutations =
-                vec![serde_json::json!({"mutation": "put_schema", "registry": registry})];
+                vec![serde_json::json!({"mutation": "put_schema", "schema": schema})];
             for (id, values) in [
                 ("alpha", [0.6, 0.8]),
                 ("beta", [1.0, 0.0]),

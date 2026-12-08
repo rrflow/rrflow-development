@@ -1,11 +1,9 @@
 use super::*;
 use rrd_contract::{
-    transaction_operation_sha256, BeginTransaction, CommitTransaction, DataEngramOrganisation,
-    DataLogicalModel, DataRecordSchema, DataReference, DataSchemaMode, DataSchemaRegistry,
-    DataTableSchema, EmbedAndSearchVectors, EmbeddingInput, EmbeddingNetworkPolicy,
-    GenerateEmbeddings, ListEmbeddingModels, VectorEmbeddingModel, VectorSearchMode,
+    transaction_operation_sha256, BeginTransaction, CommitTransaction, DataReference, DataSchema,
+    EmbedAndSearchVectors, EmbeddingInput, EmbeddingNetworkPolicy, GenerateEmbeddings,
+    ListEmbeddingModels, VectorEmbeddingModel, VectorSearchMode,
 };
-use std::collections::BTreeMap;
 
 mod admission;
 
@@ -113,39 +111,11 @@ fn native_inference_batches_with_provenance_and_searches_at_one_read_stamp() {
         .all(|embedding| embedding.provenance.model_sha256 == backend.model_sha256));
 
     let mut mutations = vec![TransactionMutation::PutSchema {
-        registry: DataSchemaRegistry {
+        schema: DataSchema {
             revision: 1,
             migration: "install native inference fixture".into(),
-            organisation: DataEngramOrganisation::default(),
-            tables: BTreeMap::from([
-                (
-                    CanonicalId::new("document").unwrap(),
-                    DataTableSchema {
-                        model: DataLogicalModel::Relational,
-                        mode: DataSchemaMode::Strict,
-                        properties: BTreeMap::new(),
-                        allow_additional_properties: false,
-                    },
-                ),
-                (
-                    CanonicalId::new("embedding").unwrap(),
-                    DataTableSchema {
-                        model: DataLogicalModel::Vector,
-                        mode: DataSchemaMode::Schemaless,
-                        properties: BTreeMap::new(),
-                        allow_additional_properties: false,
-                    },
-                ),
-            ]),
-            records: BTreeMap::from([(
-                CanonicalId::new("document").unwrap(),
-                DataRecordSchema {
-                    allow_additional_properties: true,
-                    ..DataRecordSchema::default()
-                },
-            )]),
-            relations: BTreeMap::new(),
-            events: BTreeMap::new(),
+            statements: "TABLE document relational OPEN;\nTABLE embedding vector SCHEMALESS;"
+                .into(),
         },
     }];
     for embedding in generated.embeddings {

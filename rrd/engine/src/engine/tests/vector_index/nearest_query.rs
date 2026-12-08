@@ -40,13 +40,7 @@ fn commit_fixture(engine: &RrdEngine) -> rrd_contract::SessionLease {
         300,
         vec![
             TransactionMutation::PutSchema {
-                registry: vector_fixture_schema(
-                    "install nearest query fixture schema",
-                    DataRecordSchema {
-                        allow_additional_properties: true,
-                        ..DataRecordSchema::default()
-                    },
-                ),
+                schema: vector_fixture_schema("install nearest query fixture schema", "OPEN"),
             },
             document_mutation("a", "alpha"),
             document_mutation("b", "beta"),

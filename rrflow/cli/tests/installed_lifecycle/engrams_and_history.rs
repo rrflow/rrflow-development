@@ -244,18 +244,11 @@ fn verify_cold_reopen(encoding: rrd_contract::ColdHistoryEncoding, format: &str)
                     .expect("installed schema must exist");
                 schema.revision += 1;
                 schema.migration = "add cold history fixture table".into();
-                let kind = CanonicalId::new("cold-fixture").unwrap();
-                schema.tables.insert(
-                    kind.clone(),
-                    rrd_contract::DataTableSchema {
-                        model: rrd_contract::DataLogicalModel::Relational,
-                        mode: rrd_contract::DataSchemaMode::Schemaless,
-                        properties: BTreeMap::new(),
-                        allow_additional_properties: false,
-                    },
-                );
+                schema
+                    .statements
+                    .push_str("TABLE cold-fixture relational SCHEMALESS;\n");
                 let reference = rrd_contract::DataReference {
-                    kind,
+                    kind: CanonicalId::new("cold-fixture").unwrap(),
                     id: CanonicalId::new("note-one").unwrap(),
                 };
                 let record = |body: &str, valid_from| TransactionMutation::PutRecord {
@@ -266,7 +259,7 @@ fn verify_cold_reopen(encoding: rrd_contract::ColdHistoryEncoding, format: &str)
                 };
                 let batches = vec![
                     vec![
-                        TransactionMutation::PutSchema { registry: schema },
+                        TransactionMutation::PutSchema { schema },
                         record("before", 100),
                     ],
                     vec![record("after", 200)],

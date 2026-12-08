@@ -937,10 +937,11 @@ async fn installed_native_database_relations_atomicity_temporal_reads_and_reopen
         .unwrap();
     assert_eq!(created.mutation_count, 6);
     let installed_schema = schema(&client, &session, "db-after").await;
-    for (kind, table) in &initial_schema.tables {
-        assert_eq!(
-            installed_schema.schema.as_ref().unwrap().tables.get(kind),
-            Some(table)
+    let installed_statements = &installed_schema.schema.as_ref().unwrap().statements;
+    for statement in initial_schema.statements.lines() {
+        assert!(
+            installed_statements.lines().any(|line| line == statement),
+            "installing the example dropped {statement}"
         );
     }
     assert_eq!(

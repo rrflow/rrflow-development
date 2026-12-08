@@ -130,14 +130,9 @@ impl RrdEngine {
                 Err(error) if error.retryable() => continue,
                 Err(error) => return Err(error),
             };
-            let schema = self
-                .storage
-                .runtime()
-                .schema(&scope)?
-                .as_ref()
-                .map(super::super::model::public_schema)
-                .transpose()?;
-            let models = diagnostic_models(&request.scope, schema.as_ref())?;
+            let registry = self.storage.runtime().schema(&scope)?;
+            let models = diagnostic_models(&request.scope, registry.as_ref())?;
+            let schema = registry.as_ref().map(super::super::model::public_schema);
             let (graph, graph_difference) = match diagnostic_graph(
                 &before.runtime,
                 &runtime_changes,

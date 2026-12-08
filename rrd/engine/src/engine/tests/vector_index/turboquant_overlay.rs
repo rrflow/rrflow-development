@@ -106,20 +106,7 @@ fn fixture(unrelated: usize) -> (tempfile::TempDir, RrdEngine, SessionLease) {
         )
         .unwrap();
     let mut mutations = vec![TransactionMutation::PutSchema {
-        registry: vector_fixture_schema(
-            "install TurboQuant overlay fixture",
-            DataRecordSchema {
-                properties: BTreeMap::from([(
-                    "body".into(),
-                    DataPropertySchema {
-                        value_type: DataValueType::String,
-                        required: false,
-                    },
-                )]),
-                allow_additional_properties: true,
-                ..DataRecordSchema::default()
-            },
-        ),
+        schema: vector_fixture_schema("install TurboQuant overlay fixture", "(body string) OPEN"),
     }];
     for row in 0..DOCUMENTS {
         let id = format!("d{row}");

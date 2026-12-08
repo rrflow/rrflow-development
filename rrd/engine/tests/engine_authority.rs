@@ -1,14 +1,12 @@
 use rrd_contract::{
     transaction_operation_sha256, AuditDecision, AuditPhase, BeginTransaction, CanonicalId,
-    CloseSession, CommitTransaction, CorrelationId, CreateSession, DataEngramOrganisation,
-    DataLogicalModel, DataProperties, DataPropertySchema, DataRecordSchema, DataReference,
-    DataRelationSchema, DataSchemaMode, DataSchemaRegistry, DataTableSchema, DataValueType,
-    DataVectorValue, DiagnosticAuthority, DiagnosticStorageEvidenceLevel, EngramDesiredPhase,
-    EnsureQueryIndex, EnsureVectorCollection, InstallationManagedPathKind, InstallationTargetKind,
-    NamedVectorDefinition, QueryBudget, QueryIndexKind, QueryValue, ReadAudit, ReadChangefeed,
-    ReadDiagnosticSnapshot, RequestContext, ResourceId, ResourceKind, ResourcePath, SecurityAction,
-    SessionLimits, StorageProfileKind, TransactionMutation, VectorMemoryTier, VectorSearchMetric,
-    VectorValueKind, MEMORY_PROVIDER_IDENTITY_KIND, MEMORY_REPRESENTS_KIND, MEMORY_SEAT_KIND,
+    CloseSession, CommitTransaction, CorrelationId, CreateSession, DataProperties, DataReference,
+    DataSchema, DataVectorValue, DiagnosticAuthority, DiagnosticStorageEvidenceLevel,
+    EngramDesiredPhase, EnsureQueryIndex, EnsureVectorCollection, InstallationManagedPathKind,
+    InstallationTargetKind, NamedVectorDefinition, QueryBudget, QueryIndexKind, QueryValue,
+    ReadAudit, ReadChangefeed, ReadDiagnosticSnapshot, RequestContext, ResourceId, ResourceKind,
+    ResourcePath, SecurityAction, SessionLimits, StorageProfileKind, TransactionMutation,
+    VectorMemoryTier, VectorSearchMetric, VectorValueKind,
 };
 use rrd_engine::{
     EngramAdminAction, EngramAdminResult, Invocation, InvocationCredential, RrdEngine,
@@ -225,47 +223,11 @@ fn one_authority_coordinates_security_data_catalogues_audit_and_reopen() {
     let document = reference("document", "document-a");
     let mutations = vec![
         TransactionMutation::PutSchema {
-            registry: DataSchemaRegistry {
-                revision: 2,
-                migration: "install authority fixture schema".into(),
-                organisation: DataEngramOrganisation::default(),
-                tables: BTreeMap::from([
-                    (
-                        canonical("document"),
-                        DataTableSchema {
-                            model: DataLogicalModel::Relational,
-                            mode: DataSchemaMode::Strict,
-                            properties: BTreeMap::new(),
-                            allow_additional_properties: false,
-                        },
-                    ),
-                    (
-                        canonical("embedding"),
-                        DataTableSchema {
-                            model: DataLogicalModel::Vector,
-                            mode: DataSchemaMode::Schemaless,
-                            properties: BTreeMap::new(),
-                            allow_additional_properties: false,
-                        },
-                    ),
-                ]),
-                records: BTreeMap::from([(
-                    canonical("document"),
-                    DataRecordSchema {
-                        properties: BTreeMap::from([(
-                            "title".into(),
-                            DataPropertySchema {
-                                value_type: DataValueType::String,
-                                required: true,
-                            },
-                        )]),
-                        allow_additional_properties: false,
-                        unique_properties: BTreeSet::new(),
-                    },
-                )]),
-                relations: BTreeMap::new(),
-                events: BTreeMap::new(),
-            }
+ schema: DataSchema {
+ revision: 2,
+ migration: "install authority fixture schema".into(),
+ statements: "TABLE document relational (title string REQUIRED);\nTABLE embedding vector SCHEMALESS;".into(),
+}
             .carrying_memory_engram(),
         },
         TransactionMutation::PutRecord {
@@ -1022,75 +984,14 @@ trait CarryingMemoryEngram {
     fn carrying_memory_engram(self) -> Self;
 }
 
-impl CarryingMemoryEngram for DataSchemaRegistry {
+impl CarryingMemoryEngram for DataSchema {
     fn carrying_memory_engram(mut self) -> Self {
-        let seat = canonical(MEMORY_SEAT_KIND);
-        let provider = canonical(MEMORY_PROVIDER_IDENTITY_KIND);
-        let represents = canonical(MEMORY_REPRESENTS_KIND);
-        for (kind, model) in [
-            (&seat, DataLogicalModel::GraphNode),
-            (&provider, DataLogicalModel::GraphNode),
-            (&represents, DataLogicalModel::GraphRelation),
-        ] {
-            self.tables.insert(
-                kind.clone(),
-                DataTableSchema {
-                    model,
-                    mode: DataSchemaMode::Strict,
-                    properties: BTreeMap::new(),
-                    allow_additional_properties: false,
-                },
-            );
-        }
-        for (kind, fields) in [
-            (
-                &seat,
-                [
-                    ("display_name", DataValueType::String),
-                    ("purpose", DataValueType::String),
-                ],
-            ),
-            (
-                &provider,
-                [
-                    ("provider", DataValueType::String),
-                    ("subject_sha256", DataValueType::Digest),
-                ],
-            ),
-        ] {
-            self.records.insert(
-                kind.clone(),
-                DataRecordSchema {
-                    properties: fields
-                        .into_iter()
-                        .map(|(name, value_type)| {
-                            (
-                                name.into(),
-                                DataPropertySchema {
-                                    value_type,
-                                    required: true,
-                                },
-                            )
-                        })
-                        .collect(),
-                    allow_additional_properties: false,
-                    unique_properties: BTreeSet::new(),
-                },
-            );
-        }
-        self.relations.insert(
-            represents,
-            DataRelationSchema {
-                from: BTreeSet::from([provider]),
-                to: BTreeSet::from([seat]),
-                properties: BTreeMap::new(),
-                allow_additional_properties: false,
-                unique_pair: true,
-                max_outgoing: Some(1),
-                max_incoming: None,
-                on_delete_from: None,
-                on_delete_to: None,
-            },
+        self.statements.push_str(
+            "\nTABLE rrflow-seat graph_node (display_name string REQUIRED, purpose string REQUIRED);\n\
+             TABLE rrflow-provider-identity graph_node \
+             (provider string REQUIRED, subject_sha256 digest REQUIRED);\n\
+             TABLE rrflow-represents graph_relation FROM rrflow-provider-identity TO rrflow-seat \
+             UNIQUE PAIR MAX OUT 1;",
         );
         self
     }

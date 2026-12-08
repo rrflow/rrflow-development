@@ -121,7 +121,7 @@ impl RrdEngine {
             let registry = rrflow_ql::schema_revision(&program.schema, current.as_ref())
                 .map_err(|error| ServiceError::Query(error.to_string()))?;
             std::iter::once(TransactionMutation::PutSchema {
-                registry: public_schema(&registry)?,
+                schema: public_schema(&registry),
             })
             .chain(mutations)
             .collect()

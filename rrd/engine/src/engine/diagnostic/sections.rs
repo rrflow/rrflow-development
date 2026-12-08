@@ -4,13 +4,13 @@ use super::*;
 
 pub(super) fn diagnostic_models(
     scope: &str,
-    schema: Option<&DataSchemaRegistry>,
+    schema: Option<&RuntimeSchemaRegistry>,
 ) -> Result<DiagnosticModelCatalogueSnapshot> {
     let mut models = Vec::new();
     if let Some(schema) = schema {
         for (id, model) in &schema.records {
             models.push(DiagnosticModelSnapshot {
-                id: id.clone(),
+                id: public_change_id(id.as_str())?,
                 kind: DiagnosticModelKind::Record,
                 property_count: diagnostic_count(model.properties.len())?,
                 required_property_count: diagnostic_count(
@@ -34,7 +34,7 @@ pub(super) fn diagnostic_models(
                 .and_then(|count| count.checked_add(usize::from(model.max_incoming.is_some())))
                 .ok_or_else(|| ServiceError::Contract("model constraint count overflow".into()))?;
             models.push(DiagnosticModelSnapshot {
-                id: id.clone(),
+                id: public_change_id(id.as_str())?,
                 kind: DiagnosticModelKind::Relation,
                 property_count: diagnostic_count(model.properties.len())?,
                 required_property_count: diagnostic_count(
@@ -55,7 +55,7 @@ pub(super) fn diagnostic_models(
                 .checked_add(usize::from(model.subject_required))
                 .ok_or_else(|| ServiceError::Contract("model constraint count overflow".into()))?;
             models.push(DiagnosticModelSnapshot {
-                id: id.clone(),
+                id: public_change_id(id.as_str())?,
                 kind: DiagnosticModelKind::Event,
                 property_count: diagnostic_count(model.properties.len())?,
                 required_property_count: diagnostic_count(
@@ -220,7 +220,7 @@ pub(super) fn diagnostic_audit(engine: &RrdEngine, after: u64, limit: usize) -> 
 pub(super) fn diagnostic_sections(
     known_at_cursor: u64,
     product_capabilities: &rrd_contract::ProductCapabilityCatalogue,
-    schema: Option<&DataSchemaRegistry>,
+    schema: Option<&DataSchema>,
     models: &DiagnosticModelCatalogueSnapshot,
     graph: &DiagnosticGraphSnapshot,
     graph_difference: &DiagnosticGraphDifference,

@@ -33,13 +33,7 @@ pub(super) fn engine_vector_memory_tiers_are_physical_bounded_and_restart_safe()
         300,
         vec![
             TransactionMutation::PutSchema {
-                registry: vector_fixture_schema(
-                    "install residency fixture schema",
-                    DataRecordSchema {
-                        allow_additional_properties: true,
-                        ..DataRecordSchema::default()
-                    },
-                ),
+                schema: vector_fixture_schema("install residency fixture schema", "OPEN"),
             },
             document_mutation("resident-a", "resident alpha"),
             document_mutation("resident-b", "resident beta"),

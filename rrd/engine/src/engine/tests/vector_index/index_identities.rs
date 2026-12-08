@@ -36,13 +36,7 @@ fn fixture() -> (tempfile::TempDir, RrdEngine, SessionLease) {
         300,
         vec![
             TransactionMutation::PutSchema {
-                registry: vector_fixture_schema(
-                    "install index identities fixture",
-                    DataRecordSchema {
-                        allow_additional_properties: true,
-                        ..DataRecordSchema::default()
-                    },
-                ),
+                schema: vector_fixture_schema("install index identities fixture", "OPEN"),
             },
             document_mutation("a", "alpha"),
             document_mutation("b", "beta"),

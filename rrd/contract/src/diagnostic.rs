@@ -1,8 +1,7 @@
 use crate::{
-    invalid, AuditPage, CanonicalId, ChangefeedPage, DataObjectReceipt, DataProperties,
-    DataSchemaRegistry, EngramSnapshot, ProductCapabilityCatalogue, QueryIndexCatalogueSnapshot,
-    Readiness, ResourceId, StorageProfileKind, VectorCollectionCatalogueSnapshot,
-    MAX_CHANGEFEED_PAGE, MAX_MESSAGE_BYTES,
+    invalid, AuditPage, CanonicalId, ChangefeedPage, DataObjectReceipt, DataProperties, DataSchema,
+    EngramSnapshot, ProductCapabilityCatalogue, QueryIndexCatalogueSnapshot, Readiness, ResourceId,
+    StorageProfileKind, VectorCollectionCatalogueSnapshot, MAX_CHANGEFEED_PAGE, MAX_MESSAGE_BYTES,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};

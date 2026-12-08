@@ -201,36 +201,24 @@ def prove(engine: Path, output: Path) -> None:
                         {"scope": scope, "max_storage_keys": 1024},
                         "schema",
                     )
-                    schema = catalogue["schema"] or {
-                        "revision": 0,
-                        "tables": {},
-                        "records": {},
-                        "relations": {},
-                        "events": {},
-                    }
+                    schema = catalogue["schema"] or {"revision": 0, "statements": ""}
+                    base_statements = schema["statements"]
+
+                    def proof_statements(on_delete_to: str) -> str:
+                        return (
+                            base_statements
+                            + "TABLE proof_document document SCHEMALESS;\n"
+                            + "TABLE proof_link graph_relation FROM proof_document"
+                            + " TO proof_document UNIQUE PAIR ON DELETE FROM REJECT"
+                            + f" ON DELETE TO {on_delete_to} OPEN;\n"
+                        )
+
                     schema["revision"] += 1
                     schema["migration"] = "installed bitemporal proof schema"
-                    schema["tables"].update(
-                        {
-                            "proof_document": {
-                                "model": "document",
-                                "mode": "schemaless",
-                            },
-                            "proof_link": {"model": "graph_relation", "mode": "strict"},
-                        }
-                    )
-                    schema["relations"]["proof_link"] = {
-                        "from": ["proof_document"],
-                        "to": ["proof_document"],
-                        "properties": {},
-                        "allow_additional_properties": True,
-                        "unique_pair": True,
-                        "on_delete_from": "reject",
-                        "on_delete_to": "reject",
-                    }
+                    schema["statements"] = proof_statements("REJECT")
                     original = program(
                         {
-                            "schema": {"mutation": "put_schema", "registry": schema},
+                            "schema": {"mutation": "put_schema", "schema": schema},
                             "first": document("alpha", "Original"),
                             "second": document("beta", "Evidence"),
                             "edge": {
@@ -298,14 +286,12 @@ def prove(engine: Path, output: Path) -> None:
                     cascade_schema = copy.deepcopy(schema)
                     cascade_schema["revision"] += 1
                     cascade_schema["migration"] = "temporal edge cascade policy"
-                    cascade_schema["relations"]["proof_link"]["on_delete_to"] = (
-                        "cascade"
-                    )
+                    cascade_schema["statements"] = proof_statements("CASCADE")
                     cascade = program(
                         {
                             "schema": {
                                 "mutation": "put_schema",
-                                "registry": cascade_schema,
+                                "schema": cascade_schema,
                             },
                             "retirement": retirement,
                         }

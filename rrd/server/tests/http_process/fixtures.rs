@@ -71,23 +71,10 @@ pub(super) fn deployment_mutations() -> Vec<TransactionMutation> {
     let corpus = deployment_corpus();
     let mut mutations = vec![json!({
         "mutation": "put_schema",
-        "registry": {
+        "schema": {
             "revision": 1,
             "migration": "install deployment conformance corpus",
-            "tables": {
-                "document": {"model": "relational", "mode": "strict"}
-            },
-            "records": {
-                "document": {
-                    "properties": {
-                        "body": {"value_type": "string", "required": true}
-                    },
-                    "allow_additional_properties": false,
-                    "unique_properties": []
-                }
-            },
-            "relations": {},
-            "events": {}
+            "statements": "TABLE document relational (body string REQUIRED);\n"
         }
     })];
     mutations.extend(corpus.documents.iter().map(|document| {

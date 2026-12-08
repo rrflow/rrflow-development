@@ -378,19 +378,14 @@ impl RrflowAdapter {
                 self.read_options("schema")?,
             ))
             .map_err(|error| error.to_string())?;
-        let mut registry =
-            serde_json::to_value(installed.schema.ok_or("RRFlow returned no data schema")?)
-                .map_err(|error| error.to_string())?;
-        registry["revision"] = json!(registry["revision"].as_u64().unwrap_or(0) + 1);
-        registry["migration"] = json!(migration);
-        registry["tables"][table] = json!({"model": "relational", "mode": "strict"});
-        registry["records"][table] = json!({
-            "properties": {},
-            "allow_additional_properties": true,
-            "unique_properties": []
-        });
+        let mut registry = installed.schema.ok_or("RRFlow returned no data schema")?;
+        registry.revision += 1;
+        registry.migration = migration.to_string();
+        registry
+            .statements
+            .push_str(&format!("TABLE {table} relational OPEN;\n"));
         self.commit(decode(
-            json!([{"mutation": "put_schema", "registry": registry}]),
+            json!([{"mutation": "put_schema", "schema": registry}]),
         )?)?;
         let mut mutations: Vec<Vec<TransactionMutation>> = Vec::with_capacity(records.len());
         let mut sizes = Vec::with_capacity(records.len());
@@ -518,20 +513,13 @@ impl SystemAdapter for RrflowAdapter {
                 self.read_options("schema")?,
             ))
             .map_err(|error| error.to_string())?;
-        let mut registry =
-            serde_json::to_value(installed.schema.ok_or("RRFlow returned no data schema")?)
-                .map_err(|error| error.to_string())?;
-        registry["revision"] = json!(registry["revision"].as_u64().unwrap_or(0) + 1);
-        registry["migration"] = json!(format!("add comparison lab table {collection}"));
-        registry["tables"][&prepared.record_table] =
-            json!({"model": "relational", "mode": "strict"});
-        registry["tables"][&prepared.vector_table] =
-            json!({"model": "vector", "mode": "schemaless"});
-        registry["records"][&prepared.record_table] = json!({
-            "properties": {},
-            "allow_additional_properties": true,
-            "unique_properties": []
-        });
+        let mut registry = installed.schema.ok_or("RRFlow returned no data schema")?;
+        registry.revision += 1;
+        registry.migration = format!("add comparison lab table {collection}");
+        registry.statements.push_str(&format!(
+            "TABLE {} relational OPEN;\nTABLE {} vector SCHEMALESS;\n",
+            prepared.record_table, prepared.vector_table
+        ));
         let metric = match spec.metric {
             LabMetric::Cosine => "cosine",
             LabMetric::Dot => "dot",
@@ -566,7 +554,7 @@ impl SystemAdapter for RrflowAdapter {
                 .map_err(|error| error.to_string())?;
         }
         self.commit(decode(
-            json!([{"mutation": "put_schema", "registry": registry}]),
+            json!([{"mutation": "put_schema", "schema": registry}]),
         )?)?;
         let _ = self.prepared.set(prepared);
         Ok(())

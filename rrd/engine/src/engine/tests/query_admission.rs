@@ -1,8 +1,5 @@
 use super::*;
-use rrd_contract::{
-    DataLogicalModel, DataPropertySchema, DataRecordSchema, DataReference, DataSchemaMode,
-    DataSchemaRegistry, DataTableSchema, DataValueType, ExecuteQuery, QueryBudget, QueryValue,
-};
+use rrd_contract::{DataReference, DataSchema, ExecuteQuery, QueryBudget, QueryValue};
 use std::collections::BTreeMap;
 
 #[test]
@@ -35,35 +32,10 @@ fn public_query_uses_one_key_budget_after_unrelated_growth_and_native_reopen() {
         .unwrap();
     let kind = CanonicalId::new("document").unwrap();
     let mut mutations = vec![TransactionMutation::PutSchema {
-        registry: DataSchemaRegistry {
+        schema: DataSchema {
             revision: 1,
             migration: "query admission".into(),
-            organisation: DataEngramOrganisation::default(),
-            tables: BTreeMap::from([(
-                kind.clone(),
-                DataTableSchema {
-                    model: DataLogicalModel::Document,
-                    mode: DataSchemaMode::Strict,
-                    properties: BTreeMap::new(),
-                    allow_additional_properties: false,
-                },
-            )]),
-            records: BTreeMap::from([(
-                kind.clone(),
-                DataRecordSchema {
-                    properties: BTreeMap::from([(
-                        "ordinal".into(),
-                        DataPropertySchema {
-                            value_type: DataValueType::Unsigned,
-                            required: true,
-                        },
-                    )]),
-                    allow_additional_properties: false,
-                    unique_properties: Default::default(),
-                },
-            )]),
-            relations: BTreeMap::new(),
-            events: BTreeMap::new(),
+            statements: "TABLE document document (ordinal unsigned REQUIRED);".into(),
         },
     }];
     for n in 0..100 {

@@ -322,10 +322,6 @@ pub(super) fn compiled_role_policy_injects_tenant_rows_and_fields_before_query_p
             20,
         )
         .unwrap();
-    let property = |value_type| DataPropertySchema {
-        value_type,
-        required: true,
-    };
     let record = |id: &str, tenant: &str, classification: &str, body: &str, secret: &str| {
         TransactionMutation::PutRecord {
             reference: DataReference {
@@ -347,33 +343,13 @@ pub(super) fn compiled_role_policy_injects_tenant_rows_and_fields_before_query_p
     };
     let mutations = vec![
         TransactionMutation::PutSchema {
-            registry: DataSchemaRegistry {
+            schema: DataSchema {
                 revision: 1,
                 migration: "install tenant policy fixture".into(),
-                organisation: DataEngramOrganisation::default(),
-                tables: BTreeMap::from([(
-                    CanonicalId::new("document").unwrap(),
-                    DataTableSchema {
-                        model: DataLogicalModel::Relational,
-                        mode: DataSchemaMode::Strict,
-                        properties: BTreeMap::new(),
-                        allow_additional_properties: false,
-                    },
-                )]),
-                records: BTreeMap::from([(
-                    CanonicalId::new("document").unwrap(),
-                    DataRecordSchema {
-                        properties: BTreeMap::from([
-                            ("body".into(), property(DataValueType::String)),
-                            ("classification".into(), property(DataValueType::String)),
-                            ("secret".into(), property(DataValueType::String)),
-                            ("tenant_id".into(), property(DataValueType::String)),
-                        ]),
-                        ..DataRecordSchema::default()
-                    },
-                )]),
-                relations: BTreeMap::new(),
-                events: BTreeMap::new(),
+                statements: "TABLE document relational \
+                             (body string REQUIRED, classification string REQUIRED, \
+                             secret string REQUIRED, tenant_id string REQUIRED);"
+                    .into(),
             },
         },
         record(
@@ -613,34 +589,10 @@ pub(super) fn context_records_authorization_and_denies_unenforced_data_policy_be
         .unwrap();
     let mutations = vec![
         TransactionMutation::PutSchema {
-            registry: DataSchemaRegistry {
+            schema: DataSchema {
                 revision: 1,
                 migration: "install context authorization fixture".into(),
-                organisation: DataEngramOrganisation::default(),
-                tables: BTreeMap::from([(
-                    CanonicalId::new("document").unwrap(),
-                    DataTableSchema {
-                        model: DataLogicalModel::Relational,
-                        mode: DataSchemaMode::Strict,
-                        properties: BTreeMap::new(),
-                        allow_additional_properties: false,
-                    },
-                )]),
-                records: BTreeMap::from([(
-                    CanonicalId::new("document").unwrap(),
-                    DataRecordSchema {
-                        properties: BTreeMap::from([(
-                            "body".into(),
-                            DataPropertySchema {
-                                value_type: DataValueType::String,
-                                required: true,
-                            },
-                        )]),
-                        ..DataRecordSchema::default()
-                    },
-                )]),
-                relations: BTreeMap::new(),
-                events: BTreeMap::new(),
+                statements: "TABLE document relational (body string REQUIRED);".into(),
             },
         },
         TransactionMutation::PutRecord {
