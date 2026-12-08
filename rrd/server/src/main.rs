@@ -1,5 +1,7 @@
-use rrd_engine::{InstanceRegistry, RrdEngine};
-use rrd_server::{serve_published, RrdHttpServer, RrdJwtVerificationKey, RrdMutualTlsServerConfig};
+use rrd_engine::{InstanceRegistry, RrdEngine, StoreAddress};
+use rrd_server::{
+    serve_published_projects, RrdHttpServer, RrdJwtVerificationKey, RrdMutualTlsServerConfig,
+};
 use rustls::RootCertStore;
 use std::fs::File;
 use std::io;
@@ -10,8 +12,16 @@ use std::path::PathBuf;
 use std::time::Duration;
 use tracing_subscriber::EnvFilter;
 
+/// One `--project`: where the installed project is, and the name it is
+/// served under when the server serves more than one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct ProjectArgument {
+    served_as: Option<StoreAddress>,
+    path: PathBuf,
+}
+
 struct Args {
-    project: PathBuf,
+    projects: Vec<ProjectArgument>,
     distribution_executable: PathBuf,
     bind: SocketAddr,
     jwt_key_file: Option<PathBuf>,
