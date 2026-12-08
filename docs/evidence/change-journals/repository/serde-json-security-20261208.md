@@ -1,6 +1,6 @@
 # Remove the two known serde_json findings from the development lockfile
 
-**Status:** candidate evidence
+**Status:** active change evidence
 **Coordinate:** `rrflow://rrflow-instance/data/evidence/change-journal/repository/serde-json-security-20261208`
 **Owner:** the [candidate CI pipeline](../../../operations/ci.md#candidate-chain); dependency security prerequisite, not an alpha capability claim.
 **Starting revision:** development `main` at `4cb94da12e04e133488e1e410991bf6e71e5d0ff`.
