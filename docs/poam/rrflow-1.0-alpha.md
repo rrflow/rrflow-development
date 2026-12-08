@@ -114,3 +114,5 @@
 | POAM-098 | High | Open | [one engine serves one project; no namespace or project store exists](rrflow-1.0-alpha/poam-098.md) |
 | POAM-099 | High | Open | [a crate change does not run the engine test that pins every crate's sources](rrflow-1.0-alpha/poam-099.md) |
 | POAM-100 | High | Open | [a client example does not link on Windows in a debug build](rrflow-1.0-alpha/poam-100.md) |
+| POAM-101 | High | Open | [every HTTP request writes and syncs an audit record before it answers](rrflow-1.0-alpha/poam-101.md) |
+| POAM-102 | High | Open | [rrflowQL reads every number literal as unsigned, so an integer field cannot be compared](rrflow-1.0-alpha/poam-102.md) |

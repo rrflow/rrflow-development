@@ -184,6 +184,7 @@ PACKAGE_GATES: dict[str, tuple[str, ...]] = {
     "rrflow-lab-evals": ("A-07", "J-04"),
     "rrflow-lab-definitions": ("A-07", "J-04"),
     "rrflow-lab-runner": ("A-07", "J-04"),
+    "rrflow-lab-console": ("J-04",),
 }
 
 FILE_OVERRIDES: dict[str, tuple[str, ...]] = {

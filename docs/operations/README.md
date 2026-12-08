@@ -14,3 +14,4 @@ measured results under `evidence/`.
 |---|---|---|---|
 | Candidate CI, diagnostic workflows, and private runner administration | [`rrflow://rrflow-instance/data/operations/ci`](rrflow://rrflow-instance/data/operations/ci) | [`ci.md`](ci.md) | active checkout behavior and operator procedure; not RRFlow alpha or release evidence |
 | How an AI session starts, works, claims results, uses machine resources and ends | [`rrflow://rrflow-instance/data/operations/agent-sessions`](rrflow://rrflow-instance/data/operations/agent-sessions) | [`agent-sessions.md`](agent-sessions.md) | active operational contract; enforced where a check is named |
+| The internal build: coverage and live measurement panels, baselines and suggested defaults | [`rrflow://rrflow-instance/data/operations/internal-build`](rrflow://rrflow-instance/data/operations/internal-build) | [`internal-build.md`](internal-build.md) | active lab tool; measured numbers live under `evidence/` |

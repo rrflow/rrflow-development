@@ -1,0 +1,122 @@
+{
+  "suggestion_format": 1,
+  "made_at_unix_ms": 1796690164308,
+  "machine": {
+    "os": "linux",
+    "arch": "x86_64",
+    "cpus": 4
+  },
+  "rule": "For each configuration, take the median p95 of every operation across its runs, divide by the shipped configuration's median p95 for the same operation, and take the geometric mean of those ratios. Lowest score wins. Scores within 5% of the best are a tie: a tie that includes the shipped configuration keeps it, because nothing measured says to change it; any other tie goes to the lower peak resident memory.",
+  "baseline": "shipped",
+  "scores": [
+    {
+      "configuration": "no-cold-history",
+      "purpose": "The bundled default without the cold columnar history tier, to price what the tier costs a hot workload.",
+      "runs": [
+        "1796689183733-no-cold-history",
+        "1796689281385-no-cold-history",
+        "1796689378476-no-cold-history"
+      ],
+      "p95_ratio": 0.9911934970796267,
+      "operations_compared": 11,
+      "peak_resident_bytes": 196808704,
+      "storage_bytes": 54181739,
+      "p95_us": {
+        "query.count": 109342,
+        "query.filter": 115504,
+        "query.order_page": 131203,
+        "read.point": 4285,
+        "search.text": 138864,
+        "transport.capabilities": 3333,
+        "vector.search": 92340,
+        "vector.search_filtered": 99524,
+        "vector.write": 44645,
+        "write.batch": 12243,
+        "write.single": 4410
+      }
+    },
+    {
+      "configuration": "large-cache",
+      "purpose": "A server with memory to spare: a 512 MiB page cache, everything else as shipped.",
+      "runs": [
+        "1796689798922-large-cache",
+        "1796689895405-large-cache",
+        "1796689992593-large-cache"
+      ],
+      "p95_ratio": 0.995873315613315,
+      "operations_compared": 11,
+      "peak_resident_bytes": 217255936,
+      "storage_bytes": 56842454,
+      "p95_us": {
+        "query.count": 109076,
+        "query.filter": 107735,
+        "query.order_page": 122036,
+        "read.point": 4334,
+        "search.text": 135637,
+        "transport.capabilities": 3299,
+        "vector.search": 97374,
+        "vector.search_filtered": 96631,
+        "vector.write": 43942,
+        "write.batch": 12944,
+        "write.single": 5151
+      }
+    },
+    {
+      "configuration": "shipped",
+      "purpose": "The bundled default, unchanged: what every installation gets today.",
+      "runs": [
+        "1796688891539-shipped",
+        "1796688989856-shipped",
+        "1796689087638-shipped"
+      ],
+      "p95_ratio": 1.0,
+      "operations_compared": 11,
+      "peak_resident_bytes": 209526784,
+      "storage_bytes": 56820199,
+      "p95_us": {
+        "query.count": 113482,
+        "query.filter": 107239,
+        "query.order_page": 105115,
+        "read.point": 4182,
+        "search.text": 149113,
+        "transport.capabilities": 3470,
+        "vector.search": 103000,
+        "vector.search_filtered": 98791,
+        "vector.write": 45388,
+        "write.batch": 12957,
+        "write.single": 4844
+      }
+    },
+    {
+      "configuration": "small-memory",
+      "purpose": "A laptop or small container: an 8 MiB page cache, 32 MiB of mutable memory and earlier flushes.",
+      "runs": [
+        "1796689475615-small-memory",
+        "1796689583387-small-memory",
+        "1796689690468-small-memory"
+      ],
+      "p95_ratio": 1.2837687762051857,
+      "operations_compared": 11,
+      "peak_resident_bytes": 172331008,
+      "storage_bytes": 24231121,
+      "p95_us": {
+        "query.count": 127406,
+        "query.filter": 122770,
+        "query.order_page": 121884,
+        "read.point": 4522,
+        "search.text": 156557,
+        "transport.capabilities": 3529,
+        "vector.search": 116516,
+        "vector.search_filtered": 117298,
+        "vector.write": 294890,
+        "write.batch": 12906,
+        "write.single": 5055
+      }
+    }
+  ],
+  "pick": "shipped",
+  "pick_reason": "p95 at 1.00x the shipped configuration across 11 operations; 3 configurations tied within 5%, so nothing measured says to change it",
+  "storage_overrides": {},
+  "cold_history": true,
+  "label": "measured on linux x86_64 with 4 cpus; suggested, not applied"
+}

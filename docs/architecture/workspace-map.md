@@ -111,6 +111,9 @@ folder directly under the crate's `src/`.
     - `lab/qualification-storage` (rrflow-lab-qualification-storage): RRFlow's storage release gate: acceptance manifests, results, campaigns and receipts
       - uses: `rrd-contract`, `rrflow-lab-core`
       - subjects: `acceptance`, `acceptance_latency`, `acceptance_launch`, `acceptance_tests`, `capacity`, `cli`, `drain`, `fleet`, `fleet_latency`, `fleet_tests`, `latency`, `ledger`, `model`, `policy`, `progress/`, `reader_interference`, `sustained/`, `sustained_backup`, `sustained_backup_tests`, `validation`
+    - `lab/console` (rrflow-lab-console): RRFlow's internal build: coverage and live measurement panels over a running RRD, saved runs and measured baselines
+      - uses: `rrd-client`, `rrd-contract`, `rrflow-lab-core`, `rrflow-lab-systems`
+      - subjects: `baseline/`, `command`, `config`, `coverage/`, `defaults/`, `engine`, `error`, `host/`, `latency/`, `measure/`, `panel/`, `run/`, `server`
 
 ## Dependencies
 

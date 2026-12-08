@@ -6010,6 +6010,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "rrflow-lab-console"
+version = "1.0.0"
+dependencies = [
+ "rrd-client",
+ "rrd-contract",
+ "rrflow-lab-core",
+ "rrflow-lab-systems",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+]
+
+[[package]]
 name = "rrflow-lab-core"
 version = "1.0.0"
 dependencies = [
