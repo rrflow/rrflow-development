@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail a candidate pull request that breaks the repository's work-in-progress limits.
+"""Fail a candidate pull request that is empty, stacked or stale.
 
 The limits are machine-enforced because prose did not hold: by 2026-11-09 the
 repository had 27 open pull requests, 20 of them drafts, most 130 to 420
@@ -12,9 +12,12 @@ from measured practice, not taste:
   found review effectiveness falls off past 200 to 400 lines.
 - DORA's trunk-based development capability sets the bar at three or fewer
   active branches and daily merges to trunk.
-- Open-source projects that admit AI agents cap them at about three open pull
-  requests per contributor; teams running parallel agents size concurrency by
-  open pull requests awaiting review, not by agents available.
+
+How many pull requests are open is not checked. A cap of five open, three by
+one author, stood here from 2026-11-10; the owner removed it on 2026-12-08:
+"THAT IS THE DUMBEST FUCKING LIMIT EVER", "I NEVER REQUESTED IT", "GET IT THE
+FUCK OUT OF MY CODEBASE". It had refused a finished pull request because other
+sessions' drafts were open.
 
 Checks, each with a test in `test_pr_governance.py`:
 
@@ -25,8 +28,6 @@ Checks, each with a test in `test_pr_governance.py`:
   reviewed line by line (GitHub collapses `linguist-generated` files), and
   size labels in practice (Kubernetes `size/*`) inform rather than block;
 - a base other than `main` fails (no stacked pull requests);
-- more than `MAX_OPEN` open pull requests, or more than `MAX_PER_AUTHOR` by one
-  author, fails the newest one unless it carries `integration`;
 - a branch whose merge base with main is older than `MAX_AGE_DAYS` fails.
 
 The script reads facts from the GitHub event and the repository; `evaluate`
@@ -41,22 +42,16 @@ import os
 import subprocess
 import sys
 import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
 MAX_LINES = 400
-MAX_OPEN = 5
-MAX_PER_AUTHOR = 3
 MAX_AGE_DAYS = 3
-INTEGRATION_LABEL = "integration"
 # Paths produced by a generator, a lockfile or a golden refresh. They count as
 # changed files but not as hand-written lines.
 GENERATED_MARKERS = ("/generated/", "eval/schemas/", "openapi", "signal-catalogue", "signal_catalogue")
 GENERATED_SUFFIXES = (".lock", "pnpm-lock.yaml", "package-lock.json", "go.sum")
-# Pull requests opened before the limits landed are the backlog being absorbed;
-# they keep the empty-diff, stacking and staleness rules but not the caps.
-GOVERNANCE_SINCE = "2026-11-10T00:00:00Z"
 
 
 @dataclass
@@ -64,35 +59,19 @@ class Facts:
     number: int
     author: str
     base_ref: str
-    labels: list[str]
     changed_files: int
     changed_lines: int
     merge_base_age_days: float
     generated_lines: int = 0
-    created_at: str = GOVERNANCE_SINCE
-    open_pull_requests: list[dict] = field(default_factory=list)  # [{number, author, created_at}]
 
 
 def evaluate(facts: Facts) -> list[str]:
     """Every rule the pull request breaks, in a fixed order; empty means admitted."""
     violations: list[str] = []
-    legacy = facts.created_at < GOVERNANCE_SINCE
-    exempt = INTEGRATION_LABEL in facts.labels or legacy
     if facts.changed_files == 0:
         violations.append("the pull request changes no files; a merge with nothing in it is not a landing")
     if facts.base_ref != "main":
         violations.append(f"the base is {facts.base_ref}; pull requests open against main only, no stacks")
-    others = [pr for pr in facts.open_pull_requests
-              if pr["number"] != facts.number and pr.get("created_at", GOVERNANCE_SINCE) >= GOVERNANCE_SINCE]
-    if len(others) + 1 > MAX_OPEN and not exempt:
-        violations.append(
-            f"{len(others) + 1} pull requests would be open; the limit is {MAX_OPEN}. Land or close one before opening another"
-        )
-    same_author = [pr for pr in others if pr["author"] == facts.author]
-    if len(same_author) + 1 > MAX_PER_AUTHOR and not exempt:
-        violations.append(
-            f"{facts.author} would have {len(same_author) + 1} open pull requests; the limit is {MAX_PER_AUTHOR}"
-        )
     if facts.merge_base_age_days > MAX_AGE_DAYS:
         violations.append(
             f"the branch's merge base with main is {facts.merge_base_age_days:.1f} days old; the limit is "
@@ -149,23 +128,17 @@ def diff_numstat(base: str, head: str, root: Path) -> str:
 
 def facts_from_github(event: dict, repository: str, token: str | None, root: Path) -> Facts:
     # The event payload is frozen when the run is first triggered and is reused
-    # by every rerun, so a label the owner applies afterwards never appears in
-    # it. The live pull request is the authority for labels, counts and refs.
+    # by every rerun. The live pull request is the authority for its refs and size.
     api = f"https://api.github.com/repos/{repository}"
     pull = github_json(f"{api}/pulls/{event['pull_request']['number']}", token)
-    open_prs = github_json(f"{api}/pulls?state=open&per_page=100", token)
     return Facts(
         number=pull["number"],
         author=pull["user"]["login"],
         base_ref=pull["base"]["ref"],
-        labels=[label["name"] for label in pull.get("labels", [])],
         changed_files=int(pull.get("changed_files", 0)),
         changed_lines=int(pull.get("additions", 0)) + int(pull.get("deletions", 0)),
         merge_base_age_days=merge_base_age_days(pull["base"]["sha"], pull["head"]["sha"], root),
         generated_lines=generated_line_count(diff_numstat(pull["base"]["sha"], pull["head"]["sha"], root)),
-        created_at=pull["created_at"],
-        open_pull_requests=[{"number": pr["number"], "author": pr["user"]["login"], "created_at": pr["created_at"]}
-                            for pr in open_prs],
     )
 
 
@@ -188,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
     if violations:
         return 1
     print(f"pr-governance: OK: #{facts.number} by {facts.author}, {facts.changed_lines} lines, "
-          f"{len(facts.open_pull_requests)} open, merge base {facts.merge_base_age_days:.1f} days old")
+          f"merge base {facts.merge_base_age_days:.1f} days old")
     return 0
 
 
