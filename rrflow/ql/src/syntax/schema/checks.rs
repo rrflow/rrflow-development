@@ -19,7 +19,7 @@ pub(super) fn parse_checks(
         let check = if words.keyword("IN") {
             if !allows_set(value_type) {
                 return Err(words.error(format!(
-                    "IN does not apply to a {} field",
+                    "IN does not apply to {} fields",
                     type_word(value_type)
                 )));
             }
@@ -40,7 +40,7 @@ pub(super) fn parse_checks(
                 RuntimeValueType::String | RuntimeValueType::List | RuntimeValueType::Map
             ) {
                 return Err(words.error(format!(
-                    "LENGTH does not apply to a {} field",
+                    "LENGTH does not apply to {} fields",
                     type_word(value_type)
                 )));
             }
@@ -66,7 +66,7 @@ pub(super) fn parse_checks(
                     | RuntimeValueType::String
             ) {
                 return Err(words.error(format!(
-                    "{operator} does not apply to a {} field",
+                    "{operator} does not apply to {} fields",
                     type_word(value_type)
                 )));
             }
@@ -126,7 +126,7 @@ fn literal(
     words: &mut Words<'_>,
     value_type: RuntimeValueType,
 ) -> Result<RuntimeValue, ParseError> {
-    let what = format!("a {} value", type_word(value_type));
+    let what = format!("a value of type {}", type_word(value_type));
     let value = match value_type {
         RuntimeValueType::String => RuntimeValue::String(words.text(&what)?),
         RuntimeValueType::Digest => RuntimeValue::Digest(words.text(&what)?),
@@ -156,7 +156,7 @@ fn literal(
         },
         RuntimeValueType::Null | RuntimeValueType::List | RuntimeValueType::Map => {
             return Err(words.error(format!(
-                "a {} field takes no value checks",
+                "{} fields take no value checks",
                 type_word(value_type)
             )))
         }

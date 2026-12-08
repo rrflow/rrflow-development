@@ -34,7 +34,7 @@ Research decision: none. Trace and debugging decision: none; no trace target cha
 
 - The core `RuntimeSchemaRegistry` stays the one type set. It cannot move into rrflowQL while rrflowKV's commit check uses it; that needs rrflowDB as the commit coordinator (package 7).
 - The change log still stores the catalogue as typed structs, not text. Same dependency.
-- `ASSERT` value checks: the check must hold at commit in rrflowKV, and the property type it would live on is in `rrflow-core`, which is at its line limit. It lands with the registry's move out of core (package 7), so rrflowQL never accepts a check that nothing enforces.
+- `ASSERT` value checks: landed in the next package, [rrflowQL ASSERT value checks](rrflowql-assert-value-checks-20261208.md), with core kept within its limit by moving its catalogue tests to rrflowQL.
 
 ## Verification (Linux, local)
 

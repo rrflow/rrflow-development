@@ -46,8 +46,7 @@ pub(super) fn check_value(
                     shown(value),
                     described(check)
                 ),
-            }
-            .into());
+            });
         }
     }
     Ok(())

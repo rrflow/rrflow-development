@@ -34,7 +34,7 @@
     {
       "id": "I5",
       "title": "Value checks and richer field types",
-      "state": "planned"
+      "state": "in_progress"
     },
     {
       "id": "I6",
@@ -431,7 +431,7 @@
               "test": "schema_statements_parse_canonically_and_lower_into_one_revision"
             },
             {
-              "file": "rrflow/core/src/schema/tests.rs",
+              "file": "rrflow/ql/tests/schema_registry.rs",
               "test": "strict_and_schemaless_or_conflicting_model_families_cannot_be_confused"
             }
           ],
@@ -483,10 +483,20 @@
           "group": "schema",
           "capability": "Check a value: range, length, allowed values, pattern",
           "reference_term": "ASSERT",
-          "status": "missing",
-          "rrflow_form": "",
-          "proof": [],
-          "closes_in": "I5"
+          "status": "partial",
+          "rrflow_form": "field type ASSERT field >= | > | <= | < value | IN (values) | LENGTH <= | >= n [AND ...]",
+          "proof": [
+            {
+              "file": "rrflow/ql/src/syntax/schema/tests.rs",
+              "test": "a_catalogue_reads_and_prints_as_the_same_catalogue"
+            },
+            {
+              "file": "rrflow/kv/src/access/semantic_commit/constraint_tests.rs",
+              "test": "asserted_values_are_checked_at_commit"
+            }
+          ],
+          "closes_in": "I5",
+          "note": "Range, allowed values and length, held at commit and against current rows when a check tightens. Not built: pattern (regex) checks and checks that compare one field with another."
         },
         {
           "id": "schema.richer-types",

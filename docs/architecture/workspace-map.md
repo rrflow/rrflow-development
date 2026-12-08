@@ -31,7 +31,7 @@ folder directly under the crate's `src/`.
       - subjects: `error`, `mx/`, `transaction`, `write_set/`
     - `rrflow/kv` (rrflow-kv): rrflowKV: the versioned, embedded, ACID key-value store over rrflowLSM and rrflowMX.
       - uses: `rrflow-core`, `rrflow-lsm`, `rrflow-mx`, `rrflow-tx`
-      - subjects: `access/`, `address/`, `archive/`, `backup/`, `bin/`, `control`, `ds`, `engine`, `error`, `fjall_baseline`, `footprint`, `gc`, `hot/`, `invocation`, `key_codec/`, `keyspaces/`, `lexical`, `object/`, `outcome`, `projection`, `repository/`, `s3/`, `snapshot`, `writer`
+      - subjects: `access/`, `address/`, `archive/`, `backup/`, `bin/`, `control`, `ds`, `engine`, `error`, `fjall_baseline`, `footprint`, `gc`, `hot/`, `invocation`, `key_codec/`, `keyspaces/`, `lexical`, `object/`, `outcome`, `projection`, `repository/`, `s3/`, `snapshot`, `value_order`, `writer`
     - `rrflow/vector` (rrflow-vector): Exact vector oracle, immutable projections, HNSW, and search planner for RRD.
       - uses: `rrflow-core`, `rrflow-kv`
       - subjects: `accelerator`, `catalog/`, `collection/`, `compact/`, `contract`, `cost`, `exact`, `filter`, `hnsw/`, `plan`, `qjl`, `quantization`, `quantization_catalog`, `quantized_segment/`, `runtime/`, `segment`, `source`, `turbo_segment/`, `turboquant/`

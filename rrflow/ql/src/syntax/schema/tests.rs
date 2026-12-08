@@ -1,4 +1,5 @@
 use super::*;
+use rrflow_core::{RuntimeValue, RuntimeValueCheck};
 
 fn kind(name: &str) -> RuntimeType {
     RuntimeType::new(name).expect("test kind is valid")
@@ -12,6 +13,7 @@ TABLE answer document (text string REQUIRED);
 TABLE caused graph_relation FROM prompt TO answer|prompt (weight decimal) UNIQUE PAIR MAX OUT 2 MAX IN 3 ON DELETE FROM CASCADE ON DELETE TO REJECT;
 TABLE claim reasoning_claim;
 TABLE embedding vector (model string REQUIRED) OPEN;
+TABLE item document (price decimal ASSERT price >= 0.5 AND price < 100, size string REQUIRED ASSERT size IN ("s", "m") AND size LENGTH <= 2, qty integer ASSERT qty > -1, tags list ASSERT tags LENGTH >= 1);
 TABLE login event SUBJECT REQUIRED OF prompt (at unsigned REQUIRED);
 TABLE prompt document ("odd name" string, title string REQUIRED UNIQUE);
 TABLE scratch document SCHEMALESS;
@@ -24,7 +26,7 @@ KIND prompt TAG stage draft;
 fn a_catalogue_reads_and_prints_as_the_same_catalogue() {
     let registry = parse_schema(CATALOGUE, 4, "test catalogue").expect("catalogue parses");
     assert_eq!(registry.revision, 4);
-    assert_eq!(registry.tables.len(), 7);
+    assert_eq!(registry.tables.len(), 8);
     let relation = &registry.relations[&kind("caused")];
     assert_eq!(relation.max_outgoing, Some(2));
     assert_eq!(
@@ -43,6 +45,27 @@ fn a_catalogue_reads_and_prints_as_the_same_catalogue() {
     assert!(registry.records[&kind("prompt")]
         .properties
         .contains_key("odd name"));
+
+    let item = &registry.records[&kind("item")].properties;
+    assert_eq!(
+        item["price"].checks,
+        [
+            RuntimeValueCheck::AtLeast(RuntimeValue::Decimal("0.5".into())),
+            RuntimeValueCheck::Below(RuntimeValue::Decimal("100".into())),
+        ]
+    );
+    assert_eq!(
+        item["size"].checks[0],
+        RuntimeValueCheck::OneOf(vec![
+            RuntimeValue::String("s".into()),
+            RuntimeValue::String("m".into())
+        ])
+    );
+    assert_eq!(
+        item["qty"].checks,
+        [RuntimeValueCheck::Above(RuntimeValue::Integer(-1))]
+    );
+    assert_eq!(item["tags"].checks, [RuntimeValueCheck::LengthAtLeast(1)]);
 
     let text = schema_text(&registry);
     let again = parse_schema(&text, 4, "test catalogue").expect("printed catalogue parses");
@@ -103,6 +126,30 @@ fn refusals_name_what_is_wrong() {
         ("DOMAIN d TITLE \"open", "unterminated string"),
         ("TABLE x document SCHEMALESS (a string)", "unexpected text"),
         ("MUTATE $a", "expected a schema statement"),
+        (
+            "TABLE x document (a integer ASSERT b >= 0)",
+            "an ASSERT on field \"a\" must name it",
+        ),
+        (
+            "TABLE x document (a bool ASSERT a >= true)",
+            ">= does not apply to bool fields",
+        ),
+        (
+            "TABLE x document (a integer ASSERT a LENGTH <= 2)",
+            "LENGTH does not apply to integer fields",
+        ),
+        (
+            "TABLE x document (a list ASSERT a IN (1))",
+            "IN does not apply to list fields",
+        ),
+        (
+            "TABLE x document (a integer ASSERT a >= 1.5)",
+            "expected a value of type integer",
+        ),
+        (
+            "TABLE x document (a string ASSERT a == \"b\")",
+            "unknown comparison",
+        ),
         (
             "TABLE p document SCHEMALESS; TABLE e graph_relation FROM p TO nowhere",
             "table e names nowhere, which is not a table",

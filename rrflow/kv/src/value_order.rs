@@ -40,8 +40,24 @@ pub fn compare_values(left: &RuntimeValue, right: &RuntimeValue) -> Option<Order
 fn compare_decimal(left: &str, right: &str) -> Option<Ordering> {
     let (left_negative, left_digits, left_exponent) = decimal_parts(left)?;
     let (right_negative, right_digits, right_exponent) = decimal_parts(right)?;
-    if left_digits == "0" && right_digits == "0" {
-        return Some(Ordering::Equal);
+    // Zero has no magnitude: it sits between the negatives and the positives.
+    match (left_digits == "0", right_digits == "0") {
+        (true, true) => return Some(Ordering::Equal),
+        (true, false) => {
+            return Some(if right_negative {
+                Ordering::Greater
+            } else {
+                Ordering::Less
+            })
+        }
+        (false, true) => {
+            return Some(if left_negative {
+                Ordering::Less
+            } else {
+                Ordering::Greater
+            })
+        }
+        (false, false) => {}
     }
     if left_negative != right_negative {
         return Some(if left_negative {
@@ -128,5 +144,10 @@ mod tests {
         );
         assert_eq!(compare_decimal("1.20e2", "120"), Some(Ordering::Equal));
         assert_eq!(compare_decimal("-0.001", "-0.0009"), Some(Ordering::Less));
+        assert_eq!(compare_decimal("0.01", "0"), Some(Ordering::Greater));
+        assert_eq!(compare_decimal("0", "0.01"), Some(Ordering::Less));
+        assert_eq!(compare_decimal("-0.01", "0"), Some(Ordering::Less));
+        assert_eq!(compare_decimal("0", "-250"), Some(Ordering::Greater));
+        assert_eq!(compare_decimal("-0", "0.00"), Some(Ordering::Equal));
     }
 }

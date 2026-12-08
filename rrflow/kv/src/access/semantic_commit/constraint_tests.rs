@@ -690,3 +690,65 @@ fn cardinality_is_measured_across_temporal_overlap() {
     )
     .is_err());
 }
+
+/// `ASSERT` value checks hold at commit: a failing value is refused naming
+/// the check, a passing one commits, and a revision that tightens a check
+/// is checked against current rows.
+fn asserted_values(store: &dyn StorageEngine) {
+    use rrflow_core::{RuntimeValueCheck, RuntimeValueType::String as Text};
+    let checked = |revision, checks| {
+        let mut title = RuntimePropertySchema::optional(Text);
+        title.checks = checks;
+        typed_schema(revision, title)
+    };
+    let text = |value: &str| RuntimeValue::String(value.into());
+    apply(
+        store,
+        vec![RuntimeMutation::Schema {
+            registry: checked(
+                1,
+                vec![
+                    RuntimeValueCheck::LengthAtMost(5),
+                    RuntimeValueCheck::OneOf(vec![text("Notes"), text("Draft"), text("Plan")]),
+                ],
+            ),
+        }],
+    );
+    let cursor = store.runtime().cursor().unwrap();
+    for (value, expected) in [
+        (
+            "Too long",
+            "property \"title\" value \"Too long\" fails ASSERT LENGTH <= 5",
+        ),
+        ("Other", "fails ASSERT IN (\"Notes\", \"Draft\", \"Plan\")"),
+    ] {
+        let refused = store
+            .runtime()
+            .commit(&candidate(store, vec![doc("bad", Some(text(value)))]))
+            .unwrap_err()
+            .to_string();
+        assert!(refused.contains(expected), "{refused}");
+        assert_eq!(store.runtime().cursor().unwrap(), cursor);
+    }
+    apply(store, vec![doc("good", Some(text("Draft")))]);
+    let tightened = store.runtime().commit(&candidate(
+        store,
+        vec![RuntimeMutation::Schema {
+            registry: checked(2, vec![RuntimeValueCheck::Below(text("D"))]),
+        }],
+    ));
+    assert!(
+        tightened
+            .unwrap_err()
+            .to_string()
+            .contains("fails ASSERT < \"D\""),
+        "a check that current data fails was published"
+    );
+}
+
+#[test]
+fn asserted_values_are_checked_at_commit() {
+    asserted_values(&RrflowMxStore::new());
+    let root = tempfile::tempdir().unwrap();
+    asserted_values(&RrflowKvStore::open(root.path()).unwrap());
+}
