@@ -60,6 +60,8 @@ Research decision: none taken from another product. Trace and debugging decision
 - The engine reports no execution analysis for native record queries, so the console keeps an engine-side time only where one is reported (DataFusion queries); for this workload none was.
 - The first suggestion rule picked `no-cold-history` on a 0.99 score because ties went to lower memory, which would have switched off a tier on a 1% difference inside run-to-run noise. The rule now keeps the shipped configuration in any tie that includes it.
 
+- Candidate CI on `2dc57d8` failed `pipeline / repository invariants`: `rrd/engine/tests/workspace_architecture/dependencies.rs` requires every lab crate in `LAB_TIERS`, and the console was not listed. It depends only on `rrflow-lab-systems`, so it was added to the domain tier; `cargo test -p rrd-engine --test workspace_architecture` then passed, 36 of 36. That test had not been run locally before the first push.
+
 ## Checks not run
 
 The full candidate CI, other crates' test suites, and `check_documentation.py` beyond this package's records were not run here; Windows and macOS were not measured; concurrent clients were not measured.
