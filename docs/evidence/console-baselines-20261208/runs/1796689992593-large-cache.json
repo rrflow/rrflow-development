@@ -1,0 +1,196 @@
+{
+  "run_format": 1,
+  "id": "1796689992593-large-cache",
+  "label": "large-cache",
+  "started_at_unix_ms": 1796689992593,
+  "finished_at_unix_ms": 1796690089593,
+  "engine": {
+    "endpoint": "127.0.0.1:9478",
+    "instance": "instance-68fc7b3c987a0319adf2a47f",
+    "implementation": "rrflow 1.0.0",
+    "revision": "4714b325956b"
+  },
+  "configuration": {
+    "name": "large-cache",
+    "purpose": "A server with memory to spare: a 512 MiB page cache, everything else as shipped.",
+    "storage_overrides": {
+      "page_cache_bytes": "536870912"
+    },
+    "cold_history": true
+  },
+  "workload": {
+    "single_writes": 200,
+    "batches": 20,
+    "batch_size": 100,
+    "point_reads": 300,
+    "queries": 100,
+    "text_searches": 200,
+    "vectors": 2000,
+    "vector_dimensions": 128,
+    "vector_searches": 200,
+    "top_k": 10,
+    "request_timeout_s": 60
+  },
+  "measurements": [
+    {
+      "name": "transport.capabilities",
+      "count": 100,
+      "items": 0,
+      "mean_us": 3156,
+      "min_us": 2580,
+      "p50_us": 3042,
+      "p95_us": 3807,
+      "p99_us": 3893,
+      "max_us": 3924,
+      "ops_per_s": 316.65516390395857,
+      "items_per_s": 0.0
+    },
+    {
+      "name": "write.single",
+      "count": 200,
+      "items": 200,
+      "mean_us": 4073,
+      "min_us": 2976,
+      "p50_us": 4012,
+      "p95_us": 4699,
+      "p99_us": 5821,
+      "max_us": 6010,
+      "ops_per_s": 245.4155811127688,
+      "items_per_s": 245.4155811127688
+    },
+    {
+      "name": "write.batch",
+      "count": 20,
+      "items": 2000,
+      "mean_us": 11896,
+      "min_us": 10930,
+      "p50_us": 11851,
+      "p95_us": 12944,
+      "p99_us": 13833,
+      "max_us": 13833,
+      "ops_per_s": 80.75294954589629,
+      "items_per_s": 8075.294954589629
+    },
+    {
+      "name": "read.point",
+      "count": 300,
+      "items": 300,
+      "mean_us": 3643,
+      "min_us": 3080,
+      "p50_us": 3550,
+      "p95_us": 4414,
+      "p99_us": 5123,
+      "max_us": 6267,
+      "ops_per_s": 274.3411395985904,
+      "items_per_s": 274.3411395985904
+    },
+    {
+      "name": "query.filter",
+      "count": 100,
+      "items": 10600,
+      "mean_us": 103765,
+      "min_us": 98256,
+      "p50_us": 101786,
+      "p95_us": 121332,
+      "p99_us": 139583,
+      "max_us": 140252,
+      "ops_per_s": 9.63700692690133,
+      "items_per_s": 1021.5227342515411
+    },
+    {
+      "name": "query.order_page",
+      "count": 100,
+      "items": 2000,
+      "mean_us": 106815,
+      "min_us": 97788,
+      "p50_us": 104162,
+      "p95_us": 122833,
+      "p99_us": 140568,
+      "max_us": 161816,
+      "ops_per_s": 9.361863988312274,
+      "items_per_s": 187.23727976624548
+    },
+    {
+      "name": "query.count",
+      "count": 100,
+      "items": 100,
+      "mean_us": 109918,
+      "min_us": 97723,
+      "p50_us": 102091,
+      "p95_us": 150189,
+      "p99_us": 164521,
+      "max_us": 171573,
+      "ops_per_s": 9.097535301422099,
+      "items_per_s": 9.097535301422099
+    },
+    {
+      "name": "search.text",
+      "count": 200,
+      "items": 2000,
+      "mean_us": 130013,
+      "min_us": 123462,
+      "p50_us": 128507,
+      "p95_us": 140469,
+      "p99_us": 162081,
+      "max_us": 172212,
+      "ops_per_s": 7.64487921333262,
+      "items_per_s": 76.4487921333262
+    },
+    {
+      "name": "vector.write",
+      "count": 20,
+      "items": 2000,
+      "mean_us": 42300,
+      "min_us": 40832,
+      "p50_us": 42325,
+      "p95_us": 43237,
+      "p99_us": 44421,
+      "max_us": 44421,
+      "ops_per_s": 23.59376172351901,
+      "items_per_s": 2359.376172351901
+    },
+    {
+      "name": "vector.search",
+      "count": 200,
+      "items": 200,
+      "mean_us": 88478,
+      "min_us": 82846,
+      "p50_us": 87278,
+      "p95_us": 97374,
+      "p99_us": 110111,
+      "max_us": 121916,
+      "ops_per_s": 11.236626233752684,
+      "items_per_s": 11.236626233752684
+    },
+    {
+      "name": "vector.search_filtered",
+      "count": 200,
+      "items": 200,
+      "mean_us": 87800,
+      "min_us": 82835,
+      "p50_us": 86091,
+      "p95_us": 96631,
+      "p99_us": 113610,
+      "max_us": 118718,
+      "ops_per_s": 11.336549505323756,
+      "items_per_s": 11.336549505323756
+    }
+  ],
+  "memory_before": {
+    "resident_bytes": 86773760,
+    "peak_resident_bytes": 86773760
+  },
+  "memory_after": {
+    "resident_bytes": 209145856,
+    "peak_resident_bytes": 209145856
+  },
+  "storage_bytes": 56824654,
+  "machine": {
+    "os": "linux",
+    "arch": "x86_64",
+    "cpus": 4
+  },
+  "notes": [
+    "vector search access path reported by the engine: access paths the engine reported: exact_scan"
+  ]
+}

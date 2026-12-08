@@ -8,7 +8,7 @@ Owner, 2026-12-05: "we want this properly establishing requirements where we hav
 
 ## What it is
 
-One machine-readable file, one row per capability of the product a component competes with, each saying whether RRFlow has it, which test proves it and which increment closes it. A development-build view in Connectome reads this file; the file, not the view, is the record. `scripts/ci/check_capability_coverage.py` runs on every candidate and fails a row whose proving test no longer exists.
+One machine-readable file, one row per capability of the product a component competes with, each saying whether RRFlow has it, which test proves it and which increment closes it. The internal build's coverage panel ([`rrflow-lab-console`](../../operations/internal-build.md)) reads this file; the file, not the panel, is the record. `scripts/ci/check_capability_coverage.py` runs on every candidate and fails a row whose proving test no longer exists.
 
 The competitor's names appear only in `reference` and `reference_term`, as the thing measured against. They never name an RRFlow type, statement or file (AGENTS.md; `check_architecture.py`).
 

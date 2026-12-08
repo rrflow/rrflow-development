@@ -184,3 +184,134 @@ fn two_projects_cannot_be_served_from_one_directory_or_under_one_name() {
     )
     .is_err());
 }
+
+fn install(project: &Path, executable: &Path) {
+    std::fs::create_dir(project).unwrap();
+    let installation = RrdEngine::plan_installation(
+        project,
+        rrd_contract::InstallationTargetKind::ExistingProject,
+        &RrdEngine::generate_installation_identity().unwrap(),
+        "default",
+        None,
+        executable,
+    )
+    .unwrap();
+    RrdEngine::apply_installation(
+        project,
+        rrd_contract::InstallationTargetKind::ExistingProject,
+        &installation,
+        &installation.installation.plan_sha256,
+        executable,
+    )
+    .unwrap();
+}
+
+fn blocking_get(address: &str, project: &str) -> (u16, String) {
+    use std::io::{Read, Write};
+    let mut stream = std::net::TcpStream::connect(address).unwrap();
+    stream
+        .write_all(
+            format!(
+                "GET /v1/capabilities HTTP/1.1\r\nhost: {address}\r\nconnection: close\r\n{RRD_PROJECT_HEADER}: {project}\r\n\r\n"
+            )
+            .as_bytes(),
+        )
+        .unwrap();
+    let mut response = String::new();
+    stream.read_to_string(&mut response).unwrap();
+    let status = response
+        .split_whitespace()
+        .nth(1)
+        .and_then(|status| status.parse().ok())
+        .unwrap_or_else(|| panic!("no status line in {response:?}"));
+    (status, response)
+}
+
+/// The real executable, two installed projects, one port: each project
+/// answers under its own name, and asking one to stop ends the process with
+/// both serving records withdrawn.
+#[test]
+fn the_daemon_serves_two_installed_projects_and_one_stop_request_ends_both() {
+    let temporary = tempfile::tempdir().unwrap();
+    let app = temporary.path().join("app");
+    let site = temporary.path().join("site");
+    let ready = temporary.path().join("ready.json");
+    let executable = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
+    install(&app, &executable);
+    install(&site, &executable);
+
+    let mut daemon = std::process::Command::new(env!("CARGO_BIN_EXE_rrd-server"))
+        .args([
+            "--project",
+            &format!("team::app={}", app.display()),
+            "--project",
+            &format!("team::site={}", site.display()),
+            "--distribution-executable",
+            executable.to_str().unwrap(),
+            "--bind",
+            "127.0.0.1:0",
+            "--ready-file",
+            ready.to_str().unwrap(),
+            "--stop-poll-interval-ms",
+            "50",
+            "--instance-registry",
+            temporary.path().join("registry").to_str().unwrap(),
+        ])
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let started = std::time::Instant::now();
+    let url = loop {
+        if let Ok(bytes) = std::fs::read(&ready) {
+            let marker: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+            break marker["url"].as_str().unwrap().to_owned();
+        }
+        if let Some(status) = daemon.try_wait().unwrap() {
+            let mut stderr = String::new();
+            std::io::Read::read_to_string(daemon.stderr.as_mut().unwrap(), &mut stderr).unwrap();
+            panic!("the daemon ended before it was ready ({status}): {stderr}");
+        }
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(60),
+            "the daemon never became ready"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    };
+    let address = url.strip_prefix("http://").unwrap();
+
+    let (status, app_answer) = blocking_get(address, "team::app");
+    assert_eq!(status, 200, "{app_answer}");
+    let (status, site_answer) = blocking_get(address, "team::site");
+    assert_eq!(status, 200, "{site_answer}");
+    // Each answer carries its own installed project and not the other's.
+    let installed = |answer: &str| {
+        let body = answer.split_once("\r\n\r\n").unwrap().1;
+        let start = body.find('{').unwrap();
+        let end = body.rfind('}').unwrap();
+        let value: serde_json::Value = serde_json::from_str(&body[start..=end]).unwrap();
+        value.to_string()
+    };
+    assert_ne!(installed(&app_answer), installed(&site_answer));
+    assert_eq!(blocking_get(address, "team::docs").0, 421);
+
+    // A stop request addressed to one project ends the process for both.
+    assert!(RrdEngine::request_serving_stop(&site).unwrap().is_some());
+    let stopping = std::time::Instant::now();
+    let status = loop {
+        if let Some(status) = daemon.try_wait().unwrap() {
+            break status;
+        }
+        if stopping.elapsed() > std::time::Duration::from_secs(30) {
+            let _ = daemon.kill();
+            panic!("the daemon did not stop after a stop request to one project");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(25));
+    };
+    assert!(status.success(), "the daemon ended with {status}");
+    // Neither project is served any longer: there is no record to address.
+    assert!(RrdEngine::request_serving_stop(&app).unwrap().is_none());
+    assert!(RrdEngine::request_serving_stop(&site).unwrap().is_none());
+    // Each project kept its store in its own directory.
+    assert!(app.join(".rrflow").is_dir());
+    assert!(site.join(".rrflow").is_dir());
+}

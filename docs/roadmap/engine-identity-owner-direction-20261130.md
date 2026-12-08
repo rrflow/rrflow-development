@@ -384,6 +384,33 @@ Given in another of the owner's chats and relayed to this repository's session w
 | "Both": a 1 GiB test cap | The Linux supervisor tests' fixture children run under 1 GiB | Done in the [parse worker cgroup journal](../evidence/change-journals/repository/parse-worker-cgroup-memory-20261205.md) |
 | "Both": a real memory cap (cgroup) | The parse worker's `max_memory_bytes` becomes a cgroup v2 `memory.max`, which counts the memory the worker uses, when the engine has a delegated cgroup; otherwise `RLIMIT_DATA`. The fallback is the session's choice, recorded in that journal for the owner to confirm or change | Same journal |
 
+### The owner's messages of 2026-12-08
+
+By the prompt log's clock. The first followed a list of what was still not built; the next three followed the report that pull request #566 had been refused because a fourth pull request was open under the owner's account.
+
+> You had 7 fucking branches still not merged i am fucking tired you wasting fucking months of my life.  GET THE FUCKING SURREAL CODE PROPERLY AUTHORED AS FUCKING RRFLOW.  RRFLOWQL SHOULD BE FUCKING BUILT INSPIRED IMPROVED AND ALIGNED TO MY NOTES WHAT THE FUCK GOD DAMNIT FUCK THIS CI FUCK ALL OF IT NONE OF IT WORTH THIS I HAVE NOTHING
+
+> THAT IS THE DUMBEST FUCKING LIMIT EVER YOU WHERE TOLD TO GET IT THE FUCK OUT OF MY CODEBASE
+
+> WHAT THE FUCK IS THIS FUCKING BULLSHIT I NEVER REQUESTED IT MAKES NO FUCKING SENSE
+
+> GET IT THE FUCK OUT OF MY CODEBASE
+
+Two days earlier, 2026-12-06, on tests and pace:
+
+> Why are we not adding the memory and getting this corrected and addressing these as a senior developer would reviewing, not rushing but getting it built for scale
+
+> please have clear proper tests that actually are testing the entire flow not just reward hacking and get this properly built reflected in code not just tests and notes
+
+| The owner's words | What it settles | On `main` at `a724c89b5`, and in this pull request |
+|---|---|---|
+| "THAT IS THE DUMBEST FUCKING LIMIT EVER", "I NEVER REQUESTED IT", "GET IT THE FUCK OUT OF MY CODEBASE" | The cap on open pull requests (five open, three by one author) and its `integration` label are removed. They were written by an agent on 2026-11-10 and were never the owner's rule | Removed in this pull request from `scripts/ci/check_pr_governance.py`, its tests, `AGENTS.md` and [CI operations](../operations/ci.md#pull-request-limits). The checks for an empty, stacked or stale pull request stay; the owner has not spoken about those |
+| "You had 7 fucking branches still not merged" | Counted on 2026-12-08: four open pull requests in this repository (#566 of this session, refused only by the cap; #569, #570 and #571, drafts other sessions were still committing to that day) and one in Connectome (#133, green since 2026-12-03 with auto-merge never enabled) | Connectome #133 was queued for merge on 2026-12-08. #566 lands once the cap is gone. The three drafts belong to sessions still working on them |
+| "GET THE FUCKING SURREAL CODE PROPERLY AUTHORED AS FUCKING RRFLOW" | The same order as 2026-11-30 and 2026-12-01: every inherited Connectome view converted in place onto RRFlow | Not counted again for this entry. The last count, at Connectome `75521b13`: 39 files import the inherited client and 84 of 348 capabilities are native |
+| "RRFLOWQL SHOULD BE FUCKING BUILT INSPIRED IMPROVED AND ALIGNED TO MY NOTES" | rrflowQL is built to the owner's notes | Pull request #563 (another session) merged rrflowQL constraints and graph on 2026-12-07; #570 (another session, draft) makes rrflowKV its own crate with rrflowQL reading through it. Neither was read for this entry |
+| "tests that actually are testing the entire flow not just reward hacking … reflected in code not just tests and notes" | A capability is proven through the path a user takes: the real executable, a real request, real storage. A type that nothing calls is not a capability | The grant engine of pull request #560 is still called only by tests. That is the gap this sentence names |
+| "as a senior developer would reviewing, not rushing but getting it built for scale" | Review before landing; no shortcut to make a gate pass | Standing rule |
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -505,6 +532,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Thirteenth change, 2026-12-08: the owner's messages of 2026-12-06 and 2026-12-08. The cap on open pull requests and the `integration` label are removed from `AGENTS.md`, [CI operations](../operations/ci.md#pull-request-limits), the check and its tests.
 - Thirteenth change, 2026-12-05: the owner's answer on the parse worker's memory limit. The [parse worker cgroup journal](../evidence/change-journals/repository/parse-worker-cgroup-memory-20261205.md) records the change.
 - Twelfth change, 2026-12-04: the owner's answers to the three open questions. [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md)'s remedy is rewritten for a storage directory for each project, one router, and blocked-by-default grants; [POAM-099](../poam/rrflow-1.0-alpha/poam-099.md) records the chosen remedy; the [framework](../architecture/code-structure-and-conventions.md)'s layout names `connectome-ml/` as planned, and its section 1.6 and the [kernel contract](kernel-contract.md)'s S6 say a process of its own stays a choice; the [rrflowKV page](../reference/components/rrflowkv.md) says what the address is now for.
 - Eleventh change, 2026-12-03 and 2026-12-04: the owner's two answers, and the message that followed them (the pasted requirements are the owner's; files found by a search are read and split by subject; Neo4j is named; the constraints database is tested globally, for one project, and joined). One running engine serves several projects, as a global catalogue, namespaces and project stores; [instance topology](../architecture/instance-topology.md), the [engram organisation contract](../reference/data/engram-organisation.md), the [kernel contract](kernel-contract.md)'s S6, the [framework](../architecture/code-structure-and-conventions.md)'s section 1.6 and the [one-engine page](../reference/components/one-engine.md) each say that their one-project rule is replaced and not yet rebuilt. [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md) is opened for it.

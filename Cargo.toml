@@ -34,6 +34,7 @@ members = [
     "lab/runner",
     "lab/experiments",
     "lab/qualification-storage",
+    "lab/console",
 ]
 
 # Storage and query consume the engine-owned kernel. RrdEngine composes both.
@@ -76,6 +77,7 @@ rrflow-lab-definitions = { path = "lab/definitions" }
 rrflow-lab-evals = { path = "lab/evals" }
 rrflow-lab-systems = { path = "lab/systems" }
 rrflow-lab-qualification-storage = { path = "lab/qualification-storage" }
+rrflow-lab-console = { path = "lab/console" }
 serde = { version = "1", features = ["derive"] }
 # A count or digest over a float is checked after the wire, so parsing has to be exact.
 serde_json = { version = "1", features = ["float_roundtrip"] }

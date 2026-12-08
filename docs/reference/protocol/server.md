@@ -109,6 +109,26 @@ connection. This is an implementation limit, not the target connection model.
 A mesh may resolve and carry the endpoint, but mesh reachability does not
 authenticate the RRD instance or grant an engine capability.
 
+### Several projects in one process
+
+Owner, 2026-12-04: "Serve multiple projects from the shared daemon, but give each Namespace::Project its own isolated storage directory and handle" ([POAM-098](../../poam/rrflow-1.0-alpha/poam-098.md)).
+
+`--project` may be given more than once. With more than one, each is `NAMESPACE::PROJECT=PATH`, each name once:
+
+```text
+rrd-server --project team::app=/work/app --project team::site=/work/site \
+  --distribution-executable /installed/rrflow --bind 127.0.0.1:9477
+```
+
+- Each project is opened from its own installed directory and keeps its own store, serving record, maintenance and attunement follower. Two projects whose storage directories are the same or nested are refused.
+- A request names its project in the [`x-rrd-project` header](public-contract.md#which-project-a-request-is-for).
+- A stop request addressed to any one project's serving record ends the process; every project's record is then withdrawn. One process serves them all, so one cannot be stopped alone.
+- The instance registry lists each project.
+- A named project is served on plain loopback HTTP only. The arguments refuse TLS and JWT flags with one.
+- One `--project PATH` with no name behaves as before.
+
+Not built: adding or removing a project while the process runs; `rrflow serve` for more than one project; a project in a process of its own behind the same router.
+
 ## Request boundary
 
 An ordinary HTTP request follows this implemented sequence:

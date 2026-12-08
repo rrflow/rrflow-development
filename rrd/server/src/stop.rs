@@ -66,24 +66,56 @@ pub async fn serve_published(
     stop_poll_interval: Duration,
     interrupt: Interrupt,
 ) -> PublishedServingEnd {
+    let mut end =
+        serve_published_projects(server, vec![registration], stop_poll_interval, interrupt).await;
+    PublishedServingEnd {
+        stop_requested: end.stop_requested,
+        served: end.served,
+        closed: end.closed.remove(0),
+    }
+}
+
+/// How a server of several published projects ended.
+#[derive(Debug)]
+pub struct PublishedProjectsEnd {
+    /// True when a stop request ended serving, false for an interrupt.
+    pub stop_requested: bool,
+    pub served: Result<(), HttpError>,
+    /// Each record's close, in the order the registrations were given.
+    pub closed: Vec<Result<bool, ServiceError>>,
+}
+
+/// Serves several projects, each with a serving record of its own, until
+/// `interrupt` is received or a stop request addressed to any one of the
+/// records appears. One process serves them all, so stopping one project
+/// stops the process; every record is then withdrawn.
+pub async fn serve_published_projects(
+    server: RrdHttpServer,
+    registrations: Vec<Arc<ServingRegistration>>,
+    stop_poll_interval: Duration,
+    interrupt: Interrupt,
+) -> PublishedProjectsEnd {
     let stop_requested = Arc::new(AtomicBool::new(false));
     let served = server
         .serve_until(interrupt_or_stop_request(
-            Arc::clone(&registration),
+            registrations.clone(),
             stop_poll_interval,
             Arc::clone(&stop_requested),
             interrupt,
         ))
         .await;
-    PublishedServingEnd {
+    PublishedProjectsEnd {
         stop_requested: stop_requested.load(Ordering::Relaxed),
         served,
-        closed: registration.close(),
+        closed: registrations
+            .iter()
+            .map(|registration| registration.close())
+            .collect(),
     }
 }
 
 async fn interrupt_or_stop_request(
-    registration: Arc<ServingRegistration>,
+    registrations: Vec<Arc<ServingRegistration>>,
     poll_interval: Duration,
     stop_requested: Arc<AtomicBool>,
     mut interrupt: Interrupt,
@@ -91,18 +123,20 @@ async fn interrupt_or_stop_request(
     let stop_request = async {
         let mut reported = false;
         loop {
-            match registration.stop_requested() {
-                Ok(true) => return,
-                Ok(false) => {}
-                Err(error) if !reported => {
-                    reported = true;
-                    tracing::warn!(
-                        target: "rrd_server::stop",
-                        error = %error,
-                        "the stop request could not be read; an interrupt still stops this server"
-                    );
+            for registration in &registrations {
+                match registration.stop_requested() {
+                    Ok(true) => return,
+                    Ok(false) => {}
+                    Err(error) if !reported => {
+                        reported = true;
+                        tracing::warn!(
+                            target: "rrd_server::stop",
+                            error = %error,
+                            "the stop request could not be read; an interrupt still stops this server"
+                        );
+                    }
+                    Err(_) => {}
                 }
-                Err(_) => {}
             }
             tokio::time::sleep(poll_interval).await;
         }
