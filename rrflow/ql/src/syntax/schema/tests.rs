@@ -103,6 +103,14 @@ fn refusals_name_what_is_wrong() {
         ("DOMAIN d TITLE \"open", "unterminated string"),
         ("TABLE x document SCHEMALESS (a string)", "unexpected text"),
         ("MUTATE $a", "expected a schema statement"),
+        (
+            "TABLE p document SCHEMALESS; TABLE e graph_relation FROM p TO nowhere",
+            "table e names nowhere, which is not a table",
+        ),
+        (
+            "TABLE p document SCHEMALESS; TABLE seen event SUBJECT REQUIRED OF ghost",
+            "table seen names ghost, which is not a table",
+        ),
     ] {
         let error = parse_schema(text, 1, "refusal").expect_err(text);
         assert!(

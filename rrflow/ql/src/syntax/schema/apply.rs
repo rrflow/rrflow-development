@@ -38,6 +38,7 @@ pub fn schema_revision(
         apply(&mut registry, statement)?;
     }
     registry.validate()?;
+    check_references(&registry)?;
     Ok(registry)
 }
 
@@ -77,7 +78,29 @@ pub fn parse_schema(
         apply(&mut registry, &statement)?;
     }
     registry.validate()?;
+    check_references(&registry)?;
     Ok(registry)
+}
+
+/// Every table an edge or event names exists in the same catalogue, so no
+/// write can be admitted against an endpoint nothing can hold.
+fn check_references(registry: &RuntimeSchemaRegistry) -> CoreResult<()> {
+    let named = registry
+        .relations
+        .iter()
+        .flat_map(|(kind, edge)| edge.from.iter().chain(&edge.to).map(move |end| (kind, end)))
+        .chain(registry.events.iter().flat_map(|(kind, event)| {
+            event
+                .subject_types
+                .iter()
+                .map(move |subject| (kind, subject))
+        }));
+    for (kind, target) in named {
+        if !registry.tables.contains_key(target) {
+            return invalid(format!("table {kind} names {target}, which is not a table"));
+        }
+    }
+    Ok(())
 }
 
 /// The catalogue as rrflowQL: one statement per line, in canonical order.
