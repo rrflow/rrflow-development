@@ -110,4 +110,6 @@
 - [POAM-098 — one engine serves one project; no namespace or project store exists](poam-098.md) — [`rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-098`](rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-098) — active parent-owned POA&M detail
 - [POAM-099 — a crate change does not run the engine test that pins every crate's sources](poam-099.md) — [`rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-099`](rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-099) — active parent-owned POA&M detail
 - [POAM-100 — a client example does not link on Windows in a debug build](poam-100.md) — [`rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-100`](rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-100) — active parent-owned POA&M detail
+- [POAM-101 — every HTTP request writes and syncs an audit record before it answers](poam-101.md) — [`rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-101`](rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-101) — active parent-owned POA&M detail
+- [POAM-102 — rrflowQL reads every number literal as unsigned, so an integer field cannot be compared](poam-102.md) — [`rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-102`](rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-102) — active parent-owned POA&M detail
 <!-- rrflow:generated-index:end -->

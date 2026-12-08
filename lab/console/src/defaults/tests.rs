@@ -55,14 +55,29 @@ fn the_fastest_configuration_is_picked_and_scored_against_shipped() {
 }
 
 #[test]
-fn a_tie_goes_to_the_configuration_that_used_less_memory() {
+fn a_tie_without_shipped_goes_to_the_configuration_that_used_less_memory() {
     let runs = vec![
         baseline_run("1", 1, BASELINE, [100, 100], 50),
-        baseline_run("2", 2, "lean", [102, 101], 20),
+        baseline_run("2", 2, "lean", [60, 60], 20),
+        baseline_run("3", 3, "fat", [59, 60], 90),
     ];
     let suggestion = suggest(&runs, 9).unwrap();
     assert_eq!(suggestion.pick, "lean");
     assert!(suggestion.pick_reason.contains("least memory"));
+}
+
+#[test]
+fn a_tie_with_shipped_keeps_shipped() {
+    let runs = vec![
+        baseline_run("1", 1, BASELINE, [100, 100], 50),
+        baseline_run("2", 2, "lean", [99, 100], 20),
+    ];
+    let suggestion = suggest(&runs, 9).unwrap();
+    assert_eq!(suggestion.pick, BASELINE);
+    assert!(suggestion.storage_overrides.is_empty());
+    assert!(suggestion
+        .pick_reason
+        .contains("nothing measured says to change it"));
 }
 
 #[test]
