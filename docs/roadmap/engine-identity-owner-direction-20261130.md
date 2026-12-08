@@ -411,6 +411,40 @@ Two days earlier, 2026-12-06, on tests and pace:
 | "tests that actually are testing the entire flow not just reward hacking … reflected in code not just tests and notes" | A capability is proven through the path a user takes: the real executable, a real request, real storage. A type that nothing calls is not a capability | The grant engine of pull request #560 is still called only by tests. That is the gap this sentence names |
 | "as a senior developer would reviewing, not rushing but getting it built for scale" | Review before landing; no shortcut to make a gate pass | Standing rule |
 
+### The owner's later messages of 2026-12-08
+
+After the cap on open pull requests was removed. Each is the owner's own words; typos are kept.
+
+> you seriously have to start fucking making progress and ensure that rrflow is properly representing native functionality for getting any surrealDB code properly authored as connectome and rrflow natively get this fucking code authored mehtodically or aligned with any existing
+
+> why does it say that projects are isolated when we are suppose to have connectome offer easy UI that allows us to control the direction bi- one direction, and what projects can talk to each other where we have internal builds that offer guidance also the UI is still fucking changing for no reason i know longer have my teal background or my enhanced UI to make this UI easy to absorb
+
+> why does it say each instance runs rrflow engine WHY AM I GETTING NO WHERE WHY IS IT NOT REFLECTING THE FUCKING ACTUAL CODE THE FUCKING NAMESPACES PROPERLY OPTIMIZED […] or does the text not align to actual functionality
+
+> GET THIS CODE ABSORBED NOW EVERY DRAFT EVERY FUCKING OPEN VERSION […] STOP TREATING FUCKING RRFLOW LIKE IT IS PRODUCTION I AM FUCKING GETTIGN NO WHERE
+
+> I am fucking seriously about ready to say fuck all of this CI bullshit fuck protecting main because you are destroying my ability to make any real fucking progress im averaging nothing every day at this point and its fucking stupid
+
+> im not even generating high quality code in exchange this is just crawling and producing shit
+
+> WHY THE FUCK WEAS IT DELETED SEE THIS IS THE FUCKING BULLSHIT I AM TALKING ABOUT
+
+| The owner's words | What it settles or asks | On `main` on 2026-12-08 (engine `main` after #570; Connectome `55230dea`) |
+|---|---|---|
+| "connectome offer easy UI that allows us to control the direction bi- one direction, and what projects can talk to each other where we have internal builds that offer guidance" | Connectome owns the control of which projects reach which, and in which direction, with guidance in the internal build | Not built. The decision code exists (`rrflow/security/src/boundary.rs`) and is called only by tests; no engine operation grants, blocks or revokes; nothing stores a grant; Connectome has no card for it |
+| "why does it say each instance runs rrflow engine … or does the text not align to actual functionality" | The text must say what the code does, and the code must do what was directed | The text is true of the code and the code is behind the direction. Three Connectome screens say each project runs its own engine (the project switcher, the Engines view, Settings › Serving), and Connectome does start one engine process for each project. `rrd-server` can serve several projects in one process since #566; Connectome launches `rrflow serve`, which serves one, and was not changed |
+| "THE FUCKING NAMESPACES" | A namespace is something the owner can see and use | The engine has the name type and a daemon flag that takes `namespace::project`. No operation lists, creates or drops a namespace or project, so Connectome shows none |
+| "i know longer have my teal background or my enhanced UI" | The teal and orange theme and the established UI are not to change | Not reproduced on Connectome `main` before #136: the theme file was last changed on 2026-11-11, and a desktop capture taken on 2026-12-08 from `40af1927` plus the Documentation branch shows the teal background and orange selection, as the stored `teal-orange` baseline does. Which build the owner was looking at is not known. #136, merged later that day, changes eight component stylesheets and was not captured |
+| "GET THIS CODE ABSORBED NOW EVERY DRAFT EVERY FUCKING OPEN VERSION" | Every open pull request and draft, from every session, is landed | Done on 2026-12-08: engine #569 and #570 and Connectome #136 merged; Connectome #138 was the last one open when this was written |
+| "STOP TREATING FUCKING RRFLOW LIKE IT IS PRODUCTION", "fuck protecting main" | The gate costs more than it returns for a prototype. The owner has not yet said to remove it | Unchanged. Each pull request runs its checks twice, once as a candidate and once in the merge queue. Asked below |
+| "WHY THE FUCK WEAS IT DELETED" | Inherited screens are converted in place, not deleted (owner, 2026-10-27, 2026-11-30, 2026-12-01) | Connectome #136, from another session, removed the inherited client and deleted the screens that used it: Documentation (39 files), Import and export (12), Designer (11, with its provider), Functions (8), GraphQL (7), Parameters (6), Authentication (5), the embed builder and the old connection route. It cites the owner's words of 2026-12-07, "GET THE FUCKING SURREAL CODE AUTHORED AS RRFLOW GET IT HTE FUCK OUT OF CONNECTOME", and records each lost capability as a row. This session enabled its merge under the order to absorb every open version, without reading it first. Every deleted file is in Connectome's history at `40af1927` |
+
+**Two owner statements disagree, and both are recorded.** "Convert each inherited view in place … no regression" (2026-11-30, 2026-12-01) and "GET IT THE FUCK OUT OF CONNECTOME" (2026-12-07), which another session read as delete now and rebuild later.
+
+Asked, not decided:
+- Whether the deleted screens are restored from `40af1927` and converted in place one by one, or stay deleted and are rebuilt natively from the ledger's rows.
+- Whether the merge queue's second run of every check is removed, so a pull request runs its checks once.
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -533,6 +567,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Fourteenth change, 2026-12-08: the owner's later messages of that day. Recorded: Connectome owns direction control between projects; the text on three screens is true of code that is behind the direction; every open version was landed; Connectome #136 deleted the inherited screens instead of converting them, against the in-place rule. Two questions are asked.
 - Thirteenth change, 2026-12-08: the owner's messages of 2026-12-06 and 2026-12-08. The cap on open pull requests and the `integration` label are removed from `AGENTS.md`, [CI operations](../operations/ci.md#pull-request-limits), the check and its tests.
 - Thirteenth change, 2026-12-05: the owner's answer on the parse worker's memory limit. The [parse worker cgroup journal](../evidence/change-journals/repository/parse-worker-cgroup-memory-20261205.md) records the change.
 - Twelfth change, 2026-12-04: the owner's answers to the three open questions. [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md)'s remedy is rewritten for a storage directory for each project, one router, and blocked-by-default grants; [POAM-099](../poam/rrflow-1.0-alpha/poam-099.md) records the chosen remedy; the [framework](../architecture/code-structure-and-conventions.md)'s layout names `connectome-ml/` as planned, and its section 1.6 and the [kernel contract](kernel-contract.md)'s S6 say a process of its own stays a choice; the [rrflowKV page](../reference/components/rrflowkv.md) says what the address is now for.
