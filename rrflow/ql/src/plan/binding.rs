@@ -63,7 +63,14 @@ pub(crate) fn prepare_binding(
         .iter()
         .map(|condition| bind_condition(condition, parameters, &fields))
         .collect::<Result<Vec<_>>>()?;
+    // A grouped query orders by its keys and totals; a total's type is its
+    // function's, checked with the totals below.
     for key in &query.order {
+        if let Projection::Aggregate(aggregation) = &query.projection {
+            if aggregation.output(&key.field).is_some() {
+                continue;
+            }
+        }
         ensure_orderable(&key.field, &fields)?;
     }
     // Dynamic projections have no durable declared type. Admit them only
@@ -72,12 +79,35 @@ pub(crate) fn prepare_binding(
     // request's bounded rows, without changing the authoritative schema.
     if let Projection::Fields(projected) = &query.projection {
         for field in projected {
+            // The ranking adds these to every row it keeps.
+            if query.nearest.is_some() && matches!(field.as_str(), "_distance" | "_rank") {
+                continue;
+            }
+            if query
+                .nearest
+                .as_ref()
+                .is_some_and(|nearest| nearest.fuse.is_some())
+                && crate::HYBRID_FIELDS.contains(&field.as_str())
+            {
+                continue;
+            }
             if !fields.contains_key(field) && is_schemaless_record_projection(field, query, schema)
             {
                 fields.insert(field.clone(), Vec::new());
             }
             let _ = ensure_field(field, &fields)?;
         }
+    }
+    if let Projection::Aggregate(aggregation) = &query.projection {
+        let read = aggregation.reads().map(str::to_owned).collect::<Vec<_>>();
+        for field in read {
+            if !fields.contains_key(&field)
+                && is_schemaless_record_projection(&field, query, schema)
+            {
+                fields.insert(field, Vec::new());
+            }
+        }
+        bind_aggregation(aggregation, &fields)?;
     }
     if query.join.is_some()
         && query
@@ -224,6 +254,11 @@ pub(crate) fn prepare_binding(
     } else {
         source_cursor
     };
+    let nearest = query
+        .nearest
+        .as_ref()
+        .map(|nearest| bind_nearest(nearest, parameters, &fields))
+        .transpose()?;
     Ok((
         BoundQuery {
             contract_version: QUERY_CONTRACT_VERSION,
@@ -244,12 +279,83 @@ pub(crate) fn prepare_binding(
             explain_contract: query.explain_contract,
             explain_analyze: query.explain_analyze,
             schema_revision: schema.revision,
+            nearest,
             index_candidates,
             commit_indexes,
         },
         required_catalogue_sources,
     ))
 }
+
+/// Resolves the query vector: a parameter becomes its `f32` components; a
+/// named vector is read with the source at execution.
+fn bind_nearest(
+    nearest: &crate::Nearest,
+    parameters: &Parameters,
+    fields: &FieldCatalog,
+) -> Result<BoundNearest> {
+    let target = match &nearest.to {
+        crate::NearestTarget::Vector(reference) => BoundNearestTarget::Vector {
+            reference: reference.clone(),
+        },
+        crate::NearestTarget::Parameter(name) => {
+            let Some(RuntimeValue::List(values)) = parameters.get(name) else {
+                return Err(Error::Binding(format!(
+                    "NEAREST parameter ${name} must be a list of numbers"
+                )));
+            };
+            if values.is_empty() || values.len() > MAX_NEAREST_DIMENSIONS {
+                return Err(Error::Binding(format!(
+                    "NEAREST parameter ${name} must hold 1 to {MAX_NEAREST_DIMENSIONS} numbers"
+                )));
+            }
+            let bits = values
+                .iter()
+                .map(|value| {
+                    let component = match value {
+                        RuntimeValue::Integer(value) => *value as f32,
+                        RuntimeValue::Unsigned(value) => *value as f32,
+                        RuntimeValue::Decimal(value) => value.parse::<f32>().map_err(|_| {
+                            Error::Binding(format!(
+                                "NEAREST parameter ${name} holds {value:?}, not a number"
+                            ))
+                        })?,
+                        _ => {
+                            return Err(Error::Binding(format!(
+                                "NEAREST parameter ${name} must be a list of numbers"
+                            )))
+                        }
+                    };
+                    if !component.is_finite() {
+                        return Err(Error::Binding(format!(
+                            "NEAREST parameter ${name} holds a number outside f32"
+                        )));
+                    }
+                    Ok(component.to_bits())
+                })
+                .collect::<Result<Vec<_>>>()?;
+            BoundNearestTarget::Dense { bits }
+        }
+    };
+    let fuse = nearest
+        .fuse
+        .as_ref()
+        .map(|fuse| -> Result<BoundFuse> {
+            Ok(BoundFuse {
+                text: bind_filter(&fuse.text, parameters, fields)?,
+                rank_constant: fuse.rank_constant,
+            })
+        })
+        .transpose()?;
+    Ok(BoundNearest {
+        target,
+        metric: nearest.metric,
+        fuse,
+    })
+}
+
+/// The most components a NEAREST query vector takes, as a stored vector.
+const MAX_NEAREST_DIMENSIONS: usize = 1_048_576;
 
 fn bind_value(value: &ValueExpr, parameters: &Parameters) -> Result<RuntimeValue> {
     match value {
@@ -326,5 +432,5 @@ pub(super) fn ranked_rows(limit: Option<usize>, offset: Option<usize>) -> Option
 /// A ranked index read cuts at its top rows, which is exact only when
 /// nothing after the ranking removes or counts rows.
 pub(super) fn ranked_cut_allowed(conditions: &[BoundCondition], projection: &Projection) -> bool {
-    conditions.is_empty() && *projection != Projection::Count
+    conditions.is_empty() && !projection.is_aggregate()
 }

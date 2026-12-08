@@ -106,9 +106,11 @@ fn physical_plan_matches_golden_vector() {
             },
             Source::Traversal {
                 relation: RuntimeType::new("depends_on").unwrap(),
-                start: RuntimeRef::new("document", "a").unwrap(),
+                start: rrflow_ql::WalkStart::One(RuntimeRef::new("document", "a").unwrap()),
+                target: None,
                 direction: TraversalDirection::Outgoing,
                 max_depth: 2,
+                edge_filters: Vec::new(),
             },
         ],
         RuntimeReadBudget::new(ExecutionBudget::default().max_storage_keys).unwrap(),

@@ -43,7 +43,7 @@ pub(super) fn append_text(output: &mut String, value: &str) {
 }
 
 pub(super) fn reciprocal_rank(weight: f64, rank: u64) -> f64 {
-    weight / (RRF_RANK_CONSTANT + rank as f64)
+    rrflow_ql::reciprocal_rank(RRF_RANK_CONSTANT, weight, rank)
 }
 
 pub(super) fn context_digest<T: Serialize>(value: &T) -> Result<String> {

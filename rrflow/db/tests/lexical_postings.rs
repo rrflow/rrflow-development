@@ -6,7 +6,7 @@ use rrflow_core::{
     RuntimePropertySchema, RuntimeRecord, RuntimeRecordSchema, RuntimeRef, RuntimeRetirement,
     RuntimeSchemaRegistry, RuntimeType, RuntimeValue, RuntimeValueType, ScopeId,
 };
-use rrflow_db::lexical::{analyze, bm25_contribution, Bm25Config, Bm25Identifiers};
+use rrflow_db::lexical::{analyze, bm25_contribution, Bm25Config, Bm25Identifiers, TermMatch};
 use rrflow_db::{
     ControlTransition, IndexCommitBindingDefinition, IndexCommitBindingKind, LexicalQuery,
     LexicalSearch, Repositories, RrflowKvStore, StorageEngine,
@@ -100,8 +100,13 @@ fn install(engine: &dyn StorageEngine) {
         .unwrap();
 }
 
-/// BM25 over `documents` computed from scratch: the oracle.
-fn rebuilt(documents: &BTreeMap<&str, &str>, query: &str) -> Vec<(String, f64)> {
+/// BM25 over `documents` computed from scratch: the oracle. With
+/// [`TermMatch::All`] a document must hold every distinct query term.
+fn rebuilt(
+    documents: &BTreeMap<&str, &str>,
+    query: &str,
+    terms_needed: TermMatch,
+) -> Vec<(String, f64)> {
     let config = config();
     let analyzed = documents
         .iter()
@@ -110,14 +115,17 @@ fn rebuilt(documents: &BTreeMap<&str, &str>, query: &str) -> Vec<(String, f64)> 
     let total = analyzed.len() as f64;
     let average = analyzed.iter().map(|(_, terms)| terms.len()).sum::<usize>() as f64 / total;
     let mut scores = BTreeMap::<String, f64>::new();
-    for term in analyze(&config, query).into_iter().collect::<BTreeSet<_>>() {
+    let mut held = BTreeMap::<String, usize>::new();
+    let query_terms = analyze(&config, query).into_iter().collect::<BTreeSet<_>>();
+    for term in &query_terms {
         let frequency = analyzed
             .iter()
-            .filter(|(_, terms)| terms.contains(&term))
+            .filter(|(_, terms)| terms.contains(term))
             .count() as f64;
         for (id, terms) in &analyzed {
-            let count = terms.iter().filter(|candidate| **candidate == term).count();
+            let count = terms.iter().filter(|candidate| *candidate == term).count();
             if count > 0 {
+                *held.entry(format!("chunk:{id}")).or_default() += 1;
                 *scores.entry(format!("chunk:{id}")).or_default() += bm25_contribution(
                     &config,
                     total,
@@ -129,7 +137,13 @@ fn rebuilt(documents: &BTreeMap<&str, &str>, query: &str) -> Vec<(String, f64)> 
             }
         }
     }
-    let mut ranked = scores.into_iter().collect::<Vec<_>>();
+    let mut ranked = scores
+        .into_iter()
+        .filter(|(id, _)| match terms_needed {
+            TermMatch::Any => true,
+            TermMatch::All => held[id] == query_terms.len(),
+        })
+        .collect::<Vec<_>>();
     ranked.sort_by(|left, right| {
         right
             .1
@@ -139,7 +153,13 @@ fn rebuilt(documents: &BTreeMap<&str, &str>, query: &str) -> Vec<(String, f64)> 
     ranked
 }
 
-fn searched(engine: &dyn StorageEngine, query: &str, valid_at: u64) -> Vec<(String, f64)> {
+fn searched(
+    engine: &dyn StorageEngine,
+    query: &str,
+    terms: TermMatch,
+    top_k: usize,
+    valid_at: u64,
+) -> Vec<(String, f64)> {
     let read = engine.runtime().read_stamp(&scope()).unwrap();
     match engine
         .runtime()
@@ -148,8 +168,9 @@ fn searched(engine: &dyn StorageEngine, query: &str, valid_at: u64) -> Vec<(Stri
             LexicalQuery {
                 index: &index(),
                 text: query,
+                terms,
                 valid_at,
-                top_k: 10,
+                top_k,
                 max_keys: 10_000,
             },
         )
@@ -164,26 +185,35 @@ fn searched(engine: &dyn StorageEngine, query: &str, valid_at: u64) -> Vec<(Stri
 }
 
 fn assert_same(engine: &dyn StorageEngine, documents: &BTreeMap<&str, &str>, query: &str) {
-    let expected = rebuilt(documents, query);
-    let actual = searched(engine, query, 1_000);
-    assert_eq!(
-        actual.iter().map(|(id, _)| id).collect::<Vec<_>>(),
-        expected.iter().map(|(id, _)| id).collect::<Vec<_>>(),
-        "ranking for {query:?}"
-    );
-    for ((_, left), (_, right)) in actual.iter().zip(&expected) {
-        assert!(
-            (left - right).abs() < 1e-9,
-            "{left} != {right} for {query:?}"
-        );
+    for terms in [TermMatch::Any, TermMatch::All] {
+        let expected = rebuilt(documents, query, terms);
+        // The whole ranking, and a cut of one that keeps the best admitted
+        // document rather than the best scored one.
+        for top_k in [10, 1] {
+            let actual = searched(engine, query, terms, top_k, 1_000);
+            let expected = &expected[..expected.len().min(top_k)];
+            assert_eq!(
+                actual.iter().map(|(id, _)| id).collect::<Vec<_>>(),
+                expected.iter().map(|(id, _)| id).collect::<Vec<_>>(),
+                "{terms:?} ranking for {query:?}, top {top_k}"
+            );
+            for ((_, left), (_, right)) in actual.iter().zip(expected) {
+                assert!(
+                    (left - right).abs() < 1e-9,
+                    "{left} != {right} for {query:?}"
+                );
+            }
+        }
     }
 }
 
-const QUERIES: [&str; 4] = [
+const QUERIES: [&str; 5] = [
     "control_attunement",
     "how does the planner choose the exact scan",
     "RrdEngine",
     "commit checkpoint",
+    // The best document for either word lacks the other once e, f and g exist.
+    "rare common",
 ];
 
 fn exercise(engine: &dyn StorageEngine) {
@@ -255,6 +285,7 @@ fn exercise(engine: &dyn StorageEngine) {
                 LexicalQuery {
                     index: &index(),
                     text: "planner",
+                    terms: TermMatch::Any,
                     valid_at: 25,
                     top_k: 10,
                     max_keys: 10_000
@@ -274,6 +305,7 @@ fn exercise(engine: &dyn StorageEngine) {
                 LexicalQuery {
                     index: &index(),
                     text: "planner",
+                    terms: TermMatch::Any,
                     valid_at: 1_000,
                     top_k: 10,
                     max_keys: 10_000
@@ -287,6 +319,32 @@ fn exercise(engine: &dyn StorageEngine) {
         assert_same(engine, &documents, query);
     }
 
+    // A top-one cut under ALL keeps the best document holding every word, not
+    // the best document overall.
+    commit(
+        engine,
+        50,
+        vec![
+            chunk("e", "rare rare rare", 50),
+            chunk("f", "rare common plus many other ordinary words in it", 50),
+            chunk("g", "common filler words here", 50),
+        ],
+    );
+    documents.insert("e", "rare rare rare");
+    documents.insert("f", "rare common plus many other ordinary words in it");
+    documents.insert("g", "common filler words here");
+    for query in QUERIES {
+        assert_same(engine, &documents, query);
+    }
+    assert_eq!(
+        searched(engine, "rare common", TermMatch::Any, 1, 1_000)[0].0,
+        "chunk:e"
+    );
+    assert_eq!(
+        searched(engine, "rare common", TermMatch::All, 1, 1_000)[0].0,
+        "chunk:f"
+    );
+
     // The key bound refuses rather than rank partially.
     let head = engine.runtime().read_stamp(&scope()).unwrap();
     assert!(engine
@@ -296,6 +354,7 @@ fn exercise(engine: &dyn StorageEngine) {
             LexicalQuery {
                 index: &index(),
                 text: "the planner",
+                terms: TermMatch::Any,
                 valid_at: 1_000,
                 top_k: 10,
                 max_keys: 2
@@ -317,11 +376,11 @@ fn postings_survive_reopen() {
     let root = directory.path().join("kv");
     let store = RrflowKvStore::create_new(&root).unwrap();
     exercise(&store);
-    let before = QUERIES.map(|query| searched(&store, query, 1_000));
+    let before = QUERIES.map(|query| searched(&store, query, TermMatch::Any, 10, 1_000));
     drop(store);
     let reopened = RrflowKvStore::open(&root).unwrap();
     assert_eq!(
-        QUERIES.map(|query| searched(&reopened, query, 1_000)),
+        QUERIES.map(|query| searched(&reopened, query, TermMatch::Any, 10, 1_000)),
         before
     );
 }

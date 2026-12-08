@@ -1,9 +1,6 @@
 //! One persisted catalogue and schema contract for every logical runtime model.
 
-use crate::{
-    Error, Result, RuntimeEvent, RuntimeMutation, RuntimeProperties, RuntimeRecord,
-    RuntimeRelation, RuntimeType, RuntimeValue,
-};
+use crate::{Error, Result, RuntimeType, RuntimeValue};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -16,6 +13,7 @@ pub use organisation::*;
 pub use registry::*;
 pub use types::*;
 use validation::*;
+pub use validation::{require_table, RuntimeMutationFamily};
 
 #[cfg(test)]
 mod tests;

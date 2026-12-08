@@ -14,7 +14,8 @@ fn select_rejects_ambiguous_projection_and_unsupported_sql() {
         "SELECT FROM record:document AT VALID 1 KNOWN HEAD",
         "SELECT id, FROM record:document AT VALID 1 KNOWN HEAD",
         "SELECT * FROM record:document AT VALID 1 KNOWN HEAD PROJECT id",
-        "SELECT id FROM record:document AT VALID 1 KNOWN HEAD GROUP BY id",
+        // GROUP BY is built; HAVING is not.
+        "SELECT id FROM record:document AT VALID 1 KNOWN HEAD GROUP BY id HAVING id = 1",
         "SELECT id FROM record:document AT VALID 1 KNOWN HEAD WHERE status =",
         "SELECT * FROM traverse:edge START node:a DIRECTION OUTGOING DEPTH 2 AT VALID 1 KNOWN HEAD",
     ] {

@@ -36,13 +36,14 @@ The query language: RRFlow's own, not SQL. Every query names the time it asks ab
 ## The language today
 
 ```
-[SELECT <fields> | COUNT(*)]
-FROM <record|relation|event|series|geo>:<type>
-   | traverse:<relation> START <kind>:<id> DIRECTION OUTGOING|INCOMING|BOTH DEPTH <n>
+[SELECT <fields and totals>]
+FROM <record|relation|event|series|geo|vector>:<type>
+   | traverse:<relation> START <kind>:<id> [TO <kind>:<id>] DIRECTION OUTGOING|INCOMING|BOTH DEPTH <n>
    | claim[:<predicate>]
-[JOIN <source> ON a = b]
+[JOIN <source> ON a = b
+   | JOIN traverse:<relation>|pattern START EACH <kind> … ON id = start_id]
 AT VALID <time> KNOWN <cursor|HEAD>
-[WHERE …] [ORDER BY …] [OFFSET n] [PROJECT …] [LIMIT n] [EXPLAIN CONTRACT|ANALYZE]
+[WHERE …] [NEAREST TO $q|<kind>:<id> [METRIC …] [FUSE <field> MATCH [ALL] … [RRF k]]] [PROJECT …] [GROUP BY …] [ORDER BY …] [OFFSET n] [LIMIT n] [EXPLAIN CONTRACT|ANALYZE]
 ```
 
 | Clause | State |
@@ -54,10 +55,17 @@ AT VALID <time> KNOWN <cursor|HEAD>
 | `OFFSET`, `COUNT(*)` | built on 2026-12-02 |
 | One equality `JOIN` | built |
 | Traversal, depth 1 to 32, one relation, one start | built |
+| A walk from each row: `FROM record:<kind> JOIN traverse:… START EACH <kind> … ON id = start_id`, one walk per current record, each row naming its `start_kind` and `start_id` | built on 2026-12-05 for traversals and patterns (the left side's `WHERE` filters rows after the walks, so every record of the type is walked) |
+| Shortest path: traversal `TO` a target, fewest hops, stops at the target's level | built on 2026-12-05 |
+| Edge filters: traversal `EDGE WHERE` on declared relation properties, literal values joined with `AND` | built on 2026-12-05 |
+| Graph patterns: `pattern START ... STEP rel dir ...`, every path of 1 to 8 steps over different relations, no edge twice | built on 2026-12-05 (linear chains only) |
 | `BEGIN; MUTATE …; COMMIT` transaction program | built |
-| `GROUP BY`, `SUM` | absent; a test asserts the parser refuses `GROUP BY` |
-| `MATCH` on more than one word; `MATCH` under `OR` or `NOT`; `ORDER BY` with `MATCH` | absent or refused |
-| A nearest-neighbour operator | absent; vector search is its own operation |
+| `TABLE …` and `DROP TABLE …` schema statements in a transaction program | built on 2026-12-05 |
+| `GROUP BY` up to 8 keys; `COUNT(*)`, `COUNT(f)`, `SUM`, `MIN`, `MAX`, `AVG` with `AS` names; totals without `GROUP BY` | built on 2026-12-05 (exact `SUM` and `AVG` over integer and unsigned fields; no `HAVING`) |
+| `MATCH` (any word) and `MATCH ANY`; `MATCH ALL` (every word) through the scan and the commit-time index | built; `MATCH ALL` on 2026-12-05 |
+| `MATCH` under `OR` or `NOT`; more than one `MATCH`; `ORDER BY` with `MATCH` | refused |
+| `NEAREST TO` over a `vector:` source: `COSINE`, `DOT`, `EUCLIDEAN`, `MANHATTAN`, `LIMIT` as k, `_distance` and `_rank` | built on 2026-12-05 (exact over every admitted vector; the HNSW index is used only by the separate vector-search operation) |
+| Hybrid search: `NEAREST … FUSE <field> MATCH … [RRF k]` fuses the distance ranking and the BM25 ranking of the same admitted vectors by reciprocal rank (k from 1 to 10,000, 60 by default), adding `_fused`, `_vector_rank`, `_text_rank` and the BM25 evidence | built on 2026-12-05 (exact; equal weights; one vector kind and the words it holds) |
 
 The owner-direction record of 2026-11-30 says `ORDER BY`, `OFFSET` and `COUNT` are missing in its dated entries of 2026-12-01; they were built the next day.
 
@@ -113,11 +121,11 @@ The daemon builds the budget from its own contract, whose default output is 512 
 
 | Gap | Owner |
 |---|---|
-| `GROUP BY`, `SUM`, `MATCH` on more than one word ([POAM-066](../../poam/rrflow-1.0-alpha/poam-066.md)) | Gate F |
+| `HAVING`; `SUM` and `AVG` of a decimal; phrase and proximity `MATCH` | Gate F |
 | A paged or counted query that does not read the whole family | Gate F |
+| `NEAREST` through the HNSW index; weighted fusion, and fusion of a record's words with its vectors; `NEAREST` in a live query | Gates E and F |
 | Refusals a client can act on; checking a query without running it ([POAM-044](../../poam/rrflow-1.0-alpha/poam-044.md)) | Gates E and H |
 | BM25 changes written at commit are never applied ([POAM-075](../../poam/rrflow-1.0-alpha/poam-075.md)) | Gate E |
-| A live query applies the grant's data policy ([POAM-097](../../poam/rrflow-1.0-alpha/poam-097.md)) | Gate H |
 | A read that spans hot and cold history | Gate F, F-06 |
 | The dependency on `rrflow-db` removed | framework, section 4, package 6 |
 

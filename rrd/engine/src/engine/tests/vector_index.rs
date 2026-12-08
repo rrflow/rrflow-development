@@ -221,6 +221,7 @@ mod backup_restore;
 mod collection_administration;
 mod gpu_hnsw;
 mod memory_tiers;
+mod nearest_query;
 mod persistent_retrieval;
 mod quantization_lifecycle;
 mod unified_retrieval;

@@ -188,6 +188,8 @@ jobs:
         run: cargo test -p rrflow-lsm --lib fault_io --locked -- --nocapture
       - name: Qualify bind-mount denial in a private native namespace
         run: python3 scripts/ci/run_filesystem_containment.py
+      - name: Qualify the parse worker's cgroup memory limit in a delegated scope
+        run: python3 scripts/ci/run_parser_cgroup.py
       - name: Test the real install, serve, authenticate, stop, reopen lifecycle
         run: cargo test -p rrflow-cli --test installed_lifecycle --locked -- --nocapture
       - name: Build and exercise the standalone rrflowDB example
@@ -381,6 +383,8 @@ jobs:
         run: |
           python3 scripts/ci/test_selected_tests.py
           python3 scripts/ci/check_selected_tests.py
+          python3 scripts/ci/test_capability_coverage.py
+          python3 scripts/ci/check_capability_coverage.py
       - name: Enforce repository CI policy
         run: |
           python3 scripts/ci/test_merge_alarm.py
@@ -1146,6 +1150,8 @@ jobs:
         run: |
           python3 scripts/ci/test_selected_tests.py
           python3 scripts/ci/check_selected_tests.py
+          python3 scripts/ci/test_capability_coverage.py
+          python3 scripts/ci/check_capability_coverage.py
 
   ci-gate:
     name: ci-gate

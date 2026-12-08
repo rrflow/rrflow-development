@@ -10,9 +10,19 @@ use serde::{Deserialize, Serialize};
 use std::fmt;
 
 mod ast;
+mod nearest;
 mod parse;
 mod parser;
+mod pattern;
+mod projection;
+mod schema;
+mod walk;
 
 pub use ast::*;
+pub use nearest::*;
 pub use parse::*;
 use parser::*;
+pub use pattern::*;
+pub use projection::*;
+pub use schema::*;
+pub use walk::*;

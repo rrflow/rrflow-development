@@ -74,6 +74,11 @@ pub(crate) fn runtime_kind_prefix(
     debug_assert!(matches!(
         space,
         Space::RuntimeRecords
+            | Space::RuntimeRelations
+            | Space::RuntimeVectors
+            | Space::RuntimeSeries
+            | Space::RuntimeGeo
+            | Space::RuntimeObjects
             | Space::RuntimeRecordVersions
             | Space::RuntimeRelationVersions
             | Space::RuntimeEventVersions

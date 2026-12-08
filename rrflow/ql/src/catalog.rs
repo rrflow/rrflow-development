@@ -39,6 +39,8 @@ pub struct SourceWatermarks {
     pub events: BTreeMap<RuntimeType, u64>,
     pub series: BTreeMap<RuntimeType, u64>,
     pub geo: BTreeMap<RuntimeType, u64>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub vectors: BTreeMap<RuntimeType, u64>,
     pub claims: BTreeMap<Predicate, u64>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[doc(hidden)]
@@ -61,6 +63,9 @@ pub struct SourceWatermarks {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[doc(hidden)]
     pub geo_history: BTreeMap<RuntimeType, Vec<u64>>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[doc(hidden)]
+    pub vector_history: BTreeMap<RuntimeType, Vec<u64>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[doc(hidden)]
     pub claim_history: BTreeMap<Predicate, Vec<u64>>,
@@ -151,9 +156,23 @@ impl SourceWatermarks {
                         .entry(retirement.reference.kind.clone())
                         .or_default()
                         .push(cursor);
+                } else if retirement.model == rrflow_core::RuntimeLogicalModel::Vector {
+                    self.vectors
+                        .insert(retirement.reference.kind.clone(), cursor);
+                    self.vector_history
+                        .entry(retirement.reference.kind.clone())
+                        .or_default()
+                        .push(cursor);
                 }
             }
-            RuntimeMutation::Vector { .. } | RuntimeMutation::Object { .. } => {}
+            RuntimeMutation::Vector { vector } => {
+                self.vectors.insert(vector.reference.kind.clone(), cursor);
+                self.vector_history
+                    .entry(vector.reference.kind.clone())
+                    .or_default()
+                    .push(cursor);
+            }
+            RuntimeMutation::Object { .. } => {}
         }
     }
 
@@ -190,10 +209,15 @@ impl SourceWatermarks {
                 self.geo.get(kind).copied(),
                 known_at_cursor,
             ),
-            // No family-wide watermark is captured for a traversal: its
+            Source::Vector { kind } => historical(
+                self.vector_history.get(kind),
+                self.vectors.get(kind).copied(),
+                known_at_cursor,
+            ),
+            // No family-wide watermark is captured for a graph walk: its
             // source is the neighbourhood visited at execution, current
             // through the requested known cursor.
-            Source::Traversal { .. } => known_at_cursor,
+            Source::Traversal { .. } | Source::Pattern { .. } => known_at_cursor,
             Source::Claim {
                 predicate: Some(predicate),
             } => historical(
@@ -389,9 +413,13 @@ fn version_sources_for_source(source: &Source) -> Vec<RuntimeVersionedSource> {
         Source::Geo { kind } => vec![RuntimeVersionedSource::Geo {
             kind: Some(kind.clone()),
         }],
-        // A bounded traversal reads its start identity and the adjacency of
-        // the nodes it visits at execution; its catalogue needs only schema.
-        Source::Traversal { .. } => Vec::new(),
+        Source::Vector { kind } => vec![RuntimeVersionedSource::Vectors {
+            kind: Some(kind.clone()),
+        }],
+        // A bounded traversal or pattern reads its start identity and the
+        // adjacency of the nodes it visits at execution; its catalogue needs
+        // only schema.
+        Source::Traversal { .. } | Source::Pattern { .. } => Vec::new(),
         Source::Claim { predicate } => vec![RuntimeVersionedSource::Claims {
             predicate: predicate.clone(),
         }],

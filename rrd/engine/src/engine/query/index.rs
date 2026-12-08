@@ -216,10 +216,10 @@ fn query_index_definition(request: &EnsureQueryIndex) -> Result<(rrflow_ql::Inde
     if !query.conditions.is_empty()
         || !query.order.is_empty()
         || query.offset.is_some()
-        || query.projection == Projection::Count
+        || query.projection.is_aggregate()
     {
         return Err(ServiceError::Query(
-            "an index definition holds plain comparisons joined by AND; OR, NOT, IN, ORDER BY, OFFSET and COUNT(*) belong to queries"
+            "an index definition holds plain comparisons joined by AND; OR, NOT, IN, ORDER BY, OFFSET, GROUP BY and totals belong to queries"
                 .into(),
         ));
     }
@@ -231,7 +231,7 @@ fn query_index_definition(request: &EnsureQueryIndex) -> Result<(rrflow_ql::Inde
     let fields = match query.projection {
         Projection::Fields(fields) => fields,
         Projection::All if request.kind == QueryIndexKind::Count => Vec::new(),
-        Projection::All | Projection::Count => return Err(ServiceError::Query(
+        Projection::All | Projection::Aggregate(_) => return Err(ServiceError::Query(
             "only a count index may use PROJECT *; other index definitions require named fields"
                 .into(),
         )),

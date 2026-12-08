@@ -1,0 +1,1306 @@
+{
+  "contract_version": 1,
+  "measured_at": {
+    "revision": "7e97ba9",
+    "date": "2026-12-05"
+  },
+  "statuses": [
+    "built",
+    "partial",
+    "missing",
+    "rejected"
+  ],
+  "increments": [
+    {
+      "id": "I1",
+      "title": "Check a schema revision against current data",
+      "state": "done"
+    },
+    {
+      "id": "I2",
+      "title": "This coverage list",
+      "state": "done"
+    },
+    {
+      "id": "I3",
+      "title": "Move the schema subject out of rrflow-core",
+      "state": "in_progress"
+    },
+    {
+      "id": "I4",
+      "title": "Declare schemas in rrflowQL",
+      "state": "done"
+    },
+    {
+      "id": "I5",
+      "title": "Value checks and richer field types",
+      "state": "planned"
+    },
+    {
+      "id": "I6",
+      "title": "Graph patterns, shortest path, edge filters and links in joins",
+      "state": "in_progress"
+    },
+    {
+      "id": "I7",
+      "title": "Nearest-neighbour in rrflowQL",
+      "state": "done"
+    },
+    {
+      "id": "I8",
+      "title": "GROUP BY and aggregates (POAM-066)",
+      "state": "done"
+    },
+    {
+      "id": "I9",
+      "title": "Policy-aware live queries (POAM-097)",
+      "state": "done"
+    },
+    {
+      "id": "I10",
+      "title": "Multi-word full-text MATCH (POAM-066)",
+      "state": "done"
+    },
+    {
+      "id": "I11",
+      "title": "Indexed and hybrid nearest-neighbour, vector functions",
+      "state": "planned"
+    },
+    {
+      "id": "M1",
+      "title": "rrflowMX key and range surface: insert-if-absent, conditional and batch writes, counts, skip, cursors, savepoints, version history",
+      "state": "planned"
+    },
+    {
+      "id": "M2",
+      "title": "Serializable isolation over rrflowMX (read-write conflicts)",
+      "state": "planned"
+    },
+    {
+      "id": "M3",
+      "title": "Concurrent rrflowMX: no global lock, version cleanup, options",
+      "state": "planned"
+    }
+  ],
+  "sections": [
+    {
+      "id": "rrflowql",
+      "component": "rrflowQL",
+      "crate": "rrflow/ql",
+      "reference": {
+        "product": "SurrealDB",
+        "surface": "SurrealQL",
+        "version": "3.2.4",
+        "source": "https://surrealdb.com/docs/surrealql"
+      },
+      "capabilities": [
+        {
+          "id": "read.filter-compare",
+          "group": "read",
+          "capability": "Compare a field with a value",
+          "reference_term": "WHERE with comparison operators",
+          "status": "built",
+          "rrflow_form": "WHERE field = | != | < | <= | > | >= value",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query.rs",
+              "test": "typed_comparisons_match_every_persistent_engine_and_reject_unsupported_ordering"
+            }
+          ]
+        },
+        {
+          "id": "read.filter-logic",
+          "group": "read",
+          "capability": "Combine filters with and, or, not and membership",
+          "reference_term": "WHERE with AND, OR, NOT, IN",
+          "status": "built",
+          "rrflow_form": "WHERE a AND (b OR NOT c) AND d IN (...)",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/ordering_and_counting.rs",
+              "test": "or_not_and_in_match_a_two_valued_reference"
+            }
+          ]
+        },
+        {
+          "id": "read.order",
+          "group": "read",
+          "capability": "Sort results",
+          "reference_term": "ORDER BY",
+          "status": "built",
+          "rrflow_form": "ORDER BY key [ASC|DESC], nulls placed as PostgreSQL places them",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/ordering_and_counting.rs",
+              "test": "order_by_sorts_by_its_keys_with_postgres_null_placement_then_by_identity"
+            }
+          ]
+        },
+        {
+          "id": "read.page",
+          "group": "read",
+          "capability": "Page through results",
+          "reference_term": "LIMIT and START",
+          "status": "built",
+          "rrflow_form": "LIMIT n OFFSET m",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/ordering_and_counting.rs",
+              "test": "offset_and_limit_page_every_row_exactly_once_in_order"
+            }
+          ]
+        },
+        {
+          "id": "read.count",
+          "group": "read",
+          "capability": "Count rows",
+          "reference_term": "count()",
+          "status": "built",
+          "rrflow_form": "SELECT COUNT(*)",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/ordering_and_counting.rs",
+              "test": "count_returns_one_row_with_the_number_of_rows_every_predicate_admits"
+            }
+          ]
+        },
+        {
+          "id": "read.project",
+          "group": "read",
+          "capability": "Return selected fields of schemaless documents",
+          "reference_term": "SELECT field list",
+          "status": "built",
+          "rrflow_form": "SELECT over document families",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query.rs",
+              "test": "schemaless_document_projection_and_graph_join_survive_reopen"
+            }
+          ]
+        },
+        {
+          "id": "read.explain",
+          "group": "read",
+          "capability": "Explain a plan and what it cost",
+          "reference_term": "EXPLAIN",
+          "status": "built",
+          "rrflow_form": "EXPLAIN, EXPLAIN ANALYZE",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query.rs",
+              "test": "explain_analyze_reports_governed_streaming_plane_and_preserves_reference_rows"
+            }
+          ]
+        },
+        {
+          "id": "read.time-travel",
+          "group": "read",
+          "capability": "Read as of a valid time and a known-at time",
+          "reference_term": "VERSION clause",
+          "status": "built",
+          "rrflow_form": "AT VALID t KNOWN t",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query.rs",
+              "test": "valid_time_and_known_at_are_stable_across_profiles_and_rrflow_kv_reopen"
+            }
+          ],
+          "note": "Bi-temporal: two times where the reference has one."
+        },
+        {
+          "id": "read.by-id",
+          "group": "read",
+          "capability": "Read one record by its identity",
+          "reference_term": "record ID selection",
+          "status": "built",
+          "rrflow_form": "FROM family:kind WHERE id = ...",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/identity_reads.rs",
+              "test": "addressed_id_queries_stay_bounded_and_match_family_history_across_native_reopen"
+            }
+          ]
+        },
+        {
+          "id": "read.id-range",
+          "group": "read",
+          "capability": "Read a range of identities",
+          "reference_term": "record ID ranges",
+          "status": "built",
+          "rrflow_form": "identity range predicates",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/identity_ranges.rs",
+              "test": "identity_ranges_preserve_complete_temporal_histories_and_native_reopen"
+            }
+          ]
+        },
+        {
+          "id": "read.parameters",
+          "group": "read",
+          "capability": "Bind parameters into a query",
+          "reference_term": "$parameters",
+          "status": "partial",
+          "rrflow_form": "bound parameters in identity ranges and MUTATE bindings",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/identity_ranges.rs",
+              "test": "identity_ranges_resolve_parameters_and_preserve_fallback_predicates"
+            }
+          ],
+          "closes_in": "unassigned",
+          "note": "Bound in identity ranges and transaction bindings; not a general expression parameter."
+        },
+        {
+          "id": "read.timeout",
+          "group": "read",
+          "capability": "Bound how long a query may run",
+          "reference_term": "TIMEOUT",
+          "status": "partial",
+          "rrflow_form": "operation budget, fail closed",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query.rs",
+              "test": "binding_and_budget_fail_closed"
+            }
+          ],
+          "closes_in": "unassigned",
+          "note": "A budget, not a per-statement clause."
+        },
+        {
+          "id": "read.group",
+          "group": "read",
+          "capability": "Group rows and aggregate them",
+          "reference_term": "GROUP BY with math::sum and other aggregates",
+          "status": "partial",
+          "rrflow_form": "PROJECT k, COUNT(*), SUM(f) AS s, MIN(f), MAX(f), AVG(f) GROUP BY k",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/grouping.rs",
+              "test": "grouped_totals_match_a_plain_reference_on_every_engine"
+            },
+            {
+              "file": "rrflow/ql/tests/query/grouping.rs",
+              "test": "grouped_rows_order_by_a_total_then_by_their_keys_and_page"
+            },
+            {
+              "file": "rrflow/ql/tests/query/grouping.rs",
+              "test": "totals_without_groups_return_one_row_even_when_nothing_is_admitted"
+            }
+          ],
+          "closes_in": "unassigned",
+          "note": "Exact SUM and AVG over integer and unsigned fields. Not built: HAVING, SUM or AVG of a decimal, ORDER BY an AVG, totals over a MATCH ranking beyond COUNT(*), grouping by a computed value."
+        },
+        {
+          "id": "read.subquery",
+          "group": "read",
+          "capability": "Use a query inside another",
+          "reference_term": "subqueries",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "read.computed",
+          "group": "read",
+          "capability": "Compute values in a projection",
+          "reference_term": "expressions and operators in SELECT",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "read.functions",
+          "group": "read",
+          "capability": "Call built-in functions (string, math, time, array)",
+          "reference_term": "function library",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "read.omit-split-fetch",
+          "group": "read",
+          "capability": "Omit fields, split arrays, fetch linked records inline",
+          "reference_term": "OMIT, SPLIT, FETCH",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "I6",
+          "note": "Fetching linked records closes with graph work; OMIT and SPLIT are unassigned."
+        },
+        {
+          "id": "read.series-geo",
+          "group": "read",
+          "capability": "Query time series and geospatial families",
+          "reference_term": "time series and geo functions",
+          "status": "built",
+          "rrflow_form": "FROM series:kind, FROM geo:kind",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query.rs",
+              "test": "series_and_geo_queries_match_every_persistent_engine"
+            }
+          ]
+        },
+        {
+          "id": "write.transaction",
+          "group": "write",
+          "capability": "Run statements as one transaction",
+          "reference_term": "BEGIN, COMMIT, CANCEL",
+          "status": "built",
+          "rrflow_form": "BEGIN; MUTATE $b; COMMIT | CANCEL;",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/syntax_parser.rs",
+              "test": "transaction_programs_are_bounded_canonical_and_have_one_disposition"
+            }
+          ]
+        },
+        {
+          "id": "write.statements",
+          "group": "write",
+          "capability": "Create, update, relate and delete in the language",
+          "reference_term": "CREATE, INSERT, UPDATE, UPSERT, RELATE, DELETE",
+          "status": "partial",
+          "rrflow_form": "MUTATE $binding with a typed mutation batch",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/syntax_parser.rs",
+              "test": "transaction_programs_are_bounded_canonical_and_have_one_disposition"
+            }
+          ],
+          "closes_in": "unassigned",
+          "note": "Writes arrive as a bound batch, not as statements written in rrflowQL."
+        },
+        {
+          "id": "schema.change-vs-data",
+          "group": "schema",
+          "capability": "A schema change is checked against current data",
+          "reference_term": "DEFINE FIELD over existing rows",
+          "status": "built",
+          "rrflow_form": "schema revision commit",
+          "proof": [
+            {
+              "file": "rrflow/db/src/access/semantic_commit/constraint_tests.rs",
+              "test": "tightened_schema_revisions_are_checked_against_current_data"
+            },
+            {
+              "file": "rrflow/db/src/access/semantic_commit/constraint_tests.rs",
+              "test": "dropped_tables_with_rows_are_refused_and_unchanged_tables_are_not_read"
+            }
+          ],
+          "note": "Increment I1."
+        },
+        {
+          "id": "schema.types-required",
+          "group": "schema",
+          "capability": "Field types and required fields",
+          "reference_term": "DEFINE FIELD ... TYPE",
+          "status": "built",
+          "rrflow_form": "TABLE <kind> <model> (<field> <type> REQUIRED, ...)",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/syntax_parser.rs",
+              "test": "schema_statements_parse_canonically_and_lower_into_one_revision"
+            },
+            {
+              "file": "rrd/engine/src/engine/tests/query_transaction.rs",
+              "test": "declared_schema_commits_one_revision_and_constrains_its_own_program"
+            },
+            {
+              "file": "rrflow/db/src/access/semantic_commit/constraint_tests.rs",
+              "test": "required_properties_and_endpoint_types_fail_closed"
+            }
+          ],
+          "note": "Increment I4: declared in rrflowQL, lowered into one schema revision and enforced on commit."
+        },
+        {
+          "id": "schema.strict",
+          "group": "schema",
+          "capability": "Strict and schemaless tables",
+          "reference_term": "SCHEMAFULL, SCHEMALESS",
+          "status": "built",
+          "rrflow_form": "TABLE <kind> <model> [OPEN]",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/syntax_parser.rs",
+              "test": "schema_statements_parse_canonically_and_lower_into_one_revision"
+            },
+            {
+              "file": "rrflow/core/src/schema/tests.rs",
+              "test": "strict_and_schemaless_or_conflicting_model_families_cannot_be_confused"
+            }
+          ],
+          "note": "Increment I4: closed by default; OPEN allows undeclared fields."
+        },
+        {
+          "id": "schema.unique",
+          "group": "schema",
+          "capability": "Unique values",
+          "reference_term": "DEFINE INDEX ... UNIQUE",
+          "status": "built",
+          "rrflow_form": "<field> <type> UNIQUE in TABLE, or a compound unique constraint",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/index_catalogue.rs",
+              "test": "compound_unique_constraint_rejects_a_prospective_commit_even_when_index_is_stale"
+            },
+            {
+              "file": "rrd/engine/src/engine/tests/query_transaction.rs",
+              "test": "declared_schema_commits_one_revision_and_constrains_its_own_program"
+            }
+          ]
+        },
+        {
+          "id": "schema.edge-endpoints",
+          "group": "schema",
+          "capability": "Restrict which kinds an edge joins and how many",
+          "reference_term": "TYPE RELATION IN ... OUT ...",
+          "status": "built",
+          "rrflow_form": "TABLE <kind> graph_relation FROM <k|k> TO <k|k> [UNIQUE PAIR] [MAX OUT n] [MAX IN n]",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/syntax_parser.rs",
+              "test": "schema_statements_parse_canonically_and_lower_into_one_revision"
+            },
+            {
+              "file": "rrflow/db/src/access/semantic_commit/constraint_tests.rs",
+              "test": "required_properties_and_endpoint_types_fail_closed"
+            },
+            {
+              "file": "rrflow/db/src/access/semantic_commit/constraint_tests.rs",
+              "test": "cardinality_is_measured_across_temporal_overlap"
+            }
+          ],
+          "note": "Increment I4: the declaration is proven to lower into the registry; enforcement of that registry is proven by the commit tests. No single test yet runs an edge declared in rrflowQL end to end."
+        },
+        {
+          "id": "schema.value-checks",
+          "group": "schema",
+          "capability": "Check a value: range, length, allowed values, pattern",
+          "reference_term": "ASSERT",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "I5"
+        },
+        {
+          "id": "schema.richer-types",
+          "group": "schema",
+          "capability": "Datetime, duration, uuid, record link and named types",
+          "reference_term": "datetime, duration, uuid, record<T>, DEFINE TYPE",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "I5"
+        },
+        {
+          "id": "schema.defaults",
+          "group": "schema",
+          "capability": "Default, computed and read-only fields",
+          "reference_term": "DEFAULT, VALUE, READONLY",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "schema.on-delete",
+          "group": "schema",
+          "capability": "What happens to links when a record goes",
+          "reference_term": "REFERENCE ON DELETE",
+          "status": "partial",
+          "rrflow_form": "reject, cascade or explicit retirement",
+          "proof": [
+            {
+              "file": "rrflow/core/src/runtime/referential/tests.rs",
+              "test": "reject_cascade_and_explicit_retirement_preserve_historical_truth"
+            }
+          ],
+          "closes_in": "unassigned",
+          "note": "Behaviour exists; not declared in rrflowQL. Increment I4 did not add it."
+        },
+        {
+          "id": "schema.indexes",
+          "group": "schema",
+          "capability": "Define, rebuild and remove indexes and views",
+          "reference_term": "DEFINE INDEX, REBUILD, DEFINE TABLE AS",
+          "status": "partial",
+          "rrflow_form": "index catalogue: count, grouped count, materialized view, BM25",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/index_catalogue.rs",
+              "test": "count_grouped_count_materialized_view_and_bm25_are_durable_artifacts"
+            },
+            {
+              "file": "rrflow/ql/tests/index_catalogue.rs",
+              "test": "lifecycle_is_identical_on_every_engine"
+            }
+          ],
+          "closes_in": "unassigned",
+          "note": "Catalogue operations, not rrflowQL statements."
+        },
+        {
+          "id": "schema.events",
+          "group": "schema",
+          "capability": "Run a reaction when data changes",
+          "reference_term": "DEFINE EVENT",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "schema.functions",
+          "group": "schema",
+          "capability": "User-defined functions",
+          "reference_term": "DEFINE FUNCTION",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "schema.params",
+          "group": "schema",
+          "capability": "Database-wide named values",
+          "reference_term": "DEFINE PARAM",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "schema.sequences",
+          "group": "schema",
+          "capability": "Sequences",
+          "reference_term": "DEFINE SEQUENCE",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "graph.traverse",
+          "group": "graph",
+          "capability": "Walk edges from a start record",
+          "reference_term": "arrow traversal ->edge->",
+          "status": "built",
+          "rrflow_form": "traverse:rel START k:id DIRECTION .. DEPTH n",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/graph_traversal.rs",
+              "test": "native_traversal_matches_the_exact_graph_oracle_on_every_engine"
+            }
+          ]
+        },
+        {
+          "id": "graph.recursive",
+          "group": "graph",
+          "capability": "Walk edges to a depth and keep the path",
+          "reference_term": "recursive paths",
+          "status": "partial",
+          "rrflow_form": "DEPTH n with path components",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/graph_traversal.rs",
+              "test": "mixed_kind_traversal_paths_preserve_component_boundaries_after_reopen"
+            }
+          ],
+          "closes_in": "I6"
+        },
+        {
+          "id": "graph.into-joins",
+          "group": "graph",
+          "capability": "Feed a traversal into joins and projections",
+          "reference_term": "traversal inside SELECT",
+          "status": "partial",
+          "rrflow_form": "FROM record:k JOIN traverse:rel START EACH k DIRECTION .. DEPTH n ON id = start_id",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/graph_traversal.rs",
+              "test": "traversal_joins_expand_beside_static_family_ranges"
+            },
+            {
+              "file": "rrflow/ql/tests/graph_traversal.rs",
+              "test": "each_start_joins_every_record_to_its_own_walk_on_every_engine"
+            },
+            {
+              "file": "rrflow/ql/tests/graph_traversal/patterns.rs",
+              "test": "patterns_from_each_record_join_every_record_to_its_own_paths_on_every_engine"
+            },
+            {
+              "file": "rrflow/ql/tests/syntax_parser.rs",
+              "test": "a_join_walks_from_each_left_record_and_refuses_every_other_pairing"
+            }
+          ],
+          "closes_in": "I6",
+          "note": "Increment I6: one traversal or pattern per record of the left side, its rows joined to that record. Not built: a traversal inside WHERE, a list of reached nodes nested in each record's row, and a left WHERE that narrows which records are walked."
+        },
+        {
+          "id": "graph.join-links",
+          "group": "graph",
+          "capability": "Follow record links and join",
+          "reference_term": "record links, JOIN-like reads",
+          "status": "partial",
+          "rrflow_form": "JOIN ON a = b at one stamp",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query.rs",
+              "test": "equi_join_uses_one_stamp_matches_the_reference_oracle_and_is_strictly_bounded"
+            }
+          ],
+          "closes_in": "I6"
+        },
+        {
+          "id": "graph.edge-filters",
+          "group": "graph",
+          "capability": "Filter on edges while walking",
+          "reference_term": "->edge[WHERE ...]->",
+          "status": "built",
+          "rrflow_form": "traverse:rel START k:id DIRECTION .. DEPTH n EDGE WHERE f op v [AND ...]",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/graph_traversal.rs",
+              "test": "edge_filters_decide_which_edges_a_traversal_walks_on_every_engine"
+            },
+            {
+              "file": "rrflow/ql/tests/syntax_parser.rs",
+              "test": "edge_filters_parse_canonically_and_take_only_literals"
+            }
+          ],
+          "note": "Increment I6: literal comparisons on declared relation properties joined with AND, decided while walking. Parameters, OR, NOT, IN, MATCH and node filters during the walk are not built."
+        },
+        {
+          "id": "graph.patterns",
+          "group": "graph",
+          "capability": "Match a pattern of nodes and edges",
+          "reference_term": "graph pattern matching",
+          "status": "partial",
+          "rrflow_form": "pattern START k:id STEP rel dir [EDGE WHERE ...] STEP ...",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/graph_traversal/patterns.rs",
+              "test": "patterns_match_every_path_of_the_exact_graph_oracle_on_every_engine"
+            },
+            {
+              "file": "rrflow/ql/tests/graph_traversal/patterns.rs",
+              "test": "patterns_chain_steps_over_different_relations_on_every_engine"
+            },
+            {
+              "file": "rrflow/ql/tests/syntax_parser.rs",
+              "test": "patterns_parse_canonically_and_take_one_to_eight_steps"
+            }
+          ],
+          "closes_in": "I6",
+          "note": "Increment I6: linear chains of 1 to 8 steps, every path, no edge twice. Branching patterns, node filters during the walk, variable-length steps and a target are not built."
+        },
+        {
+          "id": "graph.shortest-path",
+          "group": "graph",
+          "capability": "Shortest path between two records",
+          "reference_term": "shortest path algorithm",
+          "status": "built",
+          "rrflow_form": "traverse:rel START k:id TO k:id DIRECTION .. DEPTH n",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/graph_traversal.rs",
+              "test": "shortest_path_is_the_traversal_row_of_its_target_on_every_engine"
+            },
+            {
+              "file": "rrflow/ql/tests/graph_traversal.rs",
+              "test": "shortest_path_reads_no_level_past_its_target"
+            },
+            {
+              "file": "rrflow/ql/tests/syntax_parser.rs",
+              "test": "traversal_targets_parse_canonically_and_must_differ_from_the_start"
+            }
+          ],
+          "note": "Increment I6: fewest hops, stopping at the target. Paths weighted by an edge field are not built."
+        },
+        {
+          "id": "search.full-text",
+          "group": "search",
+          "capability": "Full-text search with ranking",
+          "reference_term": "@@ with BM25",
+          "status": "partial",
+          "rrflow_form": "WHERE field MATCH [ANY|ALL] 'words' ranked by BM25, with score, matched terms and highlights",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/ordering_and_counting.rs",
+              "test": "match_ranking_pages_with_offset_and_counts_its_matches"
+            },
+            {
+              "file": "rrflow/ql/tests/commit_index_read.rs",
+              "test": "match_all_keeps_the_documents_holding_every_word_in_their_any_order"
+            },
+            {
+              "file": "rrflow/db/tests/lexical_postings.rs",
+              "test": "postings_equal_a_full_rebuild_through_backfill_update_and_retirement"
+            }
+          ],
+          "closes_in": "unassigned",
+          "note": "Any word (MATCH, MATCH ANY) or every word (MATCH ALL), through the scan and the commit-time index. Not built: more than one MATCH in a query (two fields), MATCH under OR or NOT, phrase or proximity matching."
+        },
+        {
+          "id": "search.analyzer",
+          "group": "search",
+          "capability": "Configure tokenising and highlight matches",
+          "reference_term": "DEFINE ANALYZER, search::highlight",
+          "status": "partial",
+          "rrflow_form": "BM25 pipeline configuration",
+          "proof": [
+            {
+              "file": "rrflow/ql/src/bm25.rs",
+              "test": "configurable_pipeline_scores_and_highlights_fixed_corpus"
+            }
+          ],
+          "closes_in": "unassigned",
+          "note": "Configured in the index, not in rrflowQL."
+        },
+        {
+          "id": "search.nearest",
+          "group": "search",
+          "capability": "Nearest-neighbour search in a query",
+          "reference_term": "KNN operator <|k|>",
+          "status": "partial",
+          "rrflow_form": "FROM vector:kind ... NEAREST TO $q|kind:id [METRIC COSINE|DOT|EUCLIDEAN|MANHATTAN] LIMIT k",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/nearest.rs",
+              "test": "nearest_ranks_exact_distances_on_every_engine"
+            },
+            {
+              "file": "rrflow/ql/tests/query/nearest.rs",
+              "test": "nearest_measures_from_a_stored_vector_and_projects_its_outputs"
+            },
+            {
+              "file": "rrd/engine/src/engine/tests/vector_index/nearest_query.rs",
+              "test": "nearest_needs_vector_search_and_a_policy_that_names_the_distance"
+            }
+          ],
+          "closes_in": "I11",
+          "note": "Exact: measures every admitted vector. The HNSW index serves only the separate vector-search operation."
+        },
+        {
+          "id": "search.hybrid",
+          "group": "search",
+          "capability": "Combine vector and full-text ranking",
+          "reference_term": "search::rrf, hybrid search",
+          "status": "partial",
+          "rrflow_form": "FROM vector:kind [WHERE ...] NEAREST TO $q [METRIC m] FUSE field MATCH [ALL] words [RRF k] LIMIT n",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/hybrid.rs",
+              "test": "hybrid_nearest_fuses_the_distance_and_text_rankings_on_every_engine"
+            },
+            {
+              "file": "rrflow/ql/tests/query/hybrid.rs",
+              "test": "hybrid_outputs_project_and_a_mismatched_fuse_is_refused"
+            },
+            {
+              "file": "rrd/engine/src/engine/tests/vector_index/nearest_query.rs",
+              "test": "nearest_needs_vector_search_and_a_policy_that_names_the_distance"
+            }
+          ],
+          "closes_in": "I11",
+          "note": "Exact reciprocal-rank fusion of one vector kind's distance and BM25 rankings, equal weights. Not built: weighted fusion, fusing a record's words with the vectors whose subject it is, or fusing arbitrary result lists."
+        },
+        {
+          "id": "search.vector-functions",
+          "group": "search",
+          "capability": "Vector distance and similarity functions",
+          "reference_term": "vector::similarity, vector::distance",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "I11",
+          "note": "NEAREST reports its own metric as _distance; no distance or similarity function in a projection or WHERE."
+        },
+        {
+          "id": "live.subscribe",
+          "group": "live",
+          "capability": "Subscribe to changes",
+          "reference_term": "LIVE SELECT, KILL",
+          "status": "partial",
+          "rrflow_form": "semantic deltas from the engine",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/live_query.rs",
+              "test": "semantic_deltas_are_identical_across_every_engine"
+            },
+            {
+              "file": "rrd/engine/src/engine/tests/security/live_policy.rs",
+              "test": "a_live_subscription_takes_its_policy_and_a_changefeed_still_refuses_one"
+            }
+          ],
+          "closes_in": "unassigned",
+          "note": "Row and field policy applies to every page and delta. Started by the engine operation, not by a statement in rrflowQL; NEAREST is refused."
+        },
+        {
+          "id": "security.row-field",
+          "group": "security",
+          "capability": "Row and field permissions",
+          "reference_term": "PERMISSIONS FOR select, create, update, delete",
+          "status": "partial",
+          "rrflow_form": "compiled role policy before planning",
+          "proof": [
+            {
+              "file": "rrd/engine/src/engine/tests/security/policy.rs",
+              "test": "compiled_role_policy_injects_tenant_rows_and_fields_before_query_planning"
+            },
+            {
+              "file": "rrd/engine/src/engine/tests/security/live_policy.rs",
+              "test": "a_live_poll_holds_only_the_rows_and_fields_its_policy_admits"
+            }
+          ],
+          "closes_in": "unassigned",
+          "note": "Reads only, one-shot and live: tenant and row equality predicates and allowed fields. No write permissions and no predicate expressions."
+        },
+        {
+          "id": "security.users",
+          "group": "security",
+          "capability": "Users, sign-in and access methods",
+          "reference_term": "DEFINE USER, DEFINE ACCESS",
+          "status": "rejected",
+          "rrflow_form": "",
+          "proof": [],
+          "note": "Owner: RRFlow does no auth; an upstream identity provider does."
+        },
+        {
+          "id": "scope.namespaces",
+          "group": "scope",
+          "capability": "Namespaces and databases",
+          "reference_term": "DEFINE NAMESPACE, DEFINE DATABASE, USE",
+          "status": "rejected",
+          "rrflow_form": "",
+          "proof": [],
+          "note": "RRFlow scopes by project and domain (POAM-098)."
+        },
+        {
+          "id": "lang.control-flow",
+          "group": "language",
+          "capability": "Variables and control flow in a script",
+          "reference_term": "LET, IF, FOR, BREAK, CONTINUE, THROW, RETURN, SLEEP",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "lang.introspection",
+          "group": "language",
+          "capability": "Describe the schema from inside the language",
+          "reference_term": "INFO, SHOW CHANGES",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "lang.graphql",
+          "group": "language",
+          "capability": "Answer GraphQL with the same plan",
+          "reference_term": "GraphQL endpoint",
+          "status": "built",
+          "rrflow_form": "GraphQL bound to the same query",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/graphql_equivalence.rs",
+              "test": "graphql_and_rrflowql_bind_to_identical_queries"
+            }
+          ]
+        },
+        {
+          "id": "lang.api",
+          "group": "language",
+          "capability": "Define HTTP endpoints in the database",
+          "reference_term": "DEFINE API",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "lang.files",
+          "group": "language",
+          "capability": "File buckets",
+          "reference_term": "DEFINE BUCKET",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        },
+        {
+          "id": "lang.extensions",
+          "group": "language",
+          "capability": "Load extensions",
+          "reference_term": "DEFINE EXTENSION",
+          "status": "missing",
+          "rrflow_form": "",
+          "proof": [],
+          "closes_in": "unassigned"
+        }
+      ]
+    },
+    {
+      "id": "rrflowmx",
+      "component": "rrflowMX",
+      "crate": "rrflow/mx",
+      "reference": {
+        "product": "SurrealDB",
+        "surface": "SurrealMX",
+        "version": "1.3.0",
+        "source": "https://crates.io/crates/surrealmx"
+      },
+      "capabilities": [
+        {
+          "id": "kv.point-read",
+          "group": "kv",
+          "capability": "Read one key's current value",
+          "reference_term": "get",
+          "status": "built",
+          "rrflow_form": "MxTransaction get(key); RrflowMxStore::get(key, sequence)",
+          "proof": [
+            {
+              "file": "rrflow/mx/src/store/tests.rs",
+              "test": "a_reader_sees_the_newest_value_at_or_below_its_sequence"
+            },
+            {
+              "file": "rrflow/tx/src/mx/tests.rs",
+              "test": "a_transaction_reads_its_own_writes_before_it_commits"
+            }
+          ]
+        },
+        {
+          "id": "kv.exists",
+          "group": "kv",
+          "capability": "Ask whether a key holds a value",
+          "reference_term": "exists",
+          "status": "built",
+          "rrflow_form": "MxTransaction contains_key(key)",
+          "proof": [
+            {
+              "file": "rrflow/tx/src/mx/tests.rs",
+              "test": "a_reverse_scan_and_an_existence_check_see_the_same_snapshot_as_a_forward_scan"
+            }
+          ]
+        },
+        {
+          "id": "kv.write",
+          "group": "kv",
+          "capability": "Set a key's value",
+          "reference_term": "set",
+          "status": "built",
+          "rrflow_form": "MxTransaction put(key, value), published on commit",
+          "proof": [
+            {
+              "file": "rrflow/tx/src/mx/tests.rs",
+              "test": "a_transaction_reads_its_own_writes_before_it_commits"
+            }
+          ]
+        },
+        {
+          "id": "kv.delete",
+          "group": "kv",
+          "capability": "Remove a key",
+          "reference_term": "del",
+          "status": "built",
+          "rrflow_form": "MxTransaction delete(key); a delete is a version with no value",
+          "proof": [
+            {
+              "file": "rrflow/mx/src/store/tests.rs",
+              "test": "a_delete_hides_the_key_from_later_readers_only"
+            }
+          ]
+        },
+        {
+          "id": "kv.insert-if-absent",
+          "group": "kv",
+          "capability": "Write a key only if it holds no value",
+          "reference_term": "put",
+          "status": "missing",
+          "closes_in": "M1"
+        },
+        {
+          "id": "kv.conditional-write",
+          "group": "kv",
+          "capability": "Write or delete a key only if it holds an expected value",
+          "reference_term": "putc, delc",
+          "status": "missing",
+          "closes_in": "M1"
+        },
+        {
+          "id": "kv.batch-read",
+          "group": "kv",
+          "capability": "Read many keys in one call",
+          "reference_term": "getm",
+          "status": "missing",
+          "closes_in": "M1"
+        },
+        {
+          "id": "kv.direct-point-ops",
+          "group": "kv",
+          "capability": "Read or write one key without opening a transaction",
+          "reference_term": "db.get, db.set, db.del, db.put, db.exists",
+          "status": "partial",
+          "rrflow_form": "RrflowMxStore::get(key, sequence) and publish(sequence, writes); no exists, insert-if-absent or auto-sequence form",
+          "proof": [
+            {
+              "file": "rrflow/mx/src/store/tests.rs",
+              "test": "each_write_takes_the_next_sequence_in_order"
+            }
+          ],
+          "closes_in": "M1"
+        },
+        {
+          "id": "range.scan",
+          "group": "range",
+          "capability": "Read the keys of a range in order",
+          "reference_term": "scan, keys",
+          "status": "built",
+          "rrflow_form": "MxTransaction scan(start, end, limit); RrflowMxStore::scan",
+          "proof": [
+            {
+              "file": "rrflow/mx/src/store/tests.rs",
+              "test": "a_scan_is_ordered_and_excludes_its_end"
+            }
+          ]
+        },
+        {
+          "id": "range.reverse",
+          "group": "range",
+          "capability": "Read a range from its end",
+          "reference_term": "scan_reverse, keys_reverse",
+          "status": "partial",
+          "rrflow_form": "MxTransaction scan_reverse(start, end, limit): reads the whole range forward, then reverses it",
+          "proof": [
+            {
+              "file": "rrflow/tx/src/mx/tests.rs",
+              "test": "a_reverse_scan_and_an_existence_check_see_the_same_snapshot_as_a_forward_scan"
+            }
+          ],
+          "closes_in": "M1"
+        },
+        {
+          "id": "range.paging",
+          "group": "range",
+          "capability": "Skip and limit within a range",
+          "reference_term": "skip and limit on range reads",
+          "status": "partial",
+          "rrflow_form": "limit only; no skip",
+          "proof": [
+            {
+              "file": "rrflow/tx/src/mx/tests.rs",
+              "test": "a_reverse_scan_and_an_existence_check_see_the_same_snapshot_as_a_forward_scan"
+            }
+          ],
+          "closes_in": "M1"
+        },
+        {
+          "id": "range.count",
+          "group": "range",
+          "capability": "Count the keys in a range",
+          "reference_term": "total",
+          "status": "missing",
+          "closes_in": "M1"
+        },
+        {
+          "id": "range.cursor",
+          "group": "range",
+          "capability": "Move through a range lazily, with seek",
+          "reference_term": "cursor, keys_iter, scan_iter",
+          "status": "missing",
+          "closes_in": "M1"
+        },
+        {
+          "id": "range.no-copy",
+          "group": "range",
+          "capability": "Visit or fill a range without allocating per entry",
+          "reference_term": "scan_with, keys_for_each, scan_into, keys_into",
+          "status": "missing",
+          "closes_in": "M1",
+          "note": "Every read clones the value out of the store today."
+        },
+        {
+          "id": "version.read-at",
+          "group": "version",
+          "capability": "Read a key or range as it stood at an earlier version",
+          "reference_term": "get_at_version, scan_at_version",
+          "status": "built",
+          "rrflow_form": "RrflowMxStore::get(key, sequence) and scan(start, end, sequence) at any published sequence",
+          "proof": [
+            {
+              "file": "rrflow/mx/src/store/tests.rs",
+              "test": "a_reader_sees_the_newest_value_at_or_below_its_sequence"
+            }
+          ],
+          "note": "Reads below the store's sequence; the transaction surface reads only its own snapshot."
+        },
+        {
+          "id": "version.history",
+          "group": "version",
+          "capability": "List every stored version of the keys in a range",
+          "reference_term": "scan_all_versions",
+          "status": "missing",
+          "closes_in": "M1",
+          "note": "Every version is kept but none is listed."
+        },
+        {
+          "id": "txn.atomic-commit",
+          "group": "transaction",
+          "capability": "Publish a transaction's writes all at once or not at all",
+          "reference_term": "commit",
+          "status": "built",
+          "rrflow_form": "MxTransaction commit; RrflowMxStore::publish",
+          "proof": [
+            {
+              "file": "rrflow/mx/src/store/tests.rs",
+              "test": "a_write_to_a_key_changed_after_the_snapshot_is_refused_whole"
+            },
+            {
+              "file": "rrflow/tx/src/mx/tests.rs",
+              "test": "the_second_writer_of_a_key_is_refused_and_publishes_nothing"
+            }
+          ]
+        },
+        {
+          "id": "txn.rollback",
+          "group": "transaction",
+          "capability": "Discard a transaction's writes",
+          "reference_term": "cancel",
+          "status": "built",
+          "rrflow_form": "MxTransaction rollback",
+          "proof": [
+            {
+              "file": "rrflow/tx/src/mx/tests.rs",
+              "test": "a_rollback_discards_the_writes"
+            }
+          ]
+        },
+        {
+          "id": "txn.read-own-writes",
+          "group": "transaction",
+          "capability": "See a transaction's own staged writes before commit",
+          "reference_term": "reads within a transaction",
+          "status": "built",
+          "rrflow_form": "MxTransaction get and scan overlay the write set",
+          "proof": [
+            {
+              "file": "rrflow/tx/src/mx/tests.rs",
+              "test": "a_transaction_reads_its_own_writes_before_it_commits"
+            }
+          ],
+          "note": "The transaction is rrflowTX's MxTransaction over rrflowMX, as the crate table assigns it."
+        },
+        {
+          "id": "txn.snapshot-isolation",
+          "group": "transaction",
+          "capability": "Read one snapshot; refuse a write to a key changed after it",
+          "reference_term": "snapshot isolation, KeyWriteConflict",
+          "status": "built",
+          "rrflow_form": "first committer wins on write-write conflicts",
+          "proof": [
+            {
+              "file": "rrflow/tx/src/mx/tests.rs",
+              "test": "a_reader_keeps_its_snapshot_while_another_transaction_commits"
+            },
+            {
+              "file": "rrflow/tx/src/mx/tests.rs",
+              "test": "the_second_writer_of_a_key_is_refused_and_publishes_nothing"
+            }
+          ]
+        },
+        {
+          "id": "txn.serializable",
+          "group": "transaction",
+          "capability": "Refuse a commit whose reads another transaction changed",
+          "reference_term": "serializable snapshot isolation, KeyReadConflict",
+          "status": "missing",
+          "closes_in": "M2"
+        },
+        {
+          "id": "txn.savepoints",
+          "group": "transaction",
+          "capability": "Roll back part of a transaction to a stacked savepoint",
+          "reference_term": "set_savepoint, rollback_to_savepoint, release_savepoint",
+          "status": "missing",
+          "closes_in": "M1"
+        },
+        {
+          "id": "concurrency.no-global-lock",
+          "group": "concurrency",
+          "capability": "Run readers and writers without one global lock",
+          "reference_term": "lock-free commit ring, sharded reader registry",
+          "status": "missing",
+          "closes_in": "M3",
+          "note": "RrflowMxStore holds one Mutex for every read and publish."
+        },
+        {
+          "id": "concurrency.version-cleanup",
+          "group": "concurrency",
+          "capability": "Reclaim versions no running reader can see",
+          "reference_term": "background gc and cleanup, run_gc",
+          "status": "missing",
+          "closes_in": "M3",
+          "note": "Versions are never removed; memory grows with every write."
+        },
+        {
+          "id": "durability.log",
+          "group": "durability",
+          "capability": "Log each commit so it survives a crash",
+          "reference_term": "append-only log, synchronous or asynchronous, group commit",
+          "status": "missing",
+          "closes_in": "unassigned",
+          "note": "The 2026-11-26 crate table calls rrflowMX volatile working state and gives durability to rrflowLSM; the owner's 2026-12-05 words say rrflowMX will have all of SurrealMX. Both are recorded; which crate owns an in-memory store's own log and snapshots is the owner's call."
+        },
+        {
+          "id": "durability.snapshot",
+          "group": "durability",
+          "capability": "Write the whole store to a file periodically",
+          "reference_term": "periodic snapshots, LZ4 compression",
+          "status": "missing",
+          "closes_in": "unassigned",
+          "note": "The 2026-11-26 crate table calls rrflowMX volatile working state and gives durability to rrflowLSM; the owner's 2026-12-05 words say rrflowMX will have all of SurrealMX. Both are recorded; which crate owns an in-memory store's own log and snapshots is the owner's call."
+        },
+        {
+          "id": "durability.fsync",
+          "group": "durability",
+          "capability": "Choose when the log reaches the disk",
+          "reference_term": "fsync never, every append or on an interval",
+          "status": "missing",
+          "closes_in": "unassigned",
+          "note": "The 2026-11-26 crate table calls rrflowMX volatile working state and gives durability to rrflowLSM; the owner's 2026-12-05 words say rrflowMX will have all of SurrealMX. Both are recorded; which crate owns an in-memory store's own log and snapshots is the owner's call."
+        },
+        {
+          "id": "durability.recovery",
+          "group": "durability",
+          "capability": "Reopen after a crash, dropping a torn last commit and refusing damage",
+          "reference_term": "checksummed commit frames, Corrupted",
+          "status": "missing",
+          "closes_in": "unassigned",
+          "note": "The 2026-11-26 crate table calls rrflowMX volatile working state and gives durability to rrflowLSM; the owner's 2026-12-05 words say rrflowMX will have all of SurrealMX. Both are recorded; which crate owns an in-memory store's own log and snapshots is the owner's call."
+        },
+        {
+          "id": "operations.options",
+          "group": "operations",
+          "capability": "Set pool size and switch background work on or off",
+          "reference_term": "DatabaseOptions, PersistenceOptions",
+          "status": "missing",
+          "closes_in": "M3"
+        }
+      ]
+    },
+    {
+      "id": "rrflowtx",
+      "component": "rrflowTX",
+      "crate": "rrflow/tx",
+      "reference": null,
+      "capabilities": []
+    }
+  ]
+}

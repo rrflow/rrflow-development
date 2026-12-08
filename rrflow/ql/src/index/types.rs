@@ -39,9 +39,9 @@ pub struct IndexDefinition {
 
 impl IndexDefinition {
     pub fn validate(&self) -> Result<()> {
-        if matches!(self.source, Source::Traversal { .. }) {
+        if self.source.walks_graph() {
             return Err(Error::Catalog(
-                "recursive traversal cannot be an index source".into(),
+                "a traversal or pattern cannot be an index source".into(),
             ));
         }
         let allows_empty_fields = matches!(self.kind, IndexKind::Count);

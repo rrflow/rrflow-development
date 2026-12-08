@@ -168,6 +168,28 @@ pub struct AnalyzedToken {
     pub offset: Bm25Offset,
 }
 
+/// Which documents a multi-term query admits: any document holding one of its
+/// terms, or only documents holding every one. The BM25 score is the same sum
+/// either way; `All` only narrows the documents ranked.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TermMatch {
+    #[default]
+    Any,
+    All,
+}
+
+impl TermMatch {
+    /// Whether a document that holds `matched` of the query's `terms`
+    /// distinct terms is admitted.
+    pub fn admits(self, matched: usize, terms: usize) -> bool {
+        match self {
+            Self::Any => matched > 0,
+            Self::All => matched == terms,
+        }
+    }
+}
+
 /// The terms of `text`, in order, with repeats.
 pub fn analyze(config: &Bm25Config, text: &str) -> Vec<String> {
     analyze_with_offsets(config, text)

@@ -69,9 +69,19 @@ The current established source families are:
 - `event:<kind>` for immutable cursor-addressed events;
 - `claim` or `claim:<predicate>` for resolved bitemporal claims;
 - `series:<kind>` where `<kind>` is the referenced series-record kind;
-- `geo:<kind>` where `<kind>` is the geospatial value's reference kind; and
-- `traverse:<relation> START <kind>:<id> DIRECTION <OUTGOING|INCOMING|BOTH>
-  DEPTH <1..32>` for bounded recursive graph expansion.
+- `geo:<kind>` where `<kind>` is the geospatial value's reference kind;
+- `vector:<kind>` for stored vectors, where `<kind>` is a table declared with
+  the vector model; each row carries the vector's `id`, `kind`, `subject_kind`,
+  `subject_id`, `collection_id`, `vector_name`, `field`, `dimensions`,
+  `valid_from`, `valid_to` and the properties its table declares, but not the
+  vector's values;
+- `traverse:<relation> START <kind>:<id> [TO <kind>:<id>] DIRECTION
+  <OUTGOING|INCOMING|BOTH> DEPTH <1..32> [EDGE WHERE <field> <op> <value>
+  [AND ...]]` for bounded recursive graph expansion, or, with `TO`, a
+  shortest-path search; and
+- `pattern START <kind>:<id> STEP <relation> <OUTGOING|INCOMING|BOTH>
+  [EDGE WHERE ...] [STEP ...]` for every path that takes one edge per step,
+  in order, over 1 to 8 steps.
 
 Traversal start IDs that begin with a digit or contain query punctuation or
 whitespace must be double-quoted, for example `START node:"123abc"`. Existing
@@ -96,6 +106,61 @@ each reached node, and suppresses cycles with a visited set. Direction and a
 maximum depth are mandatory. Each row exposes its depth, reached node, edge,
 endpoints, and complete node path.
 
+With `TO <kind>:<id>` the traversal is a shortest-path search. It stops
+reading at the level that reaches the target and returns only the target's
+row, whose `path` is the fewest-hops path and whose `depth` is its length; it
+returns no row when the target is not reached within the depth. The row is
+the same one the full traversal returns for that node. The target must differ
+from the start and be an endpoint type of the relation. Paths are counted in
+hops; a path weighted by an edge field is not implemented.
+
+`START EACH <kind>` walks once from every current record of the type and is
+allowed only as a join's right side, as `FROM record:<kind> JOIN
+traverse:<relation> START EACH <kind> DIRECTION … DEPTH <n> ON id =
+start_id`. Each walk returns the rows the same traversal from that one record
+returns, plus `start_kind` and `start_id`, so the join pairs every record with
+the rows of its own walk, in record order. The left side must read the start
+type, the join must be `ON id = start_id`, and `TO` is refused, so a walk is
+never paired with a record it did not begin at. Every current record of the
+type is walked: a `WHERE` on the left record's fields filters the joined rows
+afterwards and does not narrow the walks. All the walks together count
+against the query's input-row budget. A `pattern` takes `START EACH <kind>`
+the same way, under the same rules; its rows add `start_kind` and
+`start_id` to the pattern's own fields.
+
+`EDGE WHERE` decides which edges the traversal walks. Each comparison names a
+declared property of the relation and a literal value; up to 16 comparisons
+join with `AND`. An edge that fails any comparison is not walked, so the nodes
+beyond it are reached only through other edges, at the depth and by the path
+those edges give. This is different from a `WHERE` on the result rows, which
+drops rows after the walk and cannot open a path the walk did not take. The
+comparisons follow `WHERE` semantics: a missing or null property is unequal to
+every value and fails every ordering, ordering takes integer, unsigned-integer
+or string values of the property's own type, and an ordering against `null` is
+refused. Binding refuses a field the relation does not declare and a value of
+the wrong type. `EDGE WHERE` combines with `TO`: the shortest path is the
+fewest hops over the admitted edges. It does not take parameters, `OR`, `NOT`,
+`IN` or `MATCH`; a node filter during the walk is not implemented.
+
+A `pattern` returns one row for every path from its start that takes one
+edge of each step's relation, in that step's direction and passing that
+step's `EDGE WHERE`, in order. A path never takes the same edge twice, but
+it may reach a node again over a different edge, so two `knows` steps from
+`ann` can return to `ann`. Unlike a traversal, a pattern does not keep only
+the first path to each node: two paths to the same node are two rows. Each
+row exposes `depth` (the number of steps), the end node's `node_kind` and
+`node_id`, the `path` of nodes and the `relations` it took, in order. Rows
+come in relation-reference order at each step. Binding refuses a start that
+is not a record-like table, an unregistered relation, an `EDGE WHERE` as for
+a traversal, and a step that cannot follow the one before: its relation must
+leave, in its direction, from a kind the previous step can reach. A pattern
+reads its start and, step by step, the adjacency of the nodes the previous
+step reached, as a traversal does. If it matches more paths than the
+input-row budget allows, it fails rather than returning some of them. A
+pattern cannot be a SELECT or index source, and GraphQL does not lower to
+one. Branching patterns, filters on the nodes a step reaches, variable-length
+steps and a target are not implemented.
+
 Filters preserve a typed comparison operator through parsing, binding, plan
 digests, and execution. The grammar supports `=`, `!=`, `<`, `<=`, `>`, and
 `>=`. Equality and inequality work for every type accepted by the selected
@@ -119,7 +184,8 @@ FROM <source> AT VALID <time> KNOWN <cursor|HEAD>
   - Precedence is SQL's: `NOT`, then `AND`, then `OR`. One `IN` lists 1 to 1,024 values, and a WHERE holds at most 256 condition nodes nested at most 32 deep.
   - Conditions are two-valued, like `!=`: a null field is unequal to every value, so `NOT (a = 1)` matches exactly what `a != 1` matches, nulls included. `IN (..., null)` also matches a null field.
   - An optional property accepts `null` in a comparison, so `owner = null` tests absence.
-  - `MATCH` stays a top-level `AND` condition; it is refused inside `OR`, `NOT` or parentheses.
+  - `<field> MATCH "words"` ranks by BM25 the rows whose text holds any of the analysed words; `MATCH ANY` is the same. `MATCH ALL "words"` ranks only the rows holding every distinct analysed word, with the same scores and order, and `LIMIT` keeps that many of those rows. A query whose words analyse to nothing returns no rows.
+  - `MATCH` stays a top-level `AND` condition; it is refused inside `OR`, `NOT` or parentheses, and a query holds one.
   - Plain comparisons joined by `AND` are kept as they were, so index, identity and commit-index planning read them unchanged. The other conditions only narrow what they admit, and every condition is evaluated in DataFusion.
 - **ORDER BY.**
   - Rows sort by the keys, then by identity, so every order is total and repeatable.
@@ -127,13 +193,72 @@ FROM <source> AT VALID <time> KNOWN <cursor|HEAD>
   - A key must be a typed field whose non-null values have one bool, integer, unsigned, string or digest type. A decimal is stored as text and would sort lexicographically, and a mixed-type field has no single order, so both are refused at binding.
   - With `MATCH`, the BM25 score orders the rows and `ORDER BY` is refused.
 - **OFFSET and LIMIT.** `OFFSET` skips rows after ordering and before `LIMIT`. Pages of `LIMIT n OFFSET k` over one read stamp cover every row exactly once.
-- **COUNT(\*).**
-  - Returns one row, identity `aggregate:count`, with an unsigned `count`: the rows every predicate admits, or the rows a `MATCH` ranked.
-  - It refuses `ORDER BY`, `LIMIT` and `OFFSET`.
-  - It is counted in DataFusion from the filtered snapshot. The count and materialized-view indexes are not yet used to answer it.
-- **Authorization.** A data policy with allowed fields denies a query whose WHERE or ORDER BY names a field outside them. Filtering or sorting on a hidden field would reveal it. `COUNT(*)` reads no field and counts only the rows the row policy admits.
-- **Index definitions.** Conditions, `ORDER BY`, `OFFSET` and `COUNT(*)` are query clauses; an index definition holds plain comparisons joined by `AND`.
+- **GROUP BY and totals.**
+  - `PROJECT k, COUNT(*), COUNT(f), SUM(f), MIN(f), MAX(f), AVG(f) GROUP BY k` returns one row per distinct key tuple, with up to 8 keys and 16 totals. `PROJECT k GROUP BY k` returns the distinct keys. `PROJECT` must name every key once and no other plain field; `SELECT` takes the same list.
+  - A total is named `count` for `COUNT(*)`, otherwise by its function and field (`sum_points`); `AS name` renames it. Two outputs may not share a name.
+  - WHERE narrows the rows before they are grouped. A null key value is one group of its own.
+  - `COUNT(f)` counts non-null values. `SUM` and `AVG` take one integer or one unsigned type: each value widens to a 128-bit decimal before it is added, so a sum is exact; it keeps its field's type when it fits and is otherwise a decimal. `AVG` is a decimal rounded half away from zero to 12 places. `MIN` and `MAX` take one bool, integer, unsigned, string or digest type. A decimal field is refused for all four: it is stored as text and would be added or compared wrongly. A total over no value is null.
+  - A group's identity is `aggregate:group` followed by each key's value; it is not a stored row's identity.
+  - `ORDER BY` names keys or totals other than `AVG`; groups then order by their keys, so the order is total. `LIMIT` and `OFFSET` page the groups.
+  - With no `GROUP BY`, totals return exactly one row, identity `aggregate:all`, even when no row is admitted, and refuse `ORDER BY`, `LIMIT` and `OFFSET`.
+  - With `MATCH`, only `COUNT(*)` is answered: the rows the ranking returned. Other totals and `GROUP BY` over `MATCH` are refused.
+  - Totals are computed in DataFusion from the filtered snapshot. The count and materialized-view indexes are not yet used to answer them. `HAVING` and grouping by a computed value are not built.
+- **Authorization.** A data policy with allowed fields denies a query whose WHERE, ORDER BY, GROUP BY or total names a field outside them; filtering, sorting or totalling a hidden field would reveal it. `ORDER BY` may name a total, whose own field is checked. `COUNT(*)` reads no field and counts only the rows the row policy admits.
+- **Index definitions.** Conditions, `ORDER BY`, `OFFSET`, `GROUP BY` and totals are query clauses; an index definition holds plain comparisons joined by `AND`.
 - **What a query still reads.** These clauses change what a query returns, not what it reads. A paged or counted query still reads the source family at its read stamp, within `max_input_rows`. An ordered index scan or a count index that avoids that read is later work.
+
+### Nearest neighbours
+
+Added on 2026-12-05 ([journal](../../evidence/change-journals/gate-f/nearest-in-rrflowql-20261205.md)):
+
+```text
+FROM vector:<kind> AT VALID <time> KNOWN <cursor|HEAD> [WHERE <condition>]
+NEAREST TO <$parameter|<kind>:<id>> [METRIC COSINE|DOT|EUCLIDEAN|MANHATTAN]
+  [FUSE <field> MATCH [ALL|ANY] <"words"|$parameter> [RRF <k>]]
+[PROJECT ...] LIMIT <k> [OFFSET <rows>]
+```
+
+- **What it returns.** The `k` vectors closest to the query vector among the
+  rows WHERE admits at the read stamp, closest first, with ties broken by
+  identity. Each row gains `_distance`, a decimal written with 17 digits after
+  the point, and `_rank`, its 1-based place counting the skipped `OFFSET` rows.
+- **The query vector.** A parameter holding a list of integer, unsigned or
+  decimal numbers, or a stored vector of the same kind named by reference and
+  read at the same stamp. A reference to a vector that is not current at the
+  read is refused, not ignored.
+- **Distances.** `COSINE` (the default) is `1 - cos`; `DOT` is the negated dot
+  product, so smaller is closer for every metric; `EUCLIDEAN` and `MANHATTAN`
+  are the usual distances. They are computed in 64-bit floating point from the
+  stored 32-bit values. A sparse vector is measured as its dense form.
+- **Refusals.** A query vector of the wrong length, a zero vector under
+  `COSINE`, a stored multi-vector, a missing `LIMIT`, `ORDER BY`, a total,
+  `GROUP BY`, a `MATCH` in WHERE or a `JOIN` alongside `NEAREST` are each refused.
+  `NEAREST` takes only a `vector:` source.
+- **Exact, not approximate.** The ranking measures every admitted vector. It
+  does not use the HNSW index that the separate vector-search operation uses:
+  rrflowQL does not depend on `rrflow-vector`, and an index path needs that
+  dependency turned around first. Its cost grows with the admitted rows, within
+  `max_input_rows`.
+- **Authorization.** The public query operation also requires the
+  vector-search grant for a query with `NEAREST`. A data policy with allowed
+  fields must name `_distance`, because the ranking reads every admitted
+  vector even when the distance is not projected.
+- **Hybrid search.** `FUSE <field> MATCH <words>` ranks the same admitted
+  vectors twice, by distance and by the BM25 score of the words a vector holds
+  in `<field>`, and fuses the two lists by reciprocal rank: a row scores
+  `1 / (k + rank)` in each list that holds it, and the sum orders the result,
+  ties broken by identity. `k` is `RRF <k>`, from 1 to 10,000, and 60 when
+  not written. The text MATCH ranks and admits nothing, so a vector the words
+  miss still ranks by distance; a `MATCH` in WHERE, which filters, is refused
+  beside `NEAREST`. Each kept row gains `_fused`, `_vector_rank`,
+  `_text_rank` (null when the words miss it), and `_score`, `_matched_terms`,
+  `_highlight` and `_highlight_offsets` when they match it. BM25 statistics
+  come from every current vector of the kind, as for `MATCH`. A data policy
+  with allowed fields must also name the fused field. The engine's retrieval
+  and context paths fuse with the same formula (`rrflow_ql::reciprocal_rank`).
+- **Not built.** Weighted fusion; fusing a record's words with the vectors
+  whose subject it is; a distance threshold in WHERE; joins after a ranking;
+  `NEAREST` in a live query; the late-interaction score of a multi-vector.
 
 Exact record/relation ID equality and ordered ID intervals select complete
 authenticated identity histories. A uniquely typed relation endpoint selects

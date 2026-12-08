@@ -139,7 +139,9 @@ impl GraphqlSchema {
     }
 
     pub(super) fn admits(&self, source: &Source) -> bool {
-        let (family, kind) = source_coordinate(source);
+        let Some((family, kind)) = source_coordinate(source) else {
+            return false;
+        };
         self.sources.iter().any(|candidate| {
             candidate.family == family
                 && (candidate.kind.is_none() || candidate.kind.as_deref() == kind)

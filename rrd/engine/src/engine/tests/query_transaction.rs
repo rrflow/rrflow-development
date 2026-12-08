@@ -361,3 +361,139 @@ fn query_transaction_requires_the_existing_begin_and_commit_grants() {
     assert!(matches!(denied, Err(ServiceError::PermissionDenied)));
     assert_eq!(engine.storage.runtime().cursor().unwrap(), before);
 }
+
+#[test]
+fn declared_schema_commits_one_revision_and_constrains_its_own_program() {
+    let (_root, engine) = isolated_engine();
+    let lease = engine
+        .create_session(
+            &session_request(8_000, 8),
+            &id("query-schema-session"),
+            1_000,
+            "request-query-schema-session",
+            "operation-query-schema-session",
+        )
+        .unwrap();
+    let execute =
+        |program: &str, bindings: BTreeMap<String, TransactionMutation>, suffix: &str, now: u64| {
+            engine.execute_query_transaction(
+                &lease.session_id,
+                &lease.token,
+                &program_request(program, bindings),
+                &mutation_context(
+                    &id(&format!("query-schema-{suffix}")),
+                    &format!("request-query-schema-{suffix}"),
+                    &format!("operation-query-schema-{suffix}"),
+                ),
+                now,
+            )
+        };
+    let record = |id: &str, title: Option<&str>| TransactionMutation::PutRecord {
+        reference: reference("prompt", id),
+        valid_from: 1_100,
+        valid_to: None,
+        properties: title
+            .map(|title| BTreeMap::from([("title".into(), QueryValue::String(title.into()))]))
+            .unwrap_or_default(),
+    };
+    let declare =
+        "BEGIN; TABLE prompt document (title string REQUIRED UNIQUE); MUTATE $first; COMMIT;";
+
+    let refused = execute(
+        declare,
+        BTreeMap::from([("first".into(), record("p1", None))]),
+        "missing",
+        1_100,
+    );
+    assert!(refused.is_err(), "{refused:?}");
+    assert!(engine
+        .storage
+        .runtime()
+        .schema(
+            &engine
+                .query_scope(&format!("instance:{}", instance()))
+                .unwrap()
+        )
+        .unwrap()
+        .is_none());
+
+    let committed = execute(
+        declare,
+        BTreeMap::from([("first".into(), record("p1", Some("one")))]),
+        "declared",
+        1_101,
+    )
+    .unwrap();
+    assert_eq!(committed.state, TransactionState::Committed);
+    assert_eq!(committed.mutation_count, 2);
+    let schema = engine
+        .storage
+        .runtime()
+        .schema(
+            &engine
+                .query_scope(&format!("instance:{}", instance()))
+                .unwrap(),
+        )
+        .unwrap()
+        .unwrap();
+    assert_eq!(schema.revision, 1);
+    assert_eq!(
+        schema.migration,
+        "TABLE prompt document (title string REQUIRED UNIQUE)"
+    );
+
+    let retried = execute(
+        declare,
+        BTreeMap::from([("first".into(), record("p1", Some("one")))]),
+        "declared",
+        1_101,
+    );
+    let retried = retried.unwrap();
+    let first_receipt = committed.commit.as_ref().unwrap();
+    let replay = retried.commit.as_ref().unwrap();
+    assert!(replay.idempotent_replay);
+    assert_eq!(
+        replay.runtime_commit_sha256,
+        first_receipt.runtime_commit_sha256
+    );
+    assert_eq!(retried.mutation_count, 2);
+    assert_eq!(retried.transaction_id, committed.transaction_id);
+
+    let duplicate = execute(
+        "BEGIN; MUTATE $second; COMMIT;",
+        BTreeMap::from([("second".into(), record("p2", Some("one")))]),
+        "duplicate",
+        1_102,
+    );
+    assert!(duplicate.is_err(), "{duplicate:?}");
+
+    let widened = execute(
+        "BEGIN; TABLE prompt document (title string REQUIRED, body string); COMMIT;",
+        BTreeMap::new(),
+        "widened",
+        1_103,
+    )
+    .unwrap();
+    assert_eq!(widened.mutation_count, 1);
+    assert_eq!(
+        engine
+            .storage
+            .runtime()
+            .schema(
+                &engine
+                    .query_scope(&format!("instance:{}", instance()))
+                    .unwrap()
+            )
+            .unwrap()
+            .unwrap()
+            .revision,
+        2
+    );
+    let dropped_with_rows = execute(
+        "BEGIN; DROP TABLE prompt; COMMIT;",
+        BTreeMap::new(),
+        "dropped",
+        1_104,
+    );
+    assert!(dropped_with_rows.is_err(), "{dropped_with_rows:?}");
+}

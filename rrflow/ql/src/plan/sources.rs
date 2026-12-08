@@ -64,25 +64,39 @@ pub(super) fn bound_version_sources(
     for source in std::iter::once(&query.source).chain(query.join.as_ref().map(|join| &join.source))
     {
         match source {
-            Source::Traversal { start, .. } => {
-                let model = schema
-                    .logical_model(&start.kind)
-                    .map_err(|error| Error::Binding(error.to_string()))?;
-                if !model.is_record_like() {
-                    return Err(Error::Binding(format!(
-                        "traversal start type {} resolves to non-record model {model:?}",
-                        start.kind
-                    )));
-                }
-                sources.push(RuntimeVersionedSource::Identity {
-                    model,
-                    reference: start.clone(),
+            Source::Traversal { start, .. } | Source::Pattern { start, .. } => {
+                let model = record_start_model(schema, start.kind())?;
+                sources.push(match start {
+                    WalkStart::One(reference) => RuntimeVersionedSource::Identity {
+                        model,
+                        reference: reference.clone(),
+                    },
+                    // Every record of the type may begin a walk; the join's
+                    // left side reads the same family.
+                    WalkStart::Each { each } => RuntimeVersionedSource::Records {
+                        kind: Some(each.clone()),
+                    },
                 });
             }
             source => sources.extend(version_sources_for_sources(std::slice::from_ref(source))),
         }
     }
     Ok(normalize_version_sources(sources))
+}
+
+fn record_start_model(
+    schema: &RuntimeSchemaRegistry,
+    kind: &RuntimeType,
+) -> Result<RuntimeLogicalModel> {
+    let model = schema
+        .logical_model(kind)
+        .map_err(|error| Error::Binding(error.to_string()))?;
+    if !model.is_record_like() {
+        return Err(Error::Binding(format!(
+            "traversal start type {kind} resolves to non-record model {model:?}"
+        )));
+    }
+    Ok(model)
 }
 
 /// Only a fully addressed endpoint can narrow the relation source. Multiple

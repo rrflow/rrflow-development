@@ -461,7 +461,7 @@ fn public_engine_owns_every_index_family_and_enforces_unique_commits() {
     );
     assert_eq!(engine.readiness(39).unwrap().runtime_cursor, cursor_before);
 
-    // OR, NOT, IN, ORDER BY, OFFSET and COUNT(*) are query clauses; an index
+    // OR, NOT, IN, ORDER BY, OFFSET, GROUP BY and totals are query clauses; an index
     // definition holds plain comparisons, so its maintenance stays exact.
     for (ordinal, definition) in [
         "FROM record:document AT VALID 1 KNOWN HEAD WHERE category = \"news\" OR category = \"sport\" PROJECT category",
@@ -469,6 +469,7 @@ fn public_engine_owns_every_index_family_and_enforces_unique_commits() {
         "FROM record:document AT VALID 1 KNOWN HEAD PROJECT category ORDER BY category",
         "FROM record:document AT VALID 1 KNOWN HEAD PROJECT category OFFSET 1",
         "FROM record:document AT VALID 1 KNOWN HEAD PROJECT COUNT(*)",
+        "FROM record:document AT VALID 1 KNOWN HEAD PROJECT category, COUNT(*) GROUP BY category",
     ]
     .into_iter()
     .enumerate()

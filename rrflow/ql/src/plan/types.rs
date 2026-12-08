@@ -61,6 +61,8 @@ pub struct BoundQuery {
     #[serde(default, skip_serializing_if = "is_false")]
     pub explain_analyze: bool,
     pub schema_revision: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nearest: Option<BoundNearest>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub index_candidates: Vec<BoundIndexCandidate>,
     /// Scalar and BM25 indexes over this record source. Each has a commit
@@ -68,6 +70,34 @@ pub struct BoundQuery {
     /// current at the head without a built artifact.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub commit_indexes: Vec<BoundCommitIndex>,
+}
+
+/// A NEAREST ranking with its query vector resolved.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BoundNearest {
+    pub target: BoundNearestTarget,
+    pub metric: crate::VectorMetric,
+    /// The text ranking fused with the distance ranking, when FUSE is used.
+    /// Absent, the plan and its digest are those of a plain NEAREST.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fuse: Option<BoundFuse>,
+}
+
+/// A FUSE text ranking with its words bound and type-checked.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BoundFuse {
+    pub text: BoundFilter,
+    pub rank_constant: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum BoundNearestTarget {
+    /// A dense query vector, each component kept as its `f32` bits so the
+    /// plan digest is exact.
+    Dense { bits: Vec<u32> },
+    /// A vector of the source kind, read at the query's stamp.
+    Vector { reference: rrflow_core::RuntimeRef },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -88,6 +118,8 @@ pub enum CommitIndexProbe {
     /// every current document and cut at `top_k`.
     Bm25 {
         query: String,
+        /// Whether a document needs any of the query's terms or every one.
+        terms: crate::TermMatch,
         config: crate::Bm25Config,
         top_k: usize,
     },
@@ -145,6 +177,11 @@ pub enum LogicalOperator {
     /// Skips rows after ordering and before the limit.
     Offset {
         rows: usize,
+    },
+    /// Ranks admitted vectors by distance to a query vector; the ranking
+    /// owns order, OFFSET and LIMIT.
+    Nearest {
+        nearest: BoundNearest,
     },
 }
 

@@ -7,7 +7,7 @@
 
 use rrflow_core::{
     RuntimeChange, RuntimeLogicalModel, RuntimeMutation, RuntimeRecord, RuntimeRef,
-    RuntimeRelation, ScopeId,
+    RuntimeRelation, RuntimeType, ScopeId,
 };
 use std::collections::{btree_map::Entry, BTreeMap};
 
@@ -84,6 +84,15 @@ impl<'a> GraphState<'a> {
         self.records
             .get(reference)
             .is_some_and(|(_, value)| value.is_some())
+    }
+
+    /// Every record of `kind` current at the read time, in reference order.
+    pub(crate) fn records_of(&self, kind: &RuntimeType) -> Vec<RuntimeRef> {
+        self.records
+            .iter()
+            .filter(|(reference, (_, value))| &reference.kind == kind && value.is_some())
+            .map(|(reference, _)| reference.clone())
+            .collect()
     }
 
     pub(crate) fn relation(&self, reference: &RuntimeRef) -> Option<&RuntimeRelation> {

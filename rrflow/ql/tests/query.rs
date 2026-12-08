@@ -22,12 +22,18 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[path = "query/adjacency_reads.rs"]
 mod adjacency_reads;
+#[path = "query/grouping.rs"]
+mod grouping;
+#[path = "query/hybrid.rs"]
+mod hybrid;
 #[path = "query/identity_consistency.rs"]
 mod identity_consistency;
 #[path = "query/identity_ranges.rs"]
 mod identity_ranges;
 #[path = "query/identity_reads.rs"]
 mod identity_reads;
+#[path = "query/nearest.rs"]
+mod nearest;
 #[path = "query/ordering_and_counting.rs"]
 mod ordering_and_counting;
 #[path = "query/relational_select.rs"]
@@ -241,9 +247,11 @@ fn fixture_sources() -> Vec<Source> {
         },
         Source::Traversal {
             relation: RuntimeType::new("depends_on").unwrap(),
-            start: RuntimeRef::new("document", "a").unwrap(),
+            start: rrflow_ql::WalkStart::One(RuntimeRef::new("document", "a").unwrap()),
+            target: None,
             direction: rrflow_ql::TraversalDirection::Outgoing,
             max_depth: 3,
+            edge_filters: Vec::new(),
         },
         Source::Event {
             kind: RuntimeType::new("tool_result").unwrap(),
@@ -1227,9 +1235,11 @@ fn a_schemaless_record_table_can_start_a_traversal() {
         &scope,
         &[Source::Traversal {
             relation: cites,
-            start: second,
+            start: rrflow_ql::WalkStart::One(second),
+            target: None,
             direction: rrflow_ql::TraversalDirection::Incoming,
             max_depth: 1,
+            edge_filters: Vec::new(),
         }],
         read_budget(),
     )

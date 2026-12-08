@@ -76,13 +76,15 @@ pub fn derive_graphql_schema(catalog: &Catalog, known_at_cursor: u64) -> Result<
             Some(relation.as_str()),
             Source::Traversal {
                 relation: relation.clone(),
-                start: RuntimeRef {
+                start: WalkStart::One(RuntimeRef {
                     kind: start_kind.clone(),
                     id: RuntimeId::new("graphql-schema-start")
                         .map_err(|error| Error::Graphql(error.to_string()))?,
-                },
+                }),
+                target: None,
                 direction: TraversalDirection::Both,
                 max_depth: 1,
+                edge_filters: Vec::new(),
             },
             registry,
         )?);
@@ -174,6 +176,7 @@ pub fn lower_graphql(request: &GraphqlRequest, catalog: &Catalog) -> Result<Lowe
         temporal,
         filters,
         conditions: Vec::new(),
+        nearest: None,
         projection,
         order: Vec::new(),
         limit,
@@ -237,8 +240,10 @@ pub(super) fn source_sort_key(source: &GraphqlSourceDefinition) -> (GraphqlSourc
     (source.family, source.kind.as_deref().unwrap_or(""))
 }
 
-pub(super) fn source_coordinate(source: &Source) -> (GraphqlSourceFamily, Option<&str>) {
-    match source {
+/// The GraphQL source a query reads, or none for a pattern or a vector
+/// source, which GraphQL does not lower to.
+pub(super) fn source_coordinate(source: &Source) -> Option<(GraphqlSourceFamily, Option<&str>)> {
+    Some(match source {
         Source::Record { kind } => (GraphqlSourceFamily::Record, Some(kind.as_str())),
         Source::Relation { kind } => (GraphqlSourceFamily::Relation, Some(kind.as_str())),
         Source::Event { kind } => (GraphqlSourceFamily::Event, Some(kind.as_str())),
@@ -247,8 +252,9 @@ pub(super) fn source_coordinate(source: &Source) -> (GraphqlSourceFamily, Option
         Source::Traversal { relation, .. } => {
             (GraphqlSourceFamily::Traversal, Some(relation.as_str()))
         }
+        Source::Pattern { .. } | Source::Vector { .. } => return None,
         Source::Claim { .. } => (GraphqlSourceFamily::Claim, None),
-    }
+    })
 }
 
 pub(super) fn select_operation<'a>(
@@ -384,11 +390,15 @@ pub(super) fn lower_source(
             let depth = resolve_u64(required_argument(arguments, "depth")?, parameters, "depth")?;
             Ok(Source::Traversal {
                 relation,
-                start: RuntimeRef::parse(start_kind, start_id)
-                    .map_err(|error| Error::Graphql(error.to_string()))?,
+                start: WalkStart::One(
+                    RuntimeRef::parse(start_kind, start_id)
+                        .map_err(|error| Error::Graphql(error.to_string()))?,
+                ),
+                target: None,
                 direction,
                 max_depth: u16::try_from(depth)
                     .map_err(|_| Error::Graphql("GraphQL depth exceeds u16".into()))?,
+                edge_filters: Vec::new(),
             })
         }
         _ => graphql_error(format!("unknown RRFlow GraphQL root field {root:?}")),
@@ -500,6 +510,7 @@ pub(super) fn lower_filters(value: &Value, parameters: &Parameters) -> Result<Ve
                 "GT" => ComparisonOperator::GreaterThan,
                 "GTE" => ComparisonOperator::GreaterThanOrEqual,
                 "MATCH" => ComparisonOperator::Match,
+                "MATCH_ALL" => ComparisonOperator::MatchAll,
                 token => {
                     return graphql_error(format!("GraphQL comparison {token:?} is not supported"))
                 }

@@ -7,6 +7,8 @@
 //! log. It shares no code with the native adjacency reader.
 
 use rrflow_db::Repositories;
+#[path = "graph_traversal/patterns.rs"]
+mod patterns;
 #[path = "query/transactions.rs"]
 mod transactions;
 
@@ -675,6 +677,96 @@ fn traversal_joins_expand_beside_static_family_ranges() {
     assert!(joined_rows > 0);
 }
 
+/// `START EACH` on a join's right side walks once from every left record and
+/// equals the hand join of one single-start oracle traversal per current
+/// record: the same rows, each naming the record it began at.
+fn each_start_joins<E: StorageEngine>(engine: &E, seed: u64) -> Vec<QueryExecution> {
+    let cursors = commit_random_graph(engine, seed);
+    let head = engine.runtime().read_stamp(&scope()).unwrap();
+    let log = engine
+        .runtime()
+        .read_changes(&head, 0, usize::MAX)
+        .unwrap()
+        .changes;
+    let middle = cursors[cursors.len() / 2];
+    let mut executions = Vec::new();
+    let mut joined_rows = 0;
+    for direction in ["OUTGOING", "INCOMING", "BOTH"] {
+        for depth in [1_u16, 3] {
+            for valid_at in [0_u64, 120, 260] {
+                for (known, known_at) in [
+                    ("HEAD".to_owned(), head.commit_cursor),
+                    (middle.to_string(), middle),
+                ] {
+                    let text = format!(
+                        "FROM record:node JOIN traverse:link START EACH node DIRECTION {direction} DEPTH {depth} ON id = start_id AT VALID {valid_at} KNOWN {known} PROJECT *"
+                    );
+                    let execution = run(engine, &head, &text);
+                    let mut expected = Rows::new();
+                    for start in active_nodes(&log, valid_at, known_at) {
+                        let record = format!("record:node:{start}");
+                        for (identity, values) in oracle_rows(
+                            &log,
+                            &kind("link"),
+                            &node(&start),
+                            direction,
+                            depth,
+                            valid_at,
+                            known_at,
+                        ) {
+                            let mut walk = values
+                                .into_iter()
+                                .map(|(field, value)| (format!("right.{field}"), value))
+                                .collect::<BTreeMap<_, _>>();
+                            walk.insert(
+                                "right.start_kind".into(),
+                                RuntimeValue::String("node".into()),
+                            );
+                            walk.insert(
+                                "right.start_id".into(),
+                                RuntimeValue::String(start.clone()),
+                            );
+                            expected
+                                .insert(format!("join:{}:{record}{identity}", record.len()), walk);
+                        }
+                    }
+                    let actual = rows(&execution)
+                        .into_iter()
+                        .map(|(identity, values)| {
+                            assert_eq!(values["left.id"], values["right.start_id"], "{text}");
+                            let walk = values
+                                .into_iter()
+                                .filter(|(field, _)| field.starts_with("right."))
+                                .collect::<BTreeMap<_, _>>();
+                            (identity, walk)
+                        })
+                        .collect::<Rows>();
+                    assert_eq!(actual, expected, "seed {seed}: {text}");
+                    joined_rows += expected.len();
+                    executions.push(execution);
+                }
+            }
+        }
+    }
+    assert!(
+        joined_rows > 0,
+        "seed {seed} walked no edge from any record"
+    );
+    executions
+}
+
+#[test]
+fn each_start_joins_every_record_to_its_own_walk_on_every_engine() {
+    for seed in 1..=3 {
+        each_start_joins(&RrflowMxStore::new(), seed);
+    }
+    let memory = each_start_joins(&RrflowMxStore::new(), 4);
+    let directory = tempfile::tempdir().unwrap();
+    let kv = RrflowKvStore::open(directory.path()).unwrap();
+    let durable = each_start_joins(&kv, 4);
+    assert_eq!(memory, durable);
+}
+
 /// A chain `a -> b -> c -> d` of `link` relations in an engram that also
 /// holds `noise` disconnected `link` relations, `noise` `other` relations
 /// leaving `a`, and `noise` unrelated nodes.
@@ -860,4 +952,286 @@ fn temporal_traversal_preserves_exact_rows_after_durable_reopen() {
         assert_eq!(rows(&execution), expected, "after reopen: {text}");
         assert_eq!(execution.selected_versions, versions);
     }
+}
+
+/// A traversal with a target is the full traversal's row for that target:
+/// breadth-first order makes its path a fewest-hops path, and the same
+/// tie-break picks the same one.
+fn shortest_paths<E: StorageEngine>(engine: &E, seed: u64) -> Vec<QueryExecution> {
+    let cursors = commit_random_graph(engine, seed);
+    let head = engine.runtime().read_stamp(&scope()).unwrap();
+    let log = engine
+        .runtime()
+        .read_changes(&head, 0, usize::MAX)
+        .unwrap()
+        .changes;
+    let middle = cursors[cursors.len() / 2];
+    let mut executions = Vec::new();
+    let mut found = 0;
+    for start in ["n0", "n1", "n2"] {
+        for target in ["n0", "n3", "n4", "n5", "absent"] {
+            if start == target {
+                continue;
+            }
+            for direction in ["OUTGOING", "BOTH"] {
+                for depth in [1_u16, 4] {
+                    for valid_at in [120_u64, 500] {
+                        for (known, known_at) in [
+                            ("HEAD".to_owned(), head.commit_cursor),
+                            (middle.to_string(), middle),
+                        ] {
+                            let text = format!(
+                                "FROM traverse:link START node:{start} TO node:{target} DIRECTION {direction} DEPTH {depth} AT VALID {valid_at} KNOWN {known} PROJECT *"
+                            );
+                            let execution = run(engine, &head, &text);
+                            let expected = oracle_rows(
+                                &log,
+                                &kind("link"),
+                                &node(start),
+                                direction,
+                                depth,
+                                valid_at,
+                                known_at,
+                            )
+                            .into_iter()
+                            .filter(|(_, values)| {
+                                values["node_id"] == RuntimeValue::String(target.into())
+                            })
+                            .collect::<Rows>();
+                            assert!(expected.len() <= 1);
+                            assert_eq!(rows(&execution), expected, "seed {seed}: {text}");
+                            found += expected.len();
+                            executions.push(execution);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(found > 0, "seed {seed} reached no target");
+    executions
+}
+
+#[test]
+fn shortest_path_is_the_traversal_row_of_its_target_on_every_engine() {
+    for seed in 1..=3 {
+        shortest_paths(&RrflowMxStore::new(), seed);
+    }
+    let memory = shortest_paths(&RrflowMxStore::new(), 4);
+    let directory = tempfile::tempdir().unwrap();
+    let kv = RrflowKvStore::open(directory.path()).unwrap();
+    let durable = shortest_paths(&kv, 4);
+    assert_eq!(memory, durable);
+}
+
+#[test]
+fn shortest_path_reads_no_level_past_its_target() {
+    let store = RrflowMxStore::new();
+    let read = chain_engram(&store, 0);
+    let full = run(
+        &store,
+        &read,
+        "FROM traverse:link START node:a DIRECTION OUTGOING DEPTH 8 AT VALID 100 KNOWN HEAD PROJECT node_id, depth, path",
+    );
+    let shortest = run(
+        &store,
+        &read,
+        "FROM traverse:link START node:a TO node:b DIRECTION OUTGOING DEPTH 8 AT VALID 100 KNOWN HEAD PROJECT node_id, depth, path",
+    );
+    let shortest_rows = rows(&shortest);
+    assert_eq!(shortest_rows.len(), 1);
+    let (_, values) = shortest_rows.iter().next().unwrap();
+    assert_eq!(values["node_id"], RuntimeValue::String("b".into()));
+    assert_eq!(values["depth"], RuntimeValue::Unsigned(1));
+    // The full walk reads the adjacency of a, b, c and d; the search for b
+    // stops after the first level.
+    assert_eq!(path_keys(&full, RuntimeReadAccessPath::RelationVersions), 3);
+    assert_eq!(
+        path_keys(&shortest, RuntimeReadAccessPath::RelationVersions),
+        1
+    );
+    assert!(
+        path_keys(&shortest, RuntimeReadAccessPath::AdjacencyVersions)
+            < path_keys(&full, RuntimeReadAccessPath::AdjacencyVersions)
+    );
+}
+
+fn road_schema() -> RuntimeSchemaRegistry {
+    let mut registry = RuntimeSchemaRegistry::empty(1, "edge filters");
+    registry
+        .define_record_table(
+            kind("node"),
+            RuntimeLogicalModel::Relational,
+            RuntimeRecordSchema::default(),
+        )
+        .unwrap();
+    let property = |value_type| rrflow_core::RuntimePropertySchema {
+        value_type,
+        required: true,
+    };
+    registry
+        .define_relation_table(
+            kind("road"),
+            RuntimeRelationSchema {
+                from: BTreeSet::from([kind("node")]),
+                to: BTreeSet::from([kind("node")]),
+                properties: BTreeMap::from([
+                    (
+                        "weight".to_owned(),
+                        property(rrflow_core::RuntimeValueType::Unsigned),
+                    ),
+                    (
+                        "label".to_owned(),
+                        property(rrflow_core::RuntimeValueType::String),
+                    ),
+                ]),
+                ..RuntimeRelationSchema::default()
+            },
+        )
+        .unwrap();
+    registry
+}
+
+fn road(
+    id: &str,
+    from: &str,
+    to: &str,
+    weight: u64,
+    label: &str,
+    valid: (u64, Option<u64>),
+) -> RuntimeMutation {
+    RuntimeMutation::Relation {
+        relation: RuntimeRelation {
+            reference: RuntimeRef::new("road", id).unwrap(),
+            from: node(from),
+            to: node(to),
+            valid_from: valid.0,
+            valid_to: valid.1,
+            properties: RuntimeProperties::from([
+                ("weight".to_owned(), RuntimeValue::Unsigned(weight)),
+                ("label".to_owned(), RuntimeValue::String(label.to_owned())),
+            ]),
+        },
+    }
+}
+
+/// a -r1(1, toll)-> b, a -r2(9 until 200, then 1; free)-> c, b -r3-> d,
+/// c -r4-> d, d -r5-> e.
+fn road_engram<E: StorageEngine>(engine: &E) -> ReadStamp {
+    let mut mutations = vec![RuntimeMutation::Schema {
+        registry: road_schema(),
+    }];
+    mutations.extend(["a", "b", "c", "d", "e"].map(|id| record(id, None)));
+    mutations.extend([
+        road("r1", "a", "b", 1, "toll", (0, None)),
+        road("r2", "a", "c", 9, "free", (0, Some(200))),
+        road("r3", "b", "d", 2, "free", (0, None)),
+        road("r4", "c", "d", 3, "free", (0, None)),
+        road("r5", "d", "e", 1, "free", (0, None)),
+    ]);
+    commit(engine, 1, mutations);
+    commit(
+        engine,
+        2,
+        vec![road("r2", "a", "c", 1, "free", (200, None))],
+    );
+    engine.runtime().read_stamp(&scope()).unwrap()
+}
+
+fn reached(execution: &QueryExecution) -> BTreeMap<String, RuntimeValue> {
+    rows(execution)
+        .into_values()
+        .map(|values| {
+            let RuntimeValue::String(id) = &values["node_id"] else {
+                panic!("node_id is a string");
+            };
+            (id.clone(), values["depth"].clone())
+        })
+        .collect()
+}
+
+/// An EDGE WHERE clause, the valid time it reads at, and the nodes it reaches with their depth.
+type EdgeCase = (&'static str, u64, &'static [(&'static str, u64)]);
+
+fn edge_filtered<E: StorageEngine>(engine: &E) -> Vec<BTreeMap<String, RuntimeValue>> {
+    let read = road_engram(engine);
+    let depth = |value: u64| RuntimeValue::Unsigned(value);
+    let cases: [EdgeCase; 7] = [
+        ("", 100, &[("b", 1), ("c", 1), ("d", 2), ("e", 3)]),
+        (
+            " EDGE WHERE weight < 5",
+            100,
+            &[("b", 1), ("d", 2), ("e", 3)],
+        ),
+        (
+            " EDGE WHERE weight < 5",
+            300,
+            &[("b", 1), ("c", 1), ("d", 2), ("e", 3)],
+        ),
+        (
+            " EDGE WHERE label != \"toll\"",
+            100,
+            &[("c", 1), ("d", 2), ("e", 3)],
+        ),
+        (" EDGE WHERE weight < 5 AND label = \"free\"", 100, &[]),
+        (
+            " EDGE WHERE weight < 5 AND label = \"free\"",
+            300,
+            &[("c", 1), ("d", 2), ("e", 3)],
+        ),
+        (" EDGE WHERE weight >= 2", 100, &[("c", 1), ("d", 2)]),
+    ];
+    let mut results = Vec::new();
+    for (filter, valid_at, expected) in cases {
+        let text = format!(
+            "FROM traverse:road START node:a DIRECTION OUTGOING DEPTH 4{filter} AT VALID {valid_at} KNOWN HEAD PROJECT node_id, depth"
+        );
+        let found = reached(&run(engine, &read, &text));
+        let expected = expected
+            .iter()
+            .map(|(id, value)| ((*id).to_owned(), depth(*value)))
+            .collect::<BTreeMap<_, _>>();
+        assert_eq!(found, expected, "{text}");
+        results.push(found);
+    }
+    let shortest = run(
+        engine,
+        &read,
+        "FROM traverse:road START node:a TO node:e DIRECTION OUTGOING DEPTH 4 EDGE WHERE label != \"toll\" AT VALID 100 KNOWN HEAD PROJECT node_id, depth, path",
+    );
+    let shortest = rows(&shortest);
+    let (_, values) = shortest
+        .iter()
+        .next()
+        .expect("e is reachable without tolls");
+    assert_eq!(shortest.len(), 1);
+    assert_eq!(
+        values["path"],
+        RuntimeValue::List(
+            ["node:a", "node:c", "node:d", "node:e"]
+                .iter()
+                .map(|step| RuntimeValue::String((*step).to_owned()))
+                .collect()
+        )
+    );
+    for invalid in [
+        "FROM traverse:road START node:a DIRECTION OUTGOING DEPTH 4 EDGE WHERE colour = \"red\" AT VALID 100 KNOWN HEAD PROJECT node_id",
+        "FROM traverse:road START node:a DIRECTION OUTGOING DEPTH 4 EDGE WHERE weight = \"heavy\" AT VALID 100 KNOWN HEAD PROJECT node_id",
+        "FROM traverse:road START node:a DIRECTION OUTGOING DEPTH 4 EDGE WHERE weight < null AT VALID 100 KNOWN HEAD PROJECT node_id",
+    ] {
+        let query = parse(invalid).unwrap();
+        let refused = StampedQueryPipeline::new(engine, read.clone())
+            .unwrap()
+            .run(&query, &Parameters::new(), &ExecutionBudget::default());
+        assert!(refused.is_err(), "{invalid}");
+    }
+    results
+}
+
+#[test]
+fn edge_filters_decide_which_edges_a_traversal_walks_on_every_engine() {
+    let memory = edge_filtered(&RrflowMxStore::new());
+    let directory = tempfile::tempdir().unwrap();
+    let kv = RrflowKvStore::open(directory.path()).unwrap();
+    assert_eq!(memory, edge_filtered(&kv));
 }

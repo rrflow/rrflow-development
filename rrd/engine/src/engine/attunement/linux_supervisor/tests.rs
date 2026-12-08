@@ -1,11 +1,15 @@
+use super::cgroup::{self, ENGINE_LEAF, WORKER_PREFIX};
 use super::ManagedChild;
 use std::ffi::OsStr;
+use std::path::Path;
 use std::time::Duration;
 
-/// The address-space limit every fixture child runs under. It equals the
-/// default parse-worker limit in `rrd-contract`, so a test executable too
-/// large to start here is also too large for the product default.
-const CHILD_ADDRESS_LIMIT: u64 = 512 * 1024 * 1024;
+/// The memory limit every fixture child runs under: 1 GiB, set by the owner
+/// on 2026-12-05. Neither containment counts the read-only executable image,
+/// so the size of this test binary no longer decides whether a child starts.
+const CHILD_MEMORY_LIMIT: u64 = 1024 * 1024 * 1024;
+/// What the memory fixture tries to use: twice the limit.
+const CHILD_ATTEMPT: usize = 2 * CHILD_MEMORY_LIMIT as usize;
 
 /// A child that died while starting reports an exit status here. Tests that
 /// then terminate the child assert this first, so a dead child is a failure
@@ -48,13 +52,83 @@ fn start(case: &str, memory: u64) -> std::io::Result<ManagedChild> {
 }
 
 #[test]
-fn native_linux_supervisor_enforces_address_limit() {
+fn cgroup_membership_and_mount_are_parsed() {
+    let membership = "12:memory:/legacy\n0::/system.slice/rrflow.service\n";
+    assert_eq!(
+        cgroup::unified_path(membership),
+        Some("/system.slice/rrflow.service")
+    );
+    assert_eq!(cgroup::unified_path("4:memory:/x\n"), None);
+    let mounts = "29 23 0:26 / /sys/fs/cgroup/memory rw - cgroup cgroup rw,memory\n\
+                  30 23 0:27 / /sys/fs/cgroup rw,nosuid - cgroup2 cgroup2 rw\n";
+    assert_eq!(cgroup::unified_mount(mounts), Some(("/sys/fs/cgroup", "/")));
+    assert_eq!(
+        cgroup::unified_mount("30 23 0:27 / /a\\040b rw - cgroup2 cgroup2 rw\n"),
+        None
+    );
+    assert_eq!(
+        cgroup::directory("/sys/fs/cgroup", "/", "/system.slice/a.service"),
+        Some("/sys/fs/cgroup/system.slice/a.service".into())
+    );
+    assert_eq!(
+        cgroup::directory("/sys/fs/cgroup", "/", "/"),
+        Some("/sys/fs/cgroup".into())
+    );
+    assert_eq!(
+        cgroup::directory("/c", "/system.slice", "/system.slice/a.service"),
+        Some("/c/a.service".into())
+    );
+    assert_eq!(
+        cgroup::directory("/c", "/system.slice", "/system.slicex"),
+        None
+    );
+    assert_eq!(cgroup::directory("/c", "/", "/a/../b"), None);
+}
+
+/// Runs the memory fixture and checks the containment it ran under: an
+/// out-of-memory kill under a cgroup, a refused mapping under `RLIMIT_DATA`.
+fn assert_memory_limit_enforced() -> Option<std::path::PathBuf> {
     let mut child = start(
         "engine::attunement::linux_supervisor::tests::child_checks_limit",
-        CHILD_ADDRESS_LIMIT,
+        CHILD_MEMORY_LIMIT,
     )
     .unwrap();
-    assert_eq!(child.wait(Duration::from_secs(15)).unwrap(), Some(37));
+    let path = child.memory_cgroup().map(Path::to_path_buf);
+    let status = child.wait(Duration::from_secs(60)).unwrap();
+    match &path {
+        Some(path) => {
+            assert_eq!(status, Some(137), "the worker was not killed at its limit");
+            let events = std::fs::read_to_string(path.join("memory.events")).unwrap();
+            let kills = events
+                .lines()
+                .find_map(|line| line.strip_prefix("oom_kill "))
+                .and_then(|count| count.parse::<u64>().ok());
+            assert!(kills >= Some(1), "no out-of-memory kill: {events}");
+        }
+        None => assert_eq!(status, Some(37)),
+    }
+    drop(child);
+    if let Some(path) = &path {
+        assert!(!path.exists(), "the worker's cgroup outlived it");
+    }
+    path
+}
+
+#[test]
+fn native_linux_supervisor_enforces_memory_limit() {
+    assert_memory_limit_enforced();
+}
+
+/// The CI qualification runs this alone in a systemd scope with
+/// `Delegate=yes`, so the cgroup path is required rather than chosen.
+#[test]
+#[ignore = "needs a delegated cgroup v2; run by scripts/ci/run_parser_cgroup.py"]
+fn delegated_cgroup_limits_parse_worker_memory() {
+    let path = assert_memory_limit_enforced()
+        .unwrap_or_else(|| panic!("the delegated cgroup was not used: {:?}", cgroup::refusal()));
+    let own = cgroup::own_directory().unwrap();
+    assert!(own.ends_with(ENGINE_LEAF), "the engine stayed in {own:?}");
+    assert_eq!(path.parent(), own.parent());
 }
 
 #[test]
@@ -64,7 +138,7 @@ fn native_linux_supervisor_kills_child_when_supervisor_process_dies() {
 
     let mut supervisor = start(
         "engine::attunement::linux_supervisor::tests::child_supervises_a_child",
-        CHILD_ADDRESS_LIMIT,
+        CHILD_MEMORY_LIMIT,
     )
     .unwrap();
     let parent_pid = supervisor.id();
@@ -126,7 +200,7 @@ fn child_supervises_a_child() {
     use std::io::Write;
     let mut worker = start(
         "engine::attunement::linux_supervisor::tests::child_waits",
-        CHILD_ADDRESS_LIMIT,
+        CHILD_MEMORY_LIMIT,
     )
     .unwrap();
     // Without a marker the parent test fails: a worker that died at start
@@ -147,7 +221,7 @@ fn child_supervises_a_child() {
 fn native_linux_supervisor_terminates_and_reaps_child() {
     let mut child = start(
         "engine::attunement::linux_supervisor::tests::child_waits",
-        CHILD_ADDRESS_LIMIT,
+        CHILD_MEMORY_LIMIT,
     )
     .unwrap();
     assert_eq!(child.wait(Duration::from_millis(50)).unwrap(), None);
@@ -160,7 +234,7 @@ fn native_linux_supervisor_drop_terminates_owned_child() {
     use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
     let mut child = start(
         "engine::attunement::linux_supervisor::tests::child_waits",
-        CHILD_ADDRESS_LIMIT,
+        CHILD_MEMORY_LIMIT,
     )
     .unwrap();
     assert_running(&mut child);
@@ -198,7 +272,7 @@ fn native_linux_worker_survives_requesting_thread_exit() {
     let mut child = std::thread::spawn(|| {
         start(
             "engine::attunement::linux_supervisor::tests::child_waits",
-            CHILD_ADDRESS_LIMIT,
+            CHILD_MEMORY_LIMIT,
         )
         .unwrap()
     })
@@ -210,24 +284,57 @@ fn native_linux_worker_survives_requesting_thread_exit() {
 }
 
 #[test]
-#[ignore = "subprocess fixture; run by native_linux_supervisor_enforces_address_limit"]
+#[ignore = "subprocess fixture; run by native_linux_supervisor_enforces_memory_limit"]
 fn child_checks_limit() {
+    let own = cgroup::own_directory().ok().filter(|path| {
+        path.file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.starts_with(WORKER_PREFIX))
+    });
+    match own {
+        Some(path) => child_exceeds_cgroup(&path),
+        None => child_exceeds_data_limit(),
+    }
+}
+
+/// Under a cgroup the limit and swap are checked, then pages are touched past
+/// the limit. The kernel kills the child before it can exit with 46.
+fn child_exceeds_cgroup(path: &Path) -> ! {
+    let read = |name: &str| std::fs::read_to_string(path.join(name)).unwrap_or_default();
+    if read("memory.max").trim() != CHILD_MEMORY_LIMIT.to_string() {
+        std::process::exit(43);
+    }
+    if path.join("memory.swap.max").exists() && read("memory.swap.max").trim() != "0" {
+        std::process::exit(44);
+    }
+    let chunk = 64 * 1024 * 1024;
+    let mut held = Vec::new();
+    while held.len() * chunk < CHILD_ATTEMPT {
+        held.push(vec![1_u8; chunk]);
+    }
+    std::hint::black_box(&held);
+    std::process::exit(46);
+}
+
+/// Under `RLIMIT_DATA` the limit is checked and a writable mapping past it
+/// must be refused.
+fn child_exceeds_data_limit() -> ! {
     let mut limit = libc::rlimit {
         rlim_cur: 0,
         rlim_max: 0,
     };
     // SAFETY: limit points to writable storage for getrlimit.
-    if unsafe { libc::getrlimit(libc::RLIMIT_AS, &mut limit) } != 0 {
+    if unsafe { libc::getrlimit(libc::RLIMIT_DATA, &mut limit) } != 0 {
         std::process::exit(41);
     }
-    if limit.rlim_cur != CHILD_ADDRESS_LIMIT || limit.rlim_max != CHILD_ADDRESS_LIMIT {
+    if limit.rlim_cur != CHILD_MEMORY_LIMIT || limit.rlim_max != CHILD_MEMORY_LIMIT {
         std::process::exit(42);
     }
     // SAFETY: an anonymous mapping is requested and its failure is checked.
     let allocation = unsafe {
         libc::mmap(
             std::ptr::null_mut(),
-            1024 * 1024 * 1024,
+            CHILD_ATTEMPT,
             libc::PROT_READ | libc::PROT_WRITE,
             libc::MAP_PRIVATE | libc::MAP_ANONYMOUS,
             -1,
@@ -236,7 +343,7 @@ fn child_checks_limit() {
     };
     if allocation != libc::MAP_FAILED {
         // SAFETY: this is the successful mapping returned immediately above.
-        unsafe { libc::munmap(allocation, 1024 * 1024 * 1024) };
+        unsafe { libc::munmap(allocation, CHILD_ATTEMPT) };
         std::process::exit(45);
     }
     std::process::exit(37);

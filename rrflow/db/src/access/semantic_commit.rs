@@ -34,6 +34,7 @@ mod constraint_tests;
 mod effects;
 mod plan;
 mod retirements;
+mod schema_check;
 
 use effects::*;
 pub use plan::*;

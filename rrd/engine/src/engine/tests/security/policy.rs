@@ -474,6 +474,14 @@ pub(super) fn compiled_role_policy_injects_tenant_rows_and_fields_before_query_p
             "FROM record:document AT VALID 20 KNOWN HEAD PROJECT id ORDER BY secret",
             "request-hidden-order",
         ),
+        (
+            "FROM record:document AT VALID 20 KNOWN HEAD PROJECT secret, COUNT(*) GROUP BY secret",
+            "request-hidden-group",
+        ),
+        (
+            "FROM record:document AT VALID 20 KNOWN HEAD PROJECT MAX(secret)",
+            "request-hidden-total",
+        ),
     ] {
         assert!(
             matches!(run(text, request), Err(ServiceError::PermissionDenied)),
@@ -487,8 +495,17 @@ pub(super) fn compiled_role_policy_injects_tenant_rows_and_fields_before_query_p
     )
     .unwrap();
     assert_eq!(counted.rows.len(), 1);
-    assert_eq!(counted.rows[0].identity, "aggregate:count");
+    assert_eq!(counted.rows[0].identity, "aggregate:all");
     assert_eq!(counted.rows[0].values["count"], QueryValue::Unsigned(1));
+    // Groups over a visible field cover only the admitted rows, and may be
+    // ordered by a total's name.
+    let grouped = run(
+        "FROM record:document AT VALID 20 KNOWN HEAD PROJECT body, COUNT(*) AS seen GROUP BY body ORDER BY seen DESC",
+        "request-policy-group",
+    )
+    .unwrap();
+    assert_eq!(grouped.rows.len(), 1);
+    assert_eq!(grouped.rows[0].values["seen"], QueryValue::Unsigned(1));
     let ordered = run(
         "FROM record:document AT VALID 20 KNOWN HEAD PROJECT id ORDER BY body DESC LIMIT 5 OFFSET 0",
         "request-allowed-order",
