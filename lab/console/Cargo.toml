@@ -1,0 +1,23 @@
+[package]
+name = "rrflow-lab-console"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "RRFlow's internal build: coverage and live measurement panels over a running RRD, saved runs and measured baselines"
+
+[dependencies]
+rrd-client = { workspace = true }
+rrd-contract = { workspace = true }
+rrflow-lab-core = { workspace = true }
+rrflow-lab-systems = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { version = "1", features = ["rt-multi-thread"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[[bin]]
+name = "rrflow-lab-console"
+path = "src/main.rs"

@@ -220,3 +220,7 @@ uses = ["rrflow-lab-benchmarks", "rrflow-lab-core", "rrflow-lab-datasets", "rrfl
 [[crate]]
 name = "rrflow-lab-qualification-storage"
 uses = ["rrd-contract", "rrflow-lab-core"]
+
+[[crate]]
+name = "rrflow-lab-console"
+uses = ["rrd-client", "rrd-contract", "rrflow-lab-core", "rrflow-lab-systems"]
