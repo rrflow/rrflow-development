@@ -27,7 +27,7 @@ impl From<&str> for ArgumentError {
 }
 
 pub(super) fn parse_args(arguments: impl Iterator<Item = String>) -> Result<Args, ArgumentError> {
-    let mut project = None;
+    let mut projects = Vec::new();
     let mut distribution_executable = None;
     let mut bind = "127.0.0.1:9477".parse().expect("static bind address");
     let mut jwt_key_file = None;
@@ -42,7 +42,10 @@ pub(super) fn parse_args(arguments: impl Iterator<Item = String>) -> Result<Args
     while let Some(argument) = arguments.next() {
         match argument.as_str() {
             "--project" => {
-                project = Some(PathBuf::from(required_value(&mut arguments, "--project")?));
+                projects.push(project_argument(&required_value(
+                    &mut arguments,
+                    "--project",
+                )?));
             }
             "--distribution-executable" => {
                 distribution_executable = Some(PathBuf::from(required_value(
@@ -125,8 +128,36 @@ pub(super) fn parse_args(arguments: impl Iterator<Item = String>) -> Result<Args
     {
         return Err("readiness file must be absolute".into());
     }
+    if projects.is_empty() {
+        return Err(format!("--project is required\n{}", usage()).into());
+    }
+    if projects.len() > 1 {
+        let mut names = std::collections::BTreeSet::new();
+        for project in &projects {
+            let Some(name) = &project.served_as else {
+                return Err(format!(
+                    "more than one --project: each is given as NAMESPACE::PROJECT=PATH\n{}",
+                    usage()
+                )
+                .into());
+            };
+            if !names.insert(name) {
+                return Err(format!("--project {name} is given twice").into());
+            }
+        }
+    }
+    // A named project is reached by its name in the project header, which
+    // only the plain loopback listener serves so far.
+    if projects.iter().any(|project| project.served_as.is_some())
+        && (tls_file_count != 0 || jwt_key_file.is_some())
+    {
+        return Err(
+            "a named --project is served on plain loopback HTTP only; TLS and JWT flags are not accepted with it"
+                .into(),
+        );
+    }
     Ok(Args {
-        project: project.ok_or_else(|| format!("--project is required\n{}", usage()))?,
+        projects,
         distribution_executable: distribution_executable
             .ok_or_else(|| format!("--distribution-executable is required\n{}", usage()))?,
         bind,
@@ -223,8 +254,28 @@ fn milliseconds(
         .map_err(|error| format!("invalid {option} {value:?}: {error}").into())
 }
 
+/// Reads one `--project` value: `PATH`, or `NAMESPACE::PROJECT=PATH` when the
+/// part before the first `=` is a well-formed project name. Anything else is
+/// a path, so a path that holds an `=` still works.
+fn project_argument(value: &str) -> ProjectArgument {
+    if let Some((name, path)) = value.split_once('=') {
+        if let Some((namespace, project)) = name.split_once("::") {
+            if let Ok(served_as) = StoreAddress::new(namespace, project) {
+                return ProjectArgument {
+                    served_as: Some(served_as),
+                    path: PathBuf::from(path),
+                };
+            }
+        }
+    }
+    ProjectArgument {
+        served_as: None,
+        path: PathBuf::from(value),
+    }
+}
+
 pub(super) fn usage() -> &'static str {
-    "usage: rrd-server --project PROJECT --distribution-executable RRFLOW [--bind 127.0.0.1:9477] [--jwt-key-file PATH] [--ready-file PATH] [--tls-cert PATH --tls-key PATH --tls-client-ca PATH] [--stop-poll-interval-ms MS] [--instance-registry DIR] [--instance-registry-lock-wait-ms MS]"
+    "usage: rrd-server --project [NAMESPACE::PROJECT=]PROJECT [--project NAMESPACE::PROJECT=PROJECT ...] --distribution-executable RRFLOW [--bind 127.0.0.1:9477] [--jwt-key-file PATH] [--ready-file PATH] [--tls-cert PATH --tls-key PATH --tls-client-ca PATH] [--stop-poll-interval-ms MS] [--instance-registry DIR] [--instance-registry-lock-wait-ms MS]"
 }
 
 #[cfg(test)]

@@ -205,20 +205,19 @@ commit and `docs/roadmap/rrflow-1.0-active-change.json` record were retired on
 2026-10-16; that file stays unchanged as historical evidence linked from
 earlier journals.
 
-Pull requests are limited by machine, not by this paragraph. The candidate
+Pull requests are checked by machine, not by this paragraph. The candidate
 lane job fails a pull request that changes no files, that targets a branch
-other than `main`, whose merge base with `main` is older than three days,
-or that would make more than five open pull requests, or more than three by
-one author; a pull request over 400 hand-written lines is warned, not failed.
-The repository owner lifts the count limits for one pull request by applying
-the `integration` label. Two agents that could touch the same files have the
-wrong task split, and a shared interface lands first. A session ends only
+other than `main`, or whose merge base with `main` is older than three days;
+a pull request over 400 hand-written lines is warned, not failed. How many
+pull requests are open is not limited (owner, 2026-12-08). Two agents that
+could touch the same files have the wrong task split, and a shared interface
+lands first. A session ends only
 when `python3 scripts/ci/check_session_end.py` passes: the worktree is clean,
 nothing is stashed or held in an archive ref, every local branch is pushed and
 has an open pull request, and no branch already merged into `main` is left
 behind. Agents open pull requests and enable auto-merge; the merge queue
 merges, and the owner decides everything the gate cannot. The evidence behind
-these numbers is in
+these checks is in
 [CI and runner operations](docs/operations/ci.md#pull-request-limits).
 
 For project work:

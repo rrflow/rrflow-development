@@ -18,7 +18,13 @@ fn arguments_require_one_installed_project_and_distribution_executable() {
     )
     .unwrap();
     assert_eq!(args.bind, "127.0.0.1:9477".parse().unwrap());
-    assert_eq!(args.project, PathBuf::from("project"));
+    assert_eq!(
+        args.projects,
+        vec![ProjectArgument {
+            served_as: None,
+            path: PathBuf::from("project"),
+        }]
+    );
     assert_eq!(args.distribution_executable, PathBuf::from("rrflow"));
 }
 
@@ -106,4 +112,56 @@ fn mutual_tls_files_are_an_all_or_nothing_contract() {
         "server.pem".into(),
     ];
     assert!(parse_args(incomplete.into_iter()).is_err());
+}
+
+fn served(projects: &[&str], extra: &[&str]) -> Result<Args, ArgumentError> {
+    parse_args(
+        projects
+            .iter()
+            .flat_map(|project| ["--project", project])
+            .chain(["--distribution-executable", "rrflow"])
+            .chain(extra.iter().copied())
+            .map(String::from),
+    )
+}
+
+#[test]
+fn several_projects_are_each_given_a_name_once() {
+    let args = served(&["team::app=/work/app", "team::site=C:\\work\\site"], &[]).unwrap();
+    assert_eq!(
+        args.projects,
+        vec![
+            ProjectArgument {
+                served_as: Some(StoreAddress::new("team", "app").unwrap()),
+                path: PathBuf::from("/work/app"),
+            },
+            ProjectArgument {
+                served_as: Some(StoreAddress::new("team", "site").unwrap()),
+                path: PathBuf::from("C:\\work\\site"),
+            },
+        ]
+    );
+    // One project may carry a name or not; a named one is plain loopback only.
+    assert!(served(&["team::app=/work/app"], &[]).is_ok());
+    assert!(served(&["team::app=/work/app"], &["--jwt-key-file", "key"]).is_err());
+    assert!(served(&["/work/app"], &["--jwt-key-file", "key"]).is_ok());
+    // A value that is not NAME=PATH is a path, even when it holds an '='.
+    let odd = served(&["/work/a=b", "Team::App=/work/c"], &[]);
+    assert!(odd.is_err(), "two unnamed projects were accepted");
+    let one = served(&["/work/a=b"], &[]).unwrap();
+    assert_eq!(one.projects[0].served_as, None);
+    assert_eq!(one.projects[0].path, PathBuf::from("/work/a=b"));
+
+    assert!(served(&["team::app=/work/app", "/work/site"], &[]).is_err());
+    assert!(served(&["team::app=/work/app", "team::app=/work/other"], &[]).is_err());
+    assert!(served(
+        &["team::app=/work/app", "team::site=/work/site"],
+        &["--jwt-key-file", "key"]
+    )
+    .is_err());
+    assert!(served(
+        &["team::app=/work/app", "team::site=/work/site"],
+        &["--tls-cert", "c", "--tls-key", "k", "--tls-client-ca", "a"]
+    )
+    .is_err());
 }
