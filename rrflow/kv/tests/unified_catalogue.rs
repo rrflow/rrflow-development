@@ -103,6 +103,7 @@ fn catalogue(revision: u64, vector_quality_required: bool) -> RuntimeSchemaRegis
                     RuntimePropertySchema {
                         value_type: RuntimeValueType::Unsigned,
                         required: vector_quality_required,
+                        checks: Vec::new(),
                     },
                 )]),
             ),

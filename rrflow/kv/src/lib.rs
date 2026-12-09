@@ -36,6 +36,7 @@ mod repository;
 pub use hot::{StorageInspectionCursor, StorageInspectionPage};
 mod s3;
 mod snapshot;
+pub mod value_order;
 mod writer;
 
 pub use access::{

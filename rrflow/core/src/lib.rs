@@ -81,8 +81,8 @@ pub use schema::{
     RuntimeEngramOrganisation, RuntimeEventSchema, RuntimeLogicalModel, RuntimeMutationFamily,
     RuntimePropertySchema, RuntimeRecordSchema, RuntimeReferentialAction, RuntimeRelationSchema,
     RuntimeSchemaMode, RuntimeSchemaRegistry, RuntimeTableSchema, RuntimeTagCardinality,
-    RuntimeTagRef, RuntimeTagSchema, RuntimeValueType, DEFAULT_DOMAIN, ENGINE_DOMAIN,
-    ENGINE_OWNED_PREFIX, MAX_CATEGORIES, MAX_DOMAINS, MAX_DOMAIN_DEPTH,
+    RuntimeTagRef, RuntimeTagSchema, RuntimeValueCheck, RuntimeValueType, DEFAULT_DOMAIN,
+    ENGINE_DOMAIN, ENGINE_OWNED_PREFIX, MAX_CATEGORIES, MAX_DOMAINS, MAX_DOMAIN_DEPTH,
     MAX_ORGANISATION_DESCRIPTION_BYTES, MAX_ORGANISATION_TITLE_BYTES, MAX_TAGS_PER_CATEGORY,
     MAX_TAGS_PER_KIND,
 };

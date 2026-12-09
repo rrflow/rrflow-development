@@ -281,10 +281,9 @@ fn work_schema() -> RuntimeSchemaRegistry {
                         .map(|name| {
                             BTreeMap::from([(
                                 name.to_owned(),
-                                rrflow_core::RuntimePropertySchema {
-                                    value_type: rrflow_core::RuntimeValueType::Unsigned,
-                                    required: true,
-                                },
+                                rrflow_core::RuntimePropertySchema::required(
+                                    rrflow_core::RuntimeValueType::Unsigned,
+                                ),
                             )])
                         })
                         .unwrap_or_default(),

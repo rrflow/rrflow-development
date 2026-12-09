@@ -25,6 +25,7 @@ use rrflow_core::{
 use std::collections::BTreeSet;
 
 mod apply;
+mod checks;
 mod parse;
 mod words;
 
@@ -123,6 +124,9 @@ pub struct FieldDefinition {
     pub required: bool,
     #[serde(default)]
     pub unique: bool,
+    /// `ASSERT` value checks, enforced at commit.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub checks: Vec<rrflow_core::RuntimeValueCheck>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -290,6 +294,9 @@ impl TableDefinition {
                     }
                     if field.unique {
                         text.push_str(" UNIQUE");
+                    }
+                    if !field.checks.is_empty() {
+                        text.push_str(&checks::checks_text(&field.name, &field.checks));
                     }
                     text
                 })

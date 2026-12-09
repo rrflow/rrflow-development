@@ -35,6 +35,7 @@ mod effects;
 mod plan;
 mod retirements;
 mod schema_check;
+mod value_check;
 
 use effects::*;
 pub use plan::*;

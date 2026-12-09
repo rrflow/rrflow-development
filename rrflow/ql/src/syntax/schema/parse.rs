@@ -210,11 +210,17 @@ fn table(words: &mut Words<'_>) -> Result<TableDefinition, ParseError> {
                     "only a record table's field can be UNIQUE"
                 }));
             }
+            let checks = if words.keyword("ASSERT") {
+                super::checks::parse_checks(words, &name, value_type)?
+            } else {
+                Vec::new()
+            };
             table.fields.push(FieldDefinition {
                 name,
                 value_type,
                 required,
                 unique,
+                checks,
             });
             if words.symbol(')') {
                 break;

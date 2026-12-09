@@ -240,7 +240,9 @@ fn validate_properties(
 ) -> Result<()> {
     for (name, property) in declared {
         match actual.get(name) {
-            Some(value) if property.value_type.matches(value) => {}
+            Some(value) if property.value_type.matches(value) => {
+                super::value_check::check_value(object, kind, name, value, &property.checks)?;
+            }
             Some(_) => {
                 return invalid(format!(
                     "{object} type {kind} property {name:?} has the wrong value type"

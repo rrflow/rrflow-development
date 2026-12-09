@@ -1065,10 +1065,7 @@ fn road_schema() -> RuntimeSchemaRegistry {
             RuntimeRecordSchema::default(),
         )
         .unwrap();
-    let property = |value_type| rrflow_core::RuntimePropertySchema {
-        value_type,
-        required: true,
-    };
+    let property = rrflow_core::RuntimePropertySchema::required;
     registry
         .define_relation_table(
             kind("road"),

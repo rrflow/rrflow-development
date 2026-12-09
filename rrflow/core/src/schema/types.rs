@@ -38,6 +38,22 @@ pub struct RuntimePropertySchema {
     pub value_type: RuntimeValueType,
     #[serde(default)]
     pub required: bool,
+    /// The rrflowQL `ASSERT` checks every value of the property passes at commit.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub checks: Vec<RuntimeValueCheck>,
+}
+
+/// One value check: an order bound, the allowed values, or a length bound.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RuntimeValueCheck {
+    AtLeast(RuntimeValue),
+    Above(RuntimeValue),
+    AtMost(RuntimeValue),
+    Below(RuntimeValue),
+    OneOf(Vec<RuntimeValue>),
+    LengthAtLeast(u64),
+    LengthAtMost(u64),
 }
 
 impl RuntimePropertySchema {
@@ -45,6 +61,7 @@ impl RuntimePropertySchema {
         Self {
             value_type,
             required: true,
+            checks: Vec::new(),
         }
     }
 
@@ -52,6 +69,7 @@ impl RuntimePropertySchema {
         Self {
             value_type,
             required: false,
+            checks: Vec::new(),
         }
     }
 }
