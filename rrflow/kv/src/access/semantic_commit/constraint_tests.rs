@@ -709,6 +709,7 @@ fn asserted_values(store: &dyn StorageEngine) {
                 1,
                 vec![
                     RuntimeValueCheck::LengthAtMost(5),
+                    RuntimeValueCheck::Matches("^[A-Z][a-z]+$".into()),
                     RuntimeValueCheck::OneOf(vec![text("Notes"), text("Draft"), text("Plan")]),
                 ],
             ),
@@ -719,6 +720,10 @@ fn asserted_values(store: &dyn StorageEngine) {
         (
             "Too long",
             "property \"title\" value \"Too long\" fails ASSERT LENGTH <= 5",
+        ),
+        (
+            "draft",
+            "value \"draft\" fails ASSERT MATCHES \"^[A-Z][a-z]+$\"",
         ),
         ("Other", "fails ASSERT IN (\"Notes\", \"Draft\", \"Plan\")"),
     ] {

@@ -43,7 +43,8 @@ pub struct RuntimePropertySchema {
     pub checks: Vec<RuntimeValueCheck>,
 }
 
-/// One value check: an order bound, the allowed values, or a length bound.
+/// One value check: an order bound, the allowed values, a length bound, or a
+/// pattern a string must match.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RuntimeValueCheck {
@@ -54,6 +55,8 @@ pub enum RuntimeValueCheck {
     OneOf(Vec<RuntimeValue>),
     LengthAtLeast(u64),
     LengthAtMost(u64),
+    /// A regular expression found anywhere in the string; `^` and `$` anchor it.
+    Matches(String),
 }
 
 impl RuntimePropertySchema {

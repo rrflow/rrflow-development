@@ -13,7 +13,7 @@ TABLE answer document (text string REQUIRED);
 TABLE caused graph_relation FROM prompt TO answer|prompt (weight decimal) UNIQUE PAIR MAX OUT 2 MAX IN 3 ON DELETE FROM CASCADE ON DELETE TO REJECT;
 TABLE claim reasoning_claim;
 TABLE embedding vector (model string REQUIRED) OPEN;
-TABLE item document (price decimal ASSERT price >= 0.5 AND price < 100, size string REQUIRED ASSERT size IN ("s", "m") AND size LENGTH <= 2, qty integer ASSERT qty > -1, tags list ASSERT tags LENGTH >= 1);
+TABLE item document (price decimal ASSERT price >= 0.5 AND price < 100, size string REQUIRED ASSERT size IN ("s", "m") AND size LENGTH <= 2, qty integer ASSERT qty > -1, sku string ASSERT sku MATCHES "^[A-Z]{3}-\\d+$", tags list ASSERT tags LENGTH >= 1);
 TABLE login event SUBJECT REQUIRED OF prompt (at unsigned REQUIRED);
 TABLE prompt document ("odd name" string, title string REQUIRED UNIQUE);
 TABLE scratch document SCHEMALESS;
@@ -66,6 +66,10 @@ fn a_catalogue_reads_and_prints_as_the_same_catalogue() {
         [RuntimeValueCheck::Above(RuntimeValue::Integer(-1))]
     );
     assert_eq!(item["tags"].checks, [RuntimeValueCheck::LengthAtLeast(1)]);
+    assert_eq!(
+        item["sku"].checks,
+        [RuntimeValueCheck::Matches(r"^[A-Z]{3}-\d+$".into())]
+    );
 
     let text = schema_text(&registry);
     let again = parse_schema(&text, 4, "test catalogue").expect("printed catalogue parses");
@@ -149,6 +153,18 @@ fn refusals_name_what_is_wrong() {
         (
             "TABLE x document (a string ASSERT a == \"b\")",
             "unknown comparison",
+        ),
+        (
+            "TABLE x document (a integer ASSERT a MATCHES \"1\")",
+            "MATCHES does not apply to integer fields",
+        ),
+        (
+            "TABLE x document (a string ASSERT a MATCHES \"(\")",
+            "is not a valid pattern",
+        ),
+        (
+            "TABLE x document (a string ASSERT a MATCHES abc)",
+            "expected a pattern in double quotes",
         ),
         (
             "TABLE p document SCHEMALESS; TABLE e graph_relation FROM p TO nowhere",

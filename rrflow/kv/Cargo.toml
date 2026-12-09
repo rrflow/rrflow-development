@@ -20,6 +20,7 @@ rrflow-tx = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 unicode-normalization = { workspace = true }
+regex = "1"
 sha2 = "0.11"
 tracing = { workspace = true }
 fjall = { version = "=3.1.8", optional = true }
