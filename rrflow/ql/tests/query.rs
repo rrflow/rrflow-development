@@ -38,6 +38,8 @@ mod nearest;
 mod ordering_and_counting;
 #[path = "query/relational_select.rs"]
 mod relational_select;
+#[path = "query/schema_description.rs"]
+mod schema_description;
 #[path = "query/stamped_admission.rs"]
 mod stamped_admission;
 #[path = "query/transactions.rs"]

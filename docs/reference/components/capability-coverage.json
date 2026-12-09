@@ -911,10 +911,20 @@
           "group": "language",
           "capability": "Describe the schema from inside the language",
           "reference_term": "INFO, SHOW CHANGES",
-          "status": "missing",
-          "rrflow_form": "",
-          "proof": [],
-          "closes_in": "unassigned"
+          "status": "partial",
+          "rrflow_form": "FROM schema:table, schema:domain, schema:category",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/schema_description.rs",
+              "test": "the_schema_describes_its_tables_domains_and_categories"
+            },
+            {
+              "file": "rrflow/ql/tests/query/schema_description.rs",
+              "test": "a_schema_description_filters_projects_and_reads_history"
+            }
+          ],
+          "closes_in": "unassigned",
+          "note": "The schema is described as rows; a change feed (SHOW CHANGES) is not built."
         },
         {
           "id": "lang.graphql",

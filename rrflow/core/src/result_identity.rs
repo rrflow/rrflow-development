@@ -19,6 +19,8 @@ pub enum ResultIdentityFamily {
     Series,
     Geo,
     Traversal,
+    /// A table, domain or category the schema declares.
+    Schema,
 }
 
 impl ResultIdentityFamily {
@@ -30,6 +32,7 @@ impl ResultIdentityFamily {
             Self::Series => "series",
             Self::Geo => "geo",
             Self::Traversal => "traversal",
+            Self::Schema => "schema",
         }
     }
 }

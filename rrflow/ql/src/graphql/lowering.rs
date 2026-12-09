@@ -240,8 +240,8 @@ pub(super) fn source_sort_key(source: &GraphqlSourceDefinition) -> (GraphqlSourc
     (source.family, source.kind.as_deref().unwrap_or(""))
 }
 
-/// The GraphQL source a query reads, or none for a pattern or a vector
-/// source, which GraphQL does not lower to.
+/// The GraphQL source a query reads, or none for a pattern, a vector or a
+/// schema source, which GraphQL does not lower to.
 pub(super) fn source_coordinate(source: &Source) -> Option<(GraphqlSourceFamily, Option<&str>)> {
     Some(match source {
         Source::Record { kind } => (GraphqlSourceFamily::Record, Some(kind.as_str())),
@@ -252,7 +252,7 @@ pub(super) fn source_coordinate(source: &Source) -> Option<(GraphqlSourceFamily,
         Source::Traversal { relation, .. } => {
             (GraphqlSourceFamily::Traversal, Some(relation.as_str()))
         }
-        Source::Pattern { .. } | Source::Vector { .. } => return None,
+        Source::Pattern { .. } | Source::Vector { .. } | Source::Schema { .. } => return None,
         Source::Claim { .. } => (GraphqlSourceFamily::Claim, None),
     })
 }
