@@ -113,6 +113,33 @@ pub fn schema_text(registry: &RuntimeSchemaRegistry) -> String {
         .collect()
 }
 
+/// Each table's, domain's and category's own rrflowQL text, keyed by name:
+/// what `FROM schema:<section>` returns as `statement`. A category's text is
+/// its CATEGORY statement followed by its TAG statements.
+#[derive(Debug, Default)]
+pub(crate) struct DescribedStatements {
+    pub(crate) tables: BTreeMap<RuntimeType, String>,
+    pub(crate) domains: BTreeMap<RuntimeType, String>,
+    pub(crate) categories: BTreeMap<RuntimeType, String>,
+}
+
+pub(crate) fn described_statements(registry: &RuntimeSchemaRegistry) -> DescribedStatements {
+    let mut described = DescribedStatements::default();
+    for statement in statements(registry) {
+        let (section, name) = match &statement {
+            SchemaStatement::Table(table) => (&mut described.tables, &table.kind),
+            SchemaStatement::Domain(domain) => (&mut described.domains, &domain.id),
+            SchemaStatement::Category(category) => (&mut described.categories, &category.id),
+            SchemaStatement::Tag(tag) => (&mut described.categories, &tag.category),
+            _ => continue,
+        };
+        let text = section.entry(name.clone()).or_default();
+        text.push_str(&statement.canonical());
+        text.push_str(";\n");
+    }
+    described
+}
+
 fn statements(registry: &RuntimeSchemaRegistry) -> Vec<SchemaStatement> {
     let organisation = &registry.organisation;
     let mut statements = Vec::new();

@@ -44,6 +44,11 @@ impl IndexDefinition {
                 "a traversal or pattern cannot be an index source".into(),
             ));
         }
+        if matches!(self.source, Source::Schema { .. }) {
+            return Err(Error::Catalog(
+                "a schema description cannot be an index source".into(),
+            ));
+        }
         let allows_empty_fields = matches!(self.kind, IndexKind::Count);
         if (!allows_empty_fields && self.fields.is_empty()) || self.fields.len() > MAX_INDEX_FIELDS
         {

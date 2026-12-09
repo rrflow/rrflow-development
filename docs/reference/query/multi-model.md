@@ -81,13 +81,40 @@ The current established source families are:
   shortest-path search; and
 - `pattern START <kind>:<id> STEP <relation> <OUTGOING|INCOMING|BOTH>
   [EDGE WHERE ...] [STEP ...]` for every path that takes one edge per step,
-  in order, over 1 to 8 steps.
+  in order, over 1 to 8 steps; and
+- `schema:table`, `schema:domain` and `schema:category` for the schema in
+  force at the `KNOWN` cursor, described from inside rrflowQL. See
+  [Describing the schema](#describing-the-schema).
 
 Traversal start IDs that begin with a digit or contain query punctuation or
 whitespace must be double-quoted, for example `START node:"123abc"`. Existing
 unquoted word IDs such as `START node:alpha` remain valid. Quoted IDs use the
 same string escapes as query literals and remain subject to runtime identity
 validation. The canonical query quotes an ID when necessary to preserve it.
+
+### Describing the schema
+
+`FROM schema:<section> AT VALID <t> KNOWN <cursor>` returns one row per table,
+domain or category of the schema in force at the known cursor, read through
+the same stamped pipeline, budgets, `WHERE`, `ORDER BY` and `PROJECT` as any
+other source. A schema has no valid time, so `AT VALID` does not narrow these
+rows; `KNOWN <n>` describes the schema as it was at cursor `n`. Like every
+read, it is refused when no schema is visible at that cursor. A schema
+section is not an index source.
+
+| Section | Columns |
+|---|---|
+| `schema:table` | `table`, `model`, `mode`, `open`, `domain`, `tags` (list of `{category, tag}`), `properties` (every declared field and its rule), `record`, `relation`, `event` (the model's own definition, or null), `statement`, `schema_revision` |
+| `schema:domain` | `domain`, `title`, `description`, `parent`, `statement`, `schema_revision` |
+| `schema:category` | `category`, `title`, `description`, `targets`, `cardinality`, `open`, `tags` (map of tag to `{title, description}`), `statement`, `schema_revision` |
+
+`statement` is the part's own rrflowQL text as the engine prints it; a
+category's text carries its `TAG` statements after its `CATEGORY` statement.
+Row identities are `schema:<section>:<name>`.
+
+```text
+FROM schema:table AT VALID 0 KNOWN HEAD WHERE model = "document" PROJECT table, statement
+```
 
 The six data families and traversal syntax use explicit `AT VALID` and
 `KNOWN` coordinates. Binding uses a captured schema and read stamp, planning

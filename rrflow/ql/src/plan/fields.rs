@@ -1,7 +1,7 @@
 //! Parameters, field catalogues and type checks.
 
 use super::*;
-use crate::{AggregateFunction, Aggregation};
+use crate::{AggregateFunction, Aggregation, SchemaSection};
 
 pub(super) fn parameter_u64(parameters: &Parameters, name: &str, label: &str) -> Result<u64> {
     match parameters.get(name) {
@@ -187,6 +187,55 @@ pub(super) fn comparison_label(comparison: ComparisonOperator) -> &'static str {
         ComparisonOperator::MatchAll => "MATCH ALL",
     }
 }
+
+/// A `FROM schema:table` row: one table as the schema in force declares it.
+/// `properties` maps every declared field to its rule, whichever model holds
+/// it; `record`, `relation` and `event` carry the model's own definition, or
+/// null.
+const SCHEMA_TABLE_FIELDS: BuiltinFields = &[
+    ("table", &[RuntimeValueType::String]),
+    ("model", &[RuntimeValueType::String]),
+    ("mode", &[RuntimeValueType::String]),
+    ("open", &[RuntimeValueType::Bool]),
+    ("domain", &[RuntimeValueType::String]),
+    ("tags", &[RuntimeValueType::List]),
+    ("properties", &[RuntimeValueType::Map]),
+    ("record", &[RuntimeValueType::Null, RuntimeValueType::Map]),
+    ("relation", &[RuntimeValueType::Null, RuntimeValueType::Map]),
+    ("event", &[RuntimeValueType::Null, RuntimeValueType::Map]),
+    ("statement", &[RuntimeValueType::String]),
+    ("schema_revision", &[RuntimeValueType::Unsigned]),
+];
+
+const SCHEMA_DOMAIN_FIELDS: BuiltinFields = &[
+    ("domain", &[RuntimeValueType::String]),
+    ("title", &[RuntimeValueType::String]),
+    (
+        "description",
+        &[RuntimeValueType::Null, RuntimeValueType::String],
+    ),
+    (
+        "parent",
+        &[RuntimeValueType::Null, RuntimeValueType::String],
+    ),
+    ("statement", &[RuntimeValueType::String]),
+    ("schema_revision", &[RuntimeValueType::Unsigned]),
+];
+
+const SCHEMA_CATEGORY_FIELDS: BuiltinFields = &[
+    ("category", &[RuntimeValueType::String]),
+    ("title", &[RuntimeValueType::String]),
+    (
+        "description",
+        &[RuntimeValueType::Null, RuntimeValueType::String],
+    ),
+    ("targets", &[RuntimeValueType::String]),
+    ("cardinality", &[RuntimeValueType::String]),
+    ("open", &[RuntimeValueType::Bool]),
+    ("tags", &[RuntimeValueType::Map]),
+    ("statement", &[RuntimeValueType::String]),
+    ("schema_revision", &[RuntimeValueType::Unsigned]),
+];
 
 pub(crate) fn fields_for_source(
     source: &Source,
@@ -474,6 +523,14 @@ pub(crate) fn fields_for_source(
                 Vec::new(),
             )
         }
+        Source::Schema { section } => (
+            match section {
+                SchemaSection::Table => SCHEMA_TABLE_FIELDS,
+                SchemaSection::Domain => SCHEMA_DOMAIN_FIELDS,
+                SchemaSection::Category => SCHEMA_CATEGORY_FIELDS,
+            },
+            Vec::new(),
+        ),
         Source::Claim { .. } => (
             &[
                 ("subject", &[RuntimeValueType::String]),

@@ -2,6 +2,7 @@
 
 use super::*;
 
+mod schema;
 #[cfg(test)]
 mod tests;
 
@@ -187,6 +188,9 @@ pub(super) fn rows_for_source(
             known_at_cursor,
             max_input_rows,
         )?,
+        Source::Schema { section } => {
+            schema::schema_rows(changes, scope, *section, known_at_cursor)?
+        }
         Source::Claim { predicate } => claim_rows(
             changes,
             scope,

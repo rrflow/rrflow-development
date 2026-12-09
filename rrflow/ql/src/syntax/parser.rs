@@ -184,6 +184,16 @@ impl Parser {
                 .map(|kind| Source::Vector { kind })
                 .map_err(|error| ParseError::new(token.offset, error.to_string())),
             "traverse" => self.traversal_source(name, token.offset),
+            "schema" => SchemaSection::parse(&name)
+                .map(|section| Source::Schema { section })
+                .ok_or_else(|| {
+                    ParseError::new(
+                        token.offset,
+                        format!(
+                            "unknown schema section {name:?}; expected table, domain or category"
+                        ),
+                    )
+                }),
             "claim" => Predicate::new(name)
                 .map(|predicate| Source::Claim {
                     predicate: Some(predicate),

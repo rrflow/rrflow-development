@@ -184,6 +184,8 @@ impl SourceWatermarks {
     /// the same transaction-time prefix as the direct version read.
     pub fn for_source_at(&self, source: &Source, known_at_cursor: u64) -> u64 {
         let data = match source {
+            // The schema watermark below is the whole of a schema source's.
+            Source::Schema { .. } => 0,
             Source::Record { kind } => historical(
                 self.record_history.get(kind),
                 self.records.get(kind).copied(),
@@ -423,6 +425,7 @@ fn version_sources_for_source(source: &Source) -> Vec<RuntimeVersionedSource> {
         Source::Claim { predicate } => vec![RuntimeVersionedSource::Claims {
             predicate: predicate.clone(),
         }],
+        Source::Schema { .. } => vec![RuntimeVersionedSource::Schema],
     }
 }
 

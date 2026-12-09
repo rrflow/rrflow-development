@@ -29,6 +29,7 @@ mod checks;
 mod parse;
 mod words;
 
+pub(crate) use apply::described_statements;
 pub use apply::{parse_schema, schema_revision, schema_text};
 pub(super) use parse::{is_schema_statement, parse_schema_statement, split_statements};
 
@@ -374,4 +375,32 @@ fn quote(text: &str) -> String {
     }
     quoted.push('"');
     quoted
+}
+
+/// The part of the schema a `FROM schema:<section>` query describes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SchemaSection {
+    Table,
+    Domain,
+    Category,
+}
+
+impl SchemaSection {
+    pub fn parse(name: &str) -> Option<Self> {
+        match name.to_ascii_lowercase().as_str() {
+            "table" => Some(Self::Table),
+            "domain" => Some(Self::Domain),
+            "category" => Some(Self::Category),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Table => "table",
+            Self::Domain => "domain",
+            Self::Category => "category",
+        }
+    }
 }

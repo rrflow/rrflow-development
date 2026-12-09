@@ -478,6 +478,7 @@ pub(super) fn source_identity(source: &Source) -> (&'static str, String) {
                 .as_ref()
                 .map_or_else(|| "*".into(), ToString::to_string),
         ),
+        Source::Schema { section } => ("schema", section.as_str().to_owned()),
     }
 }
 

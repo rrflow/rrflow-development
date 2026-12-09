@@ -277,6 +277,12 @@ pub enum Source {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         predicate: Option<Predicate>,
     },
+    /// The schema in force at the known cursor, described from inside the
+    /// language: one row per table, domain or category. A schema has no valid
+    /// time, so `AT VALID` does not narrow these rows.
+    Schema {
+        section: SchemaSection,
+    },
 }
 
 impl Source {
@@ -329,6 +335,7 @@ impl Source {
                 predicate: Some(predicate),
             } => format!("claim:{predicate}"),
             Self::Claim { predicate: None } => "claim".into(),
+            Self::Schema { section } => format!("schema:{}", section.as_str()),
         }
     }
 }
