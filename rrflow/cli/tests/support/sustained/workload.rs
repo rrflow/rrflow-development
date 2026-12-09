@@ -281,8 +281,7 @@ pub(super) fn runtime_conflict_trace(
     } else {
         let detail = error
             .message
-            .strip_prefix("StorageConflict(\"runtime commit conflict: expected cursor ")?
-            .strip_suffix("\")")?;
+            .strip_prefix("storage conflict: runtime commit conflict: expected cursor ")?;
         let (expected, actual) = detail.split_once(", actual cursor ")?;
         let expected_number = expected.parse::<u64>().ok()?;
         let actual_number = actual.parse::<u64>().ok()?;
@@ -306,15 +305,15 @@ pub(super) fn runtime_conflict_trace(
 // never used to infer effects or retryability. Return constants, not message
 // slices: even an arbitrary server body can disclose only an allowlisted label.
 fn engine_error_label(message: &str) -> Option<&'static str> {
-    if message == "Storage(\"substrate: control state exceeds one MiB\")" {
+    if message == "storage: substrate: control state exceeds one MiB" {
         return Some("control-state-size");
     }
     // Read pressure may be wrapped as Internal storage or ResourceExhausted
     // storage admission depending on the engine boundary. Labels never infer
     // durable effects; abort/readback evidence remains authoritative.
     if let Some(detail) = message
-        .strip_prefix("Storage(\"")
-        .or_else(|| message.strip_prefix("StorageAdmission(\""))
+        .strip_prefix("storage: ")
+        .or_else(|| message.strip_prefix("storage admission: "))
     {
         for (prefix, label) in [
             ("projected-read active_views limit ", "read-active-views"),
@@ -349,7 +348,7 @@ fn engine_error_label(message: &str) -> Option<&'static str> {
             }
         }
     }
-    if let Some(detail) = message.strip_prefix("Storage(\"") {
+    if let Some(detail) = message.strip_prefix("storage: ") {
         for (prefix, label) in [
             ("transaction active owners limit ", "transaction-active"),
             (
@@ -366,10 +365,7 @@ fn engine_error_label(message: &str) -> Option<&'static str> {
             }
         }
     }
-    if let Some(detail) = message
-        .strip_prefix("StorageConflict(\"")
-        .and_then(|detail| detail.strip_suffix("\")"))
-    {
+    if let Some(detail) = message.strip_prefix("storage conflict: ") {
         if conflict_numeric_pair(
             detail,
             "runtime commit conflict: expected cursor ",
@@ -403,7 +399,7 @@ fn engine_error_label(message: &str) -> Option<&'static str> {
             }
         }
     }
-    if let Some(detail) = message.strip_prefix("StorageAdmission(\"") {
+    if let Some(detail) = message.strip_prefix("storage admission: ") {
         for (prefix, label) in [
             ("maintenance input_bytes limit ", "maintenance-input-bytes"),
             (
@@ -440,17 +436,19 @@ fn engine_error_label(message: &str) -> Option<&'static str> {
             }
         }
     }
-    let variant = message.split_once('(').map_or(message, |(name, _)| name);
-    match variant {
-        "Storage" => Some("storage"),
-        "TransactionQuota" => Some("transaction-quota"),
-        "RenewalQuota" => Some("renewal-quota"),
-        "StorageAdmission" => Some("storage-admission"),
-        "ConfigurationLimit" => Some("configuration-limit"),
-        "StorageConflict" => Some("storage-conflict"),
-        "InvocationInProgress" => Some("invocation-in-progress"),
-        "IdempotencyConflict" => Some("idempotency-conflict"),
-        "CommitInProgress" => Some("commit-in-progress"),
+    let subject = message
+        .split_once(": ")
+        .map_or(message, |(subject, _)| subject);
+    match subject {
+        "storage" => Some("storage"),
+        "transaction quota reached" => Some("transaction-quota"),
+        "renewal quota reached" => Some("renewal-quota"),
+        "storage admission" => Some("storage-admission"),
+        "configuration limit" => Some("configuration-limit"),
+        "storage conflict" => Some("storage-conflict"),
+        "invocation in progress" => Some("invocation-in-progress"),
+        "idempotency key is already bound to different content" => Some("idempotency-conflict"),
+        "commit in progress" => Some("commit-in-progress"),
         _ => None,
     }
 }
@@ -459,9 +457,8 @@ fn engine_error_label(message: &str) -> Option<&'static str> {
 // echoed; even a valid prefix with an added suffix must not be exported.
 fn pinned_read_denial(message: &str) -> Option<(u64, u64)> {
     let detail = message
-        .strip_prefix("StorageAdmission(\"")
-        .or_else(|| message.strip_prefix("Storage(\""))?
-        .strip_suffix("\")")?
+        .strip_prefix("storage admission: ")
+        .or_else(|| message.strip_prefix("storage: "))?
         .strip_prefix("projected-read pinned_bytes limit ")?;
     let (limit, observed) = detail.split_once(" would be exceeded by ")?;
     if limit.is_empty()
@@ -541,11 +538,11 @@ fn runtime_conflict_trace_is_closed_correlatable_and_bounded() {
     assert!(line.contains(&rrflow_core::digest::sha256_hex(b"synthetic-secret-key")));
     assert!(!line.contains("synthetic-secret-key"));
     for invalid in [
-        "StorageConflict(\"runtime commit conflict: expected cursor 07, actual cursor 9\")",
-        "StorageConflict(\"runtime commit conflict: expected cursor 7, actual cursor 9 secret\")",
-        "StorageConflict(\"runtime commit conflict: expected cursor -1, actual cursor 9\")",
-        "StorageConflict(\"runtime commit conflict: expected cursor 18446744073709551616, actual cursor 9\")",
-        "StorageConflict(\"runtime schema conflict: expected revision 7, actual revision 9\")",
+        "storage conflict: runtime commit conflict: expected cursor 07, actual cursor 9",
+        "storage conflict: runtime commit conflict: expected cursor 7, actual cursor 9 secret",
+        "storage conflict: runtime commit conflict: expected cursor -1, actual cursor 9",
+        "storage conflict: runtime commit conflict: expected cursor 18446744073709551616, actual cursor 9",
+        "storage conflict: runtime schema conflict: expected revision 7, actual revision 9",
     ] {
         assert!(runtime_conflict_trace(&api(invalid), "key", 7, &counter).is_none());
     }
@@ -647,14 +644,14 @@ fn pinned_read_denial_reports_only_exact_numeric_resource_values() {
         Some((4_294_967_296, 4_294_967_297))
     );
     for invalid in [
-        "StorageAdmission(\"projected-read pinned_bytes limit 5 would be exceeded by 6 private\")",
-        "StorageAdmission(\"projected-read pinned_bytes limit 5 would be exceeded by 5\")",
-        "StorageAdmission(\"projected-read pinned_bytes limit 18446744073709551616 would be exceeded by 7\")",
-        "StorageAdmission(\"projected-read pinned_bytes limit 5 would be exceeded by -1\")",
-        "StorageAdmission(\"projected-read pinned_bytes limit 05 would be exceeded by 6\")",
-        "StorageAdmission(\"projected-read pinned_bytes limit 0 would be exceeded by 6\")",
-        "StorageAdmission(\"projected-read runs limit 5 would be exceeded by 6\")",
-        "StorageAdmission(\"projected-read pinned_bytes limit 5 would be exceeded by 6\")suffix",
+        "storage admission: projected-read pinned_bytes limit 5 would be exceeded by 6 private",
+        "storage admission: projected-read pinned_bytes limit 5 would be exceeded by 5",
+        "storage admission: projected-read pinned_bytes limit 18446744073709551616 would be exceeded by 7",
+        "storage admission: projected-read pinned_bytes limit 5 would be exceeded by -1",
+        "storage admission: projected-read pinned_bytes limit 05 would be exceeded by 6",
+        "storage admission: projected-read pinned_bytes limit 0 would be exceeded by 6",
+        "storage admission: projected-read runs limit 5 would be exceeded by 6",
+        "storage admission: projected-read pinned_bytes limit 5 would be exceeded by 6suffix",
     ] {
         assert_eq!(pinned_read_denial(invalid), None, "accepted malformed denial");
     }
@@ -711,18 +708,15 @@ fn diagnostic_labels_distinguish_storage_conflicts_without_private_data() {
         assert!(!encoded.contains("secret"));
     }
     for malformed in [
-        "StorageConflict(\"runtime commit conflict: expected cursor not-a-number, actual cursor 9\")",
-        "StorageConflict(\"runtime commit conflict: expected cursor 01, actual cursor 9\")",
-        "StorageConflict(\"runtime commit conflict: expected cursor 18446744073709551616, actual cursor 9\")",
-        "StorageConflict(\"unknown private secret\")",
-        "StorageConflict(\"runtime schema conflict: expected revision 1, actual revision 2\")suffix",
+        "storage conflict: runtime commit conflict: expected cursor not-a-number, actual cursor 9",
+        "storage conflict: runtime commit conflict: expected cursor 01, actual cursor 9",
+        "storage conflict: runtime commit conflict: expected cursor 18446744073709551616, actual cursor 9",
+        "storage conflict: unknown private secret",
+        "storage conflict: runtime schema conflict: expected revision 1, actual revision 2suffix",
     ] {
         assert_eq!(engine_error_label(malformed), Some("storage-conflict"));
     }
-    assert_eq!(
-        engine_error_label("StorageConflictSecret(\"private\")"),
-        None
-    );
+    assert_eq!(engine_error_label("storage conflicts: private"), None);
 }
 
 #[test]
@@ -762,14 +756,14 @@ fn diagnostic_labels_attribute_read_pressure_without_changing_internal_semantics
         assert_eq!(engine_error_label(&admission.to_string()), Some(label));
         assert_eq!(
             engine_error_label(&format!(
-                "Storage(\"projected-read {} limit private secret\")",
+                "storage: projected-read {} limit private secret",
                 resource.as_str()
             )),
             Some(label)
         );
         assert_eq!(
             engine_error_label(&format!(
-                "Storage(\"projected-read {}_private limit secret\")",
+                "storage: projected-read {}_private limit secret",
                 resource.as_str()
             )),
             Some("storage")
@@ -805,13 +799,13 @@ fn diagnostic_labels_attribute_read_pressure_without_changing_internal_semantics
         assert_eq!(error.kind(), rrd_engine::ServiceErrorKind::Internal);
         assert_eq!(engine_error_label(&error.to_string()), Some(label));
     }
-    assert_eq!(engine_error_label("StorageSecret(\"private\")"), None);
+    assert_eq!(engine_error_label("storages: private"), None);
     assert_eq!(
-        engine_error_label("Storage(\"substrate: private secret\")"),
+        engine_error_label("storage: substrate: private secret"),
         Some("storage-substrate")
     );
     assert_eq!(
-        engine_error_label("Storage(\"private secret\")"),
+        engine_error_label("storage: private secret"),
         Some("storage")
     );
 }
@@ -859,7 +853,7 @@ fn read_admission_uses_real_store_error_labels_without_private_details() {
         assert!(format!("api-resourceexhausted-{expected}:{}", "a".repeat(64)).len() <= 128);
     }
     assert_eq!(
-        engine_error_label("StorageAdmission(\"projected-read runs_private limit secret\")"),
+        engine_error_label("storage admission: projected-read runs_private limit secret"),
         Some("storage-admission")
     );
 }
@@ -885,7 +879,7 @@ fn diagnostic_labels_identify_control_state_capacity_from_the_real_validator() {
         Some("control-state-size")
     );
     assert_eq!(
-        engine_error_label("Storage(\"substrate: control state exceeds one MiB private\")"),
+        engine_error_label("storage: substrate: control state exceeds one MiB private"),
         Some("storage-substrate")
     );
 }
@@ -902,7 +896,7 @@ fn diagnostic_labels_never_copy_server_details_or_imply_outcomes() {
     ] {
         assert_eq!(
             engine_error_label(&format!(
-                "StorageAdmission(\"maintenance {resource} limit secret suffix\")"
+                "storage admission: maintenance {resource} limit secret suffix"
             )),
             Some(label)
         );
@@ -910,38 +904,38 @@ fn diagnostic_labels_never_copy_server_details_or_imply_outcomes() {
         assert!(format!("api-resourceexhausted-{label}:{}", "a".repeat(64)).len() <= 128);
     }
     assert_eq!(
-        engine_error_label("StorageAdmission(\"maintenance input_bytes_private limit secret\")"),
+        engine_error_label("storage admission: maintenance input_bytes_private limit secret"),
         Some("storage-admission-maintenance")
     );
     assert_eq!(
-        engine_error_label("StorageAdmission(\"mutable secret suffix\")"),
+        engine_error_label("storage admission: mutable secret suffix"),
         Some("storage-admission-mutable")
     );
     assert_eq!(
-        engine_error_label("StorageAdmission(\"transaction admission secret suffix\")"),
+        engine_error_label("storage admission: transaction admission secret suffix"),
         Some("storage-admission-queue")
     );
     assert_eq!(
-        engine_error_label("StorageAdmission(\"transaction secret suffix\")"),
+        engine_error_label("storage admission: transaction secret suffix"),
         Some("storage-admission-transaction")
     );
     assert_eq!(
-        engine_error_label("TransactionQuota"),
+        engine_error_label("transaction quota reached"),
         Some("transaction-quota")
     );
     assert_eq!(
-        engine_error_label("StorageAdmission(\"private payload\")"),
+        engine_error_label("storage admission: private payload"),
         Some("storage-admission")
     );
     assert_eq!(
-        engine_error_label("ConfigurationLimit(\"private payload\")"),
+        engine_error_label("configuration limit: private payload"),
         Some("configuration-limit")
     );
     for message in [
-        "TransactionQuota private payload",
-        "StorageAdmissionSecret",
+        "transaction quota reached private payload",
+        "storage admissions: secret",
         "private payload",
-        "(StorageAdmission)",
+        "(storage admission)",
     ] {
         assert_eq!(engine_error_label(message), None);
     }
