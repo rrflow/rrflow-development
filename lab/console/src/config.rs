@@ -9,6 +9,10 @@ pub const DEFAULT_ENDPOINT: &str = "127.0.0.1:9477";
 /// Where ad-hoc runs are kept on this machine. `/.rrflow/dev/` is ignored by Git.
 pub const DEFAULT_RUNS_DIR: &str = ".rrflow/dev/console/runs";
 
+/// The baseline runs committed as evidence; the panels show them until this machine has
+/// runs of its own.
+pub const EVIDENCE_RUNS_DIR: &str = "docs/evidence/console-baselines-20261208/runs";
+
 /// The coverage record the panels read. It, not the panel, is the record.
 pub const COVERAGE_FILE: &str = "docs/reference/components/capability-coverage.json";
 
