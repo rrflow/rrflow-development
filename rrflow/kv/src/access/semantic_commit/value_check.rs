@@ -1,5 +1,6 @@
 //! `ASSERT` value checks: every committed value of a property passes each of
-//! its checks, or the commit is refused naming the check.
+//! its checks, or the commit is refused naming the check. A `MATCHES` pattern
+//! compiles on each check; patterns are bounded by `value_pattern`'s limits.
 
 use std::cmp::Ordering;
 
@@ -38,6 +39,12 @@ pub(super) fn check_value(
             RuntimeValueCheck::LengthAtMost(count) => {
                 length(value).is_none_or(|length| length > *count)
             }
+            RuntimeValueCheck::Matches(pattern) => match value {
+                RuntimeValue::String(text) | RuntimeValue::Digest(text) => {
+                    !crate::value_pattern::matches(pattern, text)
+                }
+                _ => true,
+            },
         };
         if failed {
             return Err(rrflow_core::Error::InvalidRuntime {
@@ -88,6 +95,7 @@ fn described(check: &RuntimeValueCheck) -> String {
         ),
         RuntimeValueCheck::LengthAtLeast(count) => format!("LENGTH >= {count}"),
         RuntimeValueCheck::LengthAtMost(count) => format!("LENGTH <= {count}"),
+        RuntimeValueCheck::Matches(pattern) => format!("MATCHES {pattern:?}"),
     }
 }
 

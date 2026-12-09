@@ -1,5 +1,6 @@
-//! `ASSERT` value checks on a field: `name >= 0`, `name IN ("a", "b")` and
-//! `name LENGTH <= 64`, joined with `AND`. rrflowKV enforces them at commit.
+//! `ASSERT` value checks on a field: `name >= 0`, `name IN ("a", "b")`,
+//! `name LENGTH <= 64` and `name MATCHES "^[a-z]+$"`, joined with `AND`.
+//! rrflowKV enforces them at commit.
 
 use super::words::Words;
 use super::*;
@@ -34,6 +35,21 @@ pub(super) fn parse_checks(
                 return Err(words.error("expected , or ) in an IN list"));
             }
             RuntimeValueCheck::OneOf(values)
+        } else if words.keyword("MATCHES") {
+            if !matches!(
+                value_type,
+                RuntimeValueType::String | RuntimeValueType::Digest
+            ) {
+                return Err(words.error(format!(
+                    "MATCHES does not apply to {} fields",
+                    type_word(value_type)
+                )));
+            }
+            let pattern = words.text("a pattern")?;
+            if let Err(refused) = rrflow_kv::value_pattern::compile(&pattern) {
+                return Err(words.error(refused.reason));
+            }
+            RuntimeValueCheck::Matches(pattern)
         } else if words.keyword("LENGTH") {
             if !matches!(
                 value_type,
@@ -55,7 +71,7 @@ pub(super) fn parse_checks(
             let operator = words.word("a comparison")?;
             if !matches!(operator, ">=" | ">" | "<=" | "<") {
                 return Err(words.error(format!(
-                    "unknown comparison {operator:?}; use >=, >, <=, <, IN or LENGTH"
+                    "unknown comparison {operator:?}; use >=, >, <=, <, IN, LENGTH or MATCHES"
                 )));
             }
             if !matches!(
@@ -105,6 +121,7 @@ pub(super) fn checks_text(name: &str, checks: &[RuntimeValueCheck]) -> String {
             ),
             RuntimeValueCheck::LengthAtLeast(count) => format!("{field} LENGTH >= {count}"),
             RuntimeValueCheck::LengthAtMost(count) => format!("{field} LENGTH <= {count}"),
+            RuntimeValueCheck::Matches(pattern) => format!("{field} MATCHES {}", quote(pattern)),
         })
         .collect::<Vec<_>>();
     format!(" ASSERT {}", clauses.join(" AND "))

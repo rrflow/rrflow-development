@@ -429,6 +429,7 @@ pub(super) fn encode_property_schemas(
                     OneOf(values) => (4, RuntimeValue::List(values.clone())),
                     LengthAtLeast(count) => (5, RuntimeValue::Unsigned(*count)),
                     LengthAtMost(count) => (6, RuntimeValue::Unsigned(*count)),
+                    Matches(pattern) => (7, RuntimeValue::String(pattern.clone())),
                 };
                 out.push(tag);
                 encode_value(out, &value);
