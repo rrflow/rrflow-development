@@ -37,6 +37,10 @@
 - The workflows still declare a `merge_group` trigger and cache rules for it. They no longer fire and were not removed here.
 - Most of `docs/operations/ci.md` still describes the queue; one invariant says it is gone and dates the rest.
 
+## Follow-up, 2026-12-09
+
+Removing the queue left Connectome `main` untested after a merge, because its CI ran only on pull requests and queue candidates. The owner answered "YES" to a run on each push to `main`; Connectome pull request #158 adds it and drops the unused `merge_group` trigger there. `python scripts/ci/test_merge_alarm.py` in Connectome passed.
+
 ## Roadmap and POA&M
 
 No status change.

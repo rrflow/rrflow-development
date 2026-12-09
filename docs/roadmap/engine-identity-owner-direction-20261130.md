@@ -459,6 +459,14 @@ To the two questions the record asked on 2026-12-08:
 | "WHY THE FUCK IS MY UI COLORS AND ALL CONSTANTLY FUCKING CHANGING … STAYING FUCKING CONSISTENT" | The colours and the established UI do not change unless the owner asks | The colours did not change on Connectome `main`: a desktop capture of `d3f23945` on 2026-12-09 shows the same dark teal and burnt orange as the capture of 2026-12-08 and the stored `teal-orange` baseline, and the theme file was last changed on 2026-11-11. What did change in a day: twenty merges to Connectome `main`, which removed the Embed entry from the sidebar, added a Backups tab and put the open view in the window title. Which build the owner saw other colours in is not known |
 | "CANCEL THIS DOUBLE BULLSHIT" | The merge queue and its second run of every check are removed | Done on 2026-12-09 in both repositories: the `merge_queue` rule is gone from each ruleset and the other rules stand. Five Connectome pull requests the queue had thrown out then merged on their one green run |
 
+Later on 2026-12-09, asked whether Connectome's CI should run on each push to its `main`, since removing the queue left nothing testing the merged result there, the owner answered:
+
+> YES
+
+Connectome pull request #158 adds that run; a failed one opens the `Main is red` alarm. This replaces the 2026-12-02 decision that Connectome `main` had no run of its own, which held only while the queue tested the merged commit. The engine repository already ran CI on every push to `main`.
+
+The owner also asked why engine pull request #584 failed "if the CI is suppose to weaken when duplicating". It was not the removed second run: #584 gave `rrflow-ql` its first optional feature, and the CI policy requires every crate that declares one to be listed in the optional-feature job. The crate was added to that job on the pull request's branch and it merged.
+
 Still not built, from 2026-12-08: direction control between projects in Connectome, a namespace list, and one engine for several projects in Connectome. The Home screen still says "Running another project in parallel does not share its records, credentials, or context" (`connectome/src/features/runtime/shell/workspace.tsx`), which is true of the code and is the text the owner objected to.
 
 ## What it changes
@@ -583,6 +591,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Sixteenth change, 2026-12-09: Connectome's CI runs on each push to its `main` (owner: "YES"), replacing the 2026-12-02 decision.
 - Fifteenth change, 2026-12-09: the owner's answers. The deleted Connectome screens are rebuilt natively. The merge queue is removed: `AGENTS.md` and [CI operations](../operations/ci.md) no longer tell a session to use it.
 - Fourteenth change, 2026-12-08: the owner's later messages of that day. Recorded: Connectome owns direction control between projects; the text on three screens is true of code that is behind the direction; every open version was landed; Connectome #136 deleted the inherited screens instead of converting them, against the in-place rule. Two questions are asked.
 - Thirteenth change, 2026-12-08: the owner's messages of 2026-12-06 and 2026-12-08. The cap on open pull requests and the `integration` label are removed from `AGENTS.md`, [CI operations](../operations/ci.md#pull-request-limits), the check and its tests.
