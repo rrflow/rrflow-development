@@ -55,6 +55,7 @@ impl From<serde_json::Error> for Error {
     }
 }
 
+#[cfg(feature = "execution")]
 impl From<rrflow_arrow::Error> for Error {
     fn from(value: rrflow_arrow::Error) -> Self {
         match value {

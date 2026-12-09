@@ -622,6 +622,7 @@ jobs:
           - rrflow-cld
           - rrflow-cli
           - rrflow-vector
+          - rrflow-ql
     env:
       CARGO_BUILD_JOBS: "2"
       CARGO_PROFILE_TEST_DEBUG: "0"
@@ -646,6 +647,11 @@ jobs:
         run: cargo test -p ${{ matrix.package }} --all-targets ${{ matrix.package == 'rrflow-cli' && '--features cld-parquet,cld-vortex' || '--all-features' }} --locked --no-fail-fast
       - name: Deny package optional-feature warnings
         run: cargo clippy -p ${{ matrix.package }} --all-targets ${{ matrix.package == 'rrflow-cli' && '--features cld-parquet,cld-vortex' || '--all-features' }} --locked -- -D warnings
+      # rrflow-ql's one feature is its executor, on by default. The build this
+      # feature exists for is the one without it: the syntax alone.
+      - name: Build rrflowQL's syntax without its executor
+        if: ${{ matrix.package == 'rrflow-ql' }}
+        run: cargo clippy -p rrflow-ql --lib --no-default-features --locked -- -D warnings
 
   pgvector-feature:
     name: optional feature (rrflow-knowledge)

@@ -6,22 +6,40 @@ license.workspace = true
 publish.workspace = true
 description = "rrflowQL syntax, catalog binding, deterministic planning, and execution."
 
+[features]
+# The query planner and executor. Without it the crate is rrflowQL's syntax:
+# a client parses and prints schema and query text with the engine's grammar.
+default = ["execution"]
+execution = [
+    "dep:rrflow-tx",
+    "dep:rrflow-arrow",
+    "dep:datafusion",
+    "dep:datafusion-datasource",
+    "dep:datafusion-session",
+    "dep:futures",
+    "dep:futures-timer",
+    "dep:async-trait",
+    "dep:async-graphql-parser",
+    "dep:async-graphql-value",
+    "dep:tokio",
+]
+
 [dependencies]
-rrflow-tx = { workspace = true }
-rrflow-arrow = { workspace = true }
+rrflow-tx = { workspace = true, optional = true }
+rrflow-arrow = { workspace = true, optional = true }
 rrflow-core = { workspace = true }
 rrflow-kv = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true, features = ["raw_value"] }
-datafusion = { version = "=55.0.0", default-features = false, features = ["recursive_protection"] }
-datafusion-datasource = "=55.0.0"
-datafusion-session = "=55.0.0"
-futures = "0.3"
-futures-timer = "3"
-async-trait = "0.1"
-async-graphql-parser = "=7.2.1"
-async-graphql-value = "=7.2.1"
-tokio = { version = "1", features = ["fs", "rt", "time"] }
+datafusion = { version = "=55.0.0", default-features = false, features = ["recursive_protection"], optional = true }
+datafusion-datasource = { version = "=55.0.0", optional = true }
+datafusion-session = { version = "=55.0.0", optional = true }
+futures = { version = "0.3", optional = true }
+futures-timer = { version = "3", optional = true }
+async-trait = { version = "0.1", optional = true }
+async-graphql-parser = { version = "=7.2.1", optional = true }
+async-graphql-value = { version = "=7.2.1", optional = true }
+tokio = { version = "1", features = ["fs", "rt", "time"], optional = true }
 unicode-normalization = { workspace = true }
 
 [dev-dependencies]
