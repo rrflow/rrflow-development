@@ -18,7 +18,7 @@ Research decision: none. Trace and debugging decision: none.
 
 | Was | Is |
 |---|---|
-| `impl Display for ServiceError`: `_ => write!(f, "{self:?}")` | a sentence for each of the 61 variants; enum payloads such as a reasoning-budget stop print as words (`step limit`) |
+| `impl Display for ServiceError`: `_ => write!(f, "{self:?}")` | a sentence for each of the 60 variants; enum payloads such as a reasoning-budget stop print as words (`step limit`) |
 | `rrflow/cli/tests/support/sustained/workload.rs` classified refusals by the debug spelling (`StorageConflict("…")`) | the same closed grammar over the plain prefixes (`storage conflict: …`); every malformed-input case is kept |
 
 ## Verification (Linux, local)
