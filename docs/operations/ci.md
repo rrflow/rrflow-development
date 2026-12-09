@@ -1074,7 +1074,7 @@ Public visibility exposes this control on the current hosting tier. `main`
 is protected with these invariants:
 
 - pull requests and the stable `pipeline / ci-gate` check are required;
-- the merge queue is required;
+- the merge queue is **not** required since 2026-12-09. The owner removed it: "AND YES […] CANCEL THIS DOUBLE BULLSHIT". Every pull request ran its checks twice, once as a candidate and once in the queue, and the queue removed any pull request stacked on another (`INVALID_MERGE_COMMIT`). The `merge_queue` rule is gone from the ruleset of this repository (`25439032`) and of Connectome's (`25803168`); the other rules are unchanged. A pull request merges when its one run of `pipeline / ci-gate` is green. Sections of this record that describe the queue, its `merge_group` runs and its dequeue alarm describe what stood before that date; the workflows still declare the `merge_group` trigger, which no longer fires. What is given up: two pull requests that each pass alone and break together now reach `main`, and the `Main is red` alarm is what reports it;
 - force pushes and deletion are denied; and
 - Actions must require immutable full-SHA references (enforced in this
   checkout by `scripts/ci/check_workflow.py`; the hosted repository setting is

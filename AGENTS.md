@@ -11,10 +11,11 @@
 >   and no second implementation.** Replace the old path completely; carry the
 >   reusable behavior and tests into the one canonical boundary.
 > - **Every bounded package is one short-lived branch off `main`, one pull
->   request, merged through the merge queue only when `pipeline / ci-gate` is
->   green.** A direct push to `main` is not a landing path. The branch is
+>   request, merged when `pipeline / ci-gate` is green.** Its checks run once:
+>   the merge queue and its second run were removed by the owner on 2026-12-09.
+>   A direct push to `main` is not a landing path. The branch is
 >   deleted when the pull request merges.
-> - **A failure is loud.** A failed candidate, a dequeue or a red `main` opens
+> - **A failure is loud.** A failed candidate or a red `main` opens
 >   a `merge-blocked` or `Main is red` issue that mentions the author and
 >   assigns the owner (GitHub `EonsofStupid`). An open alarm is repaired
 >   before new work.
@@ -97,7 +98,7 @@ The public `rrflow/rrflow-development` repository is the only push target for
 incremental pre-release source, evidence, and candidate history. The private
 `rrflow/rrflow` repository is the official promotion target, not a development
 remote. During pre-release, a change reaches `main` only as a pull request
-merged through the queue on a green development gate. Before every push,
+merged on a green development gate. Before every push,
 resolve the destination URL and record its remote, ref, and exact revision. Do
 not push a source ref, tag, binary, artifact, or release to the official
 repository until every Gate J prerequisite passes and the repository owner
@@ -194,7 +195,7 @@ Each bounded package lands as one pull request. Its journal carries the
 change brief: owning outcome and roadmap item, current and target behavior,
 exact scope, failure oracle, acceptance commands, research and
 trace/resource/debug decisions, and stop conditions. The development gate in
-`docs/operations/ci.md` runs on every candidate and on the merge queue.
+`docs/operations/ci.md` runs once on every candidate.
 An open `merge-blocked` or `Main is red` issue means a candidate or `main` is
 failing its gate; repair it before starting new work.
 Derive mechanical baseline and navigation facts with repository tooling; authors
@@ -215,8 +216,9 @@ lands first. A session ends only
 when `python3 scripts/ci/check_session_end.py` passes: the worktree is clean,
 nothing is stashed or held in an archive ref, every local branch is pushed and
 has an open pull request, and no branch already merged into `main` is left
-behind. Agents open pull requests and enable auto-merge; the merge queue
-merges, and the owner decides everything the gate cannot. The evidence behind
+behind. Agents open pull requests and enable auto-merge (`gh pr merge <n>
+--auto --merge`); the pull request merges when its gate is green, and the
+owner decides everything the gate cannot. The evidence behind
 these checks is in
 [CI and runner operations](docs/operations/ci.md#pull-request-limits).
 
