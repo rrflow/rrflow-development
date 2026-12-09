@@ -1,10 +1,10 @@
 //! The console's commands and their arguments.
 
-use crate::config::{Workload, COVERAGE_FILE, DEFAULT_ENDPOINT, DEFAULT_RUNS_DIR};
+use crate::config::{Workload, COVERAGE_FILE, DEFAULT_ENDPOINT};
 use crate::defaults::{self, Suggestion};
 use crate::engine::ProjectAccess;
 use crate::error::{Error, Result};
-use crate::{baseline, coverage, measure, panel, run, server};
+use crate::{baseline, coverage, measure, panel, repository, run, server};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -24,7 +24,10 @@ pub const USAGE: &str = "usage: rrflow-lab-console <command> [options]
   serve [--runs DIR] [--suggestion FILE] [--port N] [--repository DIR]
       Serve the panels on 127.0.0.1, rendered again on every reload.
 
---runs defaults to .rrflow/dev/console/runs; --suggestion to <runs>/../suggested-defaults.json.";
+--repository defaults to the checkout around the current folder, else the one the console
+was built from. --runs defaults to .rrflow/dev/console/runs in that checkout, or to the
+committed baseline runs while that folder has none. --suggestion defaults to
+<runs>/../suggested-defaults.json.";
 
 struct Arguments {
     values: BTreeMap<String, String>,
@@ -57,10 +60,6 @@ impl Arguments {
 
     fn get(&self, name: &str) -> Option<&str> {
         self.values.get(name).map(String::as_str)
-    }
-
-    fn path(&self, name: &str, default: &str) -> PathBuf {
-        PathBuf::from(self.get(name).unwrap_or(default))
     }
 
     fn flag(&self, name: &str) -> bool {
@@ -116,8 +115,11 @@ pub fn main(arguments: &[String]) -> Result<()> {
         return Err(Error::Usage(USAGE.into()));
     };
     let arguments = Arguments::parse(rest, &["smoke"])?;
-    let repository = arguments.path("repository", ".");
-    let runs = arguments.path("runs", DEFAULT_RUNS_DIR);
+    let repository = match arguments.get("repository") {
+        Some(path) => PathBuf::from(path),
+        None => repository::root(&std::env::current_dir()?)?,
+    };
+    let runs = repository::runs_to_save(&repository, arguments.get("runs"));
     match command.as_str() {
         "coverage" => {
             let record = coverage::read(&repository.join(COVERAGE_FILE))?;
@@ -160,7 +162,10 @@ pub fn main(arguments: &[String]) -> Result<()> {
                     .collect::<Result<Vec<_>>>()?,
             };
             let revision = revision(&repository);
-            let work = arguments.path("work", ".rrflow/dev/console/work");
+            let work = arguments.get("work").map_or_else(
+                || repository.join(".rrflow/dev/console/work"),
+                PathBuf::from,
+            );
             let options = baseline::Options {
                 rrflow: Path::new(rrflow),
                 repository: &repository,
@@ -177,6 +182,7 @@ pub fn main(arguments: &[String]) -> Result<()> {
         }
         "suggest" => write_suggestion(&runs, &suggestion_path(&arguments, &runs)),
         "panels" => {
+            let runs = repository::runs_to_show(&repository, arguments.get("runs"))?;
             let page = render(&repository, &runs, &suggestion_path(&arguments, &runs))?;
             match arguments.get("out") {
                 Some(out) => std::fs::write(out, page).map_err(|error| Error::io(out, error)),
@@ -187,7 +193,10 @@ pub fn main(arguments: &[String]) -> Result<()> {
             }
         }
         "serve" => {
+            let runs = repository::runs_to_show(&repository, arguments.get("runs"))?;
             let suggestion = suggestion_path(&arguments, &runs);
+            progress(&format!("checkout {}", repository.display()));
+            progress(&format!("runs {}", runs.display()));
             let port = arguments.number("port", 9479)?;
             server::serve(port, &|| render(&repository, &runs, &suggestion), &progress)
         }

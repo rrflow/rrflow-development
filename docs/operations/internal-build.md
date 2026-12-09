@@ -43,6 +43,14 @@ the run instead of being recorded. A run is saved as one JSON file under
 `--smoke` runs a small workload for a quick look; it is never a source of a
 default.
 
+The console finds the checkout from the folder it is started in, or above it, and
+otherwise from the checkout it was built from; `--repository DIR` overrides both.
+Until this machine has runs of its own, `serve` and `panels` show the baseline
+runs committed under
+[`docs/evidence/console-baselines-20261208/runs/`](../evidence/console-baselines-20261208/README.md),
+and say so when they start. New runs are always saved to the local folder, never
+to the evidence.
+
 ## Baselines and suggested defaults
 
 ```sh

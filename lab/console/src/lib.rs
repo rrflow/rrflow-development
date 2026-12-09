@@ -18,5 +18,6 @@ pub mod host;
 pub mod latency;
 pub mod measure;
 pub mod panel;
+pub mod repository;
 pub mod run;
 pub mod server;
