@@ -445,6 +445,22 @@ Asked, not decided:
 - Whether the deleted screens are restored from `40af1927` and converted in place one by one, or stay deleted and are rebuilt natively from the ledger's rows.
 - Whether the merge queue's second run of every check is removed, so a pull request runs its checks once.
 
+### The owner's answers of 2026-12-09
+
+To the two questions the record asked on 2026-12-08:
+
+> REBUIOLD THEM NATIVELY […] THAT WAS THE FUCKING ENTIRE PURPOSE […] AND WHY THE FUCK IS MY UI COLORS AND ALL CONSTANTLY FUCKING CHANGING WHY ARE YOU NOT STAYING FUCKING CONSISTENT
+
+> AND YES […] CANCEL THIS DOUBLE BULLSHIT
+
+| The owner's words | What it settles | On 2026-12-09 |
+|---|---|---|
+| "REBUIOLD THEM NATIVELY … THAT WAS THE FUCKING ENTIRE PURPOSE" | The screens Connectome #136 deleted are rebuilt natively on RRFlow, not restored from the inherited code. The statement of 2026-12-07 stands as it was read; the in-place rule of 2026-11-30 and 2026-12-01 no longer applies to those screens, because the inherited code is gone | Another session's Connectome pull requests #139 to #153 are doing this (table designer sections, schema diagram, sidebar, view routing, the API reference's language commands). Connectome's ledger reads 154 of 348 capabilities not yet native, down from 240 on 2026-12-08 |
+| "WHY THE FUCK IS MY UI COLORS AND ALL CONSTANTLY FUCKING CHANGING … STAYING FUCKING CONSISTENT" | The colours and the established UI do not change unless the owner asks | The colours did not change on Connectome `main`: a desktop capture of `d3f23945` on 2026-12-09 shows the same dark teal and burnt orange as the capture of 2026-12-08 and the stored `teal-orange` baseline, and the theme file was last changed on 2026-11-11. What did change in a day: twenty merges to Connectome `main`, which removed the Embed entry from the sidebar, added a Backups tab and put the open view in the window title. Which build the owner saw other colours in is not known |
+| "CANCEL THIS DOUBLE BULLSHIT" | The merge queue and its second run of every check are removed | Done on 2026-12-09 in both repositories: the `merge_queue` rule is gone from each ruleset and the other rules stand. Five Connectome pull requests the queue had thrown out then merged on their one green run |
+
+Still not built, from 2026-12-08: direction control between projects in Connectome, a namespace list, and one engine for several projects in Connectome. The Home screen still says "Running another project in parallel does not share its records, credentials, or context" (`connectome/src/features/runtime/shell/workspace.tsx`), which is true of the code and is the text the owner objected to.
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -567,6 +583,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Fifteenth change, 2026-12-09: the owner's answers. The deleted Connectome screens are rebuilt natively. The merge queue is removed: `AGENTS.md` and [CI operations](../operations/ci.md) no longer tell a session to use it.
 - Fourteenth change, 2026-12-08: the owner's later messages of that day. Recorded: Connectome owns direction control between projects; the text on three screens is true of code that is behind the direction; every open version was landed; Connectome #136 deleted the inherited screens instead of converting them, against the in-place rule. Two questions are asked.
 - Thirteenth change, 2026-12-08: the owner's messages of 2026-12-06 and 2026-12-08. The cap on open pull requests and the `integration` label are removed from `AGENTS.md`, [CI operations](../operations/ci.md#pull-request-limits), the check and its tests.
 - Thirteenth change, 2026-12-05: the owner's answer on the parse worker's memory limit. The [parse worker cgroup journal](../evidence/change-journals/repository/parse-worker-cgroup-memory-20261205.md) records the change.
