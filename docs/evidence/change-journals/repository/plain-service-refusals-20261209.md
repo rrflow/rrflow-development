@@ -24,3 +24,38 @@ Research decision: none. Trace and debugging decision: none.
 ## Verification (Linux, local)
 
 - `cargo test -p rrflow-cli --no-fail-fast`: 83 passed, 0 failed.
+- `cargo test -p rrd-engine --no-fail-fast`: library 534 passed, 1 failed, 11
+  ignored on the first run. The failure was
+  `engram_control::a_foreign_distribution_cannot_back_up_a_managed_instance`,
+  which asserted the debug name `ProjectBindingMismatch`. It now asserts the
+  sentence `project binding mismatch`; `cargo test -p rrd-engine --lib
+  engram_control` passed 4 of 4. Every rrd-engine integration target passed.
+- `cargo test -p rrd-server --no-fail-fast`: all targets passed.
+- `cargo test -p rrd-client --no-fail-fast`: all targets passed, 1 ignored.
+- `cargo test -p rrflow-lab-qualification-storage --no-fail-fast`: all targets
+  passed.
+- `cargo fmt --all --check` and `cargo clippy --workspace --all-targets
+  --locked -- -D warnings`: clean.
+- `scripts/ci` checks `check_architecture`, `check_code_shape`,
+  `check_documentation`, `check_generated_surfaces`, `check_workflow`,
+  `check_capability_coverage`, `check_read_closure` and
+  `check_selected_tests`: all passed.
+
+## Live run
+
+The ASSERT demo (seven refused writes through a live RRD over HTTP) was run
+again on this branch's `rrflow` binary. Before this change each refusal's
+`message` read `Query("record type prompt property ...")`. Now each reads, for
+example:
+
+```
+HTTP 400: {"code": "invalid_argument", "message": "query: record type prompt property \"score\" value -1 fails ASSERT >= 0", "retryable": false}
+```
+
+Not changed: a parse refusal reads `query: query parse error at byte 56: ...`,
+which repeats "query" because rrflowQL's own error text starts with it. That is
+rrflowQL's message, left for its own change.
+
+## Not run
+
+The full workspace test suite was not run locally; candidate CI runs it.

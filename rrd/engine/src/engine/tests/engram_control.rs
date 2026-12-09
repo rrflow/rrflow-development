@@ -127,7 +127,7 @@ fn a_foreign_distribution_cannot_back_up_a_managed_instance() {
 
     assert_eq!(error.kind, DriverErrorKind::Permanent);
     assert!(
-        error.message.contains("ProjectBindingMismatch"),
+        error.message.contains("project binding mismatch"),
         "{}",
         error.message
     );
