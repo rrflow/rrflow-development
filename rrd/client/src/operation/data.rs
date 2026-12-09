@@ -51,6 +51,58 @@ impl RrdClient {
             .await
     }
 
+    /// Builds or reuses one query index over a definition query. The request
+    /// needs an idempotency key: the same key and request replay the index
+    /// that key built. A full-text configuration needs kind `bm25`.
+    pub async fn ensure_query_index(
+        &self,
+        session: &Session,
+        request: rrd_contract::EnsureQueryIndex,
+        options: RequestOptions,
+    ) -> Result<rrd_contract::EnsureQueryIndexResult> {
+        request.validate().map_err(contract)?;
+        let index_id = request.index_id.clone();
+        let result: rrd_contract::EnsureQueryIndexResult = self
+            .session_call(
+                Method::POST,
+                "/v1/query/indexes/ensure",
+                session,
+                request,
+                options,
+                true,
+            )
+            .await?;
+        if result.index.index_id != index_id {
+            return Err(Error::ResponseIdentityMismatch);
+        }
+        Ok(result)
+    }
+
+    /// The query indexes of one scope, with each one's generation and state.
+    pub async fn list_query_indexes(
+        &self,
+        session: &Session,
+        request: rrd_contract::ListQueryIndexes,
+        options: RequestOptions,
+    ) -> Result<rrd_contract::QueryIndexCatalogueSnapshot> {
+        request.validate().map_err(contract)?;
+        let scope = request.scope.clone();
+        let result: rrd_contract::QueryIndexCatalogueSnapshot = self
+            .session_call(
+                Method::POST,
+                "/v1/query/indexes/list",
+                session,
+                request,
+                options,
+                false,
+            )
+            .await?;
+        if result.scope != scope {
+            return Err(Error::ResponseIdentityMismatch);
+        }
+        Ok(result)
+    }
+
     /// Execute typed rrflowQL mutations through the same session transaction
     /// authority as begin/commit/abort. Preserve the idempotency key on retry.
     pub async fn execute_query_transaction(
