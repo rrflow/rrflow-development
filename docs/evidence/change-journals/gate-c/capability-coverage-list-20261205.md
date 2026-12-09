@@ -30,7 +30,8 @@ rrflowQL against SurrealQL 3.2.4, 56 rows: 16 built, 15 partial, 23 missing, 2 r
 - **Built:** filters, logic, ordering, paging, counting, projection, EXPLAIN, bi-temporal reads, reads by identity and by identity range, time series and geo, transactions, unique values, schema changes checked against data, traversal, GraphQL.
 - **Partial, with the increment that closes each:** field types, required fields, strict tables, edge endpoints and on-delete are enforced but not declared in rrflowQL (I4); recursive paths, traversal into joins and record links (I6); one-word full-text and its analyzer (I10); live queries and row and field policy (I9); parameters, budgets, writes and index operations exist outside the language (unassigned).
 - **Missing:** value checks and richer types (I5), GROUP BY and aggregates (I8), edge filters, patterns and shortest path (I6), nearest-neighbour, hybrid search and vector functions (I7), and, unassigned, defaults, events, user functions, parameters, sequences, subqueries, computed fields, the function library, control flow, introspection, HTTP endpoints, file buckets and extensions.
-- **Rejected:** users and access methods (RRFlow does no auth), namespaces and databases (RRFlow scopes by project and domain, POAM-098).
+- **Rejected:** namespaces and databases (RRFlow scopes by project and domain, POAM-098).
+- **Corrected on 2026-12-07:** this list first also rejected users and access methods, saying RRFlow does no auth. No owner words said that. The owner said on 2026-12-07 that RRFlow has its own logins, passwords and accounts ([owner direction](../../../roadmap/access-and-query-owner-direction-20261207.md)); the row is now missing.
 
 ## Verification
 

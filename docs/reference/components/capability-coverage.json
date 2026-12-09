@@ -876,10 +876,11 @@
           "group": "security",
           "capability": "Users, sign-in and access methods",
           "reference_term": "DEFINE USER, DEFINE ACCESS",
-          "status": "rejected",
+          "status": "missing",
           "rrflow_form": "",
           "proof": [],
-          "note": "Owner: RRFlow does no auth; an upstream identity provider does."
+          "closes_in": "unassigned",
+          "note": "Owner, 2026-12-07: RRFlow has its own logins, passwords and accounts, with record users, JWT access, system access with RBAC and bearer access. Bearer access and parts of RBAC and JWT exist outside the language; accounts, passwords and record users do not."
         },
         {
           "id": "scope.namespaces",

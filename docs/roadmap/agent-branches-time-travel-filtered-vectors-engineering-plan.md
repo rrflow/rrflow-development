@@ -15,7 +15,7 @@ Three features, each "fully implemented as a true senior dev would", measured in
 
 And two baselines: **rrflowLSM** "aiming to beat fjall first benchmark", and **rrflowCLD** with "paraquet/vortex interchangeable so we can determine the best one to absorb and make native".
 
-Rules that bind every increment: one increment is one pull request and one decision; Qdrant and fjall are studied, never depended on or copied, and their names stay out of engine product files; vectors are evidence, not truth; the engine does no authentication; pre-release means the old path is replaced, not kept beside the new one.
+Rules that bind every increment: one increment is one pull request and one decision; Qdrant and fjall are studied, never depended on or copied, and their names stay out of engine product files; vectors are evidence, not truth; RRFlow has its own accounts and access ([owner, 2026-12-07](access-and-query-owner-direction-20261207.md)); pre-release means the old path is replaced, not kept beside the new one.
 
 ## 2. What exists today, per crate
 

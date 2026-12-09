@@ -1,0 +1,44 @@
+# Format of one rule entry under docs/reference/rules/.
+# Owner: docs/reference/rules/README.md. A tool reads the first twelve lines of
+# an entry as "**Field:** value" pairs and checks them against this file.
+
+schema_version = 1
+
+[fields.Status]
+required = true
+starts_with = ["active", "historical"]
+
+[fields.Coordinate]
+required = true
+pattern = '^`rrflow://rrflow-instance/data/reference/rules/[a-z0-9/-]+`$'
+
+[fields.Owner]
+required = true
+
+[fields.Kind]
+required = true
+values = ["vision", "architecture", "engine", "process", "decision", "quote", "todo"]
+
+[fields.Provenance]
+required = true
+# The first word decides; a mixed entry adds "; " and says which part is which.
+values = ["owner-quoted", "owner-approved", "ai-authored", "unknown"]
+
+[fields.Enforcement]
+required = true
+# "none yet", or the command that fails when code departs from the entry.
+
+[fields."Map entry"]
+required = true
+
+[kinds]
+vision = { prefix = "VIS", folder = "vision" }
+architecture = { prefix = "ARC", folder = "architecture" }
+engine = { prefix = "ENG", folder = "engine" }
+process = { prefix = "PRC", folder = "process" }
+decision = { prefix = "DEC", folder = "decisions" }
+quote = { prefix = "QTE", folder = "quotes" }
+todo = { prefix = "TODO", folder = "todos" }
+
+[body]
+sections = ["Statement", "Evidence"]
