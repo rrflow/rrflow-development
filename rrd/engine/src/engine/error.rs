@@ -177,24 +177,139 @@ impl ServiceError {
 }
 
 impl fmt::Display for ServiceError {
+    /// A plain sentence for the person or client reading the refusal: the
+    /// subject, then the detail. The HTTP `code` carries the error's kind.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
+        let (subject, detail): (&str, &str) = match self {
+            Self::Contract(detail) => ("contract", detail),
+            Self::Engram(detail) => ("engram", detail),
+            Self::Storage(detail) => ("storage", detail),
+            Self::StorageConflict(detail) => ("storage conflict", detail),
+            Self::StorageAdmission(detail) => ("storage admission", detail),
+            Self::Query(detail) => ("query", detail),
+            Self::Inference(detail) => ("inference", detail),
+            Self::Vector(detail) => ("vector", detail),
+            Self::VectorPressure(detail) => ("vector pressure", detail),
+            Self::Changefeed(detail) => ("changefeed", detail),
+            Self::Subscription(detail) => ("subscription", detail),
+            Self::Backup(detail) => ("backup", detail),
+            Self::Function(detail) => ("function", detail),
+            Self::FunctionLimit(detail) => ("function limit", detail),
+            Self::ConfigurationLimit(detail) => ("configuration limit", detail),
+            Self::ConfigurationUnavailable(detail) => ("configuration unavailable", detail),
+            Self::ConfigurationConflict(detail) => ("configuration conflict", detail),
+            Self::Runtime(detail) => ("runtime", detail),
+            Self::EngramInUse(detail) => {
+                return write!(f, "the installed engram is already open in another process ({detail})")
+            }
+            Self::TransactionSnapshotStale { expected, actual } => {
+                return write!(
+                    f,
+                    "transaction snapshot is stale: read at cursor {expected}, current cursor {actual}"
+                )
+            }
+            Self::ReasoningBudgetStopped(stop) => {
+                return write!(f, "reasoning budget stopped: {}", words(stop))
+            }
+            Self::ReasoningAttemptRecorded { outcome_sha256 } => {
+                return match outcome_sha256 {
+                    Some(digest) => write!(f, "reasoning attempt already recorded with outcome {digest}"),
+                    None => f.write_str("reasoning attempt already recorded"),
+                }
+            }
+            Self::TaskAttemptInvalidated(reason) => {
+                return write!(f, "task attempt invalidated: {}", words(reason))
+            }
+            Self::EndpointCallFailed { reason, execution_may_continue } => {
+                return write!(f, "endpoint call failed: {reason}{}", continuing(*execution_may_continue))
+            }
+            Self::InferenceCancelled { execution_may_continue } => {
+                return write!(f, "inference cancelled{}", continuing(*execution_may_continue))
+            }
+            Self::InferenceDeadlineExceeded { execution_may_continue } => {
+                return write!(f, "inference deadline exceeded{}", continuing(*execution_may_continue))
+            }
+            Self::SubscriptionExpired { requested, retention_floor, head } => {
+                return write!(
+                    f,
+                    "subscription cursor {requested} has expired: retained history starts at {retention_floor}, head is {head}"
+                )
+            }
             Self::ClockUnavailable(failure) => {
-                write!(f, "host clock is unavailable: {failure:?}")
+                return write!(f, "host clock is unavailable: {}", words(failure))
             }
             Self::ClockRollback {
                 observed_at_unix_ms,
                 anchor_unix_ms,
                 maximum_rollback_ms,
-            } => write!(
-                f,
-                "host clock rollback exceeds policy: observed {observed_at_unix_ms}, installation anchor {anchor_unix_ms}, maximum rollback {maximum_rollback_ms} ms"
-            ),
-            Self::EngramInUse(detail) => {
-                write!(f, "the installed engram is already open in another process ({detail})")
+            } => {
+                return write!(
+                    f,
+                    "host clock rollback exceeds policy: observed {observed_at_unix_ms}, installation anchor {anchor_unix_ms}, maximum rollback {maximum_rollback_ms} ms"
+                )
             }
-            _ => write!(f, "{self:?}"),
+            Self::AdmissionCancelled => return f.write_str("admission cancelled"),
+            Self::SessionNotFound => return f.write_str("session not found"),
+            Self::Unauthenticated => return f.write_str("unauthenticated"),
+            Self::SessionExpired => return f.write_str("session expired"),
+            Self::TransactionNotFound => return f.write_str("transaction not found"),
+            Self::TransactionExpired => return f.write_str("transaction expired"),
+            Self::TransactionClosed => return f.write_str("transaction closed"),
+            Self::TransactionQuota => return f.write_str("transaction quota reached"),
+            Self::RenewalQuota => return f.write_str("renewal quota reached"),
+            Self::IdempotencyConflict => {
+                return f.write_str("idempotency key is already bound to different content")
+            }
+            Self::InvocationInProgress => return f.write_str("invocation in progress"),
+            Self::CommitInProgress => return f.write_str("commit in progress"),
+            Self::WrongScope => return f.write_str("wrong scope"),
+            Self::OperationDigestMismatch => return f.write_str("operation digest mismatch"),
+            Self::InferenceBusy => return f.write_str("inference busy"),
+            Self::SubscriptionNotFound => return f.write_str("subscription not found"),
+            Self::SubscriptionLeaseExpired => return f.write_str("subscription lease expired"),
+            Self::SubscriptionClosed => return f.write_str("subscription closed"),
+            Self::SubscriptionConnectionReplaced => {
+                return f.write_str("subscription connection replaced")
+            }
+            Self::SubscriptionBackpressure => return f.write_str("subscription backpressure"),
+            Self::FunctionNotFound => return f.write_str("function not found"),
+            Self::FunctionCatalogueRevisionNotFound => {
+                return f.write_str("function catalogue revision not found")
+            }
+            Self::MemoryTargetNotFound => return f.write_str("memory target not found"),
+            Self::FlightNotFound => return f.write_str("flight not found"),
+            Self::TaskNotFound => return f.write_str("task not found"),
+            Self::TaskClosed => return f.write_str("task closed"),
+            Self::SeatNotRepresented => return f.write_str("seat not represented"),
+            Self::PermissionDenied => return f.write_str("permission denied"),
+            Self::DeadlineExceeded => return f.write_str("deadline exceeded"),
+            Self::ProjectBindingMismatch => return f.write_str("project binding mismatch"),
+            Self::AttunementSourceChanged => {
+                return f.write_str("the project changed since the attunement plan was accepted")
+            }
+        };
+        write!(f, "{subject}: {detail}")
+    }
+}
+
+/// `StepLimit` as "step limit".
+fn words(value: &impl fmt::Debug) -> String {
+    let name = format!("{value:?}");
+    let mut out = String::with_capacity(name.len() + 4);
+    for (index, character) in name.chars().enumerate() {
+        if character.is_ascii_uppercase() && index > 0 {
+            out.push(' ');
         }
+        out.push(character.to_ascii_lowercase());
+    }
+    out
+}
+
+fn continuing(execution_may_continue: bool) -> &'static str {
+    if execution_may_continue {
+        " (execution may continue)"
+    } else {
+        ""
     }
 }
 
