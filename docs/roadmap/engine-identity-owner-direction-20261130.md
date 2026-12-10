@@ -505,6 +505,31 @@ Later on 2026-12-10:
 | "those should not be needed to be coded at source lab should be able to run any third party" | A third-party system is added to the lab by configuration, never by a source change | `lab/systems` has a source adapter each for Qdrant, SurrealDB and Milvus and a `SystemKind` enum that names them, against this direction and the 2026-11-11 one that every stack binds as a configured endpoint. The `custom` kind does take any system without a lab change, through six HTTP calls (`/health`, `/prepare`, `/ingest`, `/finish`, `/search`, `/teardown`), but someone must write a shim for each product, and the protocol covers vector search only: no text, graph, time or question answering |
 | "if lab is not the right concept and you are not building this real world please stop and correct the path" | The path is corrected before more is built | The end-to-end loop ran on the owner's machine with an engine built from `72147f6d8` (install, serve, writes, reads, queries, text and vector search, saved run), on made-up rows. Corrected path proposed to the owner; not yet decided |
 
+The owner then answered the proposed path, and corrected it as it was being built:
+
+> yes but it should not matter please take a moment and understand we should have enough code authored and when built we can literally setup experiments to test and compare and create social content but also direct for optimizations and enhancements.  This needs to also take us towards ensuring more code then plans and tests exists and prove with code not tests and get these tests properly regulated and pipelined so we start building internal dev practices we are suppose to have an internal framework /plugins tools extensions for vscode
+
+> that is exactly the bullshit i am talking about seriously named adapter?  so what you did was reward hacked and created what surreal adapter qdrant adapter instead of system1, system2, that we then provide the details and connectors i bet there are commonalities like connectors and providers we can ensure for connecting any AI reasoning engine.  We should not need to code more source code to tests a brand new reasoning engione comes out tomorrow, our lab should be able to connect and work with it
+
+> yeah see fuck these tests they are useless and just reward hacking and not at all proving rrflow is performing with better or equal to qdrant capabilities and if you still have surrealDB code inside connectome you did to focus on getting that out of our codebase that is priority #1 because it is embarrassing and sad that AI copied surrealDB code and I have now ensure rrflow supports it natively and offers better quality UI visuals or equal too
+
+> no just finish the work properly we cannot leave hardcoded adapters we have hours of work to do just take it methodical ill stop complaining
+
+> are you building this so we can add new ones even once the lab is running do you understand we should be able to run comparisons and have our source code be able to properly support and work with third party products there has to be a way to do this properly
+
+| The owner's words | What it settles | After the package that carries this entry |
+|---|---|---|
+| "named adapter? … instead of system1, system2, that we then provide the details and connectors" | No adapter is named for a product. A system is its details and its connector | Done for every outside system. `lab/systems/src/adapters/` holds `declared.rs`, which runs any definition, and `rrflow.rs`. The sources for Qdrant, SurrealDB, Milvus and the shim protocol are deleted with their kinds; each is a `connector` in its file under `eval/lab/systems/`. No source file in `lab/` names any of them |
+| "We should not need to code more source code to tests a brand new reasoning engione comes out tomorrow" | A new system needs no source change | True for a system reached over HTTP with fixed-header sign-in, for vector search. The test `a_new_system_takes_one_file_and_no_code` describes a product with an API of its own. Not yet true for a system that is not HTTP, needs a sign-in exchange, or for anything but vector search |
+| "add new ones even once the lab is running" | A system is added without rebuilding | Definitions are read when a comparison starts; the next run uses a new file |
+| "we cannot leave hardcoded adapters" | Finish it before other work | Done for outside systems. RRFlow itself still has its own adapter (`rrflow.rs`, through its client): it is the product under test, and it is not yet measured through a definition like the others |
+| "fuck these tests they are useless … not at all proving rrflow is performing with better or equal to qdrant capabilities" | A passing test is not evidence of capability; a comparison on real data is | The adapter tests prove only that requests keep their shape. One real run was made: the lab against Qdrant 1.20.0 in its pinned container, through the definition, 20,000 generated points, 20 cases, no errors. It is not a comparison with RRFlow, and Qdrant reported no points indexed, so it scanned |
+| "prove with code not tests", "more code then plans and tests" | The balance moves to product code | Counted on 2026-12-10 in this repository: about 215,000 lines of product Rust, 182,000 of Rust tests, 139,000 of records, 170,000 of JSON evidence and fixtures |
+| "get these tests properly regulated and pipelined … internal framework /plugins tools extensions for vscode" | Tests run by a regulated pipeline, and the internal tools include VS Code extensions | Not built. No VS Code extension exists in either repository |
+| "if you still have surrealDB code inside connectome … that is priority #1" | Removing SurrealDB-derived code from Connectome comes first | Connectome's ledger on 2026-12-09: 152 of 348 inherited capabilities not yet native, and 85 inherited files not yet read. Not re-measured for this entry. The owner then ordered the lab adapters finished first ("no just finish the work properly") |
+
+Two owner statements about order stand side by side: SurrealDB-derived code in Connectome is "priority #1", and "just finish the work properly we cannot leave hardcoded adapters". The session read the second, which came later, as the order for that hour, and the first as what follows.
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -627,6 +652,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Nineteenth change, 2026-12-10: no adapter is named for a product; a system joins the lab by its definition file. [ARCHITECTURE.md](../../ARCHITECTURE.md) ENG-42 and the [lab's instructions](../../eval/lab/README.md#add-a-system) say so.
 - Eighteenth change, 2026-12-10: the real-data test is this whole repository; the field of competitors is widened; a third-party system joins the lab by configuration, never by source. A heading the seventeenth change duplicated is removed.
 - Seventeenth change, 2026-12-10: the internal build's four steps are ordered started; tests use real data with answers that can be checked; the harness produces results people can share.
 - Sixteenth change, 2026-12-09: Connectome's CI runs on each push to its `main` (owner: "YES"), replacing the 2026-12-02 decision.
