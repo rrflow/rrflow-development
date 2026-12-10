@@ -34,6 +34,10 @@ Not read: `lab/evals`, `lab/runner`, `lab/benchmarks` and the rest of `lab/datas
 
 Nothing was built or run for this record. Whether the console runs end to end on the owner's machine is not yet known.
 
+## Follow-up the same day
+
+Three more owner messages were recorded: load the whole repository, the widened field of competitors and components working as one system, and third-party systems joining the lab by configuration. Read for it: `lab/systems/src/adapters/custom.rs`, the first 50 lines of `binding.rs`, the adapter file list. Run for it: `cargo build --release --locked -p rrflow-cli -p rrflow-lab-console` finished; `rrflow-lab-console baseline --configurations shipped --smoke` against a copy of that engine installed, served, measured and saved one run. The SWAG bridge's health check answered and its engine read failed.
+
 ## Roadmap and POA&M
 
 No status change.
