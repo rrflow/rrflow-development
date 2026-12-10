@@ -127,9 +127,9 @@ rrd-server --project team::app=/work/app --project team::site=/work/site \
 - A named project is served on plain loopback HTTP only. The arguments refuse TLS and JWT flags with one.
 - One `--project PATH` with no name behaves as before.
 
-`rrflow serve` does the same since 2026-12-10: `--project NAMESPACE::PROJECT=PATH` given once for each project, under the same rules, read by the one `ServedProjectArgument` both commands share. Its one-line `--json` announcement lists every project it serves in `projects`, each with `served_as`, `project_root`, `instance_id` and `instance_registry`; a server of one unnamed project has one entry with no `served_as`. `rrflow ready --served-as NAMESPACE::PROJECT` proves one of them, and the Rust client names its project with `RrdClient::for_project`.
+`rrflow serve` does the same since 2026-12-10: `--project NAMESPACE::PROJECT=PATH` given once for each project, under the same rules, read by the one `ServedProjectArgument` both commands share. Its one-line `--json` announcement lists every project it serves in `projects`, each with `served_as`, `project_root`, `instance_id` and `instance_registry`; a server of one unnamed project has one entry with no `served_as`. Each project's serving record says the name it is served under (`served_as`), so `rrflow ready --project PATH` proves it with no other option, and `rrflow instances` shows the name; `--served-as NAMESPACE::PROJECT` names it when the record is not the one being proved. The Rust client names its project with `RrdClient::for_project`.
 
-Not built: adding or removing a project while the process runs; a project in a process of its own behind the same router; a serving record that says the name its project is served under, so `rrflow ready` without `--served-as` cannot yet prove a project of a process that serves several.
+Not built: adding or removing a project while the process runs; a project in a process of its own behind the same router.
 
 ## Request boundary
 

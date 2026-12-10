@@ -426,15 +426,23 @@ fn ready(
     let now = wall_clock_millis()?;
     let invocation = format!("{now}-{}", std::process::id());
     let locator = RrdEngine::read_project_locator(project)?;
+    let record = RrdEngine::read_serving_record(project)?;
     let (address, recorded) = match address {
         Some(address) => (address, false),
         None => {
-            let record = RrdEngine::read_serving_record(project)?.ok_or(
+            let record = record.as_ref().ok_or(
                 "no served endpoint is recorded for this project; start it with `rrflow serve`",
             )?;
             (record.address()?, true)
         }
     };
+    // The name given wins. Without one, the record of the process that serves
+    // this project says the name, when it is the process being proved.
+    let recorded_name = record
+        .as_ref()
+        .filter(|record| record.address().ok() == Some(address))
+        .and_then(|record| record.served_as.clone());
+    let served_as = served_as.map(str::to_owned).or(recorded_name);
     let project_root = std::fs::canonicalize(project)?.display().to_string();
     let credential = RrdEngine::read_installed_api_key(project)?;
     let client = RrdClient::connect_local(
@@ -442,7 +450,7 @@ fn ready(
         locator.identity.instance_id,
         ClientConfig::default(),
     )?;
-    let client = match served_as {
+    let client = match &served_as {
         Some(name) => client.for_project(rrd_contract::ServedProjectName::parse(name)?),
         None => client,
     };

@@ -214,6 +214,13 @@ fn one_serve_process_serves_two_named_projects_and_one_stop_ends_both() {
         assert_eq!(record.process_id, served.child.id());
         assert_eq!(record.instance_id.as_str(), installed.instance_id);
     }
+    // Each record says the name its project is served under.
+    for (installed, name) in [(&alpha, "lab::alpha"), (&beta, "lab::beta")] {
+        let record = RrdEngine::read_serving_record(&installed.project)
+            .unwrap()
+            .unwrap();
+        assert_eq!(record.served_as.as_deref(), Some(name));
+    }
     let listing = listed(registry, &mut captured);
     let serving: Vec<&serde_json::Value> = listing["instances"]
         .as_array()
@@ -222,10 +229,16 @@ fn one_serve_process_serves_two_named_projects_and_one_stop_ends_both() {
         .filter(|instance| instance["serving_published"] == true)
         .collect();
     assert_eq!(serving.len(), 2);
-    for instance in serving {
+    for instance in &serving {
         assert_eq!(instance["endpoint"], format!("http://{address}"));
         assert_eq!(instance["process_id"], served.child.id());
     }
+    let mut names: Vec<&str> = serving
+        .iter()
+        .map(|instance| instance["served_as"].as_str().unwrap())
+        .collect();
+    names.sort_unstable();
+    assert_eq!(names, ["lab::alpha", "lab::beta"]);
 
     // A real client proves each project under its name with that project's
     // own credential, and is answered by that project's engine.
@@ -255,10 +268,46 @@ fn one_serve_process_serves_two_named_projects_and_one_stop_ends_both() {
         );
         assert_eq!(ready["authentication"]["session_closed"], true);
     }
-    // A request that names no project is refused by a server of several.
-    let unnamed = prove(&alpha, None);
-    capture_output(&unnamed, &mut captured);
-    assert!(!unnamed.status.success(), "a request must name its project");
+    // With no name given, the project's own record says it, so a person
+    // proves a project the same way whether or not it shares its process.
+    for installed in [&alpha, &beta] {
+        for with_address in [false, true] {
+            let mut args = vec!["--json", "ready", "--project", installed.project_arg()];
+            if with_address {
+                args.extend(["--address", &address]);
+            }
+            let output = invoke(&args);
+            capture_output(&output, &mut captured);
+            assert_success(&output, "prove a project by its record");
+            let ready: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+            assert_eq!(
+                ready["capabilities"]["instance"]["id"],
+                installed.instance_id.as_str()
+            );
+        }
+    }
+    // A request that names no project is refused by a server of several,
+    // before any project sees it.
+    let unnamed = {
+        use std::io::{Read, Write};
+        let mut stream = std::net::TcpStream::connect(&address).unwrap();
+        write!(
+            stream,
+            "GET /v1/capabilities HTTP/1.1\r\nhost: {address}\r\nconnection: close\r\n\r\n"
+        )
+        .unwrap();
+        let mut response = String::new();
+        stream.read_to_string(&mut response).unwrap();
+        response
+    };
+    assert!(unnamed.starts_with("HTTP/1.1 400"), "{unnamed}");
+    assert!(unnamed.contains("project_required"), "{unnamed}");
+    for installed in [&alpha, &beta] {
+        assert!(
+            !unnamed.contains(&installed.instance_id),
+            "a refusal names no project"
+        );
+    }
     // One project's identity and credential do not open the other.
     let crossed = prove(&alpha, Some("lab::beta"));
     capture_output(&crossed, &mut captured);

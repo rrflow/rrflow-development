@@ -76,8 +76,10 @@ pub(super) async fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>
     // Dropping a registration withdraws its record, so every return below
     // leaves none behind.
     let mut registrations = Vec::with_capacity(publishers.len());
-    for publisher in publishers {
-        registrations.push(std::sync::Arc::new(publisher.publish(address)?));
+    for (publisher, project) in publishers.into_iter().zip(&args.projects) {
+        registrations.push(std::sync::Arc::new(
+            publisher.publish_as(address, project.served_as.as_ref())?,
+        ));
     }
     let registry = InstanceRegistry::resolve(
         args.instance_registry.as_deref(),
