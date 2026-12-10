@@ -38,6 +38,10 @@ Nothing was built or run for this record. Whether the console runs end to end on
 
 Three more owner messages were recorded: load the whole repository, the widened field of competitors and components working as one system, and third-party systems joining the lab by configuration. Read for it: `lab/systems/src/adapters/custom.rs`, the first 50 lines of `binding.rs`, the adapter file list. Run for it: `cargo build --release --locked -p rrflow-cli -p rrflow-lab-console` finished; `rrflow-lab-console baseline --configurations shipped --smoke` against a copy of that engine installed, served, measured and saved one run. The SWAG bridge's health check answered and its engine read failed.
 
+## Second follow-up the same day
+
+The owner's statement that the upstream client's code is still inside Connectome was recorded with a count. Run in Connectome at `5b46c2ac`: `python scripts/ci/inherited_lines.py` printed 17,137 of 110,619 lines in 203 of 695 files; after Connectome #161's removal, 16,496. `git blame -w -M` attributes each line; a line whose last commit is at or before `e48f53b1` counts as upstream.
+
 ## Roadmap and POA&M
 
 No status change.
