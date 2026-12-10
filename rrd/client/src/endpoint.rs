@@ -20,6 +20,19 @@ impl RrdClient {
         &self.instance
     }
 
+    /// Names the project every request from this client is for. A server that
+    /// serves several projects refuses a request that names none; a server
+    /// that serves one accepts its own name and refuses any other.
+    pub fn for_project(mut self, project: rrd_contract::ServedProjectName) -> Self {
+        self.project = Some(project);
+        self
+    }
+
+    /// The project this client names, if it names one.
+    pub fn project(&self) -> Option<&rrd_contract::ServedProjectName> {
+        self.project.as_ref()
+    }
+
     pub fn connect_local(
         address: SocketAddr,
         instance: CanonicalId,
@@ -40,6 +53,7 @@ impl RrdClient {
             instance,
             config,
             websocket_tls: None,
+            project: None,
         })
     }
 
@@ -77,6 +91,7 @@ impl RrdClient {
             instance,
             config,
             websocket_tls,
+            project: None,
         })
     }
 }

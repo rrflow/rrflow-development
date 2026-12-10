@@ -65,10 +65,15 @@ pub enum Command {
         #[command(subcommand)]
         action: InstallAction,
     },
-    /// Start the installed engine's loopback HTTP service for SDK and UI clients.
+    /// Start the loopback HTTP service for SDK and UI clients: one installed
+    /// project, or several that each have a name.
     Serve {
-        #[arg(long, default_value = ".")]
-        project: std::path::PathBuf,
+        /// An installed project: `PATH`, or `NAMESPACE::PROJECT=PATH` to serve
+        /// it under a name. Give it once for each project; more than one must
+        /// each have a name, and a request then names its project in the
+        /// `x-rrd-project` header. Without it the current directory is served.
+        #[arg(long, value_name = "[NAMESPACE::PROJECT=]PATH")]
+        project: Vec<String>,
         #[arg(long, default_value = "127.0.0.1:9477")]
         bind: std::net::SocketAddr,
         /// JSON mapping of endpoint credential references to explicit environment names.
@@ -112,6 +117,10 @@ pub enum Command {
         /// for this project is proved.
         #[arg(long)]
         address: Option<std::net::SocketAddr>,
+        /// The name the server serves this project under, when it serves
+        /// several: the `NAMESPACE::PROJECT` given to `rrflow serve`.
+        #[arg(long, value_name = "NAMESPACE::PROJECT")]
+        served_as: Option<String>,
     },
     /// Perform bounded, read-only verification of an installed engram.
     Verify {

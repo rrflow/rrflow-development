@@ -120,7 +120,11 @@ pub fn execute(
             json,
         ),
         Command::Instances => instances(json, instance_registry),
-        Command::Ready { project, address } => ready(project, *address, json),
+        Command::Ready {
+            project,
+            address,
+            served_as,
+        } => ready(project, *address, served_as.as_deref(), json),
         Command::Verify {
             project,
             level,
@@ -415,6 +419,7 @@ fn project_map_line(project: &Path) -> String {
 fn ready(
     project: &Path,
     address: Option<std::net::SocketAddr>,
+    served_as: Option<&str>,
     json: bool,
 ) -> Result<Execution, BoxError> {
     let started = Instant::now();
@@ -437,6 +442,10 @@ fn ready(
         locator.identity.instance_id,
         ClientConfig::default(),
     )?;
+    let client = match served_as {
+        Some(name) => client.for_project(rrd_contract::ServedProjectName::parse(name)?),
+        None => client,
+    };
     let proof = runtime()?.block_on(async {
         let session = client
             .create_session(

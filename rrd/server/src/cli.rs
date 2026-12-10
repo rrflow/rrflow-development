@@ -42,7 +42,7 @@ pub(super) fn parse_args(arguments: impl Iterator<Item = String>) -> Result<Args
     while let Some(argument) = arguments.next() {
         match argument.as_str() {
             "--project" => {
-                projects.push(project_argument(&required_value(
+                projects.push(ServedProjectArgument::parse(&required_value(
                     &mut arguments,
                     "--project",
                 )?));
@@ -128,24 +128,7 @@ pub(super) fn parse_args(arguments: impl Iterator<Item = String>) -> Result<Args
     {
         return Err("readiness file must be absolute".into());
     }
-    if projects.is_empty() {
-        return Err(format!("--project is required\n{}", usage()).into());
-    }
-    if projects.len() > 1 {
-        let mut names = std::collections::BTreeSet::new();
-        for project in &projects {
-            let Some(name) = &project.served_as else {
-                return Err(format!(
-                    "more than one --project: each is given as NAMESPACE::PROJECT=PATH\n{}",
-                    usage()
-                )
-                .into());
-            };
-            if !names.insert(name) {
-                return Err(format!("--project {name} is given twice").into());
-            }
-        }
-    }
+    ServedProjectArgument::check(&projects).map_err(|refusal| format!("{refusal}\n{}", usage()))?;
     // A named project is reached by its name in the project header, which
     // only the plain loopback listener serves so far.
     if projects.iter().any(|project| project.served_as.is_some())
@@ -252,26 +235,6 @@ fn milliseconds(
     value
         .parse()
         .map_err(|error| format!("invalid {option} {value:?}: {error}").into())
-}
-
-/// Reads one `--project` value: `PATH`, or `NAMESPACE::PROJECT=PATH` when the
-/// part before the first `=` is a well-formed project name. Anything else is
-/// a path, so a path that holds an `=` still works.
-fn project_argument(value: &str) -> ProjectArgument {
-    if let Some((name, path)) = value.split_once('=') {
-        if let Some((namespace, project)) = name.split_once("::") {
-            if let Ok(served_as) = StoreAddress::new(namespace, project) {
-                return ProjectArgument {
-                    served_as: Some(served_as),
-                    path: PathBuf::from(path),
-                };
-            }
-        }
-    }
-    ProjectArgument {
-        served_as: None,
-        path: PathBuf::from(value),
-    }
 }
 
 pub(super) fn usage() -> &'static str {

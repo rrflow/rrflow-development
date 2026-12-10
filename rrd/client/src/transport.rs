@@ -98,6 +98,9 @@ impl RrdClient {
         for (name, value) in headers {
             builder = builder.header(*name, *value);
         }
+        if let Some(project) = &self.project {
+            builder = builder.header(rrd_contract::RRD_PROJECT_HEADER, project.to_string());
+        }
         let request = builder
             .body(Full::new(Bytes::from(body)))
             .map_err(|error| Error::Contract(error.to_string()))?;
