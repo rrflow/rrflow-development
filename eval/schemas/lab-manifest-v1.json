@@ -69,9 +69,242 @@
         }
       ]
     },
+    "Call": {
+      "additionalProperties": false,
+      "description": "One HTTP request. It carries a JSON `body`, a plain `text` body, or neither.",
+      "properties": {
+        "accept": {
+          "description": "Statuses outside 2xx that mean \"nothing to answer\", such as 404 when deleting\na collection that is not there.",
+          "items": {
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "body": true,
+        "merge": {
+          "items": {
+            "$ref": "#/$defs/Fragment"
+          },
+          "type": "array"
+        },
+        "method": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "reply_fields": {
+          "description": "When given, the reply must be an object with no field outside this list, so a\nsystem cannot answer with something the definition does not describe.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text_reply": {
+          "description": "The reply is plain text, not JSON. It is then read whole, as `{{reply}}`.",
+          "type": "boolean"
+        },
+        "when": {
+          "description": "The request is sent only when every condition holds.",
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "method",
+        "path"
+      ],
+      "type": "object"
+    },
     "CanonicalId": {
       "description": "A canonical public identifier component.\n\nIDs are lowercase ASCII and intentionally URL/path safe. Human-facing\nlabels are separate data and may use arbitrary Unicode.",
       "type": "string"
+    },
+    "Check": {
+      "additionalProperties": false,
+      "description": "One thing a reply must say. Exactly one of `equals` and `equals_pointer` is given.",
+      "properties": {
+        "equals": true,
+        "equals_pointer": {
+          "description": "The value must equal the one at this other pointer in the same reply.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pointer": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pointer"
+      ],
+      "type": "object"
+    },
+    "Condition": {
+      "description": "When a request, or a part of one, applies.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The binding's index is this one: `exact`, `hnsw`, `turbo_quant` or `ivf_rq`.",
+          "properties": {
+            "index": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "index"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "index_not": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "index_not"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The request has a value for this name, such as `category` on a filtered search.",
+          "properties": {
+            "present": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "present"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "absent": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "absent"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Connector": {
+      "additionalProperties": false,
+      "properties": {
+        "collection_replace": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Text to replace in a collection's name, for systems that refuse some characters.",
+          "type": "object"
+        },
+        "evidence": {
+          "description": "What the system itself says served the searches: the first that applies.",
+          "items": {
+            "$ref": "#/$defs/Report"
+          },
+          "type": "array"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Sent with every request. A value may use `{{principal}}`, `{{secret}}` and\n`{{instance}}`, which come from the environment variables the binding names,\nand `{{basic}}`, the first two as HTTP Basic credentials.",
+          "type": "object"
+        },
+        "indexes": {
+          "description": "The lab indexes this system can build.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "ingest": {
+          "$ref": "#/$defs/Ingest"
+        },
+        "names": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "description": "The system's own words for the lab's: for `metric` or `index`, what to write\nin place of each of the lab's names. A name left out is one the system does\nnot have, and a run that needs it is refused.",
+          "type": "object"
+        },
+        "parts": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/$defs/Part"
+            },
+            "type": "array"
+          },
+          "description": "Named pieces of text a request uses as `{{part.name}}`.",
+          "type": "object"
+        },
+        "prepare": {
+          "items": {
+            "$ref": "#/$defs/Call"
+          },
+          "type": "array"
+        },
+        "ready": {
+          "items": {
+            "$ref": "#/$defs/ReadyStep"
+          },
+          "type": "array"
+        },
+        "search": {
+          "$ref": "#/$defs/Search"
+        },
+        "success": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Success"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "teardown": {
+          "items": {
+            "$ref": "#/$defs/Call"
+          },
+          "type": "array"
+        },
+        "version": {
+          "$ref": "#/$defs/Report"
+        }
+      },
+      "required": [
+        "indexes",
+        "version",
+        "prepare",
+        "ingest",
+        "search",
+        "teardown"
+      ],
+      "type": "object"
     },
     "CorpusSource": {
       "description": "Generated from fixed arithmetic so its digest matches on every platform.",
@@ -212,6 +445,24 @@
       "pattern": "^[0-9a-f]{64}$",
       "type": "string"
     },
+    "Fragment": {
+      "additionalProperties": false,
+      "description": "A part of a JSON body that is laid over it when every condition holds.",
+      "properties": {
+        "body": true,
+        "when": {
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "when",
+        "body"
+      ],
+      "type": "object"
+    },
     "Id": {
       "maxLength": 96,
       "minLength": 1,
@@ -302,6 +553,35 @@
         }
       ]
     },
+    "Ingest": {
+      "additionalProperties": false,
+      "description": "How points are loaded. `point` is filled once for each point and the request\nplaces the list with `{{points}}`. With `join`, each point is text and the list is\nthat text joined. The request may also use `{{ids}}`, `{{vectors}}` and\n`{{point_categories}}`, the same points as three lists.",
+      "properties": {
+        "call": {
+          "$ref": "#/$defs/Call"
+        },
+        "join": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "max_points_bytes": {
+          "description": "A batch is sent as several requests so that the points of each stay under this.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "point": true
+      },
+      "required": [
+        "call"
+      ],
+      "type": "object"
+    },
     "LabMetric": {
       "enum": [
         "cosine",
@@ -309,6 +589,25 @@
         "euclidean"
       ],
       "type": "string"
+    },
+    "Part": {
+      "additionalProperties": false,
+      "description": "One choice for a named piece of text. The first choice whose conditions all hold\nis used; when none does, the piece is empty.",
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "when": {
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "type": "object"
     },
     "QualitySpec": {
       "additionalProperties": false,
@@ -321,6 +620,71 @@
       },
       "required": [
         "recall_target"
+      ],
+      "type": "object"
+    },
+    "ReadyStep": {
+      "description": "One step of making loaded points searchable.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "call": {
+              "$ref": "#/$defs/Call"
+            }
+          },
+          "required": [
+            "call"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "wait": {
+              "$ref": "#/$defs/Wait"
+            }
+          },
+          "required": [
+            "wait"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Report": {
+      "additionalProperties": false,
+      "description": "A request whose reply is put into words. `text` reads the reply with pointers\nwritten as placeholders, such as `{{/result/points_count}} points`; `{{reply}}` is\na plain-text reply whole. Without `call`, `text` is said as written.",
+      "properties": {
+        "call": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Call"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expect": {
+          "description": "The reply must pass these, or the report is an error.",
+          "items": {
+            "$ref": "#/$defs/Check"
+          },
+          "type": "array"
+        },
+        "text": {
+          "type": "string"
+        },
+        "when": {
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "text"
       ],
       "type": "object"
     },
@@ -352,6 +716,36 @@
       "required": [
         "max_level",
         "seed"
+      ],
+      "type": "object"
+    },
+    "Search": {
+      "additionalProperties": false,
+      "description": "A search and where its reply lists the points it found, nearest first.",
+      "properties": {
+        "call": {
+          "$ref": "#/$defs/Call"
+        },
+        "id": {
+          "description": "Pointer, inside one result, to the point's id. Empty when a result is the id.",
+          "type": "string"
+        },
+        "id_after": {
+          "description": "The id is the text after the last of these, as in `table:4`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "items": {
+          "description": "Pointer to the list of results.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call",
+        "items",
+        "id"
       ],
       "type": "object"
     },
@@ -392,6 +786,27 @@
       ],
       "type": "object"
     },
+    "Success": {
+      "additionalProperties": false,
+      "description": "What every JSON reply must say to count as a success, for systems that answer\nHTTP 200 when a request failed.",
+      "properties": {
+        "all": {
+          "description": "Checked against the reply.",
+          "items": {
+            "$ref": "#/$defs/Check"
+          },
+          "type": "array"
+        },
+        "each": {
+          "description": "The reply is a list, and every item must pass these.",
+          "items": {
+            "$ref": "#/$defs/Check"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
     "SystemBinding": {
       "additionalProperties": false,
       "properties": {
@@ -401,6 +816,17 @@
         },
         "availability": {
           "$ref": "#/$defs/Availability"
+        },
+        "connector": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Connector"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The requests the lab sends a declared system, and where each answer is."
         },
         "credentials": {
           "$ref": "#/$defs/CredentialReferences",
@@ -496,14 +922,19 @@
       "type": "object"
     },
     "SystemKind": {
-      "enum": [
-        "rrflow",
-        "qdrant",
-        "surrealdb",
-        "milvus",
-        "custom"
-      ],
-      "type": "string"
+      "oneOf": [
+        {
+          "enum": [
+            "rrflow"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "declared",
+          "description": "Any system, from the `connector` in its definition file.",
+          "type": "string"
+        }
+      ]
     },
     "SystemLocation": {
       "description": "A reader must be able to see when a result crossed a network.",
@@ -593,6 +1024,38 @@
           "type": "object"
         }
       ]
+    },
+    "Wait": {
+      "additionalProperties": false,
+      "description": "The request is repeated until every `all` check holds for `quiet_observations`\nreplies in a row. A reply that passes every `fail` check ends the run at once.",
+      "properties": {
+        "all": {
+          "items": {
+            "$ref": "#/$defs/Check"
+          },
+          "type": "array"
+        },
+        "call": {
+          "$ref": "#/$defs/Call"
+        },
+        "fail": {
+          "items": {
+            "$ref": "#/$defs/Check"
+          },
+          "type": "array"
+        },
+        "quiet_observations": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "call",
+        "all",
+        "quiet_observations"
+      ],
+      "type": "object"
     },
     "WorkloadSpec": {
       "additionalProperties": false,

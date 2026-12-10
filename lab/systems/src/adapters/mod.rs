@@ -1,6 +1,4 @@
-//! One adapter per system, each through that system's public API.
-pub mod custom;
-pub mod milvus;
-pub mod qdrant;
+//! `declared` runs any system from its definition file. `rrflow` is the product
+//! under test, through its own client.
+pub mod declared;
 pub mod rrflow;
-pub mod surrealdb;

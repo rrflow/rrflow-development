@@ -160,30 +160,6 @@ impl Http {
             .map_err(|error| format!("{label}: {error}"))?;
         Ok((status, text))
     }
-
-    /// Sends JSON, requiring a 2xx response that parses as JSON.
-    pub(crate) fn json(&self, method: &str, path: &str, body: Option<&Value>) -> Result<Value> {
-        let payload = match body {
-            Some(value) => Some((
-                "application/json",
-                serde_json::to_vec(value).map_err(|error| error.to_string())?,
-            )),
-            None => None,
-        };
-        let (status, text) = self.raw(method, path, payload)?;
-        if !(200..300).contains(&status) {
-            return Err(format!(
-                "{method} {path}: HTTP {status}: {}",
-                truncated(&text)
-            ));
-        }
-        serde_json::from_str(&text).map_err(|error| {
-            format!(
-                "{method} {path}: invalid JSON ({error}): {}",
-                truncated(&text)
-            )
-        })
-    }
 }
 
 pub(crate) fn describe(value: &Value) -> String {

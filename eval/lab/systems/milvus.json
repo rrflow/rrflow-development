@@ -3,7 +3,7 @@
   "binding": {
     "id": "milvus",
     "label": "Milvus 3.0.5",
-    "kind": "milvus",
+    "kind": "declared",
     "location": "loopback",
     "endpoint": "http://127.0.0.1:19530",
     "artifact": "milvusdb/milvus@sha256:b9b79b4a284b41cd12d60abc418310f84621fa4c977d409b38f501519a7ccf8a",
@@ -47,7 +47,277 @@
       "eval/lab/probe.sh",
       "disk",
       "lab-milvus"
-    ]
+    ],
+    "connector": {
+      "names": {
+        "metric": {
+          "cosine": "COSINE",
+          "dot": "IP",
+          "euclidean": "L2"
+        }
+      },
+      "collection_replace": {
+        "-": "_"
+      },
+      "indexes": [
+        "exact",
+        "hnsw"
+      ],
+      "success": {
+        "all": [
+          {
+            "pointer": "/code",
+            "equals": 0
+          }
+        ]
+      },
+      "version": {
+        "call": {
+          "method": "POST",
+          "path": "/v2/vectordb/collections/list",
+          "body": {}
+        },
+        "text": "reachable; version from pinned image"
+      },
+      "prepare": [
+        {
+          "method": "POST",
+          "path": "/v2/vectordb/collections/drop",
+          "body": {
+            "collectionName": "{{collection}}"
+          }
+        },
+        {
+          "method": "POST",
+          "path": "/v2/vectordb/collections/create",
+          "body": {
+            "collectionName": "{{collection}}",
+            "schema": {
+              "autoId": false,
+              "enableDynamicField": false,
+              "fields": [
+                {
+                  "fieldName": "id",
+                  "dataType": "Int64",
+                  "isPrimary": true
+                },
+                {
+                  "fieldName": "v",
+                  "dataType": "FloatVector",
+                  "elementTypeParams": {
+                    "dim": "{{dimensions:text}}"
+                  }
+                },
+                {
+                  "fieldName": "category",
+                  "dataType": "Int64"
+                }
+              ]
+            }
+          },
+          "merge": [
+            {
+              "when": [
+                {
+                  "index": "hnsw"
+                }
+              ],
+              "body": {
+                "indexParams": [
+                  {
+                    "fieldName": "v",
+                    "metricType": "{{metric}}",
+                    "indexName": "v",
+                    "indexType": "HNSW",
+                    "params": {
+                      "M": "{{m}}",
+                      "efConstruction": "{{ef_construction}}"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "when": [
+                {
+                  "index": "exact"
+                }
+              ],
+              "body": {
+                "indexParams": [
+                  {
+                    "fieldName": "v",
+                    "metricType": "{{metric}}",
+                    "indexName": "v",
+                    "indexType": "FLAT"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "ingest": {
+        "point": {
+          "id": "{{id}}",
+          "v": "{{vector}}",
+          "category": "{{category}}"
+        },
+        "call": {
+          "method": "POST",
+          "path": "/v2/vectordb/entities/insert",
+          "body": {
+            "collectionName": "{{collection}}",
+            "data": "{{points}}"
+          }
+        }
+      },
+      "ready": [
+        {
+          "call": {
+            "method": "POST",
+            "path": "/v2/vectordb/collections/flush",
+            "body": {
+              "collectionName": "{{collection}}"
+            }
+          }
+        },
+        {
+          "wait": {
+            "call": {
+              "method": "POST",
+              "path": "/v2/vectordb/indexes/describe",
+              "body": {
+                "collectionName": "{{collection}}",
+                "indexName": "v"
+              }
+            },
+            "all": [
+              {
+                "pointer": "/data/0/indexState",
+                "equals": "Finished"
+              },
+              {
+                "pointer": "/data/0/pendingRows",
+                "equals": 0
+              },
+              {
+                "pointer": "/data/0/indexedRows",
+                "equals_pointer": "/data/0/totalRows"
+              }
+            ],
+            "fail": [
+              {
+                "pointer": "/data/0/indexState",
+                "equals": "Failed"
+              }
+            ],
+            "quiet_observations": 1
+          }
+        },
+        {
+          "call": {
+            "method": "POST",
+            "path": "/v2/vectordb/collections/release",
+            "body": {
+              "collectionName": "{{collection}}"
+            }
+          }
+        },
+        {
+          "call": {
+            "method": "POST",
+            "path": "/v2/vectordb/collections/load",
+            "body": {
+              "collectionName": "{{collection}}"
+            }
+          }
+        },
+        {
+          "wait": {
+            "call": {
+              "method": "POST",
+              "path": "/v2/vectordb/collections/get_load_state",
+              "body": {
+                "collectionName": "{{collection}}"
+              }
+            },
+            "all": [
+              {
+                "pointer": "/data/loadState",
+                "equals": "LoadStateLoaded"
+              }
+            ],
+            "quiet_observations": 1
+          }
+        }
+      ],
+      "search": {
+        "call": {
+          "method": "POST",
+          "path": "/v2/vectordb/entities/search",
+          "body": {
+            "collectionName": "{{collection}}",
+            "data": [
+              "{{vector}}"
+            ],
+            "annsField": "v",
+            "limit": "{{k}}",
+            "consistencyLevel": "Strong"
+          },
+          "merge": [
+            {
+              "when": [
+                {
+                  "present": "ef"
+                }
+              ],
+              "body": {
+                "searchParams": {
+                  "params": {
+                    "ef": "{{ef}}"
+                  }
+                }
+              }
+            },
+            {
+              "when": [
+                {
+                  "present": "category"
+                }
+              ],
+              "body": {
+                "filter": "category == {{category}}"
+              }
+            }
+          ]
+        },
+        "items": "/data",
+        "id": "/id"
+      },
+      "evidence": [
+        {
+          "call": {
+            "method": "POST",
+            "path": "/v2/vectordb/indexes/describe",
+            "body": {
+              "collectionName": "{{collection}}",
+              "indexName": "v"
+            }
+          },
+          "text": "{{/data/0/indexType}} {{/data/0/indexState}}, {{/data/0/indexedRows}} of {{/data/0/totalRows}} rows indexed"
+        }
+      ],
+      "teardown": [
+        {
+          "method": "POST",
+          "path": "/v2/vectordb/collections/drop",
+          "body": {
+            "collectionName": "{{collection}}"
+          }
+        }
+      ]
+    }
   },
   "launch": {
     "kind": "container",

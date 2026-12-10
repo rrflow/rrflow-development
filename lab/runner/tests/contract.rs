@@ -17,7 +17,6 @@ use rrflow_lab_evals::study::{CaptureAudit, StudyCheck, StudyConfig, StudyRequir
 use rrflow_lab_evals::tasks::{TaskComparisonManifest, TaskRun};
 use rrflow_lab_runner::settings::{LabPlan, LabSettings};
 use rrflow_lab_systems::adapter::{CollectionSpec, PointBatch, SearchRequest, SystemAdapter};
-use rrflow_lab_systems::adapters::custom::CustomProtocol;
 use rrflow_lab_systems::binding::{
     CredentialReferences, IndexSpec, SearchSetting, SystemBinding, SystemKind, SystemLocation,
 };
@@ -33,11 +32,21 @@ fn id(text: &str) -> Id {
     Id::try_from(text.to_string()).unwrap()
 }
 
+/// The connector of a checked-in system definition, so a test system is described
+/// the way a real one is.
+fn connector_of(definition: &str) -> rrflow_lab_systems::connector::Connector {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../eval/lab/systems")
+        .join(definition);
+    let file: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    serde_json::from_value(file["binding"]["connector"].clone()).unwrap()
+}
+
 fn binding(name: &str) -> SystemBinding {
     SystemBinding {
         id: id(name),
         label: name.to_string(),
-        kind: SystemKind::Custom,
+        kind: SystemKind::Declared,
         location: SystemLocation::Loopback,
         endpoint: "http://127.0.0.1:9".into(),
         artifact: "test-artifact".into(),
@@ -55,6 +64,7 @@ fn binding(name: &str) -> SystemBinding {
         memory_probe: None,
         disk_probe: None,
         engine_settings: BTreeMap::new(),
+        connector: Some(connector_of("custom-reference.json")),
         limits: Vec::new(),
     }
 }
@@ -635,7 +645,7 @@ fn an_imported_corpus_needs_enough_finite_vectors() {
 }
 
 #[test]
-fn an_ivf_binding_needs_a_custom_system_and_probes_within_its_partitions() {
+fn an_ivf_binding_needs_a_system_that_builds_one_and_probes_within_its_partitions() {
     let mut ivf = binding("lance");
     ivf.index = IndexSpec::IvfRq { partitions: 4 };
     ivf.search_ladder[0].nprobes = Some(2);
@@ -645,13 +655,20 @@ fn an_ivf_binding_needs_a_custom_system_and_probes_within_its_partitions() {
     too_many.search_ladder[0].nprobes = Some(5);
     assert!(manifest(vec![too_many]).validate().is_err());
 
-    let mut built_in = ivf;
-    built_in.kind = SystemKind::Qdrant;
-    let refused = manifest(vec![built_in]).validate().unwrap_err();
+    // What a system builds is in its definition: this one lists exact and HNSW only.
+    let mut without = ivf.clone();
+    without.connector = Some(connector_of("qdrant.json"));
+    let refused = manifest(vec![without]).validate().unwrap_err();
     assert!(
-        refused.contains("only through a custom system"),
+        refused.contains("does not build a ivf_rq index"),
         "{refused}"
     );
+
+    let mut native = ivf;
+    native.kind = SystemKind::Rrflow;
+    native.connector = None;
+    let refused = manifest(vec![native]).validate().unwrap_err();
+    assert!(refused.contains("RRFlow has no IVF index"), "{refused}");
 }
 
 #[test]
@@ -780,6 +797,7 @@ fn manifests_refuse_what_would_make_a_result_misleading_or_unsafe() {
     // it still has to say how it searches.
     let mut graph = manifest(vec![binding("a")]);
     graph.systems[0].kind = SystemKind::Rrflow;
+    graph.systems[0].connector = None;
     graph.systems[0].index = IndexSpec::Hnsw {
         m: 16,
         ef_construction: 100,
@@ -799,6 +817,7 @@ fn manifests_refuse_what_would_make_a_result_misleading_or_unsafe() {
     graph.validate().unwrap();
     assert!(refused(|m| {
         m.systems[0].kind = SystemKind::Rrflow;
+        m.systems[0].connector = None;
         m.systems[0].index = IndexSpec::Hnsw {
             m: 16,
             ef_construction: 100,
@@ -839,6 +858,7 @@ fn manifests_refuse_what_would_make_a_result_misleading_or_unsafe() {
     .contains("only RRFlow"));
     assert!(refused(|m| {
         m.systems[0].kind = SystemKind::Rrflow;
+        m.systems[0].connector = None;
         m.systems[0]
             .engine_settings
             .insert("bad name = 1\nsecret".into(), 1);
@@ -913,7 +933,6 @@ fn generated_schemas_match_the_checked_in_projections() {
         ("lab-manifest-v1.json", schema::<VectorComparisonManifest>()),
         ("lab-run-v1.json", schema::<SystemRun>()),
         ("lab-report-v1.json", schema::<LabReport>()),
-        ("lab-custom-protocol-v1.json", schema::<CustomProtocol>()),
         ("lab-sources-v1.json", schema::<SourceList>()),
         ("lab-system-v1.json", schema::<SystemDefinition>()),
         ("lab-test-v1.json", schema::<TestDefinition>()),
@@ -958,18 +977,28 @@ fn the_checked_in_manifests_are_valid_and_keep_every_comparator() {
         let manifest: VectorComparisonManifest =
             serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
         manifest.validate().unwrap();
-        for kind in [
-            SystemKind::Rrflow,
-            SystemKind::Qdrant,
-            SystemKind::Surrealdb,
-            SystemKind::Milvus,
-            SystemKind::Custom,
+        for system in [
+            "rrflow-exact",
+            "rrflow-hnsw",
+            "qdrant",
+            "surrealdb",
+            "milvus",
+            "lance-ivf-rq",
+            "custom-reference",
         ] {
             assert!(
-                manifest.systems.iter().any(|system| system.kind == kind),
-                "{kind:?} must stay in {name}"
+                manifest
+                    .systems
+                    .iter()
+                    .any(|binding| binding.id.as_str() == system),
+                "{system} must stay in {name}"
             );
         }
+        // Everything that is not RRFlow is there by its definition, not by a named kind.
+        assert!(manifest
+            .systems
+            .iter()
+            .all(|binding| (binding.kind == SystemKind::Rrflow) == binding.connector.is_none()));
     }
 }
 

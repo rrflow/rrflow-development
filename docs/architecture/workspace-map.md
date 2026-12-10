@@ -89,7 +89,7 @@ folder directly under the crate's `src/`.
       - subjects: `report`
     - `lab/systems` (rrflow-lab-systems): RRFlow Lab's systems under test: their descriptions, adapters and registry
       - uses: `rrd-client`, `rrd-contract`, `rrflow-lab-core`
-      - subjects: `adapter`, `adapters/`, `binding`, `registry`, `sources`
+      - subjects: `adapter`, `adapters/`, `binding`, `connector/`, `registry`, `sources`
     - `lab/datasets` (rrflow-lab-datasets): RRFlow Lab's datasets: deterministic and imported vector corpora with exact answers, and repository text
       - uses: `rrflow-lab-core`
       - subjects: `corpus`, `knowledge`
