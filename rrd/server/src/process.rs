@@ -103,8 +103,16 @@ pub(super) async fn run() -> Result<(), Box<dyn std::error::Error + Send + Sync>
     if let Some(path) = &args.ready_file {
         write_readiness(path, scheme, address)?;
     }
-    let end =
-        serve_published_projects(server, registrations, args.stop_poll_interval, interrupt).await;
+    let end = serve_published_projects(
+        server,
+        registrations,
+        args.stop_poll_interval,
+        interrupt,
+        Some(rrd_server::AttachPolicy {
+            distribution_executable: args.distribution_executable.clone(),
+        }),
+    )
+    .await;
     // The registry is a candidate list: an entry this process wrote is brought
     // in line with what the project now holds, after the record is closed so
     // that the registry never delays what a stop request is waiting for.

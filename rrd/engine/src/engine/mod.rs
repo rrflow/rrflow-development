@@ -189,8 +189,9 @@ use model::*;
 pub use project_map::{ProjectMapSummary, PROJECT_MAP_RELATIVE_PATH};
 pub use security::{MAX_AUDIT_PAGE_RECORDS, MAX_JWT_CREDENTIAL_BYTES};
 pub use serving::{
-    ServingPublisher, ServingRecord, ServingRegistration, ServingStopRequest, ServingStopState,
-    DEFAULT_STOP_POLL_INTERVAL_MS, DEFAULT_STOP_WAIT_MS,
+    AttachProposal, ProposedAttachment, ServingAttachCandidate, ServingAttachRequest,
+    ServingAttachState, ServingPublisher, ServingRecord, ServingRegistration, ServingStopRequest,
+    ServingStopState, DEFAULT_STOP_POLL_INTERVAL_MS, DEFAULT_STOP_WAIT_MS,
 };
 use session::state::*;
 use token_key::load_or_create_token_key;

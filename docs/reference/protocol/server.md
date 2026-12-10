@@ -129,7 +129,22 @@ rrd-server --project team::app=/work/app --project team::site=/work/site \
 
 `rrflow serve` does the same since 2026-12-10: `--project NAMESPACE::PROJECT=PATH` given once for each project, under the same rules, read by the one `ServedProjectArgument` both commands share. Its one-line `--json` announcement lists every project it serves in `projects`, each with `served_as`, `project_root`, `instance_id` and `instance_registry`; a server of one unnamed project has one entry with no `served_as`. Each project's serving record says the name it is served under (`served_as`), so `rrflow ready --project PATH` proves it with no other option, and `rrflow instances` shows the name; `--served-as NAMESPACE::PROJECT` names it when the record is not the one being proved. The Rust client names its project with `RrdClient::for_project`.
 
-Not built: adding or removing a project while the process runs; a project in a process of its own behind the same router.
+### Attaching a project while the process runs
+
+A process that serves its projects under names takes one more while it runs (owner, 2026-12-10). It is two steps, kept apart on purpose:
+
+1. **Propose.** `rrflow attach propose --project NEW --to SERVED --as NAMESPACE::PROJECT --by WHO` writes a proposal into the new project's own `.rrflow` folder. It changes nothing, so a person or an AI may do it. `--by` is shown to the operator and proves nothing. `rrflow attach status` shows the waiting proposal and its SHA-256.
+2. **Approve.** `rrflow attach approve --project NEW --expect SHA256` is the operator's step. It is refused unless the proposal waiting is the one named, so what is attached is exactly what was read. It writes the approval beside the proposal and a pointer into the served project's folder, and waits for the new project's own serving record. `rrflow attach reject` removes a proposal instead.
+
+The serving process finds the pointer with the same look that finds a stop request, every `--stop-poll-interval-ms`. It checks that the approval is addressed to it and names the waiting proposal, opens the project with its own distribution executable, checks that the name and the storage directory are free, publishes the project's serving record and makes it reachable. When it will not, it writes the reason into the new project's folder and the approver reports it. The record is published before the project is reachable and withdrawn if it cannot be made so.
+
+Authority is the filesystem's, as for a stop request: approving takes write access to both projects' `.rrflow` folders. Files cannot tell a person from a program running as that person. The separation of the two steps is what an interface builds on: it gives an AI the first step and keeps the second for a person.
+
+A process that serves one project without a name takes no attachment, because it answers requests that name no project and a second project would end that. Once a second project is attached, every request must name its project.
+
+The approver reports `waited_ms`, from the approval to the answer, with the `wait_limit_ms` and `poll_interval_ms` it used. The serving process traces `serve.attached` with `approval_ms`, `open_ms`, `prepare_ms`, `publish_ms` and `total_ms`. The two poll intervals are the settings to tune.
+
+Not built: removing a project while the process runs; a project in a process of its own behind the same router; an engine operation through which an AI proposes; the instance registry entry of an attached project, which `rrflow instances` reads from the project's record instead.
 
 ## Request boundary
 

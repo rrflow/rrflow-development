@@ -71,7 +71,10 @@ use server::AppState;
 use websocket::websocket_upgrade;
 
 pub use projects::{ServedProjectArgument, ServedProjectsRefused, RRD_PROJECT_HEADER};
-pub use server::{RrdHttpServer, RrdJwtVerificationKey, RrdMutualTlsServerConfig};
+pub use server::{
+    PreparedProject, ProjectAttacher, RrdHttpServer, RrdJwtVerificationKey,
+    RrdMutualTlsServerConfig,
+};
 
 pub const RRD_MAX_BODY_BYTES: usize = 1024 * 1024;
 static HTTP_ID_COUNTER: AtomicU64 = AtomicU64::new(1);

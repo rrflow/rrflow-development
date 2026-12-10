@@ -5,7 +5,8 @@
 //! explicit operator arguments and renders typed results.
 
 use crate::command::{
-    Command, Execution, InstallAction, InstallMode, RepairAction, RestoreAction, VerifyLevel,
+    AttachAction, Command, Execution, InstallAction, InstallMode, RepairAction, RestoreAction,
+    VerifyLevel,
 };
 use rrd_client::{ClientConfig, RequestOptions, RrdClient};
 use rrd_contract::{
@@ -27,6 +28,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 const MAX_INSTALLATION_PLAN_BYTES: u64 = 8 * 1024 * 1024;
 
 type BoxError = Box<dyn Error>;
+mod attaching;
 mod configuration;
 mod endpoint_credentials;
 mod instances;
@@ -119,6 +121,7 @@ pub fn execute(
             Duration::from_millis(*poll_interval_ms),
             json,
         ),
+        Command::Attach { action } => attaching::attach(action, json),
         Command::Instances => instances(json, instance_registry),
         Command::Ready {
             project,

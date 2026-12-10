@@ -1,15 +1,37 @@
-//! Ending a served engine: an interrupt or the engine's stop request.
+//! Ending a served engine: an interrupt or the engine's stop request. While
+//! it serves, the same look that finds a stop request finds an approved
+//! attachment, and the process takes one more project.
 //!
 //! Every process that serves an installed engram ends the same way. It serves
 //! until it is interrupted or until a stop request addressed to the serving
 //! record it published appears, then closes that record. `rrflow serve` and
 //! `rrd-server` both call this one function; neither has a stop of its own.
 
-use crate::{HttpError, RrdHttpServer};
-use rrd_engine::{ServiceError, ServingRegistration};
+use crate::{HttpError, ProjectAttacher, RrdHttpServer};
+use rrd_engine::{RrdEngine, ServiceError, ServingAttachCandidate, ServingRegistration};
+use std::net::SocketAddr;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
-use std::time::Duration;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+/// Lets a serving process take approved attachments. Without it the process
+/// serves the projects it started with and ignores every attachment.
+#[derive(Debug, Clone)]
+pub struct AttachPolicy {
+    /// The installed distribution executable every project is opened with.
+    pub distribution_executable: PathBuf,
+}
+
+/// The records this process has published, in the order it took the projects.
+type Registrations = Arc<Mutex<Vec<Arc<ServingRegistration>>>>;
+
+fn held(registrations: &Registrations) -> Vec<Arc<ServingRegistration>> {
+    registrations
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone()
+}
 
 /// The process interrupt, listened for from the moment this is created.
 ///
@@ -66,8 +88,14 @@ pub async fn serve_published(
     stop_poll_interval: Duration,
     interrupt: Interrupt,
 ) -> PublishedServingEnd {
-    let mut end =
-        serve_published_projects(server, vec![registration], stop_poll_interval, interrupt).await;
+    let mut end = serve_published_projects(
+        server,
+        vec![registration],
+        stop_poll_interval,
+        interrupt,
+        None,
+    )
+    .await;
     PublishedServingEnd {
         stop_requested: end.stop_requested,
         served: end.served,
@@ -81,7 +109,8 @@ pub struct PublishedProjectsEnd {
     /// True when a stop request ended serving, false for an interrupt.
     pub stop_requested: bool,
     pub served: Result<(), HttpError>,
-    /// Each record's close, in the order the registrations were given.
+    /// Each record's close: the registrations given, in their order, then one
+    /// for each project attached while serving, in the order it was attached.
     pub closed: Vec<Result<bool, ServiceError>>,
 }
 
@@ -89,41 +118,193 @@ pub struct PublishedProjectsEnd {
 /// `interrupt` is received or a stop request addressed to any one of the
 /// records appears. One process serves them all, so stopping one project
 /// stops the process; every record is then withdrawn.
+///
+/// With an `attach` policy the process also takes a project whose attachment
+/// the operator approved: the same look that finds a stop request finds the
+/// pointer in a served project's folder.
 pub async fn serve_published_projects(
     server: RrdHttpServer,
     registrations: Vec<Arc<ServingRegistration>>,
     stop_poll_interval: Duration,
     interrupt: Interrupt,
+    attach: Option<AttachPolicy>,
 ) -> PublishedProjectsEnd {
     let stop_requested = Arc::new(AtomicBool::new(false));
+    let registrations: Registrations = Arc::new(Mutex::new(registrations));
+    let attaching = attach.map(|policy| Attaching {
+        policy,
+        attacher: server.attacher(),
+        address: server.local_addr(),
+    });
     let served = server
         .serve_until(interrupt_or_stop_request(
-            registrations.clone(),
+            Arc::clone(&registrations),
             stop_poll_interval,
             Arc::clone(&stop_requested),
             interrupt,
+            attaching,
         ))
         .await;
     PublishedProjectsEnd {
         stop_requested: stop_requested.load(Ordering::Relaxed),
         served,
-        closed: registrations
+        closed: held(&registrations)
             .iter()
             .map(|registration| registration.close())
             .collect(),
     }
 }
 
+/// What a serving process needs to take one more project.
+struct Attaching {
+    policy: AttachPolicy,
+    attacher: ProjectAttacher,
+    address: SocketAddr,
+}
+
+/// How long each part of one attachment took, for the trace.
+#[derive(Debug, Default, Clone, Copy)]
+struct AttachTimings {
+    approval_ms: u64,
+    open_ms: u64,
+    prepare_ms: u64,
+    publish_ms: u64,
+}
+
+impl Attaching {
+    /// Opens the approved project, publishes its record and makes it
+    /// reachable. The record is published before the project is reachable,
+    /// and withdrawn again if it cannot be made so; nothing that can fail
+    /// for a reason of the project's own is left after the record.
+    fn attach(
+        &self,
+        candidate: &ServingAttachCandidate,
+    ) -> Result<(ServingRegistration, AttachTimings), AttachRefused> {
+        let mut timings = AttachTimings::default();
+        let mut started = Instant::now();
+        let mut lap = |slot: &mut u64| {
+            *slot = started.elapsed().as_millis() as u64;
+            started = Instant::now();
+        };
+        let name = candidate.approved().map_err(AttachRefused::from)?;
+        lap(&mut timings.approval_ms);
+        let engine = RrdEngine::open_installed(
+            candidate.project_root(),
+            &self.policy.distribution_executable,
+        )
+        .map_err(AttachRefused::from)?;
+        let publisher = engine.serving_publisher().map_err(AttachRefused::from)?;
+        lap(&mut timings.open_ms);
+        let prepared = self
+            .attacher
+            .prepare(name.clone(), engine)
+            .map_err(AttachRefused::from)?;
+        lap(&mut timings.prepare_ms);
+        let registration = publisher
+            .publish_as(self.address, Some(&name))
+            .map_err(AttachRefused::from)?;
+        // Dropping the registration withdraws the record, so a project that
+        // cannot be made reachable leaves none behind.
+        self.attacher
+            .commit(prepared)
+            .map_err(AttachRefused::from)?;
+        lap(&mut timings.publish_ms);
+        Ok((registration, timings))
+    }
+}
+
+/// Why an approved attachment was not carried out, in words for the operator.
+#[derive(Debug)]
+struct AttachRefused(String);
+
+impl From<ServiceError> for AttachRefused {
+    fn from(error: ServiceError) -> Self {
+        Self(error.to_string())
+    }
+}
+
+impl From<HttpError> for AttachRefused {
+    fn from(error: HttpError) -> Self {
+        Self(error.to_string())
+    }
+}
+
+/// Carries out the approved attachment a served project's folder points to,
+/// if there is one, and answers it either way.
+async fn take_attachment(
+    attaching: &Arc<Attaching>,
+    registration: &Arc<ServingRegistration>,
+    registrations: &Registrations,
+) {
+    let candidate = match registration.attach_requested() {
+        Ok(Some(candidate)) => candidate,
+        Ok(None) | Err(_) => return,
+    };
+    let started = Instant::now();
+    let work = Arc::clone(attaching);
+    let outcome = tokio::task::spawn_blocking(move || {
+        let outcome = work.attach(&candidate);
+        (candidate, outcome)
+    })
+    .await;
+    let Ok((candidate, outcome)) = outcome else {
+        tracing::error!(target: "rrd_server::attach", "the attachment task did not finish");
+        return;
+    };
+    let project = candidate.project_root().display().to_string();
+    match outcome {
+        Ok((attached, timings)) => {
+            let record = attached.record().clone();
+            registrations
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .push(Arc::new(attached));
+            let acknowledged = candidate.accept().is_ok();
+            tracing::info!(
+                target: "rrd_server::attach",
+                operation = "serve.attached",
+                project = %project,
+                instance_id = %record.instance_id,
+                served_as = record.served_as.as_deref().unwrap_or(""),
+                approval_ms = timings.approval_ms,
+                open_ms = timings.open_ms,
+                prepare_ms = timings.prepare_ms,
+                publish_ms = timings.publish_ms,
+                total_ms = started.elapsed().as_millis() as u64,
+                request_removed = acknowledged,
+                "a project was attached to this serving process"
+            );
+        }
+        Err(AttachRefused(reason)) => {
+            let answered = candidate.refuse(&reason).is_ok();
+            tracing::warn!(
+                target: "rrd_server::attach",
+                operation = "serve.attach_refused",
+                project = %project,
+                reason = %reason,
+                total_ms = started.elapsed().as_millis() as u64,
+                refusal_written = answered,
+                "an approved attachment was refused"
+            );
+        }
+    }
+}
+
 async fn interrupt_or_stop_request(
-    registrations: Vec<Arc<ServingRegistration>>,
+    registrations: Registrations,
     poll_interval: Duration,
     stop_requested: Arc<AtomicBool>,
     mut interrupt: Interrupt,
+    attaching: Option<Attaching>,
 ) {
+    let attaching = attaching.map(Arc::new);
     let stop_request = async {
         let mut reported = false;
         loop {
-            for registration in &registrations {
+            for registration in &held(&registrations) {
+                if let Some(attaching) = &attaching {
+                    take_attachment(attaching, registration, &registrations).await;
+                }
                 match registration.stop_requested() {
                     Ok(true) => return,
                     Ok(false) => {}

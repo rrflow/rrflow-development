@@ -4,9 +4,11 @@ mod http;
 mod stop;
 
 pub use http::{
-    HttpError, RrdHttpServer, RrdJwtVerificationKey, RrdMutualTlsServerConfig,
-    ServedProjectArgument, ServedProjectsRefused, RRD_MAX_BODY_BYTES, RRD_PROJECT_HEADER,
+    HttpError, PreparedProject, ProjectAttacher, RrdHttpServer, RrdJwtVerificationKey,
+    RrdMutualTlsServerConfig, ServedProjectArgument, ServedProjectsRefused, RRD_MAX_BODY_BYTES,
+    RRD_PROJECT_HEADER,
 };
 pub use stop::{
-    serve_published, serve_published_projects, Interrupt, PublishedProjectsEnd, PublishedServingEnd,
+    serve_published, serve_published_projects, AttachPolicy, Interrupt, PublishedProjectsEnd,
+    PublishedServingEnd,
 };
