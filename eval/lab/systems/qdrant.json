@@ -56,12 +56,16 @@
           "euclidean": "Euclid"
         }
       },
+      "indexes": [
+        "exact",
+        "hnsw"
+      ],
       "version": {
         "call": {
           "method": "GET",
           "path": "/"
         },
-        "pointer": "/version"
+        "text": "{{/version}}"
       },
       "prepare": [
         {
@@ -118,23 +122,27 @@
           }
         }
       },
-      "ready": {
-        "call": {
-          "method": "GET",
-          "path": "/collections/{{collection}}"
-        },
-        "all": [
-          {
-            "pointer": "/result/status",
-            "equals": "green"
-          },
-          {
-            "pointer": "/result/optimizer_status",
-            "equals": "ok"
+      "ready": [
+        {
+          "wait": {
+            "call": {
+              "method": "GET",
+              "path": "/collections/{{collection}}"
+            },
+            "all": [
+              {
+                "pointer": "/result/status",
+                "equals": "green"
+              },
+              {
+                "pointer": "/result/optimizer_status",
+                "equals": "ok"
+              }
+            ],
+            "quiet_observations": 8
           }
-        ],
-        "quiet_observations": 8
-      },
+        }
+      ],
       "search": {
         "call": {
           "method": "POST",
@@ -197,13 +205,15 @@
         "items": "/result/points",
         "id": "/id"
       },
-      "evidence": {
-        "call": {
-          "method": "GET",
-          "path": "/collections/{{collection}}"
-        },
-        "text": "{{/result/indexed_vectors_count}} of {{/result/points_count}} points indexed across {{/result/segments_count}} segments"
-      },
+      "evidence": [
+        {
+          "call": {
+            "method": "GET",
+            "path": "/collections/{{collection}}"
+          },
+          "text": "{{/result/indexed_vectors_count}} of {{/result/points_count}} points indexed across {{/result/segments_count}} segments"
+        }
+      ],
       "teardown": [
         {
           "method": "DELETE",

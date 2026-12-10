@@ -397,17 +397,36 @@ fn a_test_can_only_change_what_it_owns_and_name_what_exists() {
 fn a_new_system_takes_one_file_and_no_code() {
     let mut systems = all_systems();
     let new_system: SystemDefinition = serde_json::from_str(
+        // A product with an API of its own, which this repository has never seen: its
+        // routes, bodies and replies are all in the file.
         r#"{
           "schema_version": 1,
           "binding": {
-            "id": "brand-new", "label": "A brand new system", "kind": "custom", "location": "loopback",
-            "endpoint": "http://127.0.0.1:18095", "artifact": "brand-new 1.0.0, behind its shim",
+            "id": "brand-new", "label": "A brand new system", "kind": "declared", "location": "loopback",
+            "endpoint": "http://127.0.0.1:18095", "artifact": "brand-new 1.0.0",
             "storage_profile": "local disk", "availability": {"state": "available"},
-            "index": {"index": "exact"}, "search_ladder": [{"id": "default"}]
+            "index": {"index": "exact"}, "search_ladder": [{"id": "default"}],
+            "connector": {
+              "headers": {"X-Api-Key": "{{secret}}"},
+              "indexes": ["exact"],
+              "version": {"call": {"method": "GET", "path": "/about"}, "text": "{{/build}}"},
+              "prepare": [{"method": "PUT", "path": "/spaces/{{collection}}",
+                           "body": {"width": "{{dimensions}}", "measure": "{{metric}}"}}],
+              "ingest": {"point": {"key": "{{id}}", "values": "{{vector}}", "group": "{{category}}"},
+                         "call": {"method": "POST", "path": "/spaces/{{collection}}/items",
+                                  "body": {"items": "{{points}}"}}},
+              "search": {"call": {"method": "POST", "path": "/spaces/{{collection}}/nearest",
+                                  "body": {"to": "{{vector}}", "count": "{{k}}"},
+                                  "merge": [{"when": [{"present": "category"}],
+                                             "body": {"group": "{{category}}"}}]},
+                         "items": "/found", "id": "/key"},
+              "teardown": [{"method": "DELETE", "path": "/spaces/{{collection}}", "accept": [404]}]
+            },
+            "credentials": {"secret_env": "BRAND_NEW_KEY"}
           },
           "launch": {
-            "kind": "process", "command": ["python3", "{lab}/brand_new.py", "18095", "{data}"], "port": 18095,
-            "ready": {"url": "http://127.0.0.1:18095/health", "seconds": 30}
+            "kind": "process", "command": ["brand-new-server", "--port", "18095", "--data", "{data}"], "port": 18095,
+            "ready": {"url": "http://127.0.0.1:18095/about", "seconds": 30}
           }
         }"#,
     )
@@ -415,7 +434,7 @@ fn a_new_system_takes_one_file_and_no_code() {
     new_system.validate().unwrap();
     assert_eq!(
         launch_arguments(&new_system, "/run/data", "/lab", None, None, &no_env).unwrap(),
-        words(&["python3", "/lab/brand_new.py", "18095", "/run/data"])
+        words(&["brand-new-server", "--port", "18095", "--data", "/run/data"])
     );
     systems.insert(new_system.binding.id.clone(), new_system);
     let mut test: TestDefinition =

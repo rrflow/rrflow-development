@@ -1,10 +1,7 @@
 //! Every kind of system the lab knows, and what each can do. A new system is a
 //! `declared` one with a definition file; it adds no entry here.
 use crate::adapter::{ConnectionLimits, SystemAdapter};
-use crate::adapters::{
-    custom::CustomAdapter, declared::DeclaredAdapter, milvus::MilvusAdapter, rrflow::RrflowAdapter,
-    surrealdb::SurrealAdapter,
-};
+use crate::adapters::{declared::DeclaredAdapter, rrflow::RrflowAdapter};
 use crate::binding::{SystemBinding, SystemKind};
 use rrflow_lab_core::Result;
 
@@ -35,21 +32,6 @@ pub const SYSTEMS: &[SystemEntry] = &[
         capabilities: &[Capability::VectorSearch],
         connect_vector: |binding, limits| Ok(Box::new(DeclaredAdapter::new(binding, limits)?)),
     },
-    SystemEntry {
-        kind: SystemKind::Surrealdb,
-        capabilities: &[Capability::VectorSearch],
-        connect_vector: |binding, limits| Ok(Box::new(SurrealAdapter::new(binding, limits)?)),
-    },
-    SystemEntry {
-        kind: SystemKind::Milvus,
-        capabilities: &[Capability::VectorSearch],
-        connect_vector: |binding, limits| Ok(Box::new(MilvusAdapter::new(binding, limits))),
-    },
-    SystemEntry {
-        kind: SystemKind::Custom,
-        capabilities: &[Capability::VectorSearch],
-        connect_vector: |binding, limits| Ok(Box::new(CustomAdapter::new(binding, limits))),
-    },
 ];
 
 /// The registry entry for `kind`. Every kind has exactly one.
@@ -74,15 +56,9 @@ mod tests {
 
     #[test]
     fn every_system_kind_has_exactly_one_entry() {
-        for kind in [
-            SystemKind::Rrflow,
-            SystemKind::Declared,
-            SystemKind::Surrealdb,
-            SystemKind::Milvus,
-            SystemKind::Custom,
-        ] {
+        for kind in [SystemKind::Rrflow, SystemKind::Declared] {
             assert_eq!(SYSTEMS.iter().filter(|entry| entry.kind == kind).count(), 1);
         }
-        assert_eq!(SYSTEMS.len(), 5);
+        assert_eq!(SYSTEMS.len(), 2);
     }
 }

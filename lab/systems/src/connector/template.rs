@@ -1,51 +1,24 @@
 //! Filling a connector's request text and bodies with a run's values.
 //!
 //! A placeholder is `{{name}}`. A JSON string that is exactly one placeholder becomes
-//! the value itself, so a number stays a number and a vector stays an array. Inside
-//! longer text the value is written as text. A name the run has no value for is an
-//! error, never an empty string.
+//! the value itself, so a number stays a number and a vector stays an array;
+//! `{{name:text}}` makes it text instead. Inside longer text the value is written as
+//! text. A name the run has no value for is an error, never an empty string.
 use rrflow_lab_core::Result;
 use serde_json::Value;
 use std::collections::BTreeMap;
-
-/// Every name a connector may use, so a definition with a misspelt one fails when it
-/// is read and not in the middle of a run.
-pub const VARIABLES: &[&str] = &[
-    "collection",
-    "dimensions",
-    "metric",
-    "categories",
-    "index",
-    "m",
-    "ef_construction",
-    "partitions",
-    "k",
-    "vector",
-    "category",
-    "ef",
-    "exact_rerank",
-    "nprobes",
-    "points",
-    "id",
-    "principal",
-    "secret",
-    "instance",
-];
+use std::fmt::Write as _;
 
 /// The values one request is filled from.
 #[derive(Debug, Default, Clone)]
-pub struct Values(BTreeMap<&'static str, Value>);
+pub struct Values(BTreeMap<String, Value>);
 
 impl Values {
-    pub fn set(&mut self, name: &'static str, value: impl Into<Value>) {
-        debug_assert!(
-            VARIABLES.contains(&name),
-            "{name} is not a connector variable"
-        );
-        self.0.insert(name, value.into());
+    pub fn set(&mut self, name: &str, value: impl Into<Value>) {
+        self.0.insert(name.to_string(), value.into());
     }
 
-    pub fn with(mut self, name: &'static str, value: impl Into<Value>) -> Self {
+    pub fn with(mut self, name: &str, value: impl Into<Value>) -> Self {
         self.set(name, value);
         self
     }
@@ -61,7 +34,12 @@ impl Values {
     }
 }
 
-/// The placeholder names in `text`, in order.
+/// A placeholder's name without its `:text` ending.
+pub fn bare(name: &str) -> &str {
+    name.strip_suffix(":text").unwrap_or(name).trim()
+}
+
+/// The placeholder names in `text`, in order, as written.
 pub fn names(text: &str) -> Result<Vec<&str>> {
     let mut found = Vec::new();
     let mut rest = text;
@@ -96,10 +74,40 @@ pub fn names_in(value: &Value, found: &mut Vec<String>) -> Result<()> {
     Ok(())
 }
 
-fn as_text(value: &Value) -> String {
+/// A value as the text a query language reads. A vector's numbers were 32-bit floats
+/// before they became JSON, so each is written in its shortest form that reads back
+/// as the same 32-bit float, and a list has no spaces.
+pub fn as_text(value: &Value) -> String {
+    let mut text = String::new();
+    write_text(value, &mut text);
+    text
+}
+
+fn write_text(value: &Value, text: &mut String) {
     match value {
-        Value::String(text) => text.clone(),
-        other => other.to_string(),
+        Value::String(inner) => text.push_str(inner),
+        Value::Number(number) => match number.as_f64() {
+            Some(float) if !number.is_i64() && !number.is_u64() => {
+                let narrow = float as f32;
+                if f64::from(narrow) == float {
+                    let _ = write!(text, "{narrow:?}");
+                } else {
+                    let _ = write!(text, "{float:?}");
+                }
+            }
+            _ => text.push_str(&number.to_string()),
+        },
+        Value::Array(items) => {
+            text.push('[');
+            for (index, item) in items.iter().enumerate() {
+                if index > 0 {
+                    text.push(',');
+                }
+                write_text(item, text);
+            }
+            text.push(']');
+        }
+        other => text.push_str(&other.to_string()),
     }
 }
 
@@ -113,7 +121,7 @@ pub fn fill_text(text: &str, values: &Values) -> Result<String> {
         let end = after
             .find("}}")
             .ok_or_else(|| format!("unclosed placeholder in `{text}`"))?;
-        out.push_str(&as_text(values.get(after[..end].trim())?));
+        write_text(values.get(bare(after[..end].trim()))?, &mut out);
         rest = &after[end + 2..];
     }
     out.push_str(rest);
@@ -125,14 +133,15 @@ pub fn fill_text(text: &str, values: &Values) -> Result<String> {
 pub fn fill(template: &Value, values: &Values) -> Result<Value> {
     Ok(match template {
         Value::String(text) => {
-            let trimmed = text.trim();
-            let whole = trimmed
+            let whole = text
+                .trim()
                 .strip_prefix("{{")
                 .and_then(|rest| rest.strip_suffix("}}"))
-                .filter(|name| !name.contains("{{") && !name.contains("}}"));
+                .filter(|name| !name.contains("{{") && !name.contains("}}"))
+                .map(str::trim);
             match whole {
-                Some(name) => values.get(name.trim())?.clone(),
-                None => Value::String(fill_text(text, values)?),
+                Some(name) if !name.ends_with(":text") => values.get(name)?.clone(),
+                _ => Value::String(fill_text(text, values)?),
             }
         }
         Value::Array(items) => Value::Array(
@@ -168,6 +177,31 @@ pub fn merge(base: &mut Value, addition: Value) {
     }
 }
 
+/// HTTP Basic credentials, as RFC 4648 base64 of `user:secret`.
+pub fn basic(user: &str, secret: &str) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let input = format!("{user}:{secret}").into_bytes();
+    let mut output = String::with_capacity(input.len().div_ceil(3) * 4);
+    for chunk in input.chunks(3) {
+        let bits = (u32::from(chunk[0]) << 16)
+            | (u32::from(*chunk.get(1).unwrap_or(&0)) << 8)
+            | u32::from(*chunk.get(2).unwrap_or(&0));
+        output.push(TABLE[(bits >> 18) as usize & 63] as char);
+        output.push(TABLE[(bits >> 12) as usize & 63] as char);
+        output.push(if chunk.len() > 1 {
+            TABLE[(bits >> 6) as usize & 63] as char
+        } else {
+            '='
+        });
+        output.push(if chunk.len() > 2 {
+            TABLE[bits as usize & 63] as char
+        } else {
+            '='
+        });
+    }
+    output
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -177,20 +211,35 @@ mod tests {
         Values::default()
             .with("collection", "lab_unit")
             .with("k", 3)
-            .with("vector", json!([1.0, 0.0]))
+            .with("vector", json!([1.0_f32, -0.25_f32]))
     }
 
     #[test]
     fn a_whole_placeholder_keeps_its_type_and_an_inner_one_becomes_text() {
         let filled = fill(
-            &json!({"limit": "{{k}}", "query": "{{ vector }}", "path": "/c/{{collection}}/top-{{k}}"}),
+            &json!({
+                "limit": "{{k}}",
+                "query": "{{ vector }}",
+                "dim": "{{k:text}}",
+                "path": "/c/{{collection}}/top-{{k}}"
+            }),
             &values(),
         )
         .unwrap();
         assert_eq!(
             filled,
-            json!({"limit": 3, "query": [1.0, 0.0], "path": "/c/lab_unit/top-3"})
+            json!({"limit": 3, "query": [1.0, -0.25], "dim": "3", "path": "/c/lab_unit/top-3"})
         );
+    }
+
+    #[test]
+    fn a_vector_written_as_text_reads_back_as_the_same_floats() {
+        let values = Values::default().with("vector", json!([1.0_f32, -0.25_f32, 0.1_f32]));
+        assert_eq!(
+            fill_text("v <|3|> {{vector}};", &values).unwrap(),
+            "v <|3|> [1.0,-0.25,0.1];"
+        );
+        assert_eq!(as_text(&json!({"pending": 0})), r#"{"pending":0}"#);
     }
 
     #[test]
@@ -222,5 +271,12 @@ mod tests {
         .unwrap();
         found.sort();
         assert_eq!(found, ["collection", "ef", "k"]);
+    }
+
+    #[test]
+    fn basic_credentials_are_rfc_4648_base64() {
+        assert_eq!(basic("root", "root"), "cm9vdDpyb290");
+        assert_eq!(basic("", "f").len(), 4);
+        assert_eq!(basic("f", "o"), "Zjpv");
     }
 }

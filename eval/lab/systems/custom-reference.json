@@ -3,7 +3,7 @@
   "binding": {
     "id": "custom-reference",
     "label": "Reference custom system, exact scan in Python",
-    "kind": "custom",
+    "kind": "declared",
     "location": "loopback",
     "endpoint": "http://127.0.0.1:18089",
     "artifact": "eval/lab/reference_custom_system.py",
@@ -19,7 +19,128 @@
       {
         "id": "exact"
       }
-    ]
+    ],
+    "connector": {
+      "indexes": [
+        "exact",
+        "hnsw",
+        "turbo_quant",
+        "ivf_rq"
+      ],
+      "version": {
+        "call": {
+          "method": "GET",
+          "path": "/health",
+          "reply_fields": [
+            "protocol_version",
+            "name",
+            "version"
+          ]
+        },
+        "expect": [
+          {
+            "pointer": "/protocol_version",
+            "equals": 1
+          }
+        ],
+        "text": "{{/name}} {{/version}}"
+      },
+      "prepare": [
+        {
+          "method": "POST",
+          "path": "/prepare",
+          "body": {
+            "name": "{{collection}}",
+            "dimensions": "{{dimensions}}",
+            "metric": "{{metric}}",
+            "categories": "{{categories}}",
+            "index": "{{index_spec}}"
+          }
+        }
+      ],
+      "ingest": {
+        "call": {
+          "method": "POST",
+          "path": "/ingest",
+          "body": {
+            "ids": "{{ids}}",
+            "vectors": "{{vectors}}",
+            "categories": "{{point_categories}}"
+          }
+        }
+      },
+      "ready": [
+        {
+          "wait": {
+            "call": {
+              "method": "POST",
+              "path": "/finish",
+              "body": {},
+              "reply_fields": [
+                "ready"
+              ]
+            },
+            "all": [
+              {
+                "pointer": "/ready",
+                "equals": true
+              }
+            ],
+            "quiet_observations": 1
+          }
+        }
+      ],
+      "search": {
+        "call": {
+          "method": "POST",
+          "path": "/search",
+          "body": {
+            "vector": "{{vector}}",
+            "k": "{{k}}",
+            "setting": "{{setting}}"
+          },
+          "merge": [
+            {
+              "when": [
+                {
+                  "present": "category"
+                }
+              ],
+              "body": {
+                "category": "{{category}}"
+              }
+            }
+          ],
+          "reply_fields": [
+            "ids"
+          ]
+        },
+        "items": "/ids",
+        "id": ""
+      },
+      "evidence": [
+        {
+          "call": {
+            "method": "GET",
+            "path": "/evidence",
+            "accept": [
+              404
+            ],
+            "reply_fields": [
+              "evidence"
+            ]
+          },
+          "text": "{{/evidence}}"
+        }
+      ],
+      "teardown": [
+        {
+          "method": "POST",
+          "path": "/teardown",
+          "body": {}
+        }
+      ]
+    }
   },
   "launch": {
     "kind": "process",

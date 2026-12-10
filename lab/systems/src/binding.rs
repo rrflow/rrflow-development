@@ -15,9 +15,6 @@ pub enum SystemKind {
     Rrflow,
     /// Any system, from the `connector` in its definition file.
     Declared,
-    Surrealdb,
-    Milvus,
-    Custom,
 }
 
 /// A reader must be able to see when a result crossed a network.
@@ -35,6 +32,18 @@ pub enum IndexSpec {
     Hnsw { m: u32, ef_construction: u32 },
     TurboQuant { bits: String, seed: u64 },
     IvfRq { partitions: u32 },
+}
+
+impl IndexSpec {
+    /// The lab's name for this index, as a definition file writes it.
+    pub fn name(&self) -> &'static str {
+        match self {
+            Self::Exact => "exact",
+            Self::Hnsw { .. } => "hnsw",
+            Self::TurboQuant { .. } => "turbo_quant",
+            Self::IvfRq { .. } => "ivf_rq",
+        }
+    }
 }
 
 /// What RRFlow's own graph build takes beyond `m` and `ef_construction`. The pack states
@@ -202,7 +211,6 @@ impl SystemBinding {
             &format!("{id} must declare its artifact and storage profile"),
         )?;
         validate_endpoint(self)?;
-        self.validate_native_hnsw()?;
         match (&self.kind, &self.connector) {
             (SystemKind::Declared, Some(connector)) => connector.validate(id)?,
             (SystemKind::Declared, None) => {
@@ -215,6 +223,7 @@ impl SystemBinding {
             }
             (_, None) => {}
         }
+        self.validate_native_hnsw()?;
         for name in [
             &self.credentials.principal_env,
             &self.credentials.secret_env,
@@ -277,23 +286,23 @@ impl SystemBinding {
                 )?;
             }
         }
-        match (&self.kind, &self.index) {
-            (SystemKind::Custom | SystemKind::Declared, IndexSpec::IvfRq { partitions }) => {
-                require(
-                    *partitions > 0,
-                    &format!("{id} IVF index needs at least one partition"),
-                )
-            }
-            (_, IndexSpec::IvfRq { .. }) => Err(format!(
-                "{id}: an IVF index is available only through a declared or custom system"
-            )),
-            (SystemKind::Rrflow, _) | (SystemKind::Custom, _) | (_, IndexSpec::Hnsw { .. }) => {
-                Ok(())
-            }
-            (_, IndexSpec::Exact) => Ok(()),
-            (_, IndexSpec::TurboQuant { .. }) => {
-                Err(format!("{id}: TurboQuant is available only for RRFlow"))
-            }
+        if let IndexSpec::IvfRq { partitions } = self.index {
+            require(
+                partitions > 0,
+                &format!("{id} IVF index needs at least one partition"),
+            )?;
+        }
+        // What a declared system can build is in its definition, not in this crate.
+        let index = self.index.name();
+        match &self.connector {
+            Some(connector) => require(
+                connector.indexes.iter().any(|built| built == index),
+                &format!("{id}: its connector does not build a {index} index"),
+            ),
+            None => require(
+                !matches!(self.index, IndexSpec::IvfRq { .. }),
+                &format!("{id}: RRFlow has no IVF index"),
+            ),
         }
     }
 }

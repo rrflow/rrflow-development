@@ -1,20 +1,16 @@
-//! Each adapter against a scripted server that replays responses captured from the
-//! real systems: Qdrant 1.20.0, SurrealDB 3.3.5 and Milvus 3.0.5. Qdrant has no
-//! adapter of its own: the declared adapter runs the connector in its definition file. These prove the
-//! wire format stays right and failures are noticed. Measured results come from
-//! real runs, recorded in the package journal.
+//! Each system's definition file against a scripted server that replays responses
+//! captured from the real systems: Qdrant 1.20.0, SurrealDB 3.3.5 and Milvus 3.0.5.
+//! No system has an adapter of its own: the declared adapter runs the connector in
+//! its definition file, read here from `eval/lab/systems`. These prove the wire
+//! format stays right and failures are noticed. Measured results come from real
+//! runs, recorded in the package journal.
+use rrflow_lab_core::Id;
 use rrflow_lab_core::LabMetric;
-use rrflow_lab_core::{Availability, Id};
 use rrflow_lab_systems::adapter::{
     CollectionSpec, ConnectionLimits, PointBatch, SearchRequest, SystemAdapter,
 };
-use rrflow_lab_systems::adapters::custom::CustomAdapter;
 use rrflow_lab_systems::adapters::declared::DeclaredAdapter;
-use rrflow_lab_systems::adapters::milvus::MilvusAdapter;
-use rrflow_lab_systems::adapters::surrealdb::SurrealAdapter;
-use rrflow_lab_systems::binding::{
-    CredentialReferences, IndexSpec, SearchSetting, SystemBinding, SystemKind, SystemLocation,
-};
+use rrflow_lab_systems::binding::{CredentialReferences, IndexSpec, SearchSetting, SystemBinding};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -102,41 +98,13 @@ fn workload() -> ConnectionLimits {
     }
 }
 
-fn binding(endpoint: &str, kind: SystemKind, credentials: CredentialReferences) -> SystemBinding {
-    // Only RRFlow's own graph build takes these, and it must be told them.
-    let rrflow_hnsw =
-        (kind == SystemKind::Rrflow).then_some(rrflow_lab_systems::binding::RrflowHnswParameters {
-            max_level: 6,
-            seed: 7,
-            build_policy: Default::default(),
-        });
-    SystemBinding {
-        id: Id::try_from("subject".to_string()).unwrap(),
-        label: "Subject".into(),
-        kind,
-        location: SystemLocation::Loopback,
-        endpoint: endpoint.into(),
-        artifact: "pinned".into(),
-        storage_profile: "disk".into(),
-        availability: Availability::Available,
-        index: IndexSpec::Hnsw {
-            m: 16,
-            ef_construction: 100,
-        },
-        rrflow_hnsw,
-        search_ladder: Vec::new(),
-        engine_settings: Default::default(),
-        connector: None,
-        limits: Vec::new(),
-        credentials,
-        memory_probe: None,
-        disk_probe: None,
-    }
-}
-
 /// A declared system as the lab would run it: the connector comes from the system's
 /// own definition file, so these tests fail when that file stops matching the wire.
-fn declared(endpoint: &str, definition: &str) -> DeclaredAdapter {
+fn declared_with(
+    endpoint: &str,
+    definition: &str,
+    credentials: Option<CredentialReferences>,
+) -> Result<DeclaredAdapter, String> {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../eval/lab/systems")
         .join(definition);
@@ -144,7 +112,14 @@ fn declared(endpoint: &str, definition: &str) -> DeclaredAdapter {
     let mut subject: SystemBinding = serde_json::from_value(file["binding"].clone()).unwrap();
     subject.validate(3).unwrap();
     subject.endpoint = endpoint.into();
-    DeclaredAdapter::new(&subject, &workload()).unwrap()
+    if let Some(credentials) = credentials {
+        subject.credentials = credentials;
+    }
+    DeclaredAdapter::new(&subject, &workload())
+}
+
+fn declared(endpoint: &str, definition: &str) -> DeclaredAdapter {
+    declared_with(endpoint, definition, None).unwrap()
 }
 
 const HNSW: IndexSpec = IndexSpec::Hnsw {
@@ -291,13 +266,10 @@ fn surrealdb_speaks_its_real_wire_format() {
             r#"[{"result":[{"id":"lab_unit:4"},{"id":"lab_unit:10"}],"status":"OK","time":"1ms","type":null}]"#,
         ),
     ]);
-    let adapter = SurrealAdapter::new(
-        &binding(
-            &server.endpoint,
-            SystemKind::Surrealdb,
-            surreal_credentials(),
-        ),
-        &workload(),
+    let adapter = declared_with(
+        &server.endpoint,
+        "surrealdb.json",
+        Some(surreal_credentials()),
     )
     .unwrap();
     assert_eq!(adapter.observed_version().unwrap(), "surrealdb-3.3.5");
@@ -340,17 +312,17 @@ fn surrealdb_statement_errors_are_failures_despite_http_200() {
         200,
         r#"[{"result":"The index dimension does not match","status":"ERR","time":"1ms"}]"#,
     )]);
-    let adapter = SurrealAdapter::new(
-        &binding(
-            &server.endpoint,
-            SystemKind::Surrealdb,
-            surreal_credentials(),
-        ),
-        &workload(),
+    let adapter = declared_with(
+        &server.endpoint,
+        "surrealdb.json",
+        Some(surreal_credentials()),
     )
     .unwrap();
     let error = adapter.prepare(&spec(&HNSW)).unwrap_err();
-    assert!(error.contains("statement failed"), "{error}");
+    assert!(
+        error.contains("reported failure") && error.contains("The index dimension does not match"),
+        "{error}"
+    );
 }
 
 #[test]
@@ -360,10 +332,7 @@ fn surrealdb_requires_credentials_by_reference() {
         secret_env: Some("LAB_TEST_NEVER_SET_SECRET".into()),
         instance_env: None,
     };
-    let result = SurrealAdapter::new(
-        &binding("http://127.0.0.1:9", SystemKind::Surrealdb, missing),
-        &workload(),
-    );
+    let result = declared_with("http://127.0.0.1:9", "surrealdb.json", Some(missing));
     assert!(result.err().unwrap().contains("LAB_TEST_NEVER_SET_USER"));
 }
 
@@ -397,14 +366,7 @@ fn milvus_speaks_its_real_wire_format() {
             r#"{"code":0,"cost":0,"data":[{"distance":0.95,"id":4},{"distance":0.74,"id":"10"}],"topks":[2]}"#,
         ),
     ]);
-    let adapter = MilvusAdapter::new(
-        &binding(
-            &server.endpoint,
-            SystemKind::Milvus,
-            CredentialReferences::default(),
-        ),
-        &workload(),
-    );
+    let adapter = declared(&server.endpoint, "milvus.json");
     adapter.prepare(&spec(&HNSW)).unwrap();
     assert_eq!(server.request(0).path, "/v2/vectordb/collections/drop");
     let create = server.request(1).json();
@@ -430,14 +392,7 @@ fn milvus_speaks_its_real_wire_format() {
 #[test]
 fn milvus_reachability_uses_its_post_list_route_and_claims_no_version() {
     let server = ScriptedServer::start(&[(200, r#"{"code":0,"data":[]}"#)]);
-    let adapter = MilvusAdapter::new(
-        &binding(
-            &server.endpoint,
-            SystemKind::Milvus,
-            CredentialReferences::default(),
-        ),
-        &workload(),
-    );
+    let adapter = declared(&server.endpoint, "milvus.json");
     assert_eq!(
         adapter.observed_version().unwrap(),
         "reachable; version from pinned image"
@@ -452,14 +407,7 @@ fn milvus_reachability_uses_its_post_list_route_and_claims_no_version() {
 #[test]
 fn milvus_failures_are_noticed_despite_http_200() {
     let server = ScriptedServer::start(&[(200, r#"{"code":1100,"message":"invalid dimension"}"#)]);
-    let adapter = MilvusAdapter::new(
-        &binding(
-            &server.endpoint,
-            SystemKind::Milvus,
-            CredentialReferences::default(),
-        ),
-        &workload(),
-    );
+    let adapter = declared(&server.endpoint, "milvus.json");
     let error = adapter.prepare(&spec(&HNSW)).unwrap_err();
     assert!(error.contains("1100"), "{error}");
 }
@@ -476,14 +424,7 @@ fn milvus_failed_index_builds_stop_instead_of_waiting_out_the_deadline() {
             r#"{"code":0,"data":[{"failReason":"out of memory","indexState":"Failed"}]}"#,
         ),
     ]);
-    let adapter = MilvusAdapter::new(
-        &binding(
-            &server.endpoint,
-            SystemKind::Milvus,
-            CredentialReferences::default(),
-        ),
-        &workload(),
-    );
+    let adapter = declared(&server.endpoint, "milvus.json");
     adapter.prepare(&spec(&HNSW)).unwrap();
     let error = adapter.finish_ingest(deadline()).unwrap_err();
     assert!(error.contains("out of memory"), "{error}");
@@ -503,14 +444,7 @@ fn custom_systems_follow_the_documented_protocol() {
         (200, r#"{"ids":[4,10]}"#),
         (200, "{}"),
     ]);
-    let adapter = CustomAdapter::new(
-        &binding(
-            &server.endpoint,
-            SystemKind::Custom,
-            CredentialReferences::default(),
-        ),
-        &workload(),
-    );
+    let adapter = declared(&server.endpoint, "custom-reference.json");
     assert_eq!(adapter.observed_version().unwrap(), "my-store 2.1");
     adapter.prepare(&spec(&HNSW)).unwrap();
     assert_eq!(server.request(1).path, "/prepare");
@@ -536,31 +470,21 @@ fn custom_systems_on_another_protocol_version_are_refused() {
         200,
         r#"{"protocol_version":99,"name":"my-store","version":"2.1"}"#,
     )]);
-    let adapter = CustomAdapter::new(
-        &binding(
-            &server.endpoint,
-            SystemKind::Custom,
-            CredentialReferences::default(),
-        ),
-        &workload(),
+    let adapter = declared(&server.endpoint, "custom-reference.json");
+    let refused = adapter.observed_version().unwrap_err();
+    assert!(
+        refused.contains("/protocol_version")
+            && refused.contains("to be 1")
+            && refused.contains("99"),
+        "{refused}"
     );
-    assert!(adapter
-        .observed_version()
-        .unwrap_err()
-        .contains("protocol 99"));
 }
 
 #[test]
 fn custom_responses_outside_the_protocol_are_violations() {
-    let server = ScriptedServer::start(&[(200, r#"{"ids":[1],"cheating":true}"#)]);
-    let adapter = CustomAdapter::new(
-        &binding(
-            &server.endpoint,
-            SystemKind::Custom,
-            CredentialReferences::default(),
-        ),
-        &workload(),
-    );
+    let server = ScriptedServer::start(&[(200, "{}"), (200, r#"{"ids":[1],"cheating":true}"#)]);
+    let adapter = declared(&server.endpoint, "custom-reference.json");
+    adapter.prepare(&spec(&HNSW)).unwrap();
     let error = adapter
         .search(&SearchRequest {
             vector: &[1.0],
@@ -569,20 +493,20 @@ fn custom_responses_outside_the_protocol_are_violations() {
             setting: &setting(),
         })
         .unwrap_err();
-    assert!(error.contains("protocol violation"), "{error}");
+    assert!(
+        error.contains("violates its definition") && error.contains("cheating"),
+        "{error}"
+    );
 }
 
 #[test]
 fn surrealdb_splits_inserts_under_its_body_limit() {
     let ok = r#"[{"result":null,"status":"OK","time":"1ms","type":null}]"#;
     let server = ScriptedServer::start(&[(200, ok), (200, ok), (200, ok)]);
-    let adapter = SurrealAdapter::new(
-        &binding(
-            &server.endpoint,
-            SystemKind::Surrealdb,
-            surreal_credentials(),
-        ),
-        &workload(),
+    let adapter = declared_with(
+        &server.endpoint,
+        "surrealdb.json",
+        Some(surreal_credentials()),
     )
     .unwrap();
     adapter.prepare(&spec(&HNSW)).unwrap();
@@ -616,28 +540,30 @@ fn index_evidence_quotes_what_each_system_reports() {
 
 #[test]
 fn a_custom_system_may_report_evidence_and_may_decline() {
-    let binding = |endpoint: &str| {
-        binding(
-            endpoint,
-            SystemKind::Custom,
-            CredentialReferences::default(),
-        )
-    };
-    let server = ScriptedServer::start(&[(200, r#"{"evidence":"IVF_RQ: 40 rows indexed"}"#)]);
-    let adapter = CustomAdapter::new(&binding(&server.endpoint), &workload());
+    let server = ScriptedServer::start(&[
+        (200, "{}"),
+        (200, r#"{"evidence":"IVF_RQ: 40 rows indexed"}"#),
+    ]);
+    let adapter = declared(&server.endpoint, "custom-reference.json");
+    adapter.prepare(&spec(&HNSW)).unwrap();
     assert_eq!(
         adapter.index_evidence().unwrap().as_deref(),
         Some("IVF_RQ: 40 rows indexed")
     );
 
-    let server = ScriptedServer::start(&[(404, r#"{"error":"unknown route"}"#)]);
-    let adapter = CustomAdapter::new(&binding(&server.endpoint), &workload());
+    let server = ScriptedServer::start(&[(200, "{}"), (404, r#"{"error":"unknown route"}"#)]);
+    let adapter = declared(&server.endpoint, "custom-reference.json");
+    adapter.prepare(&spec(&HNSW)).unwrap();
     assert_eq!(adapter.index_evidence().unwrap(), None);
 
-    let server = ScriptedServer::start(&[(200, r#"{"unexpected":true}"#)]);
-    let adapter = CustomAdapter::new(&binding(&server.endpoint), &workload());
+    let server = ScriptedServer::start(&[(200, "{}"), (200, r#"{"unexpected":true}"#)]);
+    let adapter = declared(&server.endpoint, "custom-reference.json");
+    adapter.prepare(&spec(&HNSW)).unwrap();
     let refused = adapter.index_evidence().unwrap_err();
-    assert!(refused.contains("protocol violation"), "{refused}");
+    assert!(
+        refused.contains("violates its definition") && refused.contains("unexpected"),
+        "{refused}"
+    );
 }
 
 #[test]
@@ -674,6 +600,6 @@ fn a_definition_with_a_mistake_is_refused_before_any_request_is_sent() {
         binding.as_object_mut().unwrap().remove("connector");
     });
     assert!(missing.contains("needs a connector"), "{missing}");
-    let misplaced = refusal(&|binding| binding["kind"] = json!("milvus"));
+    let misplaced = refusal(&|binding| binding["kind"] = json!("rrflow"));
     assert!(misplaced.contains("only a declared system"), "{misplaced}");
 }

@@ -38,7 +38,6 @@ use rrflow_lab_runner::settings::{
     approve_all, build_plan, launch_digest, needs_approval, planned_files, runs_somewhere,
     waiting_for_approval, Definitions, LabPlan, LabSettings, PlannedTest, SystemState,
 };
-use rrflow_lab_systems::adapters::custom::CustomProtocol;
 use rrflow_lab_systems::adapters::rrflow::RrflowAdapter;
 use rrflow_lab_systems::registry::connect;
 use rrflow_lab_systems::sources::SourceList;

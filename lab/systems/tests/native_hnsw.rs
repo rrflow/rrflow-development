@@ -75,7 +75,18 @@ fn the_engine_contract_bounds_the_native_parameters() {
 
 #[test]
 fn native_build_parameters_belong_only_to_an_rrflow_graph() {
-    let mut other = graph(SystemKind::Custom);
+    // Any system that is not RRFlow: a declared one, with a real definition's connector.
+    let definition: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../eval/lab/systems/qdrant.json"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let mut other = graph(SystemKind::Declared);
+    other.connector =
+        Some(serde_json::from_value(definition["binding"]["connector"].clone()).unwrap());
     other.validate(10).unwrap();
     other.rrflow_hnsw = Some(native());
     assert_eq!(

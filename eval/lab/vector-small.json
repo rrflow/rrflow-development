@@ -267,12 +267,16 @@
             "euclidean": "Euclid"
           }
         },
+        "indexes": [
+          "exact",
+          "hnsw"
+        ],
         "version": {
           "call": {
             "method": "GET",
             "path": "/"
           },
-          "pointer": "/version"
+          "text": "{{/version}}"
         },
         "prepare": [
           {
@@ -329,23 +333,27 @@
             }
           }
         },
-        "ready": {
-          "call": {
-            "method": "GET",
-            "path": "/collections/{{collection}}"
-          },
-          "all": [
-            {
-              "pointer": "/result/status",
-              "equals": "green"
-            },
-            {
-              "pointer": "/result/optimizer_status",
-              "equals": "ok"
+        "ready": [
+          {
+            "wait": {
+              "call": {
+                "method": "GET",
+                "path": "/collections/{{collection}}"
+              },
+              "all": [
+                {
+                  "pointer": "/result/status",
+                  "equals": "green"
+                },
+                {
+                  "pointer": "/result/optimizer_status",
+                  "equals": "ok"
+                }
+              ],
+              "quiet_observations": 8
             }
-          ],
-          "quiet_observations": 8
-        },
+          }
+        ],
         "search": {
           "call": {
             "method": "POST",
@@ -408,13 +416,15 @@
           "items": "/result/points",
           "id": "/id"
         },
-        "evidence": {
-          "call": {
-            "method": "GET",
-            "path": "/collections/{{collection}}"
-          },
-          "text": "{{/result/indexed_vectors_count}} of {{/result/points_count}} points indexed across {{/result/segments_count}} segments"
-        },
+        "evidence": [
+          {
+            "call": {
+              "method": "GET",
+              "path": "/collections/{{collection}}"
+            },
+            "text": "{{/result/indexed_vectors_count}} of {{/result/points_count}} points indexed across {{/result/segments_count}} segments"
+          }
+        ],
         "teardown": [
           {
             "method": "DELETE",
@@ -426,7 +436,7 @@
     {
       "id": "surrealdb",
       "label": "SurrealDB 3.3.5",
-      "kind": "surrealdb",
+      "kind": "declared",
       "location": "loopback",
       "endpoint": "http://127.0.0.1:18000",
       "artifact": "surrealdb/surrealdb@sha256:3db515b88e79737aa828c05fbf1515748004ba57495ff89a013851cc3f1ad4b9",
@@ -474,12 +484,168 @@
         "eval/lab/probe.sh",
         "disk",
         "lab-surrealdb"
-      ]
+      ],
+      "connector": {
+        "headers": {
+          "Authorization": "Basic {{basic}}",
+          "Accept": "application/json",
+          "Surreal-NS": "lab",
+          "Surreal-DB": "lab"
+        },
+        "names": {
+          "metric": {
+            "cosine": "COSINE",
+            "euclidean": "EUCLIDEAN"
+          }
+        },
+        "collection_replace": {
+          "-": "_"
+        },
+        "indexes": [
+          "exact",
+          "hnsw"
+        ],
+        "success": {
+          "each": [
+            {
+              "pointer": "/status",
+              "equals": "OK"
+            }
+          ]
+        },
+        "parts": {
+          "hnsw_index": [
+            {
+              "when": [
+                {
+                  "index": "hnsw"
+                }
+              ],
+              "text": " DEFINE INDEX {{collection}}_v ON {{collection}} FIELDS v HNSW DIMENSION {{dimensions}} DIST {{metric}} TYPE F32 EFC {{ef_construction}} M {{m}};"
+            }
+          ],
+          "filter": [
+            {
+              "when": [
+                {
+                  "present": "category"
+                }
+              ],
+              "text": "category = {{category}} AND "
+            }
+          ],
+          "operator": [
+            {
+              "when": [
+                {
+                  "index": "exact"
+                }
+              ],
+              "text": "<|{{k}},{{metric}}|>"
+            },
+            {
+              "when": [
+                {
+                  "present": "ef"
+                }
+              ],
+              "text": "<|{{k}},{{ef}}|>"
+            }
+          ]
+        },
+        "version": {
+          "call": {
+            "method": "GET",
+            "path": "/version",
+            "text_reply": true
+          },
+          "text": "{{reply}}"
+        },
+        "prepare": [
+          {
+            "method": "POST",
+            "path": "/sql",
+            "text": "DEFINE NAMESPACE IF NOT EXISTS lab; USE NS lab; DEFINE DATABASE IF NOT EXISTS lab; USE DB lab; REMOVE TABLE IF EXISTS {{collection}}; DEFINE TABLE {{collection}} SCHEMALESS; DEFINE INDEX {{collection}}_category ON {{collection}} FIELDS category;{{part.hnsw_index}}"
+          }
+        ],
+        "ingest": {
+          "point": "{id:{{id}},v:{{vector}},category:{{category}}}",
+          "join": ",",
+          "max_points_bytes": 983040,
+          "call": {
+            "method": "POST",
+            "path": "/sql",
+            "text": "INSERT INTO {{collection}} [{{points}}] RETURN NONE;"
+          }
+        },
+        "ready": [
+          {
+            "wait": {
+              "call": {
+                "method": "POST",
+                "path": "/sql",
+                "text": "INFO FOR INDEX {{collection}}_v ON {{collection}};",
+                "when": [
+                  {
+                    "index_not": "exact"
+                  }
+                ]
+              },
+              "all": [
+                {
+                  "pointer": "/0/result/building/status",
+                  "equals": "ready"
+                },
+                {
+                  "pointer": "/0/result/building/pending",
+                  "equals": 0
+                }
+              ],
+              "quiet_observations": 1
+            }
+          }
+        ],
+        "search": {
+          "call": {
+            "method": "POST",
+            "path": "/sql",
+            "text": "SELECT id FROM {{collection}} WHERE {{part.filter}}v {{part.operator}} {{vector}};"
+          },
+          "items": "/0/result",
+          "id": "/id",
+          "id_after": ":"
+        },
+        "evidence": [
+          {
+            "when": [
+              {
+                "index": "exact"
+              }
+            ],
+            "text": "exact scan by request"
+          },
+          {
+            "call": {
+              "method": "POST",
+              "path": "/sql",
+              "text": "INFO FOR INDEX {{collection}}_v ON {{collection}};"
+            },
+            "text": "HNSW index state {{/0/result/building}}"
+          }
+        ],
+        "teardown": [
+          {
+            "method": "POST",
+            "path": "/sql",
+            "text": "REMOVE TABLE IF EXISTS {{collection}};"
+          }
+        ]
+      }
     },
     {
       "id": "surrealdb-4",
       "label": "SurrealDB 4.0.0",
-      "kind": "surrealdb",
+      "kind": "declared",
       "location": "loopback",
       "endpoint": "http://127.0.0.1:18000",
       "artifact": "surrealdb/surrealdb@sha256:c35893410644e65fa90aa1bef446ac9cb0a0c2733b9d405ce3eb56754b85c330",
@@ -527,12 +693,168 @@
         "eval/lab/probe.sh",
         "disk",
         "lab-surrealdb"
-      ]
+      ],
+      "connector": {
+        "headers": {
+          "Authorization": "Basic {{basic}}",
+          "Accept": "application/json",
+          "Surreal-NS": "lab",
+          "Surreal-DB": "lab"
+        },
+        "names": {
+          "metric": {
+            "cosine": "COSINE",
+            "euclidean": "EUCLIDEAN"
+          }
+        },
+        "collection_replace": {
+          "-": "_"
+        },
+        "indexes": [
+          "exact",
+          "hnsw"
+        ],
+        "success": {
+          "each": [
+            {
+              "pointer": "/status",
+              "equals": "OK"
+            }
+          ]
+        },
+        "parts": {
+          "hnsw_index": [
+            {
+              "when": [
+                {
+                  "index": "hnsw"
+                }
+              ],
+              "text": " DEFINE INDEX {{collection}}_v ON {{collection}} FIELDS v HNSW DIMENSION {{dimensions}} DIST {{metric}} TYPE F32 EFC {{ef_construction}} M {{m}};"
+            }
+          ],
+          "filter": [
+            {
+              "when": [
+                {
+                  "present": "category"
+                }
+              ],
+              "text": "category = {{category}} AND "
+            }
+          ],
+          "operator": [
+            {
+              "when": [
+                {
+                  "index": "exact"
+                }
+              ],
+              "text": "<|{{k}},{{metric}}|>"
+            },
+            {
+              "when": [
+                {
+                  "present": "ef"
+                }
+              ],
+              "text": "<|{{k}},{{ef}}|>"
+            }
+          ]
+        },
+        "version": {
+          "call": {
+            "method": "GET",
+            "path": "/version",
+            "text_reply": true
+          },
+          "text": "{{reply}}"
+        },
+        "prepare": [
+          {
+            "method": "POST",
+            "path": "/sql",
+            "text": "DEFINE NAMESPACE IF NOT EXISTS lab; USE NS lab; DEFINE DATABASE IF NOT EXISTS lab; USE DB lab; REMOVE TABLE IF EXISTS {{collection}}; DEFINE TABLE {{collection}} SCHEMALESS; DEFINE INDEX {{collection}}_category ON {{collection}} FIELDS category;{{part.hnsw_index}}"
+          }
+        ],
+        "ingest": {
+          "point": "{id:{{id}},v:{{vector}},category:{{category}}}",
+          "join": ",",
+          "max_points_bytes": 983040,
+          "call": {
+            "method": "POST",
+            "path": "/sql",
+            "text": "INSERT INTO {{collection}} [{{points}}] RETURN NONE;"
+          }
+        },
+        "ready": [
+          {
+            "wait": {
+              "call": {
+                "method": "POST",
+                "path": "/sql",
+                "text": "INFO FOR INDEX {{collection}}_v ON {{collection}};",
+                "when": [
+                  {
+                    "index_not": "exact"
+                  }
+                ]
+              },
+              "all": [
+                {
+                  "pointer": "/0/result/building/status",
+                  "equals": "ready"
+                },
+                {
+                  "pointer": "/0/result/building/pending",
+                  "equals": 0
+                }
+              ],
+              "quiet_observations": 1
+            }
+          }
+        ],
+        "search": {
+          "call": {
+            "method": "POST",
+            "path": "/sql",
+            "text": "SELECT id FROM {{collection}} WHERE {{part.filter}}v {{part.operator}} {{vector}};"
+          },
+          "items": "/0/result",
+          "id": "/id",
+          "id_after": ":"
+        },
+        "evidence": [
+          {
+            "when": [
+              {
+                "index": "exact"
+              }
+            ],
+            "text": "exact scan by request"
+          },
+          {
+            "call": {
+              "method": "POST",
+              "path": "/sql",
+              "text": "INFO FOR INDEX {{collection}}_v ON {{collection}};"
+            },
+            "text": "HNSW index state {{/0/result/building}}"
+          }
+        ],
+        "teardown": [
+          {
+            "method": "POST",
+            "path": "/sql",
+            "text": "REMOVE TABLE IF EXISTS {{collection}};"
+          }
+        ]
+      }
     },
     {
       "id": "milvus",
       "label": "Milvus 3.0.5",
-      "kind": "milvus",
+      "kind": "declared",
       "location": "loopback",
       "endpoint": "http://127.0.0.1:19530",
       "artifact": "milvusdb/milvus@sha256:b9b79b4a284b41cd12d60abc418310f84621fa4c977d409b38f501519a7ccf8a",
@@ -577,12 +899,282 @@
         "eval/lab/probe.sh",
         "disk",
         "lab-milvus"
-      ]
+      ],
+      "connector": {
+        "names": {
+          "metric": {
+            "cosine": "COSINE",
+            "dot": "IP",
+            "euclidean": "L2"
+          }
+        },
+        "collection_replace": {
+          "-": "_"
+        },
+        "indexes": [
+          "exact",
+          "hnsw"
+        ],
+        "success": {
+          "all": [
+            {
+              "pointer": "/code",
+              "equals": 0
+            }
+          ]
+        },
+        "version": {
+          "call": {
+            "method": "POST",
+            "path": "/v2/vectordb/collections/list",
+            "body": {}
+          },
+          "text": "reachable; version from pinned image"
+        },
+        "prepare": [
+          {
+            "method": "POST",
+            "path": "/v2/vectordb/collections/drop",
+            "body": {
+              "collectionName": "{{collection}}"
+            }
+          },
+          {
+            "method": "POST",
+            "path": "/v2/vectordb/collections/create",
+            "body": {
+              "collectionName": "{{collection}}",
+              "schema": {
+                "autoId": false,
+                "enableDynamicField": false,
+                "fields": [
+                  {
+                    "fieldName": "id",
+                    "dataType": "Int64",
+                    "isPrimary": true
+                  },
+                  {
+                    "fieldName": "v",
+                    "dataType": "FloatVector",
+                    "elementTypeParams": {
+                      "dim": "{{dimensions:text}}"
+                    }
+                  },
+                  {
+                    "fieldName": "category",
+                    "dataType": "Int64"
+                  }
+                ]
+              }
+            },
+            "merge": [
+              {
+                "when": [
+                  {
+                    "index": "hnsw"
+                  }
+                ],
+                "body": {
+                  "indexParams": [
+                    {
+                      "fieldName": "v",
+                      "metricType": "{{metric}}",
+                      "indexName": "v",
+                      "indexType": "HNSW",
+                      "params": {
+                        "M": "{{m}}",
+                        "efConstruction": "{{ef_construction}}"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "when": [
+                  {
+                    "index": "exact"
+                  }
+                ],
+                "body": {
+                  "indexParams": [
+                    {
+                      "fieldName": "v",
+                      "metricType": "{{metric}}",
+                      "indexName": "v",
+                      "indexType": "FLAT"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "ingest": {
+          "point": {
+            "id": "{{id}}",
+            "v": "{{vector}}",
+            "category": "{{category}}"
+          },
+          "call": {
+            "method": "POST",
+            "path": "/v2/vectordb/entities/insert",
+            "body": {
+              "collectionName": "{{collection}}",
+              "data": "{{points}}"
+            }
+          }
+        },
+        "ready": [
+          {
+            "call": {
+              "method": "POST",
+              "path": "/v2/vectordb/collections/flush",
+              "body": {
+                "collectionName": "{{collection}}"
+              }
+            }
+          },
+          {
+            "wait": {
+              "call": {
+                "method": "POST",
+                "path": "/v2/vectordb/indexes/describe",
+                "body": {
+                  "collectionName": "{{collection}}",
+                  "indexName": "v"
+                }
+              },
+              "all": [
+                {
+                  "pointer": "/data/0/indexState",
+                  "equals": "Finished"
+                },
+                {
+                  "pointer": "/data/0/pendingRows",
+                  "equals": 0
+                },
+                {
+                  "pointer": "/data/0/indexedRows",
+                  "equals_pointer": "/data/0/totalRows"
+                }
+              ],
+              "fail": [
+                {
+                  "pointer": "/data/0/indexState",
+                  "equals": "Failed"
+                }
+              ],
+              "quiet_observations": 1
+            }
+          },
+          {
+            "call": {
+              "method": "POST",
+              "path": "/v2/vectordb/collections/release",
+              "body": {
+                "collectionName": "{{collection}}"
+              }
+            }
+          },
+          {
+            "call": {
+              "method": "POST",
+              "path": "/v2/vectordb/collections/load",
+              "body": {
+                "collectionName": "{{collection}}"
+              }
+            }
+          },
+          {
+            "wait": {
+              "call": {
+                "method": "POST",
+                "path": "/v2/vectordb/collections/get_load_state",
+                "body": {
+                  "collectionName": "{{collection}}"
+                }
+              },
+              "all": [
+                {
+                  "pointer": "/data/loadState",
+                  "equals": "LoadStateLoaded"
+                }
+              ],
+              "quiet_observations": 1
+            }
+          }
+        ],
+        "search": {
+          "call": {
+            "method": "POST",
+            "path": "/v2/vectordb/entities/search",
+            "body": {
+              "collectionName": "{{collection}}",
+              "data": [
+                "{{vector}}"
+              ],
+              "annsField": "v",
+              "limit": "{{k}}",
+              "consistencyLevel": "Strong"
+            },
+            "merge": [
+              {
+                "when": [
+                  {
+                    "present": "ef"
+                  }
+                ],
+                "body": {
+                  "searchParams": {
+                    "params": {
+                      "ef": "{{ef}}"
+                    }
+                  }
+                }
+              },
+              {
+                "when": [
+                  {
+                    "present": "category"
+                  }
+                ],
+                "body": {
+                  "filter": "category == {{category}}"
+                }
+              }
+            ]
+          },
+          "items": "/data",
+          "id": "/id"
+        },
+        "evidence": [
+          {
+            "call": {
+              "method": "POST",
+              "path": "/v2/vectordb/indexes/describe",
+              "body": {
+                "collectionName": "{{collection}}",
+                "indexName": "v"
+              }
+            },
+            "text": "{{/data/0/indexType}} {{/data/0/indexState}}, {{/data/0/indexedRows}} of {{/data/0/totalRows}} rows indexed"
+          }
+        ],
+        "teardown": [
+          {
+            "method": "POST",
+            "path": "/v2/vectordb/collections/drop",
+            "body": {
+              "collectionName": "{{collection}}"
+            }
+          }
+        ]
+      }
     },
     {
       "id": "lance-hnsw-sq",
       "label": "Lance, HNSW with scalar quantization",
-      "kind": "custom",
+      "kind": "declared",
       "location": "loopback",
       "endpoint": "http://127.0.0.1:18090",
       "artifact": "lancedb 0.41.0 and pylance 14.0.2, locked in eval/lab/lance-requirements.txt, behind eval/lab/lance_system.py",
@@ -633,6 +1225,127 @@
         "disk",
         "shim"
       ],
+      "connector": {
+        "indexes": [
+          "exact",
+          "hnsw",
+          "turbo_quant",
+          "ivf_rq"
+        ],
+        "version": {
+          "call": {
+            "method": "GET",
+            "path": "/health",
+            "reply_fields": [
+              "protocol_version",
+              "name",
+              "version"
+            ]
+          },
+          "expect": [
+            {
+              "pointer": "/protocol_version",
+              "equals": 1
+            }
+          ],
+          "text": "{{/name}} {{/version}}"
+        },
+        "prepare": [
+          {
+            "method": "POST",
+            "path": "/prepare",
+            "body": {
+              "name": "{{collection}}",
+              "dimensions": "{{dimensions}}",
+              "metric": "{{metric}}",
+              "categories": "{{categories}}",
+              "index": "{{index_spec}}"
+            }
+          }
+        ],
+        "ingest": {
+          "call": {
+            "method": "POST",
+            "path": "/ingest",
+            "body": {
+              "ids": "{{ids}}",
+              "vectors": "{{vectors}}",
+              "categories": "{{point_categories}}"
+            }
+          }
+        },
+        "ready": [
+          {
+            "wait": {
+              "call": {
+                "method": "POST",
+                "path": "/finish",
+                "body": {},
+                "reply_fields": [
+                  "ready"
+                ]
+              },
+              "all": [
+                {
+                  "pointer": "/ready",
+                  "equals": true
+                }
+              ],
+              "quiet_observations": 1
+            }
+          }
+        ],
+        "search": {
+          "call": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "vector": "{{vector}}",
+              "k": "{{k}}",
+              "setting": "{{setting}}"
+            },
+            "merge": [
+              {
+                "when": [
+                  {
+                    "present": "category"
+                  }
+                ],
+                "body": {
+                  "category": "{{category}}"
+                }
+              }
+            ],
+            "reply_fields": [
+              "ids"
+            ]
+          },
+          "items": "/ids",
+          "id": ""
+        },
+        "evidence": [
+          {
+            "call": {
+              "method": "GET",
+              "path": "/evidence",
+              "accept": [
+                404
+              ],
+              "reply_fields": [
+                "evidence"
+              ]
+            },
+            "text": "{{/evidence}}"
+          }
+        ],
+        "teardown": [
+          {
+            "method": "POST",
+            "path": "/teardown",
+            "body": {}
+          }
+        ]
+      },
       "limits": [
         "Lance is embedded and has no server, so it runs behind a Python HTTP shim. JSON handling and Python's lock count against it, which most affects the 8-client cases."
       ]
@@ -640,7 +1353,7 @@
     {
       "id": "lance-ivf-rq",
       "label": "Lance, IVF with RaBitQ",
-      "kind": "custom",
+      "kind": "declared",
       "location": "loopback",
       "endpoint": "http://127.0.0.1:18090",
       "artifact": "lancedb 0.41.0 and pylance 14.0.2, locked in eval/lab/lance-requirements.txt, behind eval/lab/lance_system.py",
@@ -695,6 +1408,127 @@
         "disk",
         "shim"
       ],
+      "connector": {
+        "indexes": [
+          "exact",
+          "hnsw",
+          "turbo_quant",
+          "ivf_rq"
+        ],
+        "version": {
+          "call": {
+            "method": "GET",
+            "path": "/health",
+            "reply_fields": [
+              "protocol_version",
+              "name",
+              "version"
+            ]
+          },
+          "expect": [
+            {
+              "pointer": "/protocol_version",
+              "equals": 1
+            }
+          ],
+          "text": "{{/name}} {{/version}}"
+        },
+        "prepare": [
+          {
+            "method": "POST",
+            "path": "/prepare",
+            "body": {
+              "name": "{{collection}}",
+              "dimensions": "{{dimensions}}",
+              "metric": "{{metric}}",
+              "categories": "{{categories}}",
+              "index": "{{index_spec}}"
+            }
+          }
+        ],
+        "ingest": {
+          "call": {
+            "method": "POST",
+            "path": "/ingest",
+            "body": {
+              "ids": "{{ids}}",
+              "vectors": "{{vectors}}",
+              "categories": "{{point_categories}}"
+            }
+          }
+        },
+        "ready": [
+          {
+            "wait": {
+              "call": {
+                "method": "POST",
+                "path": "/finish",
+                "body": {},
+                "reply_fields": [
+                  "ready"
+                ]
+              },
+              "all": [
+                {
+                  "pointer": "/ready",
+                  "equals": true
+                }
+              ],
+              "quiet_observations": 1
+            }
+          }
+        ],
+        "search": {
+          "call": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "vector": "{{vector}}",
+              "k": "{{k}}",
+              "setting": "{{setting}}"
+            },
+            "merge": [
+              {
+                "when": [
+                  {
+                    "present": "category"
+                  }
+                ],
+                "body": {
+                  "category": "{{category}}"
+                }
+              }
+            ],
+            "reply_fields": [
+              "ids"
+            ]
+          },
+          "items": "/ids",
+          "id": ""
+        },
+        "evidence": [
+          {
+            "call": {
+              "method": "GET",
+              "path": "/evidence",
+              "accept": [
+                404
+              ],
+              "reply_fields": [
+                "evidence"
+              ]
+            },
+            "text": "{{/evidence}}"
+          }
+        ],
+        "teardown": [
+          {
+            "method": "POST",
+            "path": "/teardown",
+            "body": {}
+          }
+        ]
+      },
       "limits": [
         "Lance is embedded and has no server, so it runs behind a Python HTTP shim. JSON handling and Python's lock count against it, which most affects the 8-client cases."
       ]
@@ -702,7 +1536,7 @@
     {
       "id": "custom-reference",
       "label": "Reference custom system, exact scan in Python",
-      "kind": "custom",
+      "kind": "declared",
       "location": "loopback",
       "endpoint": "http://127.0.0.1:18089",
       "artifact": "eval/lab/reference_custom_system.py",
@@ -718,7 +1552,128 @@
           "id": "exact"
         }
       ],
-      "credentials": {}
+      "credentials": {},
+      "connector": {
+        "indexes": [
+          "exact",
+          "hnsw",
+          "turbo_quant",
+          "ivf_rq"
+        ],
+        "version": {
+          "call": {
+            "method": "GET",
+            "path": "/health",
+            "reply_fields": [
+              "protocol_version",
+              "name",
+              "version"
+            ]
+          },
+          "expect": [
+            {
+              "pointer": "/protocol_version",
+              "equals": 1
+            }
+          ],
+          "text": "{{/name}} {{/version}}"
+        },
+        "prepare": [
+          {
+            "method": "POST",
+            "path": "/prepare",
+            "body": {
+              "name": "{{collection}}",
+              "dimensions": "{{dimensions}}",
+              "metric": "{{metric}}",
+              "categories": "{{categories}}",
+              "index": "{{index_spec}}"
+            }
+          }
+        ],
+        "ingest": {
+          "call": {
+            "method": "POST",
+            "path": "/ingest",
+            "body": {
+              "ids": "{{ids}}",
+              "vectors": "{{vectors}}",
+              "categories": "{{point_categories}}"
+            }
+          }
+        },
+        "ready": [
+          {
+            "wait": {
+              "call": {
+                "method": "POST",
+                "path": "/finish",
+                "body": {},
+                "reply_fields": [
+                  "ready"
+                ]
+              },
+              "all": [
+                {
+                  "pointer": "/ready",
+                  "equals": true
+                }
+              ],
+              "quiet_observations": 1
+            }
+          }
+        ],
+        "search": {
+          "call": {
+            "method": "POST",
+            "path": "/search",
+            "body": {
+              "vector": "{{vector}}",
+              "k": "{{k}}",
+              "setting": "{{setting}}"
+            },
+            "merge": [
+              {
+                "when": [
+                  {
+                    "present": "category"
+                  }
+                ],
+                "body": {
+                  "category": "{{category}}"
+                }
+              }
+            ],
+            "reply_fields": [
+              "ids"
+            ]
+          },
+          "items": "/ids",
+          "id": ""
+        },
+        "evidence": [
+          {
+            "call": {
+              "method": "GET",
+              "path": "/evidence",
+              "accept": [
+                404
+              ],
+              "reply_fields": [
+                "evidence"
+              ]
+            },
+            "text": "{{/evidence}}"
+          }
+        ],
+        "teardown": [
+          {
+            "method": "POST",
+            "path": "/teardown",
+            "body": {}
+          }
+        ]
+      }
     }
   ]
 }

@@ -3,7 +3,7 @@
   "binding": {
     "id": "surrealdb-4",
     "label": "SurrealDB 4.0.0",
-    "kind": "surrealdb",
+    "kind": "declared",
     "location": "loopback",
     "endpoint": "http://127.0.0.1:18000",
     "artifact": "surrealdb/surrealdb@sha256:c35893410644e65fa90aa1bef446ac9cb0a0c2733b9d405ce3eb56754b85c330",
@@ -51,7 +51,163 @@
       "eval/lab/probe.sh",
       "disk",
       "lab-surrealdb"
-    ]
+    ],
+    "connector": {
+      "headers": {
+        "Authorization": "Basic {{basic}}",
+        "Accept": "application/json",
+        "Surreal-NS": "lab",
+        "Surreal-DB": "lab"
+      },
+      "names": {
+        "metric": {
+          "cosine": "COSINE",
+          "euclidean": "EUCLIDEAN"
+        }
+      },
+      "collection_replace": {
+        "-": "_"
+      },
+      "indexes": [
+        "exact",
+        "hnsw"
+      ],
+      "success": {
+        "each": [
+          {
+            "pointer": "/status",
+            "equals": "OK"
+          }
+        ]
+      },
+      "parts": {
+        "hnsw_index": [
+          {
+            "when": [
+              {
+                "index": "hnsw"
+              }
+            ],
+            "text": " DEFINE INDEX {{collection}}_v ON {{collection}} FIELDS v HNSW DIMENSION {{dimensions}} DIST {{metric}} TYPE F32 EFC {{ef_construction}} M {{m}};"
+          }
+        ],
+        "filter": [
+          {
+            "when": [
+              {
+                "present": "category"
+              }
+            ],
+            "text": "category = {{category}} AND "
+          }
+        ],
+        "operator": [
+          {
+            "when": [
+              {
+                "index": "exact"
+              }
+            ],
+            "text": "<|{{k}},{{metric}}|>"
+          },
+          {
+            "when": [
+              {
+                "present": "ef"
+              }
+            ],
+            "text": "<|{{k}},{{ef}}|>"
+          }
+        ]
+      },
+      "version": {
+        "call": {
+          "method": "GET",
+          "path": "/version",
+          "text_reply": true
+        },
+        "text": "{{reply}}"
+      },
+      "prepare": [
+        {
+          "method": "POST",
+          "path": "/sql",
+          "text": "DEFINE NAMESPACE IF NOT EXISTS lab; USE NS lab; DEFINE DATABASE IF NOT EXISTS lab; USE DB lab; REMOVE TABLE IF EXISTS {{collection}}; DEFINE TABLE {{collection}} SCHEMALESS; DEFINE INDEX {{collection}}_category ON {{collection}} FIELDS category;{{part.hnsw_index}}"
+        }
+      ],
+      "ingest": {
+        "point": "{id:{{id}},v:{{vector}},category:{{category}}}",
+        "join": ",",
+        "max_points_bytes": 983040,
+        "call": {
+          "method": "POST",
+          "path": "/sql",
+          "text": "INSERT INTO {{collection}} [{{points}}] RETURN NONE;"
+        }
+      },
+      "ready": [
+        {
+          "wait": {
+            "call": {
+              "method": "POST",
+              "path": "/sql",
+              "text": "INFO FOR INDEX {{collection}}_v ON {{collection}};",
+              "when": [
+                {
+                  "index_not": "exact"
+                }
+              ]
+            },
+            "all": [
+              {
+                "pointer": "/0/result/building/status",
+                "equals": "ready"
+              },
+              {
+                "pointer": "/0/result/building/pending",
+                "equals": 0
+              }
+            ],
+            "quiet_observations": 1
+          }
+        }
+      ],
+      "search": {
+        "call": {
+          "method": "POST",
+          "path": "/sql",
+          "text": "SELECT id FROM {{collection}} WHERE {{part.filter}}v {{part.operator}} {{vector}};"
+        },
+        "items": "/0/result",
+        "id": "/id",
+        "id_after": ":"
+      },
+      "evidence": [
+        {
+          "when": [
+            {
+              "index": "exact"
+            }
+          ],
+          "text": "exact scan by request"
+        },
+        {
+          "call": {
+            "method": "POST",
+            "path": "/sql",
+            "text": "INFO FOR INDEX {{collection}}_v ON {{collection}};"
+          },
+          "text": "HNSW index state {{/0/result/building}}"
+        }
+      ],
+      "teardown": [
+        {
+          "method": "POST",
+          "path": "/sql",
+          "text": "REMOVE TABLE IF EXISTS {{collection}};"
+        }
+      ]
+    }
   },
   "launch": {
     "kind": "container",

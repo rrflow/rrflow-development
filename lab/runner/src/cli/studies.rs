@@ -329,7 +329,6 @@ pub(super) fn write_schemas(arguments: &Arguments) -> Result<ExitCode> {
         ("lab-manifest-v1.json", schema::<VectorComparisonManifest>()),
         ("lab-run-v1.json", schema::<SystemRun>()),
         ("lab-report-v1.json", schema::<LabReport>()),
-        ("lab-custom-protocol-v1.json", schema::<CustomProtocol>()),
         ("lab-sources-v1.json", schema::<SourceList>()),
         ("lab-system-v1.json", schema::<SystemDefinition>()),
         ("lab-test-v1.json", schema::<TestDefinition>()),
