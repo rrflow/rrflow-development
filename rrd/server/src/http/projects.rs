@@ -124,26 +124,48 @@ impl ServedProjectArgument {
 
     /// What one process may serve together: one project, named or not, or
     /// several that each have a name of their own.
-    pub fn check(projects: &[Self]) -> std::result::Result<(), String> {
+    pub fn check(projects: &[Self]) -> std::result::Result<(), ServedProjectsRefused> {
         if projects.is_empty() {
-            return Err("--project is required".into());
+            return Err(ServedProjectsRefused::None);
         }
         if projects.len() > 1 {
             let mut names = std::collections::BTreeSet::new();
             for project in projects {
                 let Some(name) = &project.served_as else {
-                    return Err(
-                        "more than one --project: each is given as NAMESPACE::PROJECT=PATH".into(),
-                    );
+                    return Err(ServedProjectsRefused::Unnamed);
                 };
                 if !names.insert(name) {
-                    return Err(format!("--project {name} is given twice"));
+                    return Err(ServedProjectsRefused::Twice(name.clone()));
                 }
             }
         }
         Ok(())
     }
 }
+
+/// Why a set of `--project` values cannot be served by one process.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ServedProjectsRefused {
+    /// No project was given.
+    None,
+    /// More than one project was given and one of them has no name.
+    Unnamed,
+    /// Two projects were given the same name.
+    Twice(StoreAddress),
+}
+
+impl std::fmt::Display for ServedProjectsRefused {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::None => formatter.write_str("--project is required"),
+            Self::Unnamed => formatter
+                .write_str("more than one --project: each is given as NAMESPACE::PROJECT=PATH"),
+            Self::Twice(name) => write!(formatter, "--project {name} is given twice"),
+        }
+    }
+}
+
+impl std::error::Error for ServedProjectsRefused {}
 
 #[cfg(test)]
 mod name_rule_tests {
@@ -204,17 +226,18 @@ mod name_rule_tests {
         let named = one("lab::alpha=some/path");
         assert_eq!(named.served_as.unwrap().to_string(), "lab::alpha");
         assert_eq!(named.path, std::path::PathBuf::from("some/path"));
-        assert!(ServedProjectArgument::check(&[]).is_err());
+        assert_eq!(
+            ServedProjectArgument::check(&[]),
+            Err(ServedProjectsRefused::None)
+        );
         assert!(ServedProjectArgument::check(&[one("p")]).is_ok());
         assert!(ServedProjectArgument::check(&[one("lab::a=p")]).is_ok());
-        assert!(ServedProjectArgument::check(&[one("lab::a=p"), one("q")])
-            .unwrap_err()
-            .contains("NAMESPACE::PROJECT=PATH"));
-        assert!(
-            ServedProjectArgument::check(&[one("lab::a=p"), one("lab::a=q")])
-                .unwrap_err()
-                .contains("given twice")
+        assert_eq!(
+            ServedProjectArgument::check(&[one("lab::a=p"), one("q")]),
+            Err(ServedProjectsRefused::Unnamed)
         );
+        let twice = ServedProjectArgument::check(&[one("lab::a=p"), one("lab::a=q")]).unwrap_err();
+        assert_eq!(twice.to_string(), "--project lab::a is given twice");
         assert!(ServedProjectArgument::check(&[one("lab::a=p"), one("lab::b=q")]).is_ok());
     }
 }
