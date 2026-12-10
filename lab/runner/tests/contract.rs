@@ -55,6 +55,7 @@ fn binding(name: &str) -> SystemBinding {
         memory_probe: None,
         disk_probe: None,
         engine_settings: BTreeMap::new(),
+        connector: None,
         limits: Vec::new(),
     }
 }
@@ -646,10 +647,10 @@ fn an_ivf_binding_needs_a_custom_system_and_probes_within_its_partitions() {
     assert!(manifest(vec![too_many]).validate().is_err());
 
     let mut built_in = ivf;
-    built_in.kind = SystemKind::Qdrant;
+    built_in.kind = SystemKind::Milvus;
     let refused = manifest(vec![built_in]).validate().unwrap_err();
     assert!(
-        refused.contains("only through a custom system"),
+        refused.contains("only through a declared or custom system"),
         "{refused}"
     );
 }
@@ -960,7 +961,7 @@ fn the_checked_in_manifests_are_valid_and_keep_every_comparator() {
         manifest.validate().unwrap();
         for kind in [
             SystemKind::Rrflow,
-            SystemKind::Qdrant,
+            SystemKind::Declared,
             SystemKind::Surrealdb,
             SystemKind::Milvus,
             SystemKind::Custom,

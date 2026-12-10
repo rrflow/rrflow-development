@@ -69,9 +69,190 @@
         }
       ]
     },
+    "Call": {
+      "additionalProperties": false,
+      "description": "One HTTP request.",
+      "properties": {
+        "accept": {
+          "description": "Statuses outside 2xx that are also a success, such as 404 when deleting a\ncollection that is not there.",
+          "items": {
+            "format": "uint16",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "body": true,
+        "merge": {
+          "items": {
+            "$ref": "#/$defs/Fragment"
+          },
+          "type": "array"
+        },
+        "method": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "when": {
+          "description": "The request is sent only when every condition holds.",
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "method",
+        "path"
+      ],
+      "type": "object"
+    },
     "CanonicalId": {
       "description": "A canonical public identifier component.\n\nIDs are lowercase ASCII and intentionally URL/path safe. Human-facing\nlabels are separate data and may use arbitrary Unicode.",
       "type": "string"
+    },
+    "Check": {
+      "additionalProperties": false,
+      "properties": {
+        "equals": true,
+        "pointer": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "pointer",
+        "equals"
+      ],
+      "type": "object"
+    },
+    "Condition": {
+      "description": "When a request, or a part of its body, applies.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The binding's index is this one: `exact`, `hnsw`, `turbo_quant` or `ivf_rq`.",
+          "properties": {
+            "index": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "index"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "index_not": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "index_not"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The request has a value for this name, such as `category` on a filtered search.",
+          "properties": {
+            "present": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "present"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "absent": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "absent"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Connector": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Evidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Sent with every request. A value may use `{{principal}}`, `{{secret}}` and\n`{{instance}}`, which come from the environment variables the binding names.",
+          "type": "object"
+        },
+        "ingest": {
+          "$ref": "#/$defs/Ingest"
+        },
+        "names": {
+          "additionalProperties": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "description": "The system's own words for the lab's: for `metric` or `index`, what to write\nin place of each of the lab's names.",
+          "type": "object"
+        },
+        "prepare": {
+          "items": {
+            "$ref": "#/$defs/Call"
+          },
+          "type": "array"
+        },
+        "ready": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ready"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "search": {
+          "$ref": "#/$defs/Search"
+        },
+        "teardown": {
+          "items": {
+            "$ref": "#/$defs/Call"
+          },
+          "type": "array"
+        },
+        "version": {
+          "$ref": "#/$defs/Read"
+        }
+      },
+      "required": [
+        "version",
+        "prepare",
+        "ingest",
+        "search",
+        "teardown"
+      ],
+      "type": "object"
     },
     "CorpusSource": {
       "description": "Generated from fixed arithmetic so its digest matches on every platform.",
@@ -212,6 +393,41 @@
       "pattern": "^[0-9a-f]{64}$",
       "type": "string"
     },
+    "Evidence": {
+      "additionalProperties": false,
+      "description": "What the system itself says served the searches. `text` reads the reply with\npointers written as placeholders, such as `{{/result/points_count}} points`.",
+      "properties": {
+        "call": {
+          "$ref": "#/$defs/Call"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "call",
+        "text"
+      ],
+      "type": "object"
+    },
+    "Fragment": {
+      "additionalProperties": false,
+      "description": "A part of a body that is laid over it when every condition holds.",
+      "properties": {
+        "body": true,
+        "when": {
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "when",
+        "body"
+      ],
+      "type": "object"
+    },
     "Id": {
       "maxLength": 96,
       "minLength": 1,
@@ -302,6 +518,21 @@
         }
       ]
     },
+    "Ingest": {
+      "additionalProperties": false,
+      "description": "How points are loaded: `point` is filled once for each point, and the request's\nbody places the list with `{{points}}`.",
+      "properties": {
+        "call": {
+          "$ref": "#/$defs/Call"
+        },
+        "point": true
+      },
+      "required": [
+        "point",
+        "call"
+      ],
+      "type": "object"
+    },
     "LabMetric": {
       "enum": [
         "cosine",
@@ -321,6 +552,49 @@
       },
       "required": [
         "recall_target"
+      ],
+      "type": "object"
+    },
+    "Read": {
+      "additionalProperties": false,
+      "description": "A request whose reply holds one value, read by JSON pointer.",
+      "properties": {
+        "call": {
+          "$ref": "#/$defs/Call"
+        },
+        "pointer": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "call",
+        "pointer"
+      ],
+      "type": "object"
+    },
+    "Ready": {
+      "additionalProperties": false,
+      "description": "How the lab knows the index is built: the request is repeated until every check\nholds for `quiet_observations` replies in a row.",
+      "properties": {
+        "all": {
+          "items": {
+            "$ref": "#/$defs/Check"
+          },
+          "type": "array"
+        },
+        "call": {
+          "$ref": "#/$defs/Call"
+        },
+        "quiet_observations": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "call",
+        "all",
+        "quiet_observations"
       ],
       "type": "object"
     },
@@ -352,6 +626,29 @@
       "required": [
         "max_level",
         "seed"
+      ],
+      "type": "object"
+    },
+    "Search": {
+      "additionalProperties": false,
+      "description": "A search and where its reply lists the points it found, nearest first.",
+      "properties": {
+        "call": {
+          "$ref": "#/$defs/Call"
+        },
+        "id": {
+          "description": "Pointer, inside one result, to the point's id.",
+          "type": "string"
+        },
+        "items": {
+          "description": "Pointer to the list of results.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call",
+        "items",
+        "id"
       ],
       "type": "object"
     },
@@ -401,6 +698,17 @@
         },
         "availability": {
           "$ref": "#/$defs/Availability"
+        },
+        "connector": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Connector"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The requests the lab sends a declared system, and where each answer is."
         },
         "credentials": {
           "$ref": "#/$defs/CredentialReferences",
@@ -496,14 +804,22 @@
       "type": "object"
     },
     "SystemKind": {
-      "enum": [
-        "rrflow",
-        "qdrant",
-        "surrealdb",
-        "milvus",
-        "custom"
-      ],
-      "type": "string"
+      "oneOf": [
+        {
+          "enum": [
+            "rrflow",
+            "surrealdb",
+            "milvus",
+            "custom"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "declared",
+          "description": "Any system, from the `connector` in its definition file.",
+          "type": "string"
+        }
+      ]
     },
     "SystemLocation": {
       "description": "A reader must be able to see when a result crossed a network.",

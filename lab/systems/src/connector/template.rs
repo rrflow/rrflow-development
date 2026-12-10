@@ -38,7 +38,10 @@ pub struct Values(BTreeMap<&'static str, Value>);
 
 impl Values {
     pub fn set(&mut self, name: &'static str, value: impl Into<Value>) {
-        debug_assert!(VARIABLES.contains(&name), "{name} is not a connector variable");
+        debug_assert!(
+            VARIABLES.contains(&name),
+            "{name} is not a connector variable"
+        );
         self.0.insert(name, value.into());
     }
 
@@ -52,9 +55,9 @@ impl Values {
     }
 
     fn get(&self, name: &str) -> Result<&Value> {
-        self.0
-            .get(name)
-            .ok_or_else(|| format!("the connector uses {{{{{name}}}}}, which this request has no value for"))
+        self.0.get(name).ok_or_else(|| {
+            format!("the connector uses {{{{{name}}}}}, which this request has no value for")
+        })
     }
 }
 
@@ -212,7 +215,11 @@ mod tests {
     #[test]
     fn every_name_in_a_body_is_found() {
         let mut found = Vec::new();
-        names_in(&json!({"a": ["{{k}}", {"{{collection}}": "x{{ef}}y"}]}), &mut found).unwrap();
+        names_in(
+            &json!({"a": ["{{k}}", {"{{collection}}": "x{{ef}}y"}]}),
+            &mut found,
+        )
+        .unwrap();
         found.sort();
         assert_eq!(found, ["collection", "ef", "k"]);
     }

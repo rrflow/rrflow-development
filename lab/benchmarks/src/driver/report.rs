@@ -173,7 +173,7 @@ pub(super) fn report_views(manifest: &VectorComparisonManifest) -> Result<Vec<Vi
 pub(super) fn system_kind(kind: SystemKind) -> &'static str {
     match kind {
         SystemKind::Rrflow => "rrflow",
-        SystemKind::Qdrant => "qdrant",
+        SystemKind::Declared => "declared",
         SystemKind::Surrealdb => "surrealdb",
         SystemKind::Milvus => "milvus",
         SystemKind::Custom => "custom",

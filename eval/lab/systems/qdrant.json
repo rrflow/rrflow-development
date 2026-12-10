@@ -3,7 +3,7 @@
   "binding": {
     "id": "qdrant",
     "label": "Qdrant 1.20.0",
-    "kind": "qdrant",
+    "kind": "declared",
     "location": "loopback",
     "endpoint": "http://127.0.0.1:16333",
     "artifact": "qdrant/qdrant@sha256:9bfc89f9914fc14876a88c05270685921a55b8877b254a98bcc1cc2f0a424cd2",
@@ -47,7 +47,170 @@
       "eval/lab/probe.sh",
       "disk",
       "lab-qdrant"
-    ]
+    ],
+    "connector": {
+      "names": {
+        "metric": {
+          "cosine": "Cosine",
+          "dot": "Dot",
+          "euclidean": "Euclid"
+        }
+      },
+      "version": {
+        "call": {
+          "method": "GET",
+          "path": "/"
+        },
+        "pointer": "/version"
+      },
+      "prepare": [
+        {
+          "method": "DELETE",
+          "path": "/collections/{{collection}}"
+        },
+        {
+          "method": "PUT",
+          "path": "/collections/{{collection}}",
+          "body": {
+            "vectors": {
+              "size": "{{dimensions}}",
+              "distance": "{{metric}}"
+            }
+          },
+          "merge": [
+            {
+              "when": [
+                {
+                  "index": "hnsw"
+                }
+              ],
+              "body": {
+                "hnsw_config": {
+                  "m": "{{m}}",
+                  "ef_construct": "{{ef_construction}}"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "method": "PUT",
+          "path": "/collections/{{collection}}/index?wait=true",
+          "body": {
+            "field_name": "category",
+            "field_schema": "integer"
+          }
+        }
+      ],
+      "ingest": {
+        "point": {
+          "id": "{{id}}",
+          "vector": "{{vector}}",
+          "payload": {
+            "category": "{{category}}"
+          }
+        },
+        "call": {
+          "method": "PUT",
+          "path": "/collections/{{collection}}/points?wait=true",
+          "body": {
+            "points": "{{points}}"
+          }
+        }
+      },
+      "ready": {
+        "call": {
+          "method": "GET",
+          "path": "/collections/{{collection}}"
+        },
+        "all": [
+          {
+            "pointer": "/result/status",
+            "equals": "green"
+          },
+          {
+            "pointer": "/result/optimizer_status",
+            "equals": "ok"
+          }
+        ],
+        "quiet_observations": 8
+      },
+      "search": {
+        "call": {
+          "method": "POST",
+          "path": "/collections/{{collection}}/points/query",
+          "body": {
+            "query": "{{vector}}",
+            "limit": "{{k}}",
+            "params": {},
+            "with_payload": false
+          },
+          "merge": [
+            {
+              "when": [
+                {
+                  "index": "exact"
+                }
+              ],
+              "body": {
+                "params": {
+                  "exact": true
+                }
+              }
+            },
+            {
+              "when": [
+                {
+                  "index_not": "exact"
+                },
+                {
+                  "present": "ef"
+                }
+              ],
+              "body": {
+                "params": {
+                  "hnsw_ef": "{{ef}}"
+                }
+              }
+            },
+            {
+              "when": [
+                {
+                  "present": "category"
+                }
+              ],
+              "body": {
+                "filter": {
+                  "must": [
+                    {
+                      "key": "category",
+                      "match": {
+                        "value": "{{category}}"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "items": "/result/points",
+        "id": "/id"
+      },
+      "evidence": {
+        "call": {
+          "method": "GET",
+          "path": "/collections/{{collection}}"
+        },
+        "text": "{{/result/indexed_vectors_count}} of {{/result/points_count}} points indexed across {{/result/segments_count}} segments"
+      },
+      "teardown": [
+        {
+          "method": "DELETE",
+          "path": "/collections/{{collection}}"
+        }
+      ]
+    }
   },
   "launch": {
     "kind": "container",

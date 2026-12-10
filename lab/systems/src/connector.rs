@@ -30,7 +30,7 @@ pub enum Condition {
 }
 
 /// A part of a body that is laid over it when every condition holds.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Fragment {
     pub when: Vec<Condition>,
@@ -38,7 +38,7 @@ pub struct Fragment {
 }
 
 /// One HTTP request.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Call {
     pub method: String,
@@ -57,7 +57,7 @@ pub struct Call {
 }
 
 /// A request whose reply holds one value, read by JSON pointer.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Read {
     pub call: Call,
@@ -66,14 +66,14 @@ pub struct Read {
 
 /// How points are loaded: `point` is filled once for each point, and the request's
 /// body places the list with `{{points}}`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Ingest {
     pub point: Value,
     pub call: Call,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Check {
     pub pointer: String,
@@ -82,7 +82,7 @@ pub struct Check {
 
 /// How the lab knows the index is built: the request is repeated until every check
 /// holds for `quiet_observations` replies in a row.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Ready {
     pub call: Call,
@@ -91,7 +91,7 @@ pub struct Ready {
 }
 
 /// A search and where its reply lists the points it found, nearest first.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Search {
     pub call: Call,
@@ -103,14 +103,14 @@ pub struct Search {
 
 /// What the system itself says served the searches. `text` reads the reply with
 /// pointers written as placeholders, such as `{{/result/points_count}} points`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Evidence {
     pub call: Call,
     pub text: String,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Connector {
     /// Sent with every request. A value may use `{{principal}}`, `{{secret}}` and
@@ -214,7 +214,10 @@ const COLLECTION: &[&str] = &[
 const SEARCH: &[&str] = &["k", "vector", "category", "ef", "exact_rerank", "nprobes"];
 
 fn allowed(groups: &[&[&'static str]]) -> Vec<&'static str> {
-    groups.iter().flat_map(|group| group.iter().copied()).collect()
+    groups
+        .iter()
+        .flat_map(|group| group.iter().copied())
+        .collect()
 }
 
 impl Connector {
@@ -226,7 +229,10 @@ impl Connector {
         let search = allowed(&[ALWAYS, COLLECTION, SEARCH]);
         for (name, value) in &self.headers {
             require(
-                !name.is_empty() && name.bytes().all(|byte| byte.is_ascii_graphic() && byte != b':'),
+                !name.is_empty()
+                    && name
+                        .bytes()
+                        .all(|byte| byte.is_ascii_graphic() && byte != b':'),
                 &format!("{id} connector header name `{name}` is invalid"),
             )?;
             let found: Vec<String> = template::names(value)?
@@ -241,7 +247,9 @@ impl Connector {
                 &format!("{id} connector renames `{table}`; only metric and index have names"),
             )?;
         }
-        self.version.call.validate(&format!("{id} connector version"), &always)?;
+        self.version
+            .call
+            .validate(&format!("{id} connector version"), &always)?;
         check_pointer(&format!("{id} connector version"), &self.version.pointer)?;
         require(
             !self.prepare.is_empty() && self.prepare.len() <= MAX_CALLS,
@@ -262,7 +270,9 @@ impl Connector {
             &allowed(&[ALWAYS, COLLECTION, &["points"]]),
         )?;
         if let Some(ready) = &self.ready {
-            ready.call.validate(&format!("{id} connector ready"), &collection)?;
+            ready
+                .call
+                .validate(&format!("{id} connector ready"), &collection)?;
             require(
                 !ready.all.is_empty()
                     && (1..=MAX_QUIET_OBSERVATIONS).contains(&ready.quiet_observations),
@@ -274,15 +284,21 @@ impl Connector {
                 check_pointer(&format!("{id} connector ready"), &check.pointer)?;
             }
         }
-        self.search.call.validate(&format!("{id} connector search"), &search)?;
+        self.search
+            .call
+            .validate(&format!("{id} connector search"), &search)?;
         check_pointer(&format!("{id} connector search items"), &self.search.items)?;
         check_pointer(&format!("{id} connector search id"), &self.search.id)?;
         if let Some(evidence) = &self.evidence {
-            evidence.call.validate(&format!("{id} connector evidence"), &collection)?;
+            evidence
+                .call
+                .validate(&format!("{id} connector evidence"), &collection)?;
             for pointer in template::names(&evidence.text)? {
                 require(
                     pointer.starts_with('/'),
-                    &format!("{id} connector evidence text reads `{pointer}`, which is not a pointer"),
+                    &format!(
+                        "{id} connector evidence text reads `{pointer}`, which is not a pointer"
+                    ),
                 )?;
             }
         }

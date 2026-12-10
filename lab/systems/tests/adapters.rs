@@ -1,5 +1,6 @@
 //! Each adapter against a scripted server that replays responses captured from the
-//! real systems: Qdrant 1.20.0, SurrealDB 3.3.5 and Milvus 3.0.5. These prove the
+//! real systems: Qdrant 1.20.0, SurrealDB 3.3.5 and Milvus 3.0.5. Qdrant has no
+//! adapter of its own: the declared adapter runs the connector in its definition file. These prove the
 //! wire format stays right and failures are noticed. Measured results come from
 //! real runs, recorded in the package journal.
 use rrflow_lab_core::LabMetric;
@@ -8,8 +9,8 @@ use rrflow_lab_systems::adapter::{
     CollectionSpec, ConnectionLimits, PointBatch, SearchRequest, SystemAdapter,
 };
 use rrflow_lab_systems::adapters::custom::CustomAdapter;
+use rrflow_lab_systems::adapters::declared::DeclaredAdapter;
 use rrflow_lab_systems::adapters::milvus::MilvusAdapter;
-use rrflow_lab_systems::adapters::qdrant::QdrantAdapter;
 use rrflow_lab_systems::adapters::surrealdb::SurrealAdapter;
 use rrflow_lab_systems::binding::{
     CredentialReferences, IndexSpec, SearchSetting, SystemBinding, SystemKind, SystemLocation,
@@ -125,11 +126,25 @@ fn binding(endpoint: &str, kind: SystemKind, credentials: CredentialReferences) 
         rrflow_hnsw,
         search_ladder: Vec::new(),
         engine_settings: Default::default(),
+        connector: None,
         limits: Vec::new(),
         credentials,
         memory_probe: None,
         disk_probe: None,
     }
+}
+
+/// A declared system as the lab would run it: the connector comes from the system's
+/// own definition file, so these tests fail when that file stops matching the wire.
+fn declared(endpoint: &str, definition: &str) -> DeclaredAdapter {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../eval/lab/systems")
+        .join(definition);
+    let file: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let mut subject: SystemBinding = serde_json::from_value(file["binding"].clone()).unwrap();
+    subject.validate(3).unwrap();
+    subject.endpoint = endpoint.into();
+    DeclaredAdapter::new(&subject, &workload()).unwrap()
 }
 
 const HNSW: IndexSpec = IndexSpec::Hnsw {
@@ -202,14 +217,7 @@ fn qdrant_speaks_its_real_wire_format() {
     ));
     script.push((200, ok));
     let server = ScriptedServer::start(&script);
-    let adapter = QdrantAdapter::new(
-        &binding(
-            &server.endpoint,
-            SystemKind::Qdrant,
-            CredentialReferences::default(),
-        ),
-        &workload(),
-    );
+    let adapter = declared(&server.endpoint, "qdrant.json");
     assert_eq!(adapter.observed_version().unwrap(), "1.20.0");
     adapter.prepare(&spec(&HNSW)).unwrap();
     let create = server.request(2);
@@ -245,14 +253,7 @@ fn qdrant_http_errors_surface_with_their_text() {
         (200, r#"{"result":true}"#),
         (400, r#"{"status":{"error":"bad vector size"}}"#),
     ]);
-    let adapter = QdrantAdapter::new(
-        &binding(
-            &server.endpoint,
-            SystemKind::Qdrant,
-            CredentialReferences::default(),
-        ),
-        &workload(),
-    );
+    let adapter = declared(&server.endpoint, "qdrant.json");
     let error = adapter.prepare(&spec(&HNSW)).unwrap_err();
     assert!(
         error.contains("HTTP 400") && error.contains("bad vector size"),
@@ -605,14 +606,7 @@ fn index_evidence_quotes_what_each_system_reports() {
     let info = r#"{"result":{"status":"green","indexed_vectors_count":0,"points_count":40,"segments_count":8}}"#;
     let ok = r#"{"result":true}"#;
     let server = ScriptedServer::start(&[(200, ok), (200, ok), (200, ok), (200, info)]);
-    let adapter = QdrantAdapter::new(
-        &binding(
-            &server.endpoint,
-            SystemKind::Qdrant,
-            CredentialReferences::default(),
-        ),
-        &workload(),
-    );
+    let adapter = declared(&server.endpoint, "qdrant.json");
     adapter.prepare(&spec(&HNSW)).unwrap();
     assert_eq!(
         adapter.index_evidence().unwrap().unwrap(),
@@ -644,4 +638,42 @@ fn a_custom_system_may_report_evidence_and_may_decline() {
     let adapter = CustomAdapter::new(&binding(&server.endpoint), &workload());
     let refused = adapter.index_evidence().unwrap_err();
     assert!(refused.contains("protocol violation"), "{refused}");
+}
+
+#[test]
+fn a_definition_with_a_mistake_is_refused_before_any_request_is_sent() {
+    let path =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../eval/lab/systems/qdrant.json");
+    let file: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let refusal = |change: &dyn Fn(&mut Value)| {
+        let mut binding = file["binding"].clone();
+        change(&mut binding);
+        match serde_json::from_value::<SystemBinding>(binding) {
+            Ok(binding) => binding.validate(3).unwrap_err(),
+            Err(error) => error.to_string(),
+        }
+    };
+    let misspelt = refusal(&|binding| {
+        binding["connector"]["search"]["call"]["path"] = json!("/collections/{{colection}}/q");
+    });
+    assert!(misspelt.contains("{{colection}}"), "{misspelt}");
+    // A search value cannot be used where no search is running.
+    let early = refusal(&|binding| {
+        binding["connector"]["prepare"][0]["path"] = json!("/collections/{{k}}");
+    });
+    assert!(early.contains("{{k}}"), "{early}");
+    let method = refusal(&|binding| {
+        binding["connector"]["teardown"][0]["method"] = json!("FETCH");
+    });
+    assert!(method.contains("FETCH"), "{method}");
+    let unknown = refusal(&|binding| {
+        binding["connector"]["search"]["retries"] = json!(3);
+    });
+    assert!(unknown.contains("retries"), "{unknown}");
+    let missing = refusal(&|binding| {
+        binding.as_object_mut().unwrap().remove("connector");
+    });
+    assert!(missing.contains("needs a connector"), "{missing}");
+    let misplaced = refusal(&|binding| binding["kind"] = json!("milvus"));
+    assert!(misplaced.contains("only a declared system"), "{misplaced}");
 }

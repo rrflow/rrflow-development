@@ -40,6 +40,7 @@ fn graph(kind: SystemKind) -> SystemBinding {
         memory_probe: None,
         disk_probe: None,
         engine_settings: Default::default(),
+        connector: None,
         limits: Vec::new(),
     }
 }
@@ -74,7 +75,7 @@ fn the_engine_contract_bounds_the_native_parameters() {
 
 #[test]
 fn native_build_parameters_belong_only_to_an_rrflow_graph() {
-    let mut other = graph(SystemKind::Qdrant);
+    let mut other = graph(SystemKind::Custom);
     other.validate(10).unwrap();
     other.rrflow_hnsw = Some(native());
     assert_eq!(

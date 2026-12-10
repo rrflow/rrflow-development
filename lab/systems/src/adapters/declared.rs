@@ -100,7 +100,11 @@ impl DeclaredAdapter {
             return Ok(None);
         }
         let path = fill_text(&call.path, values)?;
-        let mut body = call.body.as_ref().map(|body| fill(body, values)).transpose()?;
+        let mut body = call
+            .body
+            .as_ref()
+            .map(|body| fill(body, values))
+            .transpose()?;
         if let Some(body) = body.as_mut() {
             for fragment in &call.merge {
                 if Self::holds(&fragment.when, values, index) {

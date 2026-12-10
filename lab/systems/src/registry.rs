@@ -1,8 +1,8 @@
-//! Every system the lab knows, and what each can do. Adding a system adds one
-//! entry here; the runner and the catalog read capabilities from it.
+//! Every kind of system the lab knows, and what each can do. A new system is a
+//! `declared` one with a definition file; it adds no entry here.
 use crate::adapter::{ConnectionLimits, SystemAdapter};
 use crate::adapters::{
-    custom::CustomAdapter, milvus::MilvusAdapter, qdrant::QdrantAdapter, rrflow::RrflowAdapter,
+    custom::CustomAdapter, declared::DeclaredAdapter, milvus::MilvusAdapter, rrflow::RrflowAdapter,
     surrealdb::SurrealAdapter,
 };
 use crate::binding::{SystemBinding, SystemKind};
@@ -31,9 +31,9 @@ pub const SYSTEMS: &[SystemEntry] = &[
         connect_vector: |binding, limits| Ok(Box::new(RrflowAdapter::connect(binding, limits)?)),
     },
     SystemEntry {
-        kind: SystemKind::Qdrant,
+        kind: SystemKind::Declared,
         capabilities: &[Capability::VectorSearch],
-        connect_vector: |binding, limits| Ok(Box::new(QdrantAdapter::new(binding, limits))),
+        connect_vector: |binding, limits| Ok(Box::new(DeclaredAdapter::new(binding, limits)?)),
     },
     SystemEntry {
         kind: SystemKind::Surrealdb,
@@ -76,7 +76,7 @@ mod tests {
     fn every_system_kind_has_exactly_one_entry() {
         for kind in [
             SystemKind::Rrflow,
-            SystemKind::Qdrant,
+            SystemKind::Declared,
             SystemKind::Surrealdb,
             SystemKind::Milvus,
             SystemKind::Custom,

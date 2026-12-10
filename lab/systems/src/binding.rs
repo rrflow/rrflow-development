@@ -1,6 +1,7 @@
 //! How a system under test is described: its kind, where it runs, its index and
 //! search settings, and credentials named only by environment variable, so a
 //! binding can be published with its results.
+use crate::connector::Connector;
 use rrflow_lab_core::{require, Availability, Id, Result};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -12,7 +13,8 @@ pub const MAX_LADDER_SETTINGS: usize = 64;
 #[serde(rename_all = "snake_case")]
 pub enum SystemKind {
     Rrflow,
-    Qdrant,
+    /// Any system, from the `connector` in its definition file.
+    Declared,
     Surrealdb,
     Milvus,
     Custom,
@@ -104,6 +106,9 @@ pub struct SystemBinding {
     /// away from the installed defaults says so in the manifest it is bound to.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub engine_settings: BTreeMap<String, u64>,
+    /// The requests the lab sends a declared system, and where each answer is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub connector: Option<Connector>,
     /// What a reader must know about this system's results, repeated in the report.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub limits: Vec<String>,
@@ -198,6 +203,18 @@ impl SystemBinding {
         )?;
         validate_endpoint(self)?;
         self.validate_native_hnsw()?;
+        match (&self.kind, &self.connector) {
+            (SystemKind::Declared, Some(connector)) => connector.validate(id)?,
+            (SystemKind::Declared, None) => {
+                return Err(format!("{id} is declared and needs a connector"));
+            }
+            (_, Some(_)) => {
+                return Err(format!(
+                    "{id} has a connector, which only a declared system takes"
+                ));
+            }
+            (_, None) => {}
+        }
         for name in [
             &self.credentials.principal_env,
             &self.credentials.secret_env,
@@ -261,12 +278,14 @@ impl SystemBinding {
             }
         }
         match (&self.kind, &self.index) {
-            (SystemKind::Custom, IndexSpec::IvfRq { partitions }) => require(
-                *partitions > 0,
-                &format!("{id} IVF index needs at least one partition"),
-            ),
+            (SystemKind::Custom | SystemKind::Declared, IndexSpec::IvfRq { partitions }) => {
+                require(
+                    *partitions > 0,
+                    &format!("{id} IVF index needs at least one partition"),
+                )
+            }
             (_, IndexSpec::IvfRq { .. }) => Err(format!(
-                "{id}: an IVF index is available only through a custom system"
+                "{id}: an IVF index is available only through a declared or custom system"
             )),
             (SystemKind::Rrflow, _) | (SystemKind::Custom, _) | (_, IndexSpec::Hnsw { .. }) => {
                 Ok(())
