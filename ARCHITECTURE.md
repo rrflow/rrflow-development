@@ -319,7 +319,7 @@ In the OD records, only the quoted owner words are canon. The narrative around t
 
 **ENG-42 SurrealDB and Qdrant out of the codebase: (a) in product crates, (b) in `lab/`**
 - Canon: `OD-EI:24,28`.
-- Code: `lab/systems/src/adapters/surrealdb.rs:1` and 41 files in `lab/`.
+- Code: since 2026-12-10 no source file in `lab/` names either product; the lab has no adapter named for a product (`lab/systems/src/adapters/declared.rs` runs any definition). The names remain in the definition files under `eval/lab/systems/` and in 9 test and fixture files in `lab/` that replay captured replies.
 
 ---
 

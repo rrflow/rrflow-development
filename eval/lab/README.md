@@ -106,7 +106,7 @@ trusting a surprising number: a single run cannot tell a slow system from a busy
 
 | To bring in | How | Example |
 |---|---|---|
-| A system | A shim that speaks the custom protocol | [`lance_system.py`](lance_system.py) |
+| A system | One definition file with its connector; no source change | [`systems/qdrant.json`](systems/qdrant.json) |
 | A dataset | [`import_corpus.py`](import_corpus.py), then a manifest pinning its digests | [`vector-coco-i2i.json`](vector-coco-i2i.json) |
 | Another harness's results | `rrflow-lab import`, which labels them as imported | VectorDBBench |
 | Awareness of what is new | [`sources.json`](sources.json) and [`check_sources.py`](check_sources.py) | Every suite and system here, and the REA list |
@@ -165,28 +165,52 @@ source is in use, planned, only watched, or left out and why.
 
 ## Add a system
 
-Any system can join through the [custom protocol](../schemas/lab-custom-protocol-v1.json),
-usually behind a thin shim. It is a small HTTP API:
+A system joins with one file, `systems/<id>.json`, and no source change (owner,
+2026-12-10). The lab has no adapter named for a product: one adapter runs whatever a
+definition's `connector` describes. Add the file, list the system in a test under
+`tests/`, and run `rrflow-lab resolve-all --tests eval/lab/tests --systems eval/lab/systems
+--out eval/lab`. The next run uses it; nothing is rebuilt.
 
-| Route | Purpose |
+The file has the system's `binding` (where it listens, its index, its search settings, the
+environment variables that hold its credentials), how it starts (`launch`), and the
+`connector`: each HTTP request the lab sends and where the answer is in each reply.
+
+| Part of the connector | What it says |
 |---|---|
-| `GET /health` | Protocol version, name and version. |
-| `POST /prepare` | Drop earlier lab data and create an empty collection. |
-| `POST /ingest` | Store a batch of identities, vectors and categories. |
-| `POST /finish` | Reply `{"ready": true}` once search reflects every point. It is polled. |
-| `POST /search` | Reply with the identities of the nearest points, best first. |
-| `POST /teardown` | Remove the lab data. |
-| `GET /evidence` | Optional. What served the searches, in the system's own words. |
+| `headers` | Sent with every request. `{{secret}}`, `{{principal}}`, `{{instance}}` and `{{basic}}` come from the named environment variables. |
+| `names` | The system's own words for the lab's metrics and indexes. A name left out is one the system does not have. |
+| `indexes` | Which of `exact`, `hnsw`, `turbo_quant`, `ivf_rq` it builds. |
+| `success` | What every reply must say, for a system that answers HTTP 200 when a request failed. |
+| `version` | A request, and the reply put into words. |
+| `prepare` | Requests that drop earlier lab data and create an empty collection. |
+| `ingest` | How one point is written, and the request that loads a batch; `max_points_bytes` splits it. |
+| `ready` | Requests and waits until search reflects every point. A wait can also name the reply that means failure. |
+| `search` | The request, the pointer to the list of results, and the pointer to an id in one result. |
+| `evidence` | What the system itself says served the searches. |
+| `teardown` | Requests that remove the lab data. |
 
-[`reference_custom_system.py`](reference_custom_system.py) is a complete
-implementation in about 90 lines of standard-library Python. To add a system:
-write the shim, add `systems/<id>.json` with its binding and how it starts, and list it in a test
-under `tests/`. Then run `rrflow-lab resolve-all --tests eval/lab/tests --systems eval/lab/systems
---out eval/lab`. Its results appear beside the others without any new client code or script change. Report evidence if you can, because an index
-that goes unused looks like a good result. A system with its own built-in
-adapter, like Qdrant, implements `SystemAdapter` in
-`lab/systems/src/adapters/`, is listed once in that crate's
-`registry.rs`, and has its responses captured into its `tests/adapters.rs`.
+A request has a `method`, a `path` and a JSON `body` or a plain `text` body. `{{name}}`
+places a value: `collection`, `dimensions`, `metric`, `index`, `m`, `ef_construction`,
+`partitions`, `k`, `vector`, `category`, `ef`, `exact_rerank`, `nprobes`, `points`. A string
+that is exactly one placeholder becomes the value itself, so a number stays a number.
+`when` sends a request, or `merge`s part of a body, only for an index or when a value is
+present. `parts` name pieces of text a query language needs in the middle of a statement.
+The whole shape is in [`lab-system-v1.json`](../schemas/lab-system-v1.json), and a
+definition with a misspelt name, or a value used where it cannot exist, is refused before
+any request is sent.
+
+Four definitions show the range: [Qdrant](systems/qdrant.json) (JSON over REST),
+[Milvus](systems/milvus.json) (HTTP 200 on failure, several steps of readiness),
+[SurrealDB](systems/surrealdb.json) (a query language as text, HTTP Basic, loads split by
+size) and [the reference system](systems/custom-reference.json).
+
+What a definition cannot describe yet: a system that is not reached over HTTP, a sign-in
+that takes more than fixed headers, and anything but vector search. A system like that
+sits behind a small HTTP shim until the format grows.
+[`reference_custom_system.py`](reference_custom_system.py) is such a shim in about 90
+lines of standard-library Python, and Lance's is [`lance_system.py`](lance_system.py);
+their six routes are the connector in `systems/custom-reference.json`. Report evidence if
+you can, because an index that goes unused looks like a good result.
 
 Two things go wrong silently in a shim, and both happened to Lance's:
 
