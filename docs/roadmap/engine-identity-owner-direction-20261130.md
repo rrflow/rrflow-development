@@ -541,6 +541,18 @@ After the lab package, told that no name or dependency of the upstream client wa
 
 The count is by authorship: a line is Connectome's own once someone has rewritten it. It can overstate (a correct, generic line nobody needed to change) and it says nothing about whether a rewritten screen is better. It replaces the earlier reading in this record that the work was nearly done because the ledger's rows read `native`.
 
+The owner then ordered the engine side:
+
+> then start ensuring rrflow engine has code properly authored to support and drive these views for connectome
+
+| The owner's words | What it settles | After the package that carries this entry |
+|---|---|---|
+| "rrflow engine has code properly authored to support and drive these views" | A Connectome view is re-authored on an engine capability that exists; where the capability is missing, the engine gets it first | The first views named were the connection dialogs and templates, which model one engine for each project. Read for it: `rrd-server` could serve several projects since 2026-12-04, but `rrflow serve`, the command Connectome starts, served one, and the Rust client Connectome's native layer uses could not name a project, so a server of several could be reached only by hand-written HTTP |
+| the same | | Built: `rrflow serve` serves several named projects in one process; `RrdClient::for_project` names the project on every request and on the socket; the header's name and the project-name rule are in `rrd-contract`, held to the server's by a test; `rrflow ready --served-as` proves one project. One test runs two installed projects in one real process and proves each with a real client |
+| the same | | Not built: Connectome still starts one process for each project and does not call `for_project`; the SDKs in other languages cannot name a project; no operation lists projects or namespaces, grants or blocks |
+
+Connectome's ledger groups what else the views wait on the engine for, 85 rows on 2026-12-10: parameters, functions and GraphQL (31), security administration (16), sandbox and import or export (10), schema design (9), the connection layer (6), configuration (5), and others (8).
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -663,6 +675,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Twenty-first change, 2026-12-10: the engine is given what a Connectome view needs before the view is re-authored. [Server](../reference/protocol/server.md), the [installed lifecycle](../reference/deployment/installed-lifecycle.md) and [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md) say that `rrflow serve` serves several projects.
 - Twentieth change, 2026-12-10: the upstream client's code in Connectome is measured by authorship, 17,137 lines, and that count is what re-authoring is held to.
 - Nineteenth change, 2026-12-10: no adapter is named for a product; a system joins the lab by its definition file. [ARCHITECTURE.md](../../ARCHITECTURE.md) ENG-42 and the [lab's instructions](../../eval/lab/README.md#add-a-system) say so.
 - Eighteenth change, 2026-12-10: the real-data test is this whole repository; the field of competitors is widened; a third-party system joins the lab by configuration, never by source. A heading the seventeenth change duplicated is removed.

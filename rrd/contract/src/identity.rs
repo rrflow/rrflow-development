@@ -221,3 +221,65 @@ impl IdempotencyBinding {
         validate_sha256(&self.operation_sha256, "operation_sha256")
     }
 }
+
+/// The header that names the project a request is for, on a server that
+/// serves more than one: `namespace::project`.
+pub const RRD_PROJECT_HEADER: &str = "x-rrd-project";
+
+/// The longest namespace or project name a server serves a project under.
+pub const MAX_SERVED_PROJECT_NAME_BYTES: usize = 64;
+
+/// A project as a serving process names it. One process can serve several
+/// projects; a client says which one a request is for with this name.
+///
+/// Each part is 1 to 64 bytes of lowercase letters, digits, `-` and `_`, and
+/// starts with a letter or digit. The server holds the same rule and refuses
+/// a name outside it before any project sees the request.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ServedProjectName {
+    namespace: String,
+    project: String,
+}
+
+impl ServedProjectName {
+    pub fn new(namespace: impl Into<String>, project: impl Into<String>) -> Result<Self> {
+        let (namespace, project) = (namespace.into(), project.into());
+        for (part, name) in [("namespace", &namespace), ("project", &project)] {
+            let starts_plain = name
+                .bytes()
+                .next()
+                .is_some_and(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit());
+            let allowed = name.bytes().all(|byte| {
+                byte.is_ascii_lowercase() || byte.is_ascii_digit() || matches!(byte, b'-' | b'_')
+            });
+            if !starts_plain || !allowed || name.len() > MAX_SERVED_PROJECT_NAME_BYTES {
+                return invalid(format!(
+                    "served {part} name must be 1..={MAX_SERVED_PROJECT_NAME_BYTES} bytes of lowercase letters, digits, '-' and '_', starting with a letter or digit"
+                ));
+            }
+        }
+        Ok(Self { namespace, project })
+    }
+
+    /// Reads `namespace::project`.
+    pub fn parse(text: &str) -> Result<Self> {
+        match text.split_once("::") {
+            Some((namespace, project)) => Self::new(namespace, project),
+            None => invalid("a served project is named namespace::project"),
+        }
+    }
+
+    pub fn namespace(&self) -> &str {
+        &self.namespace
+    }
+
+    pub fn project(&self) -> &str {
+        &self.project
+    }
+}
+
+impl fmt::Display for ServedProjectName {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{}::{}", self.namespace, self.project)
+    }
+}

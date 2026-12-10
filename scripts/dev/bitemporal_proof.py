@@ -133,7 +133,7 @@ def prove(engine: Path, output: Path) -> None:
     old_cursor = new_cursor = 0
     for phase in ("initial", "reopened"):
         with serving(owned_engine, project, output, phase) as endpoint:
-            instance = endpoint["instance_id"]
+            instance = endpoint["projects"][0]["instance_id"]
             scope = f"instance:{instance}"
             with RrdClient(endpoint["url"], instance, max_attempts=1) as client:
                 session = None

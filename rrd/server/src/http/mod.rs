@@ -70,7 +70,7 @@ use router::dispatch;
 use server::AppState;
 use websocket::websocket_upgrade;
 
-pub use projects::RRD_PROJECT_HEADER;
+pub use projects::{ServedProjectArgument, ServedProjectsRefused, RRD_PROJECT_HEADER};
 pub use server::{RrdHttpServer, RrdJwtVerificationKey, RrdMutualTlsServerConfig};
 
 pub const RRD_MAX_BODY_BYTES: usize = 1024 * 1024;

@@ -18,6 +18,8 @@ pub struct RrdClient {
     pub(crate) instance: CanonicalId,
     pub(crate) config: ClientConfig,
     pub(crate) websocket_tls: Option<Arc<RustlsClientConfig>>,
+    /// The project every request names, for a server that serves several.
+    pub(crate) project: Option<rrd_contract::ServedProjectName>,
 }
 
 impl RrdClient {

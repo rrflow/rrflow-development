@@ -182,7 +182,7 @@ def run(primary, example):
                 url = announcement["url"]
                 if announcement["status"] != "listening" or not url.startswith("http://127.0.0.1:"):
                     raise RuntimeError("serve: invalid listening address")
-                instance = announcement["instance_id"]
+                instance = announcement["projects"][0]["instance_id"]
                 if not isinstance(instance, str) or not instance:
                     raise RuntimeError("serve: invalid instance identity")
                 return child, url.removeprefix("http://"), instance

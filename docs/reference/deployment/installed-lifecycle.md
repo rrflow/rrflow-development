@@ -61,10 +61,10 @@ rrflow install plan   --project <root> --identity <256-bit-hex> --mode fresh|exi
 rrflow install apply  --project <root> --plan <file> --expect <sha256>
 rrflow install status --project <root>
 rrflow attune status|resume|cancel ...
-rrflow serve          --project <root> [endpoint options] [--stop-poll-interval-ms <ms>]
+rrflow serve          --project [<namespace>::<project>=]<root> [--project <namespace>::<project>=<root> ...] [endpoint options] [--stop-poll-interval-ms <ms>]
 rrflow stop           --project <root> [--wait-ms <ms>] [--poll-interval-ms <ms>]
 rrflow instances
-rrflow ready          --project <root> [endpoint options]
+rrflow ready          --project <root> [--served-as <namespace>::<project>] [endpoint options]
 rrflow verify         --project <root> --level quick|full
 rrflow repair plan    --project <root> --output <file>
 rrflow repair apply   --project <root> --plan <file> --expect <sha256>
@@ -961,8 +961,8 @@ Connectome can find them.
 - **Never a reason to fail or to wait.** The registry has no authority, so
   install and serve succeed when it is missing, unreadable, unwritable or
   locked, and say why it was not updated: in the `instance registry:` line of
-  their text output, and in the `instance_registry` member of the `serve`
-  announcement and of the `install apply --json` answer (`status`,
+  their text output, and in the `instance_registry` member of each project in
+  the `serve` announcement and of the `install apply --json` answer (`status`,
   `registry_root`, `reason`, `other_project_roots`). That answer is the
   engine's installation result with this one member beside it;
   `result_sha256` binds the result's own members. A closing `serve` updates

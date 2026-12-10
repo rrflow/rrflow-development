@@ -288,7 +288,7 @@ impl Engram {
                 .unwrap()
         );
         assert_eq!(
-            announcement["instance_id"],
+            announcement["projects"][0]["instance_id"],
             locator.identity.instance_id.as_str()
         );
         let client = RrdClient::connect_local(

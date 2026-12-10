@@ -138,6 +138,164 @@ fn stop(project: &str, extra: &[&str], captured: &mut Vec<u8>) -> (Output, serde
     (output, report)
 }
 
+/// One `rrflow serve` serves two installed projects under their names. Each
+/// keeps its own identity and credential, a request must say which it is for,
+/// and stopping either one ends the process and withdraws both records.
+#[test]
+fn one_serve_process_serves_two_named_projects_and_one_stop_ends_both() {
+    let root = tempfile::tempdir().unwrap();
+    let registry_path = root.path().join("state").join("instances");
+    let registry = registry_path.to_str().unwrap();
+    let mut captured = Vec::new();
+    let alpha = plan_project(root.path(), "alpha");
+    let beta = plan_project(root.path(), "beta");
+    for installed in [&alpha, &beta] {
+        let applied = apply(installed, registry, false);
+        capture_output(&applied, &mut captured);
+        assert_success(&applied, "install apply");
+    }
+    assert_ne!(alpha.instance_id, beta.instance_id);
+
+    // More than one project must each have a name, and no name twice.
+    let unnamed = invoke(&[
+        "serve",
+        "--project",
+        alpha.project_arg(),
+        "--project",
+        beta.project_arg(),
+        "--bind",
+        "127.0.0.1:0",
+    ]);
+    assert!(!unnamed.status.success());
+    assert!(
+        String::from_utf8_lossy(&unnamed.stderr).contains("NAMESPACE::PROJECT=PATH"),
+        "{}",
+        String::from_utf8_lossy(&unnamed.stderr)
+    );
+    let twice = invoke(&[
+        "serve",
+        "--project",
+        &format!("lab::alpha={}", alpha.project_arg()),
+        "--project",
+        &format!("lab::alpha={}", beta.project_arg()),
+        "--bind",
+        "127.0.0.1:0",
+    ]);
+    assert!(!twice.status.success());
+    assert!(String::from_utf8_lossy(&twice.stderr).contains("given twice"));
+    for installed in [&alpha, &beta] {
+        assert_eq!(
+            RrdEngine::read_serving_record(&installed.project).unwrap(),
+            None,
+            "a refused serve publishes nothing"
+        );
+    }
+
+    let (mut served, address) = RunningEngine::start_named(
+        &[("lab::alpha", &alpha.project), ("lab::beta", &beta.project)],
+        &mut captured,
+        |command| {
+            command.env("RRFLOW_INSTANCE_REGISTRY", registry);
+        },
+    );
+    let projects = served.announcement["projects"].as_array().unwrap().clone();
+    assert_eq!(projects[0]["project_root"], canonical(&alpha.project));
+    assert_eq!(projects[1]["project_root"], canonical(&beta.project));
+    for project in &projects {
+        assert_eq!(project["instance_registry"]["status"], "recorded");
+    }
+
+    // Each project has a serving record of its own, naming the one process.
+    for installed in [&alpha, &beta] {
+        let record = RrdEngine::read_serving_record(&installed.project)
+            .unwrap()
+            .expect("each served project publishes its record");
+        assert_eq!(record.url, format!("http://{address}"));
+        assert_eq!(record.process_id, served.child.id());
+        assert_eq!(record.instance_id.as_str(), installed.instance_id);
+    }
+    let listing = listed(registry, &mut captured);
+    let serving: Vec<&serde_json::Value> = listing["instances"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|instance| instance["serving_published"] == true)
+        .collect();
+    assert_eq!(serving.len(), 2);
+    for instance in serving {
+        assert_eq!(instance["endpoint"], format!("http://{address}"));
+        assert_eq!(instance["process_id"], served.child.id());
+    }
+
+    // A real client proves each project under its name with that project's
+    // own credential, and is answered by that project's engine.
+    let prove = |installed: &Installed, served_as: Option<&str>| {
+        let mut args = vec![
+            "--json",
+            "ready",
+            "--project",
+            installed.project_arg(),
+            "--address",
+            &address,
+        ];
+        if let Some(name) = served_as {
+            args.extend(["--served-as", name]);
+        }
+        invoke(&args)
+    };
+    for (installed, name) in [(&alpha, "lab::alpha"), (&beta, "lab::beta")] {
+        let output = prove(installed, Some(name));
+        capture_output(&output, &mut captured);
+        assert_success(&output, "prove a named project");
+        let ready: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(ready["status"], "ready");
+        assert_eq!(
+            ready["capabilities"]["instance"]["id"],
+            installed.instance_id.as_str()
+        );
+        assert_eq!(ready["authentication"]["session_closed"], true);
+    }
+    // A request that names no project is refused by a server of several.
+    let unnamed = prove(&alpha, None);
+    capture_output(&unnamed, &mut captured);
+    assert!(!unnamed.status.success(), "a request must name its project");
+    // One project's identity and credential do not open the other.
+    let crossed = prove(&alpha, Some("lab::beta"));
+    capture_output(&crossed, &mut captured);
+    assert!(
+        !crossed.status.success(),
+        "alpha's credential must not prove beta"
+    );
+    // A name the process does not serve is refused.
+    let absent = prove(&alpha, Some("lab::gamma"));
+    capture_output(&absent, &mut captured);
+    assert!(!absent.status.success());
+
+    // Stopping the second project ends the one process; both records go.
+    let (output, report) = stop(beta.project_arg(), &[], &mut captured);
+    assert_success(&output, "stop one of two served projects");
+    assert_eq!(report["status"], "stopped");
+    assert_eq!(report["process_id"], served.child.id());
+    served.finish_stopped(&mut captured);
+    for installed in [&alpha, &beta] {
+        assert_eq!(
+            RrdEngine::read_serving_record(&installed.project).unwrap(),
+            None,
+            "stopping one project withdraws every record of the process"
+        );
+    }
+    let listing = listed(registry, &mut captured);
+    assert!(listing["instances"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|instance| instance["serving_published"] == false));
+    for installed in [&alpha, &beta] {
+        let credential = RrdEngine::read_installed_api_key(&installed.project).unwrap();
+        assert!(!String::from_utf8_lossy(&captured).contains(credential.credential()));
+    }
+}
+
 /// Install registers the instance, serve and a clean stop update it, and
 /// `rrflow stop` ends a real `rrflow serve` the way an interrupt does, on
 /// every platform.
@@ -195,7 +353,7 @@ fn a_registered_instance_is_listed_served_and_stopped_cleanly() {
             command.env("RRFLOW_INSTANCE_REGISTRY", registry);
         });
     assert_eq!(
-        served.announcement["instance_registry"]["status"],
+        served.announcement["projects"][0]["instance_registry"]["status"],
         "recorded"
     );
     let listing = listed(registry, &mut captured);
@@ -403,7 +561,7 @@ fn install_and_serve_succeed_and_say_why_when_the_registry_cannot_be_written() {
     let (mut served, _) = RunningEngine::start_with(&installed.project, &mut captured, |command| {
         command.env("RRFLOW_INSTANCE_REGISTRY", registry);
     });
-    let update = &served.announcement["instance_registry"];
+    let update = &served.announcement["projects"][0]["instance_registry"];
     assert_eq!(update["status"], "not_updated");
     assert!(!update["reason"].as_str().unwrap().is_empty());
     let (output, report) = stop(installed.project_arg(), &[], &mut captured);
@@ -481,7 +639,7 @@ fn a_held_registry_lock_never_hangs_install_serve_stop_or_the_listing() {
     // withdrawn: the registry never delays it.
     let (mut waiting_server, _) = serve_with(WAITING, &mut captured);
     assert_eq!(
-        waiting_server.announcement["instance_registry"]["status"],
+        waiting_server.announcement["projects"][0]["instance_registry"]["status"],
         "recorded"
     );
     let held = hold();
@@ -583,7 +741,7 @@ fn a_held_registry_lock_never_hangs_install_serve_stop_or_the_listing() {
     // says what it skipped.
     let (mut closing, _) = serve_with(GIVING_UP, &mut captured);
     assert_eq!(
-        closing.announcement["instance_registry"]["status"],
+        closing.announcement["projects"][0]["instance_registry"]["status"],
         "recorded"
     );
     let held = hold();
@@ -606,7 +764,7 @@ fn a_held_registry_lock_never_hangs_install_serve_stop_or_the_listing() {
     // A server that cannot register at all announces, accepts connections
     // and stops, with the lock held throughout.
     let (mut unregistered, address) = serve_with(GIVING_UP, &mut captured);
-    busy(&unregistered.announcement["instance_registry"]);
+    busy(&unregistered.announcement["projects"][0]["instance_registry"]);
     assert!(
         answers_http(&address),
         "a server that could not register answers nothing"

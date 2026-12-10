@@ -11,7 +11,8 @@ use super::*;
 use rrd_engine::{InProcessRouter, ProjectRouter, StoreAddress};
 
 /// The header that names the project a request is for: `namespace::project`.
-pub const RRD_PROJECT_HEADER: &str = "x-rrd-project";
+/// The contract owns its name, so a client sends what this reads.
+pub use rrd_contract::RRD_PROJECT_HEADER;
 
 pub(super) struct ServedProjects {
     router: InProcessRouter<Arc<AppState>>,
@@ -88,4 +89,155 @@ fn refusal(status: StatusCode, code: &'static str, message: &'static str) -> Box
         HeaderValue::from_static("application/json"),
     );
     Box::new(response)
+}
+
+/// One project a serving process was asked to serve: where the installed
+/// project is, and the name it is served under when the process serves more
+/// than one. `rrd-server` and `rrflow serve` both read their `--project`
+/// values with this.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ServedProjectArgument {
+    pub served_as: Option<StoreAddress>,
+    pub path: std::path::PathBuf,
+}
+
+impl ServedProjectArgument {
+    /// Reads one `--project` value: `PATH`, or `NAMESPACE::PROJECT=PATH` when
+    /// the part before the first `=` is a well-formed project name. Anything
+    /// else is a path, so a path that holds an `=` still works.
+    pub fn parse(value: &str) -> Self {
+        if let Some((name, path)) = value.split_once('=') {
+            if let Some((namespace, project)) = name.split_once("::") {
+                if let Ok(served_as) = StoreAddress::new(namespace, project) {
+                    return Self {
+                        served_as: Some(served_as),
+                        path: std::path::PathBuf::from(path),
+                    };
+                }
+            }
+        }
+        Self {
+            served_as: None,
+            path: std::path::PathBuf::from(value),
+        }
+    }
+
+    /// What one process may serve together: one project, named or not, or
+    /// several that each have a name of their own.
+    pub fn check(projects: &[Self]) -> std::result::Result<(), ServedProjectsRefused> {
+        if projects.is_empty() {
+            return Err(ServedProjectsRefused::None);
+        }
+        if projects.len() > 1 {
+            let mut names = std::collections::BTreeSet::new();
+            for project in projects {
+                let Some(name) = &project.served_as else {
+                    return Err(ServedProjectsRefused::Unnamed);
+                };
+                if !names.insert(name) {
+                    return Err(ServedProjectsRefused::Twice(name.clone()));
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Why a set of `--project` values cannot be served by one process.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ServedProjectsRefused {
+    /// No project was given.
+    None,
+    /// More than one project was given and one of them has no name.
+    Unnamed,
+    /// Two projects were given the same name.
+    Twice(StoreAddress),
+}
+
+impl std::fmt::Display for ServedProjectsRefused {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::None => formatter.write_str("--project is required"),
+            Self::Unnamed => formatter
+                .write_str("more than one --project: each is given as NAMESPACE::PROJECT=PATH"),
+            Self::Twice(name) => write!(formatter, "--project {name} is given twice"),
+        }
+    }
+}
+
+impl std::error::Error for ServedProjectsRefused {}
+
+#[cfg(test)]
+mod name_rule_tests {
+    use super::*;
+    use rrd_contract::ServedProjectName;
+
+    /// The client checks a name before it sends it and the server before it
+    /// routes it. They are two functions, so this holds them to one rule.
+    #[test]
+    fn the_client_and_the_server_accept_the_same_project_names() {
+        let long = "a".repeat(64);
+        let too_long = "a".repeat(65);
+        let cases = [
+            "lab::alpha",
+            "0::9",
+            "a-b::c_d",
+            "::alpha",
+            "lab::",
+            "lab",
+            "lab:alpha",
+            "Lab::alpha",
+            "lab::Alpha",
+            "-lab::alpha",
+            "lab::_alpha",
+            "lab::al pha",
+            "lab::alpha::beta",
+            "lab::al/pha",
+            "läb::alpha",
+        ];
+        let lengths = [
+            format!("{long}::{long}"),
+            format!("{too_long}::alpha"),
+            format!("lab::{too_long}"),
+        ];
+        for name in cases.iter().map(|name| name.to_string()).chain(lengths) {
+            let client = ServedProjectName::parse(&name).ok();
+            let server = HeaderValue::from_str(&name)
+                .ok()
+                .and_then(|value| parse_project(&value));
+            assert_eq!(
+                client.is_some(),
+                server.is_some(),
+                "the client and the server disagree about {name:?}"
+            );
+            if let (Some(client), Some(server)) = (client, server) {
+                assert_eq!(client.to_string(), server.to_string());
+                assert_eq!(client.namespace(), server.namespace());
+                assert_eq!(client.project(), server.project());
+            }
+        }
+    }
+
+    #[test]
+    fn a_serving_process_takes_one_project_or_several_named_ones() {
+        let one = |value: &str| ServedProjectArgument::parse(value);
+        assert_eq!(one("some/path").served_as, None);
+        assert_eq!(one("a=b/path").path, std::path::PathBuf::from("a=b/path"));
+        let named = one("lab::alpha=some/path");
+        assert_eq!(named.served_as.unwrap().to_string(), "lab::alpha");
+        assert_eq!(named.path, std::path::PathBuf::from("some/path"));
+        assert_eq!(
+            ServedProjectArgument::check(&[]),
+            Err(ServedProjectsRefused::None)
+        );
+        assert!(ServedProjectArgument::check(&[one("p")]).is_ok());
+        assert!(ServedProjectArgument::check(&[one("lab::a=p")]).is_ok());
+        assert_eq!(
+            ServedProjectArgument::check(&[one("lab::a=p"), one("q")]),
+            Err(ServedProjectsRefused::Unnamed)
+        );
+        let twice = ServedProjectArgument::check(&[one("lab::a=p"), one("lab::a=q")]).unwrap_err();
+        assert_eq!(twice.to_string(), "--project lab::a is given twice");
+        assert!(ServedProjectArgument::check(&[one("lab::a=p"), one("lab::b=q")]).is_ok());
+    }
 }

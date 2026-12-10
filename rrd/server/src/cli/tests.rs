@@ -1,4 +1,5 @@
 use super::*;
+use rrd_engine::StoreAddress;
 
 #[test]
 fn arguments_require_one_installed_project_and_distribution_executable() {
@@ -20,7 +21,7 @@ fn arguments_require_one_installed_project_and_distribution_executable() {
     assert_eq!(args.bind, "127.0.0.1:9477".parse().unwrap());
     assert_eq!(
         args.projects,
-        vec![ProjectArgument {
+        vec![ServedProjectArgument {
             served_as: None,
             path: PathBuf::from("project"),
         }]
@@ -131,11 +132,11 @@ fn several_projects_are_each_given_a_name_once() {
     assert_eq!(
         args.projects,
         vec![
-            ProjectArgument {
+            ServedProjectArgument {
                 served_as: Some(StoreAddress::new("team", "app").unwrap()),
                 path: PathBuf::from("/work/app"),
             },
-            ProjectArgument {
+            ServedProjectArgument {
                 served_as: Some(StoreAddress::new("team", "site").unwrap()),
                 path: PathBuf::from("C:\\work\\site"),
             },

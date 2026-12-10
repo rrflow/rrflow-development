@@ -24,11 +24,43 @@ impl RunningEngine {
         captured: &mut Vec<u8>,
         configure: impl FnOnce(&mut Command),
     ) -> (Self, String) {
+        Self::start_serving(&[(None, project)], captured, configure)
+    }
+
+    /// Starts one `serve` for several projects, each under its name. The
+    /// first is the one `stop` asks.
+    pub(super) fn start_named(
+        projects: &[(&str, &Path)],
+        captured: &mut Vec<u8>,
+        configure: impl FnOnce(&mut Command),
+    ) -> (Self, String) {
+        let named: Vec<(Option<&str>, &Path)> = projects
+            .iter()
+            .map(|(name, project)| (Some(*name), *project))
+            .collect();
+        Self::start_serving(&named, captured, configure)
+    }
+
+    fn start_serving(
+        projects: &[(Option<&str>, &Path)],
+        captured: &mut Vec<u8>,
+        configure: impl FnOnce(&mut Command),
+    ) -> (Self, String) {
+        let project = projects[0].1;
         let mut command = product_command();
-        command
-            .args(["--json", "serve", "--project"])
-            .arg(project)
-            .args(["--bind", "127.0.0.1:0"]);
+        command.args(["--json", "serve"]);
+        for (name, path) in projects {
+            command.arg("--project");
+            match name {
+                Some(name) => {
+                    let mut value = std::ffi::OsString::from(format!("{name}="));
+                    value.push(path);
+                    command.arg(value)
+                }
+                None => command.arg(path),
+            };
+        }
+        command.args(["--bind", "127.0.0.1:0"]);
         configure(&mut command);
         let (send, receive) = std::sync::mpsc::sync_channel(1);
         let mut process = Self {
@@ -54,11 +86,20 @@ impl RunningEngine {
         }
         let announcement: serde_json::Value = serde_json::from_slice(&announcement).unwrap();
         assert_eq!(announcement["status"], "listening");
-        let locator = RrdEngine::read_project_locator(project).unwrap();
         assert_eq!(
-            announcement["instance_id"],
-            locator.identity.instance_id.as_str()
+            announcement["projects"].as_array().unwrap().len(),
+            projects.len(),
+            "serve announces every project it serves"
         );
+        for (index, (name, path)) in projects.iter().enumerate() {
+            let locator = RrdEngine::read_project_locator(path).unwrap();
+            let served = &announcement["projects"][index];
+            assert_eq!(served["instance_id"], locator.identity.instance_id.as_str());
+            assert_eq!(
+                served["served_as"],
+                name.map_or(serde_json::Value::Null, serde_json::Value::from)
+            );
+        }
         static BUILD: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
         let build = BUILD.get_or_init(|| {
             let output = invoke(&["--json", "version"]);

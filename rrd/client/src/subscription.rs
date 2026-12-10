@@ -127,6 +127,13 @@ impl RrdClient {
                 .map_err(contract)?,
         );
 
+        if let Some(project) = &self.project {
+            request.headers_mut().insert(
+                rrd_contract::RRD_PROJECT_HEADER,
+                project.to_string().parse().map_err(contract)?,
+            );
+        }
+
         let admission = self.config.websocket_limits.clone();
         admission.validate().map_err(contract)?;
         let carriage = WebSocketConfig::default()
