@@ -135,7 +135,7 @@ def test_installed_python_stale_plan_replans_and_starts(
             announcement = json.loads(lines.get(timeout=60))
             assert announcement["status"] == "listening"
             with RrdClient(
-                announcement["url"], announcement["instance_id"], max_attempts=1
+                announcement["url"], announcement["projects"][0]["instance_id"], max_attempts=1
             ) as client:
 
                 def options(
@@ -305,8 +305,8 @@ def test_installed_python_stale_plan_replans_and_starts(
             ).start()
             reopened = json.loads(lines.get(timeout=60))
             assert reopened["status"] == "listening"
-            assert reopened["instance_id"] == announcement["instance_id"]
-            with RrdClient(reopened["url"], reopened["instance_id"], max_attempts=1) as client:
+            assert reopened["projects"][0]["instance_id"] == announcement["projects"][0]["instance_id"]
+            with RrdClient(reopened["url"], reopened["projects"][0]["instance_id"], max_attempts=1) as client:
                 if selected_progress:
                     restored = client.call(
                         "attunement-read",
