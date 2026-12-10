@@ -633,3 +633,44 @@ fn waiting_ends_at_its_limit_while_the_record_is_published() {
         ServingStopState::Stopped
     );
 }
+
+#[test]
+fn a_record_names_its_project_as_served_and_refuses_a_name_that_is_not_one() {
+    let (root, executable) = installed_project();
+    let project = root.path();
+    let engine = open(project, &executable).unwrap();
+    let publisher = engine.serving_publisher().unwrap();
+    let name = rrflow_kv::StoreAddress::new("lab", "alpha").unwrap();
+    let registration = publisher
+        .publish_as("127.0.0.1:41120".parse().unwrap(), Some(&name))
+        .unwrap();
+    assert_eq!(
+        registration.record().served_as.as_deref(),
+        Some("lab::alpha")
+    );
+    let read = RrdEngine::read_serving_record(project).unwrap().unwrap();
+    assert_eq!(read.served_as.as_deref(), Some("lab::alpha"));
+
+    // A record whose name is not namespace::project is not a serving record.
+    let path = record_path(project);
+    let mut record: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    for invalid in ["alpha", "Lab::alpha", "lab::", "lab::al pha"] {
+        record["served_as"] = invalid.into();
+        std::fs::write(&path, serde_json::to_vec(&record).unwrap()).unwrap();
+        let refused = RrdEngine::read_serving_record(project).unwrap_err();
+        assert!(
+            refused.to_string().contains("invalid served name"),
+            "{invalid}: {refused}"
+        );
+    }
+    drop(registration);
+
+    // A process that gives its project no name writes none.
+    let unnamed = publisher
+        .publish("127.0.0.1:41121".parse().unwrap())
+        .unwrap();
+    assert_eq!(unnamed.record().served_as, None);
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(!text.contains("served_as"), "{text}");
+}

@@ -20,6 +20,7 @@ use super::installation::{
 };
 use super::*;
 use rrflow_kv::filesystem::AnchoredPath;
+use rrflow_kv::StoreAddress;
 use std::net::SocketAddr;
 
 pub(super) const SERVING_RECORD_RELATIVE_PATH: &str = ".rrflow/serving.json";
@@ -55,6 +56,12 @@ pub struct ServingRecord {
     pub url: String,
     pub process_id: u32,
     pub product_version: String,
+    /// The `namespace::project` this process serves the project under, when
+    /// it serves it under a name. A request to that process names it in the
+    /// `x-rrd-project` header; a process that serves several projects refuses
+    /// a request that names none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub served_as: Option<String>,
 }
 
 impl ServingRecord {
@@ -85,6 +92,16 @@ impl ServingRecord {
         if self.product_version.is_empty() || self.product_version.len() > MAX_PRODUCT_VERSION_BYTES
         {
             return Err(record_error("has an invalid product version"));
+        }
+        if let Some(name) = &self.served_as {
+            let well_formed = name
+                .split_once("::")
+                .is_some_and(|(namespace, project)| StoreAddress::new(namespace, project).is_ok());
+            if !well_formed {
+                return Err(record_error(
+                    "names its project with an invalid served name",
+                ));
+            }
         }
         self.address().map(|_| ())
     }
@@ -209,22 +226,38 @@ impl RrdEngine {
 }
 
 impl ServingPublisher {
+    /// Publishes the record of a process that serves this one project and
+    /// gives it no name.
     pub fn publish(&self, address: SocketAddr) -> Result<ServingRegistration> {
+        self.publish_as(address, None)
+    }
+
+    /// Publishes the record, naming the project as this process serves it.
+    pub fn publish_as(
+        &self,
+        address: SocketAddr,
+        served_as: Option<&StoreAddress>,
+    ) -> Result<ServingRegistration> {
         // A reader may hold the stale record or request open while this
         // removes it, and a file whose removal has not finished can refuse to
         // be replaced. A failed publication is therefore made once more
         // before it is an error; an object this cannot remove fails both.
-        self.publish_once(address)
-            .or_else(|_| self.publish_once(address))
+        self.publish_once(address, served_as)
+            .or_else(|_| self.publish_once(address, served_as))
     }
 
-    fn publish_once(&self, address: SocketAddr) -> Result<ServingRegistration> {
+    fn publish_once(
+        &self,
+        address: SocketAddr,
+        served_as: Option<&StoreAddress>,
+    ) -> Result<ServingRegistration> {
         let record = ServingRecord {
             format_version: SERVING_RECORD_FORMAT,
             instance_id: self.instance_id.clone(),
             url: format!("http://{address}"),
             process_id: std::process::id(),
             product_version: self.product_version.clone(),
+            served_as: served_as.map(ToString::to_string),
         };
         record.validate(&self.instance_id)?;
         let bytes = serde_json::to_vec(&record)

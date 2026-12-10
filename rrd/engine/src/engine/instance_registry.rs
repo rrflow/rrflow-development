@@ -82,6 +82,10 @@ pub struct InstanceStatus {
     /// The recorded endpoint: a candidate until `rrflow ready` proves it.
     pub endpoint: Option<String>,
     pub process_id: Option<u32>,
+    /// The `namespace::project` the serving process serves this project
+    /// under, when it gave it a name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub served_as: Option<String>,
     /// Why this entry cannot be used as it stands, in plain words.
     pub problems: Vec<String>,
 }
@@ -609,6 +613,7 @@ fn inspect(entry: InstanceRegistryEntry) -> InstanceStatus {
         serving_record_present: false,
         endpoint: None,
         process_id: None,
+        served_as: None,
         problems: Vec::new(),
         entry,
     };
@@ -647,6 +652,7 @@ fn inspect(entry: InstanceRegistryEntry) -> InstanceStatus {
             status.serving_record_present = true;
             status.endpoint = Some(record.url);
             status.process_id = Some(record.process_id);
+            status.served_as = record.served_as;
         }
         Ok(None) => status.serving_record_present = false,
         Err(error) => status.problems.push(error.to_string()),

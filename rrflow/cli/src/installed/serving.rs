@@ -119,8 +119,10 @@ pub(super) fn serve(
     // Dropping a registration withdraws its record, so a later project that
     // cannot publish leaves no earlier record behind.
     let mut registrations = Vec::with_capacity(publishers.len());
-    for publisher in publishers {
-        registrations.push(Arc::new(publisher.publish(address)?));
+    for (publisher, argument) in publishers.into_iter().zip(&arguments) {
+        registrations.push(Arc::new(
+            publisher.publish_as(address, argument.served_as.as_ref())?,
+        ));
     }
     // The records are published. Every path from here reaches the one
     // shutdown below, which closes them; nothing returns in between.
