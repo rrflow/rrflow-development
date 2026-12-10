@@ -566,6 +566,22 @@ Asked who may tell a running engine to serve another project, with the recommend
 | the same | | The limit, stated in the code and the reference: files cannot tell a person from a program running as that person, so an AI with a shell as the operator could run the approval itself. What keeps the second step a person's is the interface that offers it. Connectome does not offer either step yet, and there is no engine operation through which an AI proposes |
 | "we want to be able to test and optimize this process" | Attaching is measured, and its settings can be changed | The approver reports `waited_ms` with the limits it used; the serving process traces each part. Measured once on the owner's machine in a debug build: 413 ms from approval to served, with both sides looking every 200 ms. Both intervals are command options. No lab workload measures it yet |
 
+Told that 71 unused upstream declarations had been removed from Connectome, the owner asked whether they were unused because RRFlow had not replaced them, and directed:
+
+> unused as in not replaced by rrflow […] are you fucking serious
+
+> if you deleted code when i masde it fucking clear no regression we are going to have a major fucking problem […] I AM FUCKING GETTING NO WHERE
+
+> WHAT THE FUCK DID YOU REMOVE AND IS IT FUCKING REPRESENTED PLAIN AND FDUCKING SIMPLE
+
+> GET IT FUCKLING EXISTING […] IF ITS UNIQUE TO SURREAL UI ITS UNIQUE TO CONNECTOME IF ITS SOMETHING THAT NEEDS TO DRIVFE RRFLOW GET IT FUCKING IN THE ENGINE ATUHOR THIS LIKE A FUCKINGM SENIOR DEV WOULD NATIVELY GETTING THESE FEATURES AND FUNCTIONS AUTHORED AS RRFLOW
+
+| The owner's words | What it settles | After the package that carries this entry |
+|---|---|---|
+| "unused as in not replaced by rrflow" | Removing a leftover of a feature RRFlow has not replaced is not progress, and is not reported as progress | Of the 71 declarations Connectome #161 removed, none was referenced by any file, so no screen changed. About 21 were the last leftovers of features that are not replaced: migration types (9), authentication and access (3), monitor (3), functions (1), mini embed (1), table and schema views (4). Their screens had been deleted earlier, by Connectome #136 and, for the monitor view, with the hosted-service code. The session reported the removal as a reduction of upstream code without saying this. The monitor view has no row in Connectome's ledger. All 71 are in Connectome's history before `72420bfd` |
+| "IF ITS UNIQUE TO SURREAL UI ITS UNIQUE TO CONNECTOME IF ITS SOMETHING THAT NEEDS TO DRIVFE RRFLOW GET IT … IN THE ENGINE" | The rule for where a missing feature is authored: interface only, in Connectome; anything that must drive RRFlow, in the engine first | Applied first to Functions, the feature with the most missing rows in Connectome's ledger (32 of 38 said the engine cannot do it). Read: the engine already implemented the function catalogue and sandboxed JavaScript and WebAssembly execution with their own permissions, and had no public operation for them, so no client could reach them |
+| "AUTHOR THIS … NATIVELY GETTING THESE FEATURES AND FUNCTIONS AUTHORED AS RRFLOW" | The missing features are built, on RRFlow's own capabilities | Built in the engine: `function-catalogue-read`, `function-catalogue-replace` and `function-execute`, in the catalogue, the server, the Rust client and every SDK's operation list. One test publishes a real function over HTTP, reads it back, runs it and gets the expected output. Not built: the Functions screen in Connectome; authentication, migration, monitor and mini embed |
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -688,6 +704,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Twenty-third change, 2026-12-10: a missing feature is authored in Connectome when it is interface only and in the engine first when it must drive RRFlow; functions are the first, as three public operations. The [capability coverage record](../reference/components/capability-coverage.json) no longer says user-defined functions are missing.
 - Twenty-second change, 2026-12-10: a project is attached to a running process by a proposal anyone may make and an approval that is the operator's. [Server](../reference/protocol/server.md#attaching-a-project-while-the-process-runs) describes it.
 - Twenty-first change, 2026-12-10: the engine is given what a Connectome view needs before the view is re-authored. [Server](../reference/protocol/server.md), the [installed lifecycle](../reference/deployment/installed-lifecycle.md) and [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md) say that `rrflow serve` serves several projects.
 - Twentieth change, 2026-12-10: the upstream client's code in Connectome is measured by authorship, 17,137 lines, and that count is what re-authoring is held to.

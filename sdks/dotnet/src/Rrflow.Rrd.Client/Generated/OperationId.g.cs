@@ -1,5 +1,5 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: f6ff6ee493a2d42074f2f726e08a823b8f94d35643d9ca94e4aa52a21aadb878
+// OpenAPI SHA-256: afeab6002f0c0b94a273d4764cf2291690400b590ea13d5af783596ead357fb3
 namespace Rrflow.Rrd;
 
 public enum OperationId
@@ -39,6 +39,9 @@ public enum OperationId
     FlightLaunch,
     FlightList,
     FlightRead,
+    FunctionCatalogueRead,
+    FunctionCatalogueReplace,
+    FunctionExecute,
     HealthLive,
     HealthReady,
     KnowledgeTreeList,
@@ -110,8 +113,8 @@ public sealed record Endpoint(
 
 public static class EndpointCatalog
 {
-    public const string OpenApiDocumentSha256 = "f6ff6ee493a2d42074f2f726e08a823b8f94d35643d9ca94e4aa52a21aadb878";
-    public const int Count = 88;
+    public const string OpenApiDocumentSha256 = "afeab6002f0c0b94a273d4764cf2291690400b590ea13d5af783596ead357fb3";
+    public const int Count = 91;
 
     public static Endpoint Get(OperationId operation) => operation switch
     {
@@ -150,6 +153,9 @@ public static class EndpointCatalog
         OperationId.FlightLaunch => new("flight-launch", "POST", "/v1/flights", Authentication.SessionBearer, true),
         OperationId.FlightList => new("flight-list", "POST", "/v1/flights/list", Authentication.SessionBearer, false),
         OperationId.FlightRead => new("flight-read", "POST", "/v1/flights/read", Authentication.SessionBearer, false),
+        OperationId.FunctionCatalogueRead => new("function-catalogue-read", "POST", "/v1/functions/catalogue/read", Authentication.SessionBearer, false),
+        OperationId.FunctionCatalogueReplace => new("function-catalogue-replace", "POST", "/v1/functions/catalogue/replace", Authentication.SessionBearer, true),
+        OperationId.FunctionExecute => new("function-execute", "POST", "/v1/functions/execute", Authentication.SessionBearer, true),
         OperationId.HealthLive => new("health-live", "GET", "/v1/health/live", Authentication.Public, false),
         OperationId.HealthReady => new("health-ready", "GET", "/v1/health/ready", Authentication.Public, false),
         OperationId.KnowledgeTreeList => new("knowledge-tree-list", "POST", "/v1/knowledge/trees/list", Authentication.SessionBearer, false),

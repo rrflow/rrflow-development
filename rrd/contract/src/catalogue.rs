@@ -56,6 +56,7 @@ macro_rules! operations {
 }
 
 mod data;
+mod function;
 mod lifecycle;
 mod operation;
 mod platform;
@@ -68,6 +69,7 @@ pub use operation::{Empty, EndpointRetry, OpenApiDocument, Operation};
 /// `endpoint_catalogue()`.
 pub mod operations {
     pub use super::data::markers::*;
+    pub use super::function::markers::*;
     pub use super::lifecycle::markers::*;
     pub use super::platform::markers::*;
     pub use super::reasoning::markers::*;
@@ -299,6 +301,7 @@ pub fn endpoint_catalogue() -> EndpointCatalogue {
     endpoints.extend(vector::endpoints());
     endpoints.extend(lifecycle::endpoints());
     endpoints.extend(data::endpoints());
+    endpoints.extend(function::endpoints());
     endpoints.extend(platform::endpoints());
     endpoints.sort_by(|left, right| left.operation.cmp(&right.operation));
     let catalogue = EndpointCatalogue {

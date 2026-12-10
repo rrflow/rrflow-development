@@ -84,6 +84,12 @@ http_dispatch_catalogue! {
     EndpointConfigurationPreview => ("endpoint-configuration-preview", RrdOperation::ConfigurationPreview),
     EndpointConfigurationApply => ("endpoint-configuration-apply", RrdOperation::EngramAdmin),
     EngramRead => ("engram-read", RrdOperation::EngramRead),
+    FunctionCatalogueRead => ("function-catalogue-read", RrdOperation::FunctionCatalogueRead),
+    FunctionCatalogueReplace => (
+        "function-catalogue-replace",
+        RrdOperation::FunctionCatalogueWrite
+    ),
+    FunctionExecute => ("function-execute", RrdOperation::FunctionExecute),
     HealthLive => ("health-live", RrdOperation::ServiceInspect),
     HealthReady => ("health-ready", RrdOperation::ServiceInspect),
     KnowledgeTreeList => ("knowledge-tree-list", RrdOperation::KnowledgeTreeRead),
@@ -289,6 +295,13 @@ impl AppState {
             Some(HttpDispatch::KnowledgeTreeReplace) => {
                 self.replace_knowledge_trees(&headers, &body, now)
             }
+            Some(HttpDispatch::FunctionCatalogueRead) => {
+                self.read_function_catalogue(&headers, &body, now)
+            }
+            Some(HttpDispatch::FunctionCatalogueReplace) => {
+                self.replace_function_catalogue(&headers, &body, now)
+            }
+            Some(HttpDispatch::FunctionExecute) => self.execute_function(&headers, &body, now),
             Some(HttpDispatch::AttunementRead) => self.read_attunement(&headers, &body, now),
             Some(HttpDispatch::AttunementJobList) => {
                 self.list_attunement_jobs(&headers, &body, now)

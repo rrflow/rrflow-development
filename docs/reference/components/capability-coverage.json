@@ -573,10 +573,16 @@
           "group": "schema",
           "capability": "User-defined functions",
           "reference_term": "DEFINE FUNCTION",
-          "status": "missing",
-          "rrflow_form": "",
-          "proof": [],
-          "closes_in": "unassigned"
+          "status": "partial",
+          "rrflow_form": "the function catalogue: function-catalogue-read, function-catalogue-replace and function-execute",
+          "proof": [
+            {
+              "file": "rrd/client/tests/functions.rs",
+              "test": "a_function_is_published_read_and_run_through_the_public_operations"
+            }
+          ],
+          "closes_in": "unassigned",
+          "note": "Sandboxed JavaScript and WebAssembly functions are published as one catalogue revision, run with a stored receipt, and bound to transactions. A query cannot call one, and there is no statement that defines one."
         },
         {
           "id": "schema.params",

@@ -1,4 +1,4 @@
-// OpenAPI SHA-256: f6ff6ee493a2d42074f2f726e08a823b8f94d35643d9ca94e4aa52a21aadb878
+// OpenAPI SHA-256: afeab6002f0c0b94a273d4764cf2291690400b590ea13d5af783596ead357fb3
 export interface paths {
     "/v1/attunement/cancel": {
         parameters: {
@@ -714,6 +714,66 @@ export interface paths {
          * @description Returns one flight at one read stamp: its record, the use edges to the canonical records its context used in rank order, and every event in ordinal order. Edges and events are read by identity, so the cost is the flight's own size within max_storage_keys. An unknown flight_id returns not found.
          */
         post: operations["flight-read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/functions/catalogue/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read the project's function catalogue
+         * @description Returns the current function catalogue: its revision, every function with its runtime, typed input and output schemas and limits, the artifacts those functions run, and the transaction bindings. A catalogue never written is returned empty at revision 0. Requires FunctionCatalogueRead.
+         */
+        post: operations["function-catalogue-read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/functions/catalogue/replace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace the function catalogue by compare-and-swap
+         * @description Replaces the whole catalogue when expected_revision equals the current revision; the replacement's revision must be the next one. Every artifact's digest, media type and size, every schema and every limit is checked before anything is stored, and a function left out is removed. Returns the catalogue as stored. Requires FunctionCatalogueWrite and an idempotency key.
+         */
+        post: operations["function-catalogue-replace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/functions/execute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run one function on an input and keep its receipt
+         * @description Runs function_id from the current catalogue on input in its sandbox, within the function's own limits, and returns a sealed receipt: the catalogue revision and digests of the definition, artifact, input and output, the output value, and the fuel and interrupts used. The input and output are checked against the function's schemas. A repeat of the same request returns the stored receipt without running again; the same identifiers with another input are refused. Requires FunctionExecute and an idempotency key.
+         */
+        post: operations["function-execute"];
         delete?: never;
         options?: never;
         head?: never;
@@ -32297,6 +32357,2071 @@ export interface operations {
             };
         };
     };
+    "function-catalogue-read": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-RRD-Session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    context: {
+                        /** Format: uint64 */
+                        deadline_unix_ms?: number | null;
+                        idempotency_key?: string | null;
+                        operation_id: string;
+                        request_id: string;
+                    };
+                    payload: Record<string, never>;
+                    protocol: string;
+                    /** Format: uint16 */
+                    protocol_version: number;
+                    /**
+                     * @description A fully explicit hierarchical identity. No field is inferred from process
+                     *     cwd, connection state, or a human label.
+                     */
+                    resource: {
+                        segments: {
+                            /**
+                             * @description A canonical public identifier component.
+                             *
+                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                             *     labels are separate data and may use arbitrary Unicode.
+                             */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "organization" | "engram" | "project" | "instance" | "tenant" | "namespace" | "database" | "table" | "collection" | "record" | "point" | "relation" | "alias" | "cluster" | "node" | "shard" | "replica" | "segment" | "transaction" | "snapshot" | "backup" | "operation";
+                        }[];
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Typed RRD response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation_id: string;
+                        outcome: {
+                            payload: {
+                                artifacts: {
+                                    [key: string]: {
+                                        /** Format: uint32 */
+                                        byte_length: number;
+                                        content_base64: string;
+                                        content_sha256: string;
+                                        /** @enum {string} */
+                                        media_type: "java_script_utf8" | "web_assembly_binary";
+                                    };
+                                };
+                                /** Format: uint16 */
+                                contract_version: number;
+                                functions: {
+                                    [key: string]: {
+                                        capabilities?: "emit_event"[];
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        function_id: string;
+                                        input_schema: {
+                                            /** Format: uint64 */
+                                            revision: number;
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            schema_id: string;
+                                            shape: {
+                                                /** @constant */
+                                                shape: "canonical_value_v1";
+                                            } | {
+                                                /** @constant */
+                                                shape: "null";
+                                            } | {
+                                                /** @constant */
+                                                shape: "boolean";
+                                            } | {
+                                                /** @constant */
+                                                shape: "integer";
+                                            } | {
+                                                /** @constant */
+                                                shape: "unsigned";
+                                            } | {
+                                                /** @constant */
+                                                shape: "decimal";
+                                            } | {
+                                                /** Format: uint32 */
+                                                max_bytes: number;
+                                                /** @constant */
+                                                shape: "string";
+                                            } | {
+                                                /** @constant */
+                                                shape: "digest";
+                                            } | {
+                                                items: paths["/v1/functions/catalogue/read"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                /** Format: uint32 */
+                                                max_items: number;
+                                                /** @constant */
+                                                shape: "list";
+                                            } | {
+                                                allow_additional_properties: boolean;
+                                                /** @default {} */
+                                                properties: {
+                                                    [key: string]: paths["/v1/functions/catalogue/read"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                };
+                                                /** @default [] */
+                                                required: string[];
+                                                /** @constant */
+                                                shape: "object";
+                                            };
+                                        };
+                                        input_schema_sha256: string;
+                                        limits: {
+                                            /**
+                                             * Format: uint64
+                                             * @description Wasm instruction fuel. Wasmi traps deterministically at exhaustion.
+                                             */
+                                            max_fuel: number;
+                                            /** Format: uint32 */
+                                            max_input_bytes: number;
+                                            /**
+                                             * Format: uint32
+                                             * @description QuickJS interrupt-callback budget. The runtime-build identity pins
+                                             *     callback scheduling; exhaustion is an uncatchable terminal failure.
+                                             */
+                                            max_interrupts: number;
+                                            /** Format: uint32 */
+                                            max_output_bytes: number;
+                                            /** Format: uint64 */
+                                            memory_bytes: number;
+                                            /** Format: uint32 */
+                                            stack_bytes: number;
+                                        };
+                                        output_schema: {
+                                            /** Format: uint64 */
+                                            revision: number;
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            schema_id: string;
+                                            shape: {
+                                                /** @constant */
+                                                shape: "canonical_value_v1";
+                                            } | {
+                                                /** @constant */
+                                                shape: "null";
+                                            } | {
+                                                /** @constant */
+                                                shape: "boolean";
+                                            } | {
+                                                /** @constant */
+                                                shape: "integer";
+                                            } | {
+                                                /** @constant */
+                                                shape: "unsigned";
+                                            } | {
+                                                /** @constant */
+                                                shape: "decimal";
+                                            } | {
+                                                /** Format: uint32 */
+                                                max_bytes: number;
+                                                /** @constant */
+                                                shape: "string";
+                                            } | {
+                                                /** @constant */
+                                                shape: "digest";
+                                            } | {
+                                                items: paths["/v1/functions/catalogue/read"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                /** Format: uint32 */
+                                                max_items: number;
+                                                /** @constant */
+                                                shape: "list";
+                                            } | {
+                                                allow_additional_properties: boolean;
+                                                /** @default {} */
+                                                properties: {
+                                                    [key: string]: paths["/v1/functions/catalogue/read"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                };
+                                                /** @default [] */
+                                                required: string[];
+                                                /** @constant */
+                                                shape: "object";
+                                            };
+                                        };
+                                        output_schema_sha256: string;
+                                        predecessor_sha256?: string | null;
+                                        /** Format: uint64 */
+                                        revision: number;
+                                        /**
+                                         * @description An executable reference. Artifact bytes live once in the catalogue's
+                                         *     content-addressed artifact set and never inside a definition or membership.
+                                         */
+                                        runtime: {
+                                            artifact_sha256: string;
+                                            /** @constant */
+                                            runtime: "java_script_es2020";
+                                            runtime_build_sha256: string;
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            runtime_profile: string;
+                                        } | {
+                                            abi: "json_v1";
+                                            artifact_sha256: string;
+                                            /** @constant */
+                                            runtime: "web_assembly_v1";
+                                            runtime_build_sha256: string;
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            runtime_profile: string;
+                                        };
+                                    };
+                                };
+                                /** Format: uint64 */
+                                revision: number;
+                                transaction_bindings: {
+                                    [key: string]: {
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        binding_id: string;
+                                        effect: {
+                                            /** @constant */
+                                            effect: "require_true";
+                                        } | {
+                                            /** @constant */
+                                            effect: "append_event";
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            kind: string;
+                                        };
+                                        function_definition_sha256: string;
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        function_id: string;
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        kind?: string | null;
+                                        /** Format: uint8 */
+                                        max_attempts: number;
+                                        /** @enum {string} */
+                                        mutation: "assert_claim" | "put_schema" | "put_record" | "put_relation" | "append_event" | "put_vector" | "append_series_sample" | "put_geo" | "publish_object_reference" | "retire_data";
+                                        predecessor_sha256?: string | null;
+                                        /** Format: uint64 */
+                                        revision: number;
+                                    };
+                                };
+                            };
+                            /** @constant */
+                            status: "ok";
+                        } | {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_argument" | "not_found" | "already_exists" | "conflict" | "failed_precondition" | "unauthenticated" | "permission_denied" | "resource_exhausted" | "deadline_exceeded" | "cancelled" | "unavailable" | "corruption" | "unsupported_version" | "internal";
+                                details?: {
+                                    [key: string]: string;
+                                };
+                                message: string;
+                                retryable: boolean;
+                            };
+                            /** @constant */
+                            status: "error";
+                        };
+                        protocol: string;
+                        /** Format: uint16 */
+                        protocol_version: number;
+                        request_id: string;
+                        $defs: {
+                            FunctionValueShape: {
+                                /** @constant */
+                                shape: "canonical_value_v1";
+                            } | {
+                                /** @constant */
+                                shape: "null";
+                            } | {
+                                /** @constant */
+                                shape: "boolean";
+                            } | {
+                                /** @constant */
+                                shape: "integer";
+                            } | {
+                                /** @constant */
+                                shape: "unsigned";
+                            } | {
+                                /** @constant */
+                                shape: "decimal";
+                            } | {
+                                /** Format: uint32 */
+                                max_bytes: number;
+                                /** @constant */
+                                shape: "string";
+                            } | {
+                                /** @constant */
+                                shape: "digest";
+                            } | {
+                                items: paths["/v1/functions/catalogue/read"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                /** Format: uint32 */
+                                max_items: number;
+                                /** @constant */
+                                shape: "list";
+                            } | {
+                                allow_additional_properties: boolean;
+                                /** @default {} */
+                                properties: {
+                                    [key: string]: paths["/v1/functions/catalogue/read"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                };
+                                /** @default [] */
+                                required: string[];
+                                /** @constant */
+                                shape: "object";
+                            };
+                        };
+                    };
+                };
+            };
+            /** @description Typed RRD error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation_id: string;
+                        outcome: {
+                            payload: {
+                                artifacts: {
+                                    [key: string]: {
+                                        /** Format: uint32 */
+                                        byte_length: number;
+                                        content_base64: string;
+                                        content_sha256: string;
+                                        /** @enum {string} */
+                                        media_type: "java_script_utf8" | "web_assembly_binary";
+                                    };
+                                };
+                                /** Format: uint16 */
+                                contract_version: number;
+                                functions: {
+                                    [key: string]: {
+                                        capabilities?: "emit_event"[];
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        function_id: string;
+                                        input_schema: {
+                                            /** Format: uint64 */
+                                            revision: number;
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            schema_id: string;
+                                            shape: {
+                                                /** @constant */
+                                                shape: "canonical_value_v1";
+                                            } | {
+                                                /** @constant */
+                                                shape: "null";
+                                            } | {
+                                                /** @constant */
+                                                shape: "boolean";
+                                            } | {
+                                                /** @constant */
+                                                shape: "integer";
+                                            } | {
+                                                /** @constant */
+                                                shape: "unsigned";
+                                            } | {
+                                                /** @constant */
+                                                shape: "decimal";
+                                            } | {
+                                                /** Format: uint32 */
+                                                max_bytes: number;
+                                                /** @constant */
+                                                shape: "string";
+                                            } | {
+                                                /** @constant */
+                                                shape: "digest";
+                                            } | {
+                                                items: paths["/v1/functions/catalogue/read"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                /** Format: uint32 */
+                                                max_items: number;
+                                                /** @constant */
+                                                shape: "list";
+                                            } | {
+                                                allow_additional_properties: boolean;
+                                                /** @default {} */
+                                                properties: {
+                                                    [key: string]: paths["/v1/functions/catalogue/read"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                };
+                                                /** @default [] */
+                                                required: string[];
+                                                /** @constant */
+                                                shape: "object";
+                                            };
+                                        };
+                                        input_schema_sha256: string;
+                                        limits: {
+                                            /**
+                                             * Format: uint64
+                                             * @description Wasm instruction fuel. Wasmi traps deterministically at exhaustion.
+                                             */
+                                            max_fuel: number;
+                                            /** Format: uint32 */
+                                            max_input_bytes: number;
+                                            /**
+                                             * Format: uint32
+                                             * @description QuickJS interrupt-callback budget. The runtime-build identity pins
+                                             *     callback scheduling; exhaustion is an uncatchable terminal failure.
+                                             */
+                                            max_interrupts: number;
+                                            /** Format: uint32 */
+                                            max_output_bytes: number;
+                                            /** Format: uint64 */
+                                            memory_bytes: number;
+                                            /** Format: uint32 */
+                                            stack_bytes: number;
+                                        };
+                                        output_schema: {
+                                            /** Format: uint64 */
+                                            revision: number;
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            schema_id: string;
+                                            shape: {
+                                                /** @constant */
+                                                shape: "canonical_value_v1";
+                                            } | {
+                                                /** @constant */
+                                                shape: "null";
+                                            } | {
+                                                /** @constant */
+                                                shape: "boolean";
+                                            } | {
+                                                /** @constant */
+                                                shape: "integer";
+                                            } | {
+                                                /** @constant */
+                                                shape: "unsigned";
+                                            } | {
+                                                /** @constant */
+                                                shape: "decimal";
+                                            } | {
+                                                /** Format: uint32 */
+                                                max_bytes: number;
+                                                /** @constant */
+                                                shape: "string";
+                                            } | {
+                                                /** @constant */
+                                                shape: "digest";
+                                            } | {
+                                                items: paths["/v1/functions/catalogue/read"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                /** Format: uint32 */
+                                                max_items: number;
+                                                /** @constant */
+                                                shape: "list";
+                                            } | {
+                                                allow_additional_properties: boolean;
+                                                /** @default {} */
+                                                properties: {
+                                                    [key: string]: paths["/v1/functions/catalogue/read"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                };
+                                                /** @default [] */
+                                                required: string[];
+                                                /** @constant */
+                                                shape: "object";
+                                            };
+                                        };
+                                        output_schema_sha256: string;
+                                        predecessor_sha256?: string | null;
+                                        /** Format: uint64 */
+                                        revision: number;
+                                        /**
+                                         * @description An executable reference. Artifact bytes live once in the catalogue's
+                                         *     content-addressed artifact set and never inside a definition or membership.
+                                         */
+                                        runtime: {
+                                            artifact_sha256: string;
+                                            /** @constant */
+                                            runtime: "java_script_es2020";
+                                            runtime_build_sha256: string;
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            runtime_profile: string;
+                                        } | {
+                                            abi: "json_v1";
+                                            artifact_sha256: string;
+                                            /** @constant */
+                                            runtime: "web_assembly_v1";
+                                            runtime_build_sha256: string;
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            runtime_profile: string;
+                                        };
+                                    };
+                                };
+                                /** Format: uint64 */
+                                revision: number;
+                                transaction_bindings: {
+                                    [key: string]: {
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        binding_id: string;
+                                        effect: {
+                                            /** @constant */
+                                            effect: "require_true";
+                                        } | {
+                                            /** @constant */
+                                            effect: "append_event";
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            kind: string;
+                                        };
+                                        function_definition_sha256: string;
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        function_id: string;
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        kind?: string | null;
+                                        /** Format: uint8 */
+                                        max_attempts: number;
+                                        /** @enum {string} */
+                                        mutation: "assert_claim" | "put_schema" | "put_record" | "put_relation" | "append_event" | "put_vector" | "append_series_sample" | "put_geo" | "publish_object_reference" | "retire_data";
+                                        predecessor_sha256?: string | null;
+                                        /** Format: uint64 */
+                                        revision: number;
+                                    };
+                                };
+                            };
+                            /** @constant */
+                            status: "ok";
+                        } | {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_argument" | "not_found" | "already_exists" | "conflict" | "failed_precondition" | "unauthenticated" | "permission_denied" | "resource_exhausted" | "deadline_exceeded" | "cancelled" | "unavailable" | "corruption" | "unsupported_version" | "internal";
+                                details?: {
+                                    [key: string]: string;
+                                };
+                                message: string;
+                                retryable: boolean;
+                            };
+                            /** @constant */
+                            status: "error";
+                        };
+                        protocol: string;
+                        /** Format: uint16 */
+                        protocol_version: number;
+                        request_id: string;
+                        $defs: {
+                            FunctionValueShape: {
+                                /** @constant */
+                                shape: "canonical_value_v1";
+                            } | {
+                                /** @constant */
+                                shape: "null";
+                            } | {
+                                /** @constant */
+                                shape: "boolean";
+                            } | {
+                                /** @constant */
+                                shape: "integer";
+                            } | {
+                                /** @constant */
+                                shape: "unsigned";
+                            } | {
+                                /** @constant */
+                                shape: "decimal";
+                            } | {
+                                /** Format: uint32 */
+                                max_bytes: number;
+                                /** @constant */
+                                shape: "string";
+                            } | {
+                                /** @constant */
+                                shape: "digest";
+                            } | {
+                                items: paths["/v1/functions/catalogue/read"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                /** Format: uint32 */
+                                max_items: number;
+                                /** @constant */
+                                shape: "list";
+                            } | {
+                                allow_additional_properties: boolean;
+                                /** @default {} */
+                                properties: {
+                                    [key: string]: paths["/v1/functions/catalogue/read"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                };
+                                /** @default [] */
+                                required: string[];
+                                /** @constant */
+                                shape: "object";
+                            };
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "function-catalogue-replace": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-RRD-Session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    context: {
+                        /** Format: uint64 */
+                        deadline_unix_ms?: number | null;
+                        idempotency_key?: string | null;
+                        operation_id: string;
+                        request_id: string;
+                    };
+                    payload: {
+                        catalogue: {
+                            artifacts: {
+                                [key: string]: {
+                                    /** Format: uint32 */
+                                    byte_length: number;
+                                    content_base64: string;
+                                    content_sha256: string;
+                                    /** @enum {string} */
+                                    media_type: "java_script_utf8" | "web_assembly_binary";
+                                };
+                            };
+                            /** Format: uint16 */
+                            contract_version: number;
+                            functions: {
+                                [key: string]: {
+                                    capabilities?: "emit_event"[];
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    function_id: string;
+                                    input_schema: {
+                                        /** Format: uint64 */
+                                        revision: number;
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        schema_id: string;
+                                        shape: {
+                                            /** @constant */
+                                            shape: "canonical_value_v1";
+                                        } | {
+                                            /** @constant */
+                                            shape: "null";
+                                        } | {
+                                            /** @constant */
+                                            shape: "boolean";
+                                        } | {
+                                            /** @constant */
+                                            shape: "integer";
+                                        } | {
+                                            /** @constant */
+                                            shape: "unsigned";
+                                        } | {
+                                            /** @constant */
+                                            shape: "decimal";
+                                        } | {
+                                            /** Format: uint32 */
+                                            max_bytes: number;
+                                            /** @constant */
+                                            shape: "string";
+                                        } | {
+                                            /** @constant */
+                                            shape: "digest";
+                                        } | {
+                                            items: paths["/v1/functions/catalogue/replace"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                            /** Format: uint32 */
+                                            max_items: number;
+                                            /** @constant */
+                                            shape: "list";
+                                        } | {
+                                            allow_additional_properties: boolean;
+                                            /** @default {} */
+                                            properties?: {
+                                                [key: string]: paths["/v1/functions/catalogue/replace"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                            };
+                                            /** @default [] */
+                                            required?: string[];
+                                            /** @constant */
+                                            shape: "object";
+                                        };
+                                    };
+                                    input_schema_sha256: string;
+                                    limits: {
+                                        /**
+                                         * Format: uint64
+                                         * @description Wasm instruction fuel. Wasmi traps deterministically at exhaustion.
+                                         */
+                                        max_fuel: number;
+                                        /** Format: uint32 */
+                                        max_input_bytes: number;
+                                        /**
+                                         * Format: uint32
+                                         * @description QuickJS interrupt-callback budget. The runtime-build identity pins
+                                         *     callback scheduling; exhaustion is an uncatchable terminal failure.
+                                         */
+                                        max_interrupts: number;
+                                        /** Format: uint32 */
+                                        max_output_bytes: number;
+                                        /** Format: uint64 */
+                                        memory_bytes: number;
+                                        /** Format: uint32 */
+                                        stack_bytes: number;
+                                    };
+                                    output_schema: {
+                                        /** Format: uint64 */
+                                        revision: number;
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        schema_id: string;
+                                        shape: {
+                                            /** @constant */
+                                            shape: "canonical_value_v1";
+                                        } | {
+                                            /** @constant */
+                                            shape: "null";
+                                        } | {
+                                            /** @constant */
+                                            shape: "boolean";
+                                        } | {
+                                            /** @constant */
+                                            shape: "integer";
+                                        } | {
+                                            /** @constant */
+                                            shape: "unsigned";
+                                        } | {
+                                            /** @constant */
+                                            shape: "decimal";
+                                        } | {
+                                            /** Format: uint32 */
+                                            max_bytes: number;
+                                            /** @constant */
+                                            shape: "string";
+                                        } | {
+                                            /** @constant */
+                                            shape: "digest";
+                                        } | {
+                                            items: paths["/v1/functions/catalogue/replace"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                            /** Format: uint32 */
+                                            max_items: number;
+                                            /** @constant */
+                                            shape: "list";
+                                        } | {
+                                            allow_additional_properties: boolean;
+                                            /** @default {} */
+                                            properties?: {
+                                                [key: string]: paths["/v1/functions/catalogue/replace"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                            };
+                                            /** @default [] */
+                                            required?: string[];
+                                            /** @constant */
+                                            shape: "object";
+                                        };
+                                    };
+                                    output_schema_sha256: string;
+                                    predecessor_sha256?: string | null;
+                                    /** Format: uint64 */
+                                    revision: number;
+                                    /**
+                                     * @description An executable reference. Artifact bytes live once in the catalogue's
+                                     *     content-addressed artifact set and never inside a definition or membership.
+                                     */
+                                    runtime: {
+                                        artifact_sha256: string;
+                                        /** @constant */
+                                        runtime: "java_script_es2020";
+                                        runtime_build_sha256: string;
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        runtime_profile: string;
+                                    } | {
+                                        abi: "json_v1";
+                                        artifact_sha256: string;
+                                        /** @constant */
+                                        runtime: "web_assembly_v1";
+                                        runtime_build_sha256: string;
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        runtime_profile: string;
+                                    };
+                                };
+                            };
+                            /** Format: uint64 */
+                            revision: number;
+                            transaction_bindings: {
+                                [key: string]: {
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    binding_id: string;
+                                    effect: {
+                                        /** @constant */
+                                        effect: "require_true";
+                                    } | {
+                                        /** @constant */
+                                        effect: "append_event";
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        kind: string;
+                                    };
+                                    function_definition_sha256: string;
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    function_id: string;
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    kind?: string | null;
+                                    /** Format: uint8 */
+                                    max_attempts: number;
+                                    /** @enum {string} */
+                                    mutation: "assert_claim" | "put_schema" | "put_record" | "put_relation" | "append_event" | "put_vector" | "append_series_sample" | "put_geo" | "publish_object_reference" | "retire_data";
+                                    predecessor_sha256?: string | null;
+                                    /** Format: uint64 */
+                                    revision: number;
+                                };
+                            };
+                        };
+                        /** Format: uint64 */
+                        expected_revision: number;
+                    };
+                    protocol: string;
+                    /** Format: uint16 */
+                    protocol_version: number;
+                    /**
+                     * @description A fully explicit hierarchical identity. No field is inferred from process
+                     *     cwd, connection state, or a human label.
+                     */
+                    resource: {
+                        segments: {
+                            /**
+                             * @description A canonical public identifier component.
+                             *
+                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                             *     labels are separate data and may use arbitrary Unicode.
+                             */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "organization" | "engram" | "project" | "instance" | "tenant" | "namespace" | "database" | "table" | "collection" | "record" | "point" | "relation" | "alias" | "cluster" | "node" | "shard" | "replica" | "segment" | "transaction" | "snapshot" | "backup" | "operation";
+                        }[];
+                    };
+                    $defs: {
+                        FunctionValueShape: {
+                            /** @constant */
+                            shape: "canonical_value_v1";
+                        } | {
+                            /** @constant */
+                            shape: "null";
+                        } | {
+                            /** @constant */
+                            shape: "boolean";
+                        } | {
+                            /** @constant */
+                            shape: "integer";
+                        } | {
+                            /** @constant */
+                            shape: "unsigned";
+                        } | {
+                            /** @constant */
+                            shape: "decimal";
+                        } | {
+                            /** Format: uint32 */
+                            max_bytes: number;
+                            /** @constant */
+                            shape: "string";
+                        } | {
+                            /** @constant */
+                            shape: "digest";
+                        } | {
+                            items: paths["/v1/functions/catalogue/replace"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                            /** Format: uint32 */
+                            max_items: number;
+                            /** @constant */
+                            shape: "list";
+                        } | {
+                            allow_additional_properties: boolean;
+                            /** @default {} */
+                            properties?: {
+                                [key: string]: paths["/v1/functions/catalogue/replace"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                            };
+                            /** @default [] */
+                            required?: string[];
+                            /** @constant */
+                            shape: "object";
+                        };
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Typed RRD response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation_id: string;
+                        outcome: {
+                            payload: {
+                                artifacts: {
+                                    [key: string]: {
+                                        /** Format: uint32 */
+                                        byte_length: number;
+                                        content_base64: string;
+                                        content_sha256: string;
+                                        /** @enum {string} */
+                                        media_type: "java_script_utf8" | "web_assembly_binary";
+                                    };
+                                };
+                                /** Format: uint16 */
+                                contract_version: number;
+                                functions: {
+                                    [key: string]: {
+                                        capabilities?: "emit_event"[];
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        function_id: string;
+                                        input_schema: {
+                                            /** Format: uint64 */
+                                            revision: number;
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            schema_id: string;
+                                            shape: {
+                                                /** @constant */
+                                                shape: "canonical_value_v1";
+                                            } | {
+                                                /** @constant */
+                                                shape: "null";
+                                            } | {
+                                                /** @constant */
+                                                shape: "boolean";
+                                            } | {
+                                                /** @constant */
+                                                shape: "integer";
+                                            } | {
+                                                /** @constant */
+                                                shape: "unsigned";
+                                            } | {
+                                                /** @constant */
+                                                shape: "decimal";
+                                            } | {
+                                                /** Format: uint32 */
+                                                max_bytes: number;
+                                                /** @constant */
+                                                shape: "string";
+                                            } | {
+                                                /** @constant */
+                                                shape: "digest";
+                                            } | {
+                                                items: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                /** Format: uint32 */
+                                                max_items: number;
+                                                /** @constant */
+                                                shape: "list";
+                                            } | {
+                                                allow_additional_properties: boolean;
+                                                /** @default {} */
+                                                properties: {
+                                                    [key: string]: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                };
+                                                /** @default [] */
+                                                required: string[];
+                                                /** @constant */
+                                                shape: "object";
+                                            };
+                                        };
+                                        input_schema_sha256: string;
+                                        limits: {
+                                            /**
+                                             * Format: uint64
+                                             * @description Wasm instruction fuel. Wasmi traps deterministically at exhaustion.
+                                             */
+                                            max_fuel: number;
+                                            /** Format: uint32 */
+                                            max_input_bytes: number;
+                                            /**
+                                             * Format: uint32
+                                             * @description QuickJS interrupt-callback budget. The runtime-build identity pins
+                                             *     callback scheduling; exhaustion is an uncatchable terminal failure.
+                                             */
+                                            max_interrupts: number;
+                                            /** Format: uint32 */
+                                            max_output_bytes: number;
+                                            /** Format: uint64 */
+                                            memory_bytes: number;
+                                            /** Format: uint32 */
+                                            stack_bytes: number;
+                                        };
+                                        output_schema: {
+                                            /** Format: uint64 */
+                                            revision: number;
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            schema_id: string;
+                                            shape: {
+                                                /** @constant */
+                                                shape: "canonical_value_v1";
+                                            } | {
+                                                /** @constant */
+                                                shape: "null";
+                                            } | {
+                                                /** @constant */
+                                                shape: "boolean";
+                                            } | {
+                                                /** @constant */
+                                                shape: "integer";
+                                            } | {
+                                                /** @constant */
+                                                shape: "unsigned";
+                                            } | {
+                                                /** @constant */
+                                                shape: "decimal";
+                                            } | {
+                                                /** Format: uint32 */
+                                                max_bytes: number;
+                                                /** @constant */
+                                                shape: "string";
+                                            } | {
+                                                /** @constant */
+                                                shape: "digest";
+                                            } | {
+                                                items: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                /** Format: uint32 */
+                                                max_items: number;
+                                                /** @constant */
+                                                shape: "list";
+                                            } | {
+                                                allow_additional_properties: boolean;
+                                                /** @default {} */
+                                                properties: {
+                                                    [key: string]: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                };
+                                                /** @default [] */
+                                                required: string[];
+                                                /** @constant */
+                                                shape: "object";
+                                            };
+                                        };
+                                        output_schema_sha256: string;
+                                        predecessor_sha256?: string | null;
+                                        /** Format: uint64 */
+                                        revision: number;
+                                        /**
+                                         * @description An executable reference. Artifact bytes live once in the catalogue's
+                                         *     content-addressed artifact set and never inside a definition or membership.
+                                         */
+                                        runtime: {
+                                            artifact_sha256: string;
+                                            /** @constant */
+                                            runtime: "java_script_es2020";
+                                            runtime_build_sha256: string;
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            runtime_profile: string;
+                                        } | {
+                                            abi: "json_v1";
+                                            artifact_sha256: string;
+                                            /** @constant */
+                                            runtime: "web_assembly_v1";
+                                            runtime_build_sha256: string;
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            runtime_profile: string;
+                                        };
+                                    };
+                                };
+                                /** Format: uint64 */
+                                revision: number;
+                                transaction_bindings: {
+                                    [key: string]: {
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        binding_id: string;
+                                        effect: {
+                                            /** @constant */
+                                            effect: "require_true";
+                                        } | {
+                                            /** @constant */
+                                            effect: "append_event";
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            kind: string;
+                                        };
+                                        function_definition_sha256: string;
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        function_id: string;
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        kind?: string | null;
+                                        /** Format: uint8 */
+                                        max_attempts: number;
+                                        /** @enum {string} */
+                                        mutation: "assert_claim" | "put_schema" | "put_record" | "put_relation" | "append_event" | "put_vector" | "append_series_sample" | "put_geo" | "publish_object_reference" | "retire_data";
+                                        predecessor_sha256?: string | null;
+                                        /** Format: uint64 */
+                                        revision: number;
+                                    };
+                                };
+                            };
+                            /** @constant */
+                            status: "ok";
+                        } | {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_argument" | "not_found" | "already_exists" | "conflict" | "failed_precondition" | "unauthenticated" | "permission_denied" | "resource_exhausted" | "deadline_exceeded" | "cancelled" | "unavailable" | "corruption" | "unsupported_version" | "internal";
+                                details?: {
+                                    [key: string]: string;
+                                };
+                                message: string;
+                                retryable: boolean;
+                            };
+                            /** @constant */
+                            status: "error";
+                        };
+                        protocol: string;
+                        /** Format: uint16 */
+                        protocol_version: number;
+                        request_id: string;
+                        $defs: {
+                            FunctionValueShape: {
+                                /** @constant */
+                                shape: "canonical_value_v1";
+                            } | {
+                                /** @constant */
+                                shape: "null";
+                            } | {
+                                /** @constant */
+                                shape: "boolean";
+                            } | {
+                                /** @constant */
+                                shape: "integer";
+                            } | {
+                                /** @constant */
+                                shape: "unsigned";
+                            } | {
+                                /** @constant */
+                                shape: "decimal";
+                            } | {
+                                /** Format: uint32 */
+                                max_bytes: number;
+                                /** @constant */
+                                shape: "string";
+                            } | {
+                                /** @constant */
+                                shape: "digest";
+                            } | {
+                                items: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                /** Format: uint32 */
+                                max_items: number;
+                                /** @constant */
+                                shape: "list";
+                            } | {
+                                allow_additional_properties: boolean;
+                                /** @default {} */
+                                properties: {
+                                    [key: string]: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                };
+                                /** @default [] */
+                                required: string[];
+                                /** @constant */
+                                shape: "object";
+                            };
+                        };
+                    };
+                };
+            };
+            /** @description Typed RRD error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation_id: string;
+                        outcome: {
+                            payload: {
+                                artifacts: {
+                                    [key: string]: {
+                                        /** Format: uint32 */
+                                        byte_length: number;
+                                        content_base64: string;
+                                        content_sha256: string;
+                                        /** @enum {string} */
+                                        media_type: "java_script_utf8" | "web_assembly_binary";
+                                    };
+                                };
+                                /** Format: uint16 */
+                                contract_version: number;
+                                functions: {
+                                    [key: string]: {
+                                        capabilities?: "emit_event"[];
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        function_id: string;
+                                        input_schema: {
+                                            /** Format: uint64 */
+                                            revision: number;
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            schema_id: string;
+                                            shape: {
+                                                /** @constant */
+                                                shape: "canonical_value_v1";
+                                            } | {
+                                                /** @constant */
+                                                shape: "null";
+                                            } | {
+                                                /** @constant */
+                                                shape: "boolean";
+                                            } | {
+                                                /** @constant */
+                                                shape: "integer";
+                                            } | {
+                                                /** @constant */
+                                                shape: "unsigned";
+                                            } | {
+                                                /** @constant */
+                                                shape: "decimal";
+                                            } | {
+                                                /** Format: uint32 */
+                                                max_bytes: number;
+                                                /** @constant */
+                                                shape: "string";
+                                            } | {
+                                                /** @constant */
+                                                shape: "digest";
+                                            } | {
+                                                items: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                /** Format: uint32 */
+                                                max_items: number;
+                                                /** @constant */
+                                                shape: "list";
+                                            } | {
+                                                allow_additional_properties: boolean;
+                                                /** @default {} */
+                                                properties: {
+                                                    [key: string]: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                };
+                                                /** @default [] */
+                                                required: string[];
+                                                /** @constant */
+                                                shape: "object";
+                                            };
+                                        };
+                                        input_schema_sha256: string;
+                                        limits: {
+                                            /**
+                                             * Format: uint64
+                                             * @description Wasm instruction fuel. Wasmi traps deterministically at exhaustion.
+                                             */
+                                            max_fuel: number;
+                                            /** Format: uint32 */
+                                            max_input_bytes: number;
+                                            /**
+                                             * Format: uint32
+                                             * @description QuickJS interrupt-callback budget. The runtime-build identity pins
+                                             *     callback scheduling; exhaustion is an uncatchable terminal failure.
+                                             */
+                                            max_interrupts: number;
+                                            /** Format: uint32 */
+                                            max_output_bytes: number;
+                                            /** Format: uint64 */
+                                            memory_bytes: number;
+                                            /** Format: uint32 */
+                                            stack_bytes: number;
+                                        };
+                                        output_schema: {
+                                            /** Format: uint64 */
+                                            revision: number;
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            schema_id: string;
+                                            shape: {
+                                                /** @constant */
+                                                shape: "canonical_value_v1";
+                                            } | {
+                                                /** @constant */
+                                                shape: "null";
+                                            } | {
+                                                /** @constant */
+                                                shape: "boolean";
+                                            } | {
+                                                /** @constant */
+                                                shape: "integer";
+                                            } | {
+                                                /** @constant */
+                                                shape: "unsigned";
+                                            } | {
+                                                /** @constant */
+                                                shape: "decimal";
+                                            } | {
+                                                /** Format: uint32 */
+                                                max_bytes: number;
+                                                /** @constant */
+                                                shape: "string";
+                                            } | {
+                                                /** @constant */
+                                                shape: "digest";
+                                            } | {
+                                                items: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                /** Format: uint32 */
+                                                max_items: number;
+                                                /** @constant */
+                                                shape: "list";
+                                            } | {
+                                                allow_additional_properties: boolean;
+                                                /** @default {} */
+                                                properties: {
+                                                    [key: string]: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                };
+                                                /** @default [] */
+                                                required: string[];
+                                                /** @constant */
+                                                shape: "object";
+                                            };
+                                        };
+                                        output_schema_sha256: string;
+                                        predecessor_sha256?: string | null;
+                                        /** Format: uint64 */
+                                        revision: number;
+                                        /**
+                                         * @description An executable reference. Artifact bytes live once in the catalogue's
+                                         *     content-addressed artifact set and never inside a definition or membership.
+                                         */
+                                        runtime: {
+                                            artifact_sha256: string;
+                                            /** @constant */
+                                            runtime: "java_script_es2020";
+                                            runtime_build_sha256: string;
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            runtime_profile: string;
+                                        } | {
+                                            abi: "json_v1";
+                                            artifact_sha256: string;
+                                            /** @constant */
+                                            runtime: "web_assembly_v1";
+                                            runtime_build_sha256: string;
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            runtime_profile: string;
+                                        };
+                                    };
+                                };
+                                /** Format: uint64 */
+                                revision: number;
+                                transaction_bindings: {
+                                    [key: string]: {
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        binding_id: string;
+                                        effect: {
+                                            /** @constant */
+                                            effect: "require_true";
+                                        } | {
+                                            /** @constant */
+                                            effect: "append_event";
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            kind: string;
+                                        };
+                                        function_definition_sha256: string;
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        function_id: string;
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        kind?: string | null;
+                                        /** Format: uint8 */
+                                        max_attempts: number;
+                                        /** @enum {string} */
+                                        mutation: "assert_claim" | "put_schema" | "put_record" | "put_relation" | "append_event" | "put_vector" | "append_series_sample" | "put_geo" | "publish_object_reference" | "retire_data";
+                                        predecessor_sha256?: string | null;
+                                        /** Format: uint64 */
+                                        revision: number;
+                                    };
+                                };
+                            };
+                            /** @constant */
+                            status: "ok";
+                        } | {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_argument" | "not_found" | "already_exists" | "conflict" | "failed_precondition" | "unauthenticated" | "permission_denied" | "resource_exhausted" | "deadline_exceeded" | "cancelled" | "unavailable" | "corruption" | "unsupported_version" | "internal";
+                                details?: {
+                                    [key: string]: string;
+                                };
+                                message: string;
+                                retryable: boolean;
+                            };
+                            /** @constant */
+                            status: "error";
+                        };
+                        protocol: string;
+                        /** Format: uint16 */
+                        protocol_version: number;
+                        request_id: string;
+                        $defs: {
+                            FunctionValueShape: {
+                                /** @constant */
+                                shape: "canonical_value_v1";
+                            } | {
+                                /** @constant */
+                                shape: "null";
+                            } | {
+                                /** @constant */
+                                shape: "boolean";
+                            } | {
+                                /** @constant */
+                                shape: "integer";
+                            } | {
+                                /** @constant */
+                                shape: "unsigned";
+                            } | {
+                                /** @constant */
+                                shape: "decimal";
+                            } | {
+                                /** Format: uint32 */
+                                max_bytes: number;
+                                /** @constant */
+                                shape: "string";
+                            } | {
+                                /** @constant */
+                                shape: "digest";
+                            } | {
+                                items: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                /** Format: uint32 */
+                                max_items: number;
+                                /** @constant */
+                                shape: "list";
+                            } | {
+                                allow_additional_properties: boolean;
+                                /** @default {} */
+                                properties: {
+                                    [key: string]: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                };
+                                /** @default [] */
+                                required: string[];
+                                /** @constant */
+                                shape: "object";
+                            };
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "function-execute": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-RRD-Session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    context: {
+                        /** Format: uint64 */
+                        deadline_unix_ms?: number | null;
+                        idempotency_key?: string | null;
+                        operation_id: string;
+                        request_id: string;
+                    };
+                    payload: {
+                        /**
+                         * @description A canonical public identifier component.
+                         *
+                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                         *     labels are separate data and may use arbitrary Unicode.
+                         */
+                        function_id: string;
+                        input: {
+                            /** @constant */
+                            type: "null";
+                        } | {
+                            /** @constant */
+                            type: "bool";
+                            value: boolean;
+                        } | {
+                            /** @constant */
+                            type: "integer";
+                            /** Format: int64 */
+                            value: number;
+                        } | {
+                            /** @constant */
+                            type: "unsigned";
+                            /** Format: uint64 */
+                            value: number;
+                        } | {
+                            /** @constant */
+                            type: "decimal";
+                            value: string;
+                        } | {
+                            /** @constant */
+                            type: "string";
+                            value: string;
+                        } | {
+                            /** @constant */
+                            type: "digest";
+                            value: string;
+                        } | {
+                            /** @constant */
+                            type: "list";
+                            value: components["schemas"]["QueryValue"][];
+                        } | {
+                            /** @constant */
+                            type: "map";
+                            value: {
+                                [key: string]: components["schemas"]["QueryValue"];
+                            };
+                        };
+                    };
+                    protocol: string;
+                    /** Format: uint16 */
+                    protocol_version: number;
+                    /**
+                     * @description A fully explicit hierarchical identity. No field is inferred from process
+                     *     cwd, connection state, or a human label.
+                     */
+                    resource: {
+                        segments: {
+                            /**
+                             * @description A canonical public identifier component.
+                             *
+                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                             *     labels are separate data and may use arbitrary Unicode.
+                             */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "organization" | "engram" | "project" | "instance" | "tenant" | "namespace" | "database" | "table" | "collection" | "record" | "point" | "relation" | "alias" | "cluster" | "node" | "shard" | "replica" | "segment" | "transaction" | "snapshot" | "backup" | "operation";
+                        }[];
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Typed RRD response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation_id: string;
+                        outcome: {
+                            payload: {
+                                receipt: {
+                                    artifact_sha256: string;
+                                    /** Format: uint8 */
+                                    attempts: number;
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    binding_id?: string | null;
+                                    /** Format: uint64 */
+                                    catalogue_revision: number;
+                                    catalogue_sha256: string;
+                                    /** Format: uint16 */
+                                    contract_version: number;
+                                    /** Format: uint64 */
+                                    fuel_consumed: number;
+                                    function_definition_sha256: string;
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    function_id: string;
+                                    input_schema_sha256: string;
+                                    input_sha256: string;
+                                    /** Format: uint32 */
+                                    interrupts_consumed: number;
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    invocation_id: string;
+                                    limits: {
+                                        /**
+                                         * Format: uint64
+                                         * @description Wasm instruction fuel. Wasmi traps deterministically at exhaustion.
+                                         */
+                                        max_fuel: number;
+                                        /** Format: uint32 */
+                                        max_input_bytes: number;
+                                        /**
+                                         * Format: uint32
+                                         * @description QuickJS interrupt-callback budget. The runtime-build identity pins
+                                         *     callback scheduling; exhaustion is an uncatchable terminal failure.
+                                         */
+                                        max_interrupts: number;
+                                        /** Format: uint32 */
+                                        max_output_bytes: number;
+                                        /** Format: uint64 */
+                                        memory_bytes: number;
+                                        /** Format: uint32 */
+                                        stack_bytes: number;
+                                    };
+                                    /** Format: uint32 */
+                                    mutation_index?: number | null;
+                                    output: {
+                                        /** @constant */
+                                        type: "null";
+                                    } | {
+                                        /** @constant */
+                                        type: "bool";
+                                        value: boolean;
+                                    } | {
+                                        /** @constant */
+                                        type: "integer";
+                                        /** Format: int64 */
+                                        value: number;
+                                    } | {
+                                        /** @constant */
+                                        type: "unsigned";
+                                        /** Format: uint64 */
+                                        value: number;
+                                    } | {
+                                        /** @constant */
+                                        type: "decimal";
+                                        value: string;
+                                    } | {
+                                        /** @constant */
+                                        type: "string";
+                                        value: string;
+                                    } | {
+                                        /** @constant */
+                                        type: "digest";
+                                        value: string;
+                                    } | {
+                                        /** @constant */
+                                        type: "list";
+                                        value: components["schemas"]["QueryValue"][];
+                                    } | {
+                                        /** @constant */
+                                        type: "map";
+                                        value: {
+                                            [key: string]: components["schemas"]["QueryValue"];
+                                        };
+                                    };
+                                    output_schema_sha256: string;
+                                    output_sha256: string;
+                                    proposal: {
+                                        /** @constant */
+                                        proposal: "return_value";
+                                    } | {
+                                        /** @constant */
+                                        proposal: "require_true";
+                                    } | {
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        kind: string;
+                                        properties_sha256: string;
+                                        /** @constant */
+                                        proposal: "append_event";
+                                    };
+                                    receipt_sha256: string;
+                                    /** @enum {string} */
+                                    runtime: "java_script_es2020" | "web_assembly_v1";
+                                    runtime_build_sha256: string;
+                                    runtime_commit_sha256?: string | null;
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    runtime_profile: string;
+                                };
+                            };
+                            /** @constant */
+                            status: "ok";
+                        } | {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_argument" | "not_found" | "already_exists" | "conflict" | "failed_precondition" | "unauthenticated" | "permission_denied" | "resource_exhausted" | "deadline_exceeded" | "cancelled" | "unavailable" | "corruption" | "unsupported_version" | "internal";
+                                details?: {
+                                    [key: string]: string;
+                                };
+                                message: string;
+                                retryable: boolean;
+                            };
+                            /** @constant */
+                            status: "error";
+                        };
+                        protocol: string;
+                        /** Format: uint16 */
+                        protocol_version: number;
+                        request_id: string;
+                    };
+                };
+            };
+            /** @description Typed RRD error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation_id: string;
+                        outcome: {
+                            payload: {
+                                receipt: {
+                                    artifact_sha256: string;
+                                    /** Format: uint8 */
+                                    attempts: number;
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    binding_id?: string | null;
+                                    /** Format: uint64 */
+                                    catalogue_revision: number;
+                                    catalogue_sha256: string;
+                                    /** Format: uint16 */
+                                    contract_version: number;
+                                    /** Format: uint64 */
+                                    fuel_consumed: number;
+                                    function_definition_sha256: string;
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    function_id: string;
+                                    input_schema_sha256: string;
+                                    input_sha256: string;
+                                    /** Format: uint32 */
+                                    interrupts_consumed: number;
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    invocation_id: string;
+                                    limits: {
+                                        /**
+                                         * Format: uint64
+                                         * @description Wasm instruction fuel. Wasmi traps deterministically at exhaustion.
+                                         */
+                                        max_fuel: number;
+                                        /** Format: uint32 */
+                                        max_input_bytes: number;
+                                        /**
+                                         * Format: uint32
+                                         * @description QuickJS interrupt-callback budget. The runtime-build identity pins
+                                         *     callback scheduling; exhaustion is an uncatchable terminal failure.
+                                         */
+                                        max_interrupts: number;
+                                        /** Format: uint32 */
+                                        max_output_bytes: number;
+                                        /** Format: uint64 */
+                                        memory_bytes: number;
+                                        /** Format: uint32 */
+                                        stack_bytes: number;
+                                    };
+                                    /** Format: uint32 */
+                                    mutation_index?: number | null;
+                                    output: {
+                                        /** @constant */
+                                        type: "null";
+                                    } | {
+                                        /** @constant */
+                                        type: "bool";
+                                        value: boolean;
+                                    } | {
+                                        /** @constant */
+                                        type: "integer";
+                                        /** Format: int64 */
+                                        value: number;
+                                    } | {
+                                        /** @constant */
+                                        type: "unsigned";
+                                        /** Format: uint64 */
+                                        value: number;
+                                    } | {
+                                        /** @constant */
+                                        type: "decimal";
+                                        value: string;
+                                    } | {
+                                        /** @constant */
+                                        type: "string";
+                                        value: string;
+                                    } | {
+                                        /** @constant */
+                                        type: "digest";
+                                        value: string;
+                                    } | {
+                                        /** @constant */
+                                        type: "list";
+                                        value: components["schemas"]["QueryValue"][];
+                                    } | {
+                                        /** @constant */
+                                        type: "map";
+                                        value: {
+                                            [key: string]: components["schemas"]["QueryValue"];
+                                        };
+                                    };
+                                    output_schema_sha256: string;
+                                    output_sha256: string;
+                                    proposal: {
+                                        /** @constant */
+                                        proposal: "return_value";
+                                    } | {
+                                        /** @constant */
+                                        proposal: "require_true";
+                                    } | {
+                                        /**
+                                         * @description A canonical public identifier component.
+                                         *
+                                         *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                         *     labels are separate data and may use arbitrary Unicode.
+                                         */
+                                        kind: string;
+                                        properties_sha256: string;
+                                        /** @constant */
+                                        proposal: "append_event";
+                                    };
+                                    receipt_sha256: string;
+                                    /** @enum {string} */
+                                    runtime: "java_script_es2020" | "web_assembly_v1";
+                                    runtime_build_sha256: string;
+                                    runtime_commit_sha256?: string | null;
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    runtime_profile: string;
+                                };
+                            };
+                            /** @constant */
+                            status: "ok";
+                        } | {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_argument" | "not_found" | "already_exists" | "conflict" | "failed_precondition" | "unauthenticated" | "permission_denied" | "resource_exhausted" | "deadline_exceeded" | "cancelled" | "unavailable" | "corruption" | "unsupported_version" | "internal";
+                                details?: {
+                                    [key: string]: string;
+                                };
+                                message: string;
+                                retryable: boolean;
+                            };
+                            /** @constant */
+                            status: "error";
+                        };
+                        protocol: string;
+                        /** Format: uint16 */
+                        protocol_version: number;
+                        request_id: string;
+                    };
+                };
+            };
+        };
+    };
     "health-live": {
         parameters: {
             query?: never;
@@ -38117,7 +40242,7 @@ export interface operations {
                                      * @description The reference group; it carries no authorization meaning.
                                      * @enum {string}
                                      */
-                                    family: "inspection" | "identity-and-control" | "transactions" | "query-and-context" | "knowledge" | "prompt-flights" | "tasks" | "recall" | "delivery" | "recovery";
+                                    family: "inspection" | "identity-and-control" | "transactions" | "query-and-context" | "knowledge" | "functions" | "prompt-flights" | "tasks" | "recall" | "delivery" | "recovery";
                                     /** @enum {string} */
                                     method: "get" | "post" | "delete";
                                     mutation: boolean;
@@ -38146,7 +40271,7 @@ export interface operations {
                                      * @description The reference group an operation belongs to.
                                      * @enum {string}
                                      */
-                                    family: "inspection" | "identity-and-control" | "transactions" | "query-and-context" | "knowledge" | "prompt-flights" | "tasks" | "recall" | "delivery" | "recovery";
+                                    family: "inspection" | "identity-and-control" | "transactions" | "query-and-context" | "knowledge" | "functions" | "prompt-flights" | "tasks" | "recall" | "delivery" | "recovery";
                                     title: string;
                                 }[];
                                 protocol: string;
@@ -38162,7 +40287,7 @@ export interface operations {
                                      * @description The reference group an operation belongs to.
                                      * @enum {string}
                                      */
-                                    family: "inspection" | "identity-and-control" | "transactions" | "query-and-context" | "knowledge" | "prompt-flights" | "tasks" | "recall" | "delivery" | "recovery";
+                                    family: "inspection" | "identity-and-control" | "transactions" | "query-and-context" | "knowledge" | "functions" | "prompt-flights" | "tasks" | "recall" | "delivery" | "recovery";
                                     frame_type: string;
                                     /**
                                      * @description A canonical public identifier component.
@@ -38222,7 +40347,7 @@ export interface operations {
                                      * @description The reference group; it carries no authorization meaning.
                                      * @enum {string}
                                      */
-                                    family: "inspection" | "identity-and-control" | "transactions" | "query-and-context" | "knowledge" | "prompt-flights" | "tasks" | "recall" | "delivery" | "recovery";
+                                    family: "inspection" | "identity-and-control" | "transactions" | "query-and-context" | "knowledge" | "functions" | "prompt-flights" | "tasks" | "recall" | "delivery" | "recovery";
                                     /** @enum {string} */
                                     method: "get" | "post" | "delete";
                                     mutation: boolean;
@@ -38251,7 +40376,7 @@ export interface operations {
                                      * @description The reference group an operation belongs to.
                                      * @enum {string}
                                      */
-                                    family: "inspection" | "identity-and-control" | "transactions" | "query-and-context" | "knowledge" | "prompt-flights" | "tasks" | "recall" | "delivery" | "recovery";
+                                    family: "inspection" | "identity-and-control" | "transactions" | "query-and-context" | "knowledge" | "functions" | "prompt-flights" | "tasks" | "recall" | "delivery" | "recovery";
                                     title: string;
                                 }[];
                                 protocol: string;
@@ -38267,7 +40392,7 @@ export interface operations {
                                      * @description The reference group an operation belongs to.
                                      * @enum {string}
                                      */
-                                    family: "inspection" | "identity-and-control" | "transactions" | "query-and-context" | "knowledge" | "prompt-flights" | "tasks" | "recall" | "delivery" | "recovery";
+                                    family: "inspection" | "identity-and-control" | "transactions" | "query-and-context" | "knowledge" | "functions" | "prompt-flights" | "tasks" | "recall" | "delivery" | "recovery";
                                     frame_type: string;
                                     /**
                                      * @description A canonical public identifier component.

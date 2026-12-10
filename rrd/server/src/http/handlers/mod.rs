@@ -6,6 +6,7 @@ mod context;
 mod data;
 mod diagnostic;
 mod flight;
+mod function;
 mod knowledge;
 mod session;
 mod subscription;
