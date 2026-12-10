@@ -489,7 +489,21 @@ Still not built, from 2026-12-08: direction control between projects in Connecto
 | "easy to absorb/digest visuals and social content to help sell and get recognition" | The harness produces results a person outside the project can read and share | Not built. The panels are a developer page |
 | "a plugin tailored for claude/custom (openAI)/codex/…" | Asked, not decided. The session recommended one provider-neutral MCP surface with a generated stub per provider, under the host-hook rule | No MCP server in `rrd/` or `rrflow/`; no host binding installer (Gate I, I-04 and I-06) |
 
-## What it changes
+Later on 2026-12-10:
+
+> Why not just actually load the large project rrflow-development actually not just some small extracted branch
+
+> as a senior dev correct me if i am wrong but again this should not mean regression i should have a true competitve reasoning engine that rivals hydraDB/pinecone/aragno/and the rest/ We should have a our components working properly with the engine, the classifier,the semantic router, the ability to connect swag our system one controller
+
+> those should not be needed to be coded at source lab should be able to run any third party to compare and compete with and if lab is not the right concept and you are not building this real world please stop and correct the path
+
+| The owner's words | What it settles | On `main` on 2026-12-10 |
+|---|---|---|
+| "actually load the large project rrflow-development … not just some small extracted branch" | The real-data test loads this whole repository, with its history | 3,415 commits, 3,833 files, about 9 MB of current text, 133 MiB packed. The engine cannot load a repository's content itself (`lab/datasets/src/knowledge.rs`: attunement stops before reading content); nothing loads history |
+| "a true competitve reasoning engine that rivals hydraDB/pinecone/aragno/and the rest" | The competitors are every reasoning and retrieval engine, by name HydraDB, Pinecone and "aragno" (read by the session as ArangoDB; not confirmed) | No measurement against any of the three. The 2026-11-30 statement that SurrealDB is the competitor and Qdrant the reference stands beside this one; the owner has widened the field, not withdrawn it |
+| "our components working properly with the engine, the classifier,the semantic router, the ability to connect swag our system one controller" | The classifier, the semantic router and SWAG work with the engine as one system | The contract has a typed input for a router's candidates (`rrd/contract/src/endpoint_proposal.rs`); LFG and SWAG are outside integrations. On 2026-12-10 the SWAG bridge answered its health check and failed to read the engine; the cause was not looked at. No run sends one question through all of them |
+| "those should not be needed to be coded at source lab should be able to run any third party" | A third-party system is added to the lab by configuration, never by a source change | `lab/systems` has a source adapter each for Qdrant, SurrealDB and Milvus and a `SystemKind` enum that names them, against this direction and the 2026-11-11 one that every stack binds as a configured endpoint. The `custom` kind does take any system without a lab change, through six HTTP calls (`/health`, `/prepare`, `/ingest`, `/finish`, `/search`, `/teardown`), but someone must write a shim for each product, and the protocol covers vector search only: no text, graph, time or question answering |
+| "if lab is not the right concept and you are not building this real world please stop and correct the path" | The path is corrected before more is built | The end-to-end loop ran on the owner's machine with an engine built from `72147f6d8` (install, serve, writes, reads, queries, text and vector search, saved run), on made-up rows. Corrected path proposed to the owner; not yet decided |
 
 ## What it changes
 
@@ -613,6 +627,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Eighteenth change, 2026-12-10: the real-data test is this whole repository; the field of competitors is widened; a third-party system joins the lab by configuration, never by source. A heading the seventeenth change duplicated is removed.
 - Seventeenth change, 2026-12-10: the internal build's four steps are ordered started; tests use real data with answers that can be checked; the harness produces results people can share.
 - Sixteenth change, 2026-12-09: Connectome's CI runs on each push to its `main` (owner: "YES"), replacing the 2026-12-02 decision.
 - Fifteenth change, 2026-12-09: the owner's answers. The deleted Connectome screens are rebuilt natively. The merge queue is removed: `AGENTS.md` and [CI operations](../operations/ci.md) no longer tell a session to use it.
