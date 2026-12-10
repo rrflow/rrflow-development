@@ -530,6 +530,17 @@ The owner then answered the proposed path, and corrected it as it was being buil
 
 Two owner statements about order stand side by side: SurrealDB-derived code in Connectome is "priority #1", and "just finish the work properly we cannot leave hardcoded adapters". The session read the second, which came later, as the order for that hour, and the first as what follows.
 
+After the lab package, told that no name or dependency of the upstream client was left in Connectome's source, the owner answered:
+
+> but the surrealDB code is inside and needs to be properly authored and running truly as rrflow
+
+| The owner's words | What it settles | Measured on 2026-12-10 |
+|---|---|---|
+| "the surrealDB code is inside" | The requirement is about the code, not the name. A screen that still runs upstream code is not authored, whatever it is called | Counted from Connectome's git history at `5b46c2ac`: 17,137 of 110,619 source lines, in 203 of 695 files, were last written at or before the fork point (`e48f53b1`, the last upstream commit, 2026-03-18); 180 of those files are at least half upstream. The largest areas: the app shell (3,229 lines), the query screen (2,587), shared utilities (2,051), the overview (742), the desktop adapter (725), the command palette (634) |
+| "properly authored and running truly as rrflow" | Each of those files is re-authored against what RRFlow does, or removed when nothing uses it | Connectome #160 added the count (`scripts/ci/inherited_lines.py`, `docs/inherited-lines.json`). Connectome #161 removes 71 upstream declarations nothing uses: 16,496 lines remain. Nothing has been re-authored yet |
+
+The count is by authorship: a line is Connectome's own once someone has rewritten it. It can overstate (a correct, generic line nobody needed to change) and it says nothing about whether a rewritten screen is better. It replaces the earlier reading in this record that the work was nearly done because the ledger's rows read `native`.
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -652,6 +663,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Twentieth change, 2026-12-10: the upstream client's code in Connectome is measured by authorship, 17,137 lines, and that count is what re-authoring is held to.
 - Nineteenth change, 2026-12-10: no adapter is named for a product; a system joins the lab by its definition file. [ARCHITECTURE.md](../../ARCHITECTURE.md) ENG-42 and the [lab's instructions](../../eval/lab/README.md#add-a-system) say so.
 - Eighteenth change, 2026-12-10: the real-data test is this whole repository; the field of competitors is widened; a third-party system joins the lab by configuration, never by source. A heading the seventeenth change duplicated is removed.
 - Seventeenth change, 2026-12-10: the internal build's four steps are ordered started; tests use real data with answers that can be checked; the harness produces results people can share.
