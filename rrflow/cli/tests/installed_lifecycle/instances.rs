@@ -345,6 +345,304 @@ fn one_serve_process_serves_two_named_projects_and_one_stop_ends_both() {
     }
 }
 
+fn attach(args: &[&str], captured: &mut Vec<u8>) -> (Output, serde_json::Value) {
+    let mut all = vec!["--json", "attach"];
+    all.extend_from_slice(args);
+    let output = invoke(&all);
+    capture_output(&output, captured);
+    let report = serde_json::from_slice(&output.stdout).unwrap_or(serde_json::Value::Null);
+    (output, report)
+}
+
+/// A project joins a process that is already serving. Anyone may propose it,
+/// which changes nothing; only an approval that names that proposal's digest
+/// attaches it. The serving process then serves it under the approved name
+/// beside the project it had, and says why when it will not.
+#[test]
+fn a_proposed_project_is_attached_to_a_running_process_only_once_approved() {
+    let root = tempfile::tempdir().unwrap();
+    let registry_path = root.path().join("state").join("instances");
+    let registry = registry_path.to_str().unwrap();
+    let mut captured = Vec::new();
+    let alpha = plan_project(root.path(), "alpha");
+    let beta = plan_project(root.path(), "beta");
+    let gamma = plan_project(root.path(), "gamma");
+    for installed in [&alpha, &beta, &gamma] {
+        let applied = apply(installed, registry, false);
+        capture_output(&applied, &mut captured);
+        assert_success(&applied, "install apply");
+    }
+    let served_record =
+        |installed: &Installed| RrdEngine::read_serving_record(&installed.project).unwrap();
+    let prove =
+        |installed: &Installed| invoke(&["--json", "ready", "--project", installed.project_arg()]);
+
+    // A proposal needs a target that is an installed project, and a name.
+    let (output, _) = attach(
+        &[
+            "propose",
+            "--project",
+            beta.project_arg(),
+            "--to",
+            alpha.project_arg(),
+            "--as",
+            "Lab::Beta",
+            "--by",
+            "ai-session-7",
+        ],
+        &mut captured,
+    );
+    assert!(!output.status.success(), "a malformed name is refused");
+
+    let (mut served, address) = RunningEngine::start_named(
+        &[("lab::alpha", &alpha.project)],
+        &mut captured,
+        |command| {
+            command.env("RRFLOW_INSTANCE_REGISTRY", registry);
+        },
+    );
+
+    // Nothing is waiting, so there is nothing to approve.
+    let (output, _) = attach(
+        &[
+            "approve",
+            "--project",
+            beta.project_arg(),
+            "--expect",
+            &"0".repeat(64),
+            "--wait-ms",
+            "500",
+        ],
+        &mut captured,
+    );
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("no proposal waiting"));
+
+    // An AI proposes. The proposal is recorded and nothing is attached.
+    let (output, proposed) = attach(
+        &[
+            "propose",
+            "--project",
+            beta.project_arg(),
+            "--to",
+            alpha.project_arg(),
+            "--as",
+            "lab::beta",
+            "--by",
+            "ai-session-7",
+        ],
+        &mut captured,
+    );
+    assert_success(&output, "propose an attachment");
+    assert_eq!(proposed["status"], "proposed");
+    assert_eq!(proposed["proposal"]["served_as"], "lab::beta");
+    assert_eq!(proposed["proposal"]["proposed_by"], "ai-session-7");
+    assert_eq!(
+        proposed["proposal"]["instance_id"],
+        beta.instance_id.as_str()
+    );
+    assert_eq!(
+        proposed["proposal"]["target_instance_id"],
+        alpha.instance_id.as_str()
+    );
+    let digest = proposed["proposal_sha256"].as_str().unwrap().to_owned();
+    assert_eq!(digest.len(), 64);
+    let (output, status) = attach(&["status", "--project", beta.project_arg()], &mut captured);
+    assert_success(&output, "show the waiting proposal");
+    assert_eq!(status["proposal_sha256"], digest.as_str());
+    // The serving process looks several times in this second and must not act.
+    std::thread::sleep(Duration::from_millis(1_000));
+    assert_eq!(served_record(&beta), None, "a proposal attaches nothing");
+    assert!(!prove(&beta).status.success());
+
+    // An approval of something other than the waiting proposal is refused.
+    let (output, _) = attach(
+        &[
+            "approve",
+            "--project",
+            beta.project_arg(),
+            "--expect",
+            &"0".repeat(64),
+            "--wait-ms",
+            "500",
+        ],
+        &mut captured,
+    );
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("not the one approved"));
+    assert_eq!(served_record(&beta), None);
+
+    // The operator approves the proposal read, and the process attaches it.
+    let (output, report) = attach(
+        &[
+            "approve",
+            "--project",
+            beta.project_arg(),
+            "--expect",
+            &digest,
+        ],
+        &mut captured,
+    );
+    assert_success(&output, "approve the attachment");
+    assert_eq!(report["status"], "attached");
+    assert_eq!(report["served_as"], "lab::beta");
+    assert_eq!(report["url"], format!("http://{address}"));
+    assert_eq!(report["process_id"], served.child.id());
+    assert_eq!(report["instance_id"], beta.instance_id.as_str());
+    let waited = report["waited_ms"].as_u64().unwrap();
+    assert!(waited < 30_000, "attaching took {waited} ms");
+    eprintln!(
+        "attach waited_ms={waited} poll_interval_ms={}",
+        report["poll_interval_ms"]
+    );
+
+    // The attached project has a record of its own, naming the one process.
+    let record = served_record(&beta).expect("the attached project publishes its record");
+    assert_eq!(record.url, format!("http://{address}"));
+    assert_eq!(record.process_id, served.child.id());
+    assert_eq!(record.served_as.as_deref(), Some("lab::beta"));
+    // Both projects answer, each as itself, with its own credential.
+    for installed in [&alpha, &beta] {
+        let output = prove(installed);
+        capture_output(&output, &mut captured);
+        assert_success(&output, "prove a project of the shared process");
+        let ready: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(
+            ready["capabilities"]["instance"]["id"],
+            installed.instance_id.as_str()
+        );
+    }
+    // The proposal and its approval have done their work.
+    let (_, status) = attach(&["status", "--project", beta.project_arg()], &mut captured);
+    assert_eq!(status["status"], "none");
+    assert!(!beta.project.join(".rrflow/attach-request.json").exists());
+    assert!(!alpha.project.join(".rrflow/attach-pointer.json").exists());
+
+    // A name the process already serves is refused, with the reason, and the
+    // refused project is not served. A rejected proposal is removed.
+    let (output, proposed) = attach(
+        &[
+            "propose",
+            "--project",
+            gamma.project_arg(),
+            "--to",
+            alpha.project_arg(),
+            "--as",
+            "lab::beta",
+            "--by",
+            "operator",
+        ],
+        &mut captured,
+    );
+    assert_success(&output, "propose a name already served");
+    let taken = proposed["proposal_sha256"].as_str().unwrap().to_owned();
+    let (output, report) = attach(
+        &[
+            "approve",
+            "--project",
+            gamma.project_arg(),
+            "--expect",
+            &taken,
+        ],
+        &mut captured,
+    );
+    assert!(!output.status.success());
+    assert_eq!(report["status"], "refused");
+    assert!(
+        report["reason"]
+            .as_str()
+            .unwrap()
+            .contains("already served"),
+        "{report}"
+    );
+    assert_eq!(served_record(&gamma), None);
+    assert!(!alpha.project.join(".rrflow/attach-pointer.json").exists());
+    let (output, rejected) = attach(
+        &[
+            "reject",
+            "--project",
+            gamma.project_arg(),
+            "--expect",
+            &taken,
+        ],
+        &mut captured,
+    );
+    assert_success(&output, "reject the refused proposal");
+    assert_eq!(rejected["status"], "rejected");
+    let (_, status) = attach(&["status", "--project", gamma.project_arg()], &mut captured);
+    assert_eq!(status["status"], "none");
+
+    // One stop ends the process; the attached project's record goes too.
+    let (output, report) = stop(alpha.project_arg(), &[], &mut captured);
+    assert_success(&output, "stop the shared process");
+    assert_eq!(report["status"], "stopped");
+    served.finish_stopped(&mut captured);
+    for installed in [&alpha, &beta, &gamma] {
+        assert_eq!(served_record(installed), None);
+    }
+    for installed in [&alpha, &beta, &gamma] {
+        let credential = RrdEngine::read_installed_api_key(&installed.project).unwrap();
+        assert!(!String::from_utf8_lossy(&captured).contains(credential.credential()));
+    }
+}
+
+/// A process that serves its one project without a name answers requests
+/// that name no project, so it takes no second project.
+#[test]
+fn a_process_that_serves_one_unnamed_project_takes_no_attachment() {
+    let root = tempfile::tempdir().unwrap();
+    let registry_path = root.path().join("state").join("instances");
+    let registry = registry_path.to_str().unwrap();
+    let mut captured = Vec::new();
+    let alpha = plan_project(root.path(), "alpha");
+    let beta = plan_project(root.path(), "beta");
+    for installed in [&alpha, &beta] {
+        let applied = apply(installed, registry, false);
+        capture_output(&applied, &mut captured);
+        assert_success(&applied, "install apply");
+    }
+    let (mut served, _) = RunningEngine::start_with(&alpha.project, &mut captured, |command| {
+        command.env("RRFLOW_INSTANCE_REGISTRY", registry);
+    });
+    let (output, proposed) = attach(
+        &[
+            "propose",
+            "--project",
+            beta.project_arg(),
+            "--to",
+            alpha.project_arg(),
+            "--as",
+            "lab::beta",
+            "--by",
+            "operator",
+        ],
+        &mut captured,
+    );
+    assert_success(&output, "propose");
+    let digest = proposed["proposal_sha256"].as_str().unwrap();
+    let (output, _) = attach(
+        &[
+            "approve",
+            "--project",
+            beta.project_arg(),
+            "--expect",
+            digest,
+            "--wait-ms",
+            "500",
+        ],
+        &mut captured,
+    );
+    assert!(!output.status.success());
+    assert!(
+        String::from_utf8_lossy(&output.stderr).contains("served without a name"),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(RrdEngine::read_serving_record(&beta.project).unwrap(), None);
+    assert!(!alpha.project.join(".rrflow/attach-pointer.json").exists());
+    served.stop(&mut captured);
+}
+
 /// Install registers the instance, serve and a clean stop update it, and
 /// `rrflow stop` ends a real `rrflow serve` the way an interrupt does, on
 /// every platform.

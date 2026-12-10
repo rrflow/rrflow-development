@@ -8,6 +8,7 @@ The roadmap owns Gate H acceptance. This generated index only discovers its
 linked package evidence.
 
 <!-- rrflow:generated-index:start -->
+- [A serving process takes one more project, once the operator approves it](attach-project-20261210.md) — [`rrflow://rrflow-instance/data/evidence/change-journal/gate-h/attach-project-20261210`](rrflow://rrflow-instance/data/evidence/change-journal/gate-h/attach-project-20261210) — active change evidence
 - [Capture the installed reasoning workflow and six-layer target](bitemporal-engine-contract.md) — [`rrflow://rrflow-instance/data/evidence/change-journal/gate-h/bitemporal-engine-contract`](rrflow://rrflow-instance/data/evidence/change-journal/gate-h/bitemporal-engine-contract) — active architecture and roadmap evidence
 - [Public bitemporal database transactions and desktop proof](bitemporal-public-transactions-20261122.md) — [`rrflow://rrflow-instance/data/evidence/change-journal/gate-h/bitemporal-public-transactions-20261122`](rrflow://rrflow-instance/data/evidence/change-journal/gate-h/bitemporal-public-transactions-20261122) — active implementation and verification
 - [The wall between projects: the decision](boundary-decisions-20261204.md) — [`rrflow://rrflow-instance/data/evidence/change-journal/gate-h/boundary-decisions-20261204`](rrflow://rrflow-instance/data/evidence/change-journal/gate-h/boundary-decisions-20261204) — active change evidence

@@ -63,6 +63,10 @@ rrflow install status --project <root>
 rrflow attune status|resume|cancel ...
 rrflow serve          --project [<namespace>::<project>=]<root> [--project <namespace>::<project>=<root> ...] [endpoint options] [--stop-poll-interval-ms <ms>]
 rrflow stop           --project <root> [--wait-ms <ms>] [--poll-interval-ms <ms>]
+rrflow attach propose --project <root> --to <served-root> --as <namespace>::<project> --by <who>
+rrflow attach status  --project <root>
+rrflow attach approve --project <root> --expect <sha256> [--wait-ms <ms>] [--poll-interval-ms <ms>]
+rrflow attach reject  --project <root> --expect <sha256>
 rrflow instances
 rrflow ready          --project <root> [--served-as <namespace>::<project>] [endpoint options]
 rrflow verify         --project <root> --level quick|full

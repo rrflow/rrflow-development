@@ -15,20 +15,80 @@ use rrd_engine::{InProcessRouter, ProjectRouter, StoreAddress};
 pub use rrd_contract::RRD_PROJECT_HEADER;
 
 pub(super) struct ServedProjects {
-    router: InProcessRouter<Arc<AppState>>,
+    /// Read by every request and written only when a project is attached.
+    router: std::sync::RwLock<InProcessRouter<Arc<AppState>>>,
+    /// True when every project is served under a name its operator gave.
+    /// Only such a server takes another project: one that serves a single
+    /// project without a name answers requests that name none.
+    named: bool,
 }
 
 impl ServedProjects {
-    pub(super) fn new(router: InProcessRouter<Arc<AppState>>) -> Self {
-        Self { router }
+    pub(super) fn new(router: InProcessRouter<Arc<AppState>>, named: bool) -> Self {
+        Self {
+            router: std::sync::RwLock::new(router),
+            named,
+        }
+    }
+
+    fn read(&self) -> std::sync::RwLockReadGuard<'_, InProcessRouter<Arc<AppState>>> {
+        // A panic while the lock is held leaves the list as it was: an insert
+        // either happened or did not.
+        self.router
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     /// Every project's state, in name order.
     pub(super) fn states(&self) -> Vec<Arc<AppState>> {
-        self.router
+        self.read()
             .local_handles()
             .map(|(_, handle)| Arc::clone(handle.service()))
             .collect()
+    }
+
+    pub(super) fn named(&self) -> bool {
+        self.named
+    }
+
+    /// Why `project`, kept in `storage_directory`, cannot join the projects
+    /// served now, if it cannot.
+    pub(super) fn conflict(
+        &self,
+        project: &StoreAddress,
+        storage_directory: Option<&std::path::Path>,
+    ) -> Option<String> {
+        let router = self.read();
+        if router.projects().contains(project) {
+            return Some(format!("project {project} is already served"));
+        }
+        let directory = storage_directory?;
+        let conflict = router.local_handles().find_map(|(other, handle)| {
+            let held = handle.storage_directory()?;
+            (directory.starts_with(held) || held.starts_with(directory))
+                .then(|| format!("project {project} would share a storage directory with {other}"))
+        });
+        conflict
+    }
+
+    /// Serves one more project from now on.
+    pub(super) fn attach(
+        &self,
+        project: StoreAddress,
+        storage_directory: Option<std::path::PathBuf>,
+        state: Arc<AppState>,
+    ) -> Result<()> {
+        self.router
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .serve(
+                project,
+                rrd_engine::ProjectBackend::InProcess(rrd_engine::LocalProjectHandle::new(
+                    storage_directory,
+                    state,
+                )),
+            )
+            .map_err(|refusal| HttpError::Contract(refusal.to_string()))
     }
 
     /// The state of the project a request is for, or the refusal to send.
@@ -37,8 +97,9 @@ impl ServedProjects {
         headers: &HeaderMap,
     ) -> std::result::Result<Arc<AppState>, Box<HttpResponse>> {
         let mut named = headers.get_all(RRD_PROJECT_HEADER).iter();
+        let router = self.read();
         let project = match (named.next(), named.next()) {
-            (None, _) => self.router.sole().cloned().ok_or_else(|| {
+            (None, _) => router.sole().cloned().ok_or_else(|| {
                 refusal(
                     StatusCode::BAD_REQUEST,
                     "project_required",
@@ -60,7 +121,7 @@ impl ServedProjects {
                 ))
             }
         };
-        self.router
+        router
             .enter(&project)
             .map(|handle| Arc::clone(handle.service()))
             .map_err(|_| {

@@ -553,6 +553,19 @@ The owner then ordered the engine side:
 
 Connectome's ledger groups what else the views wait on the engine for, 85 rows on 2026-12-10: parameters, functions and GraphQL (31), security administration (16), sandbox and import or export (10), schema design (9), the connection layer (6), configuration (5), and others (8).
 
+Asked who may tell a running engine to serve another project, with the recommendation that only the local operator may, through a request file in the project's own folder as `rrflow stop` works, the owner answered:
+
+> I recommend the local operator only, through a request file in the project's own folder, the way rrflow stop works today correct and we want to be able to test and optimize this process
+
+> the ai can trigger the same attachment process but it requires the human operator to approve it
+
+| The owner's words | What it settles | After the package that carries this entry |
+|---|---|---|
+| "the local operator only, through a request file in the project's own folder … correct" | Attaching a project to a running process is authorized by the filesystem, in the project's own folder, with no new credential and no control operation over the network | Built: the approval is a file in the new project's `.rrflow` folder, with a pointer in a served project's folder so the process knows where to look |
+| "the ai can trigger the same attachment process but it requires the human operator to approve it" | An AI may start an attachment; nothing is attached until a person approves it | Built as two steps. `rrflow attach propose` writes a proposal and changes nothing. `rrflow attach approve --expect SHA256` is refused unless the waiting proposal is the one named. One test proposes as an AI session, waits a second, finds nothing attached, and attaches only after the approval |
+| the same | | The limit, stated in the code and the reference: files cannot tell a person from a program running as that person, so an AI with a shell as the operator could run the approval itself. What keeps the second step a person's is the interface that offers it. Connectome does not offer either step yet, and there is no engine operation through which an AI proposes |
+| "we want to be able to test and optimize this process" | Attaching is measured, and its settings can be changed | The approver reports `waited_ms` with the limits it used; the serving process traces each part. Measured once on the owner's machine in a debug build: 413 ms from approval to served, with both sides looking every 200 ms. Both intervals are command options. No lab workload measures it yet |
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -675,6 +688,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Twenty-second change, 2026-12-10: a project is attached to a running process by a proposal anyone may make and an approval that is the operator's. [Server](../reference/protocol/server.md#attaching-a-project-while-the-process-runs) describes it.
 - Twenty-first change, 2026-12-10: the engine is given what a Connectome view needs before the view is re-authored. [Server](../reference/protocol/server.md), the [installed lifecycle](../reference/deployment/installed-lifecycle.md) and [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md) say that `rrflow serve` serves several projects.
 - Twentieth change, 2026-12-10: the upstream client's code in Connectome is measured by authorship, 17,137 lines, and that count is what re-authoring is held to.
 - Nineteenth change, 2026-12-10: no adapter is named for a product; a system joins the lab by its definition file. [ARCHITECTURE.md](../../ARCHITECTURE.md) ENG-42 and the [lab's instructions](../../eval/lab/README.md#add-a-system) say so.

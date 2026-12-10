@@ -107,6 +107,12 @@ pub enum Command {
         )]
         poll_interval_ms: u64,
     },
+    /// Add a project to a process that is already serving: propose it, then
+    /// approve the proposal by its digest.
+    Attach {
+        #[command(subcommand)]
+        action: AttachAction,
+    },
     /// List the projects this user installed or served, with what each project records now.
     Instances,
     /// Authenticate against a running engram and return UI discovery documents.
@@ -193,6 +199,63 @@ pub enum RestoreAction {
         /// Debug-test surrogate for the distribution executable.
         #[arg(long = "test-distribution-executable", hide = true)]
         test_distribution_executable: Option<std::path::PathBuf>,
+    },
+}
+
+#[derive(Subcommand, Debug, Clone)]
+pub enum AttachAction {
+    /// Propose that the process serving another project also serve this one.
+    /// Nothing is attached: the proposal waits in this project's folder for
+    /// an approval. Anyone may propose, a person or an AI.
+    Propose {
+        /// The installed project to attach.
+        #[arg(long, default_value = ".")]
+        project: std::path::PathBuf,
+        /// A project the serving process already serves.
+        #[arg(long, value_name = "SERVED_PROJECT")]
+        to: std::path::PathBuf,
+        /// The name to serve the project under.
+        #[arg(long = "as", value_name = "NAMESPACE::PROJECT")]
+        served_as: String,
+        /// Who is proposing, in their own words. It is shown to the operator
+        /// and proves nothing.
+        #[arg(long = "by", value_name = "WHO")]
+        proposed_by: String,
+    },
+    /// Show the proposal waiting in this project's folder.
+    Status {
+        #[arg(long, default_value = ".")]
+        project: std::path::PathBuf,
+    },
+    /// Remove the waiting proposal without attaching.
+    Reject {
+        #[arg(long, default_value = ".")]
+        project: std::path::PathBuf,
+        /// The digest of the proposal being rejected.
+        #[arg(long, value_name = "SHA256")]
+        expect: String,
+    },
+    /// Approve the waiting proposal and wait until the serving process has
+    /// attached the project or said why not. The operator approves; an
+    /// approval names the proposal's digest, so what is attached is exactly
+    /// what was read.
+    Approve {
+        #[arg(long, default_value = ".")]
+        project: std::path::PathBuf,
+        /// The digest of the proposal being approved.
+        #[arg(long, value_name = "SHA256")]
+        expect: String,
+        /// How long to wait for the serving process to answer.
+        #[arg(long, value_name = "MS", default_value_t = rrd_engine::DEFAULT_STOP_WAIT_MS)]
+        wait_ms: u64,
+        /// How often to look at what the projects record while waiting.
+        #[arg(
+            long,
+            value_name = "MS",
+            default_value_t = rrd_engine::DEFAULT_STOP_POLL_INTERVAL_MS,
+            value_parser = clap::value_parser!(u64).range(1..)
+        )]
+        poll_interval_ms: u64,
     },
 }
 

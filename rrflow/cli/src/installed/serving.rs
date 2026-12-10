@@ -206,6 +206,9 @@ pub(super) fn serve(
             registrations.clone(),
             stop_poll_interval,
             interrupt,
+            Some(rrd_server::AttachPolicy {
+                distribution_executable: executable.clone(),
+            }),
         ));
         let result = served.served;
         end = Some((served.stop_requested, served.closed));

@@ -6,6 +6,82 @@ pub struct RrdHttpServer {
     app: Router,
     projects: Arc<ServedProjects>,
     tls: Option<TlsAcceptor>,
+    composition: Composition,
+    /// Projects attached while serving arrive here to start their upkeep.
+    attached: tokio::sync::mpsc::UnboundedReceiver<Arc<AppState>>,
+    attach: tokio::sync::mpsc::UnboundedSender<Arc<AppState>>,
+}
+
+/// What every project of one server shares: how it is presented and secured.
+#[derive(Clone)]
+struct Composition {
+    endpoint_presentation: EndpointPresentation,
+    tls_enabled: bool,
+    jwt_verification_key: Option<RrdJwtVerificationKey>,
+}
+
+/// Attaches one more project to a server that is serving. Take it from the
+/// server before `serve_until` consumes it.
+#[derive(Clone)]
+pub struct ProjectAttacher {
+    projects: Arc<ServedProjects>,
+    composition: Composition,
+    attach: tokio::sync::mpsc::UnboundedSender<Arc<AppState>>,
+}
+
+/// A project checked and ready to be served, not yet reachable.
+pub struct PreparedProject {
+    project: StoreAddress,
+    storage_directory: Option<std::path::PathBuf>,
+    state: Arc<AppState>,
+}
+
+impl ProjectAttacher {
+    /// Does everything that can fail before the project is reachable: the
+    /// server must serve its projects under names, the name and the storage
+    /// directory must be free, and the engine must suit this server.
+    pub fn prepare(&self, project: StoreAddress, engine: RrdEngine) -> Result<PreparedProject> {
+        if !self.projects.named() {
+            return Err(HttpError::Contract(
+                "this server serves one project without a name; a server attaches projects only when it serves each under a name".into(),
+            ));
+        }
+        let storage_directory = engine.storage_directory().map(std::path::Path::to_path_buf);
+        if let Some(conflict) = self
+            .projects
+            .conflict(&project, storage_directory.as_deref())
+        {
+            return Err(HttpError::Contract(conflict));
+        }
+        let security_enforced = engine
+            .security_enforced()
+            .map_err(|error| HttpError::Contract(error.to_string()))?;
+        let state = project_state(
+            &project,
+            engine,
+            self.composition.endpoint_presentation,
+            security_enforced,
+            self.composition.tls_enabled,
+            self.composition.jwt_verification_key.clone(),
+        )?;
+        Ok(PreparedProject {
+            project,
+            storage_directory,
+            state: Arc::new(state),
+        })
+    }
+
+    /// Makes the prepared project reachable and starts its upkeep. It fails
+    /// only if another project took the name or the directory since
+    /// `prepare`, or the server has stopped.
+    pub fn commit(&self, prepared: PreparedProject) -> Result<()> {
+        let state = Arc::clone(&prepared.state);
+        self.projects
+            .attach(prepared.project, prepared.storage_directory, prepared.state)?;
+        self.attach
+            .send(state)
+            .map_err(|_| HttpError::Contract("the server has stopped".into()))
+    }
 }
 
 /// In-memory verifier material for RRD-issued HS256 session credentials.
@@ -123,7 +199,7 @@ impl RrdHttpServer {
         if !bind.ip().is_loopback() {
             return Err(HttpError::RemoteBindDenied(bind));
         }
-        Self::bind_served(projects, bind, None, None)
+        Self::bind_served(projects, bind, None, None, true)
     }
 
     fn bind_inner(
@@ -134,7 +210,7 @@ impl RrdHttpServer {
     ) -> Result<Self> {
         let sole = StoreAddress::new("default", "default")
             .map_err(|error| HttpError::Contract(error.to_string()))?;
-        Self::bind_served(vec![(sole, engine)], bind, tls, jwt_verification_key)
+        Self::bind_served(vec![(sole, engine)], bind, tls, jwt_verification_key, false)
     }
 
     fn bind_served(
@@ -142,6 +218,7 @@ impl RrdHttpServer {
         bind: SocketAddr,
         tls: Option<TlsAcceptor>,
         jwt_verification_key: Option<RrdJwtVerificationKey>,
+        named: bool,
     ) -> Result<Self> {
         if projects.is_empty() {
             return Err(HttpError::Contract(
@@ -201,7 +278,7 @@ impl RrdHttpServer {
                 )
                 .map_err(|refusal| HttpError::Contract(refusal.to_string()))?;
         }
-        let projects = Arc::new(ServedProjects::new(router));
+        let projects = Arc::new(ServedProjects::new(router, named));
         let endpoint_catalogue = rrd_contract::endpoint_catalogue();
         let websocket_endpoint = endpoint_catalogue
             .websocket_endpoints
@@ -216,12 +293,29 @@ impl RrdHttpServer {
             .route(&websocket_endpoint.path, get(websocket_upgrade))
             .fallback(any(dispatch))
             .with_state(Arc::clone(&projects));
+        let (attach, attached) = tokio::sync::mpsc::unbounded_channel();
         Ok(Self {
             listener,
             app,
             projects,
             tls,
+            composition: Composition {
+                endpoint_presentation,
+                tls_enabled,
+                jwt_verification_key,
+            },
+            attached,
+            attach,
         })
+    }
+
+    /// The means to attach one more project while this server serves.
+    pub fn attacher(&self) -> ProjectAttacher {
+        ProjectAttacher {
+            projects: Arc::clone(&self.projects),
+            composition: self.composition.clone(),
+            attach: self.attach.clone(),
+        }
     }
 
     pub fn local_addr(&self) -> SocketAddr {
@@ -251,7 +345,17 @@ impl RrdHttpServer {
                 Box::pin(ProjectUpkeep::start(state)?.run());
             upkeep.push(project);
         }
+        let mut attached = self.attached;
         let upkeep_failed = std::future::poll_fn(move |context| {
+            // A project attached while serving starts its upkeep here, beside
+            // the others. The sender lives in every attacher, and one is held
+            // by this server's own state, so the channel never closes first.
+            while let std::task::Poll::Ready(Some(state)) = attached.poll_recv(context) {
+                match ProjectUpkeep::start(state) {
+                    Ok(started) => upkeep.push(Box::pin(started.run())),
+                    Err(error) => return std::task::Poll::Ready(Err(error)),
+                }
+            }
             for project in &mut upkeep {
                 if let std::task::Poll::Ready(result) = project.as_mut().poll(context) {
                     return std::task::Poll::Ready(result);

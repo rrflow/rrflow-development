@@ -23,6 +23,13 @@ use rrflow_kv::filesystem::AnchoredPath;
 use rrflow_kv::StoreAddress;
 use std::net::SocketAddr;
 
+mod attachment;
+
+pub use attachment::{
+    AttachProposal, ProposedAttachment, ServingAttachCandidate, ServingAttachRequest,
+    ServingAttachState,
+};
+
 pub(super) const SERVING_RECORD_RELATIVE_PATH: &str = ".rrflow/serving.json";
 const SERVING_RECORD_PENDING: &str = ".rrflow/.serving.pending";
 const STOP_REQUEST_RELATIVE_PATH: &str = ".rrflow/stop-request.json";
@@ -123,6 +130,7 @@ pub struct ServingPublisher {
 /// names a process which has gone; only a killed process leaves one.
 #[derive(Debug)]
 pub struct ServingRegistration {
+    project: EngramFilesystem,
     path: AnchoredPath,
     stop_path: AnchoredPath,
     bytes: Vec<u8>,
@@ -284,6 +292,7 @@ impl ServingPublisher {
             publish_new_file(&path, &temporary, &bytes)?;
         }
         Ok(ServingRegistration {
+            project: self.project.clone(),
             path,
             stop_path,
             bytes,
@@ -295,6 +304,11 @@ impl ServingPublisher {
 impl ServingRegistration {
     pub fn record(&self) -> &ServingRecord {
         &self.record
+    }
+
+    /// The project this record was published for.
+    fn project(&self) -> Result<EngramFilesystem> {
+        Ok(self.project.clone())
     }
 
     /// Removes the record if it is still the one this process published.
@@ -469,6 +483,8 @@ enum Managed {
     ServingRecord,
     StopRequest,
     StopRequestPending,
+    /// A proposal, approval, pointer or refusal of an attachment.
+    Attachment,
 }
 
 /// True when the path holds exactly these bytes.
@@ -541,6 +557,9 @@ fn read_once(path: &AnchoredPath, managed: Managed) -> Result<Option<Vec<u8>>> {
             Managed::StopRequestPending => ServiceError::Contract(format!(
                 "the unfinished stop request at {STOP_REQUEST_PENDING} {reason}"
             )),
+            Managed::Attachment => {
+                ServiceError::Contract(format!("an attachment file in .rrflow {reason}"))
+            }
         }
     };
     // A directory cannot be opened for reading on every platform, so its
