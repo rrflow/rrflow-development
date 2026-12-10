@@ -469,6 +469,28 @@ The owner also asked why engine pull request #584 failed "if the CI is suppose t
 
 Still not built, from 2026-12-08: direction control between projects in Connectome, a namespace list, and one engine for several projects in Connectome. The Home screen still says "Running another project in parallel does not share its records, credentials, or context" (`connectome/src/features/runtime/shell/workspace.tsx`), which is true of the code and is the text the owner objected to.
 
+### The owner's direction of 2026-12-10: the internal build, real data, results people can share
+
+> All branches merged?  How do the really really smart people senior developer would approach getting this properly running so we can use, have toggle ui for internal builds that allow for optimizing and establishing baseline configurations
+
+> What about the UI would it be devtools?  Should we have a plugin tailored for claude/custom (openAI)/codex/claude/muse/z/ and the all frontierAI
+
+> is any of 1-4 being done now if not start getting it built
+
+> Can we not use bullshit tests data and have true answers we can verify and know this is actually working and reasoning, our harness for testing is suppose to also be built so we can have easy to absorb/digest visuals and social content to help sell and get recognition
+
+"1-4" are the four steps the session proposed and the owner ordered started: (1) one command that builds the engine, installs a project, serves it, measures it and shows the result; (2) one build switch for internal against customer; (3) the measurement panels inside Connectome; (4) every toggle is a real engine setting, read from the engine's configuration.
+
+| The owner's words | What it settles | On `main` on 2026-12-10 |
+|---|---|---|
+| "toggle ui for internal builds that allow for optimizing and establishing baseline configurations" | The internal build has toggles that change real settings and establish baselines | `rrflow-lab-console` ([internal build](../operations/internal-build.md)) has four panels with on/off boxes and four storage baselines, as a web page of its own. Connectome has no internal mode; the engine has no `dev` feature |
+| "not use bullshit tests data and have true answers we can verify" | Measurement and reasoning tests run on real data whose right answers can be checked independently | The console writes rows it makes up (`r1`, `t3`, generated text) and checks counts against them (`lab/console/src/measure/records.rs`). `lab/datasets` holds generated vector corpora with exact answers and a chunker for a repository's text; no public labelled set is wired in |
+| "know this is actually working and reasoning" | A result shows the engine reasoned correctly, not only that it answered fast | Not shown by any console run |
+| "easy to absorb/digest visuals and social content to help sell and get recognition" | The harness produces results a person outside the project can read and share | Not built. The panels are a developer page |
+| "a plugin tailored for claude/custom (openAI)/codex/…" | Asked, not decided. The session recommended one provider-neutral MCP surface with a generated stub per provider, under the host-hook rule | No MCP server in `rrd/` or `rrflow/`; no host binding installer (Gate I, I-04 and I-06) |
+
+## What it changes
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -591,6 +613,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Seventeenth change, 2026-12-10: the internal build's four steps are ordered started; tests use real data with answers that can be checked; the harness produces results people can share.
 - Sixteenth change, 2026-12-09: Connectome's CI runs on each push to its `main` (owner: "YES"), replacing the 2026-12-02 decision.
 - Fifteenth change, 2026-12-09: the owner's answers. The deleted Connectome screens are rebuilt natively. The merge queue is removed: `AGENTS.md` and [CI operations](../operations/ci.md) no longer tell a session to use it.
 - Fourteenth change, 2026-12-08: the owner's later messages of that day. Recorded: Connectome owns direction control between projects; the text on three screens is true of code that is behind the direction; every open version was landed; Connectome #136 deleted the inherited screens instead of converting them, against the in-place rule. Two questions are asked.

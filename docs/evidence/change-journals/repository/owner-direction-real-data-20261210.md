@@ -1,0 +1,39 @@
+# The owner's direction of 2026-12-10 recorded
+
+**Status:** active change evidence
+
+**Coordinate:** `rrflow://rrflow-instance/data/evidence/change-journal/repository/owner-direction-real-data-20261210`
+
+**Owner:** the [owner direction of 2026-11-30](../../../roadmap/engine-identity-owner-direction-20261130.md#the-owners-direction-of-2026-12-10-the-internal-build-real-data-results-people-can-share)
+
+**Starting revision:** `main` at `72147f6d8`.
+
+## Why
+
+The owner ordered the internal build's four steps started, and directed that tests use real data with answers that can be checked and that the harness produce results people can share. A durable direction is recorded in the owner's words. This package changes records only.
+
+## What was read
+
+`docs/operations/internal-build.md`; `lab/console/src/command.rs`, `baseline.rs` (first 110 lines), `server.rs`, `run.rs` (first 60 lines); the names in `lab/console/src/measure/records.rs` by search; the module comments of `lab/datasets/src`; `eval/README.md` (first 40 lines); `docs/reference/agent-bootstrap.md` host hooks; the bundled configuration's keys.
+
+Not read: `lab/evals`, `lab/runner`, `lab/benchmarks` and the rest of `lab/datasets`.
+
+## Changed paths
+
+- `docs/roadmap/engine-identity-owner-direction-20261130.md`: the four messages, each against `main`, and the seventeenth entry.
+- this record and its index.
+
+## Evidence
+
+| Command | Result |
+|---|---|
+| `python scripts/knowledge/render_navigation.py` | indexes regenerated |
+| `python scripts/ci/check_documentation.py` | passed |
+
+## Not proven
+
+Nothing was built or run for this record. Whether the console runs end to end on the owner's machine is not yet known.
+
+## Roadmap and POA&M
+
+No status change.
