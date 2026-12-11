@@ -2,9 +2,9 @@
 
 package rrd
 
-// OpenAPI SHA-256: f6ff6ee493a2d42074f2f726e08a823b8f94d35643d9ca94e4aa52a21aadb878
+// OpenAPI SHA-256: afeab6002f0c0b94a273d4764cf2291690400b590ea13d5af783596ead357fb3
 
-const EndpointOpenAPIDocumentSHA256 = "f6ff6ee493a2d42074f2f726e08a823b8f94d35643d9ca94e4aa52a21aadb878"
+const EndpointOpenAPIDocumentSHA256 = "afeab6002f0c0b94a273d4764cf2291690400b590ea13d5af783596ead357fb3"
 
 type OperationID string
 
@@ -44,6 +44,9 @@ const (
 	OperationFlightLaunch                 OperationID = "flight-launch"
 	OperationFlightList                   OperationID = "flight-list"
 	OperationFlightRead                   OperationID = "flight-read"
+	OperationFunctionCatalogueRead        OperationID = "function-catalogue-read"
+	OperationFunctionCatalogueReplace     OperationID = "function-catalogue-replace"
+	OperationFunctionExecute              OperationID = "function-execute"
 	OperationHealthLive                   OperationID = "health-live"
 	OperationHealthReady                  OperationID = "health-ready"
 	OperationKnowledgeTreeList            OperationID = "knowledge-tree-list"
@@ -135,6 +138,9 @@ var endpoints = map[OperationID]Endpoint{
 	OperationFlightLaunch:                 {Method: "POST", Path: "/v1/flights", Authentication: "session_bearer", Mutation: true},
 	OperationFlightList:                   {Method: "POST", Path: "/v1/flights/list", Authentication: "session_bearer", Mutation: false},
 	OperationFlightRead:                   {Method: "POST", Path: "/v1/flights/read", Authentication: "session_bearer", Mutation: false},
+	OperationFunctionCatalogueRead:        {Method: "POST", Path: "/v1/functions/catalogue/read", Authentication: "session_bearer", Mutation: false},
+	OperationFunctionCatalogueReplace:     {Method: "POST", Path: "/v1/functions/catalogue/replace", Authentication: "session_bearer", Mutation: true},
+	OperationFunctionExecute:              {Method: "POST", Path: "/v1/functions/execute", Authentication: "session_bearer", Mutation: true},
 	OperationHealthLive:                   {Method: "GET", Path: "/v1/health/live", Authentication: "public", Mutation: false},
 	OperationHealthReady:                  {Method: "GET", Path: "/v1/health/ready", Authentication: "public", Mutation: false},
 	OperationKnowledgeTreeList:            {Method: "POST", Path: "/v1/knowledge/trees/list", Authentication: "session_bearer", Mutation: false},

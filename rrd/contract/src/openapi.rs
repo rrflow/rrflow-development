@@ -358,6 +358,9 @@ pub(crate) fn request_envelope_schema(name: &str) -> Result<serde_json::Value> {
         "EnsureQueryIndex" => schema_json::<RequestEnvelope<EnsureQueryIndex>>(),
         "EnsureVectorCollection" => schema_json::<RequestEnvelope<EnsureVectorCollection>>(),
         "ListKnowledgeTrees" => schema_json::<RequestEnvelope<ListKnowledgeTrees>>(),
+        "ListFunctionCatalogue" => schema_json::<RequestEnvelope<ListFunctionCatalogue>>(),
+        "ReplaceFunctionCatalogue" => schema_json::<RequestEnvelope<ReplaceFunctionCatalogue>>(),
+        "ExecuteFunction" => schema_json::<RequestEnvelope<ExecuteFunction>>(),
         "ReplaceKnowledgeTrees" => schema_json::<RequestEnvelope<ReplaceKnowledgeTrees>>(),
         "ListQueryIndexes" => schema_json::<RequestEnvelope<ListQueryIndexes>>(),
         "ListVectorCollections" => schema_json::<RequestEnvelope<ListVectorCollections>>(),
@@ -473,6 +476,8 @@ pub(crate) fn response_envelope_schema(name: &str) -> Result<serde_json::Value> 
             schema_json::<ResponseEnvelope<InstanceBackupCatalogueSnapshot>>()
         }
         "KnowledgeTreeCatalogue" => schema_json::<ResponseEnvelope<KnowledgeTreeCatalogue>>(),
+        "FunctionCatalogue" => schema_json::<ResponseEnvelope<FunctionCatalogue>>(),
+        "FunctionExecutionResult" => schema_json::<ResponseEnvelope<FunctionExecutionResult>>(),
         "ReplaceKnowledgeTreesResult" => {
             schema_json::<ResponseEnvelope<ReplaceKnowledgeTreesResult>>()
         }

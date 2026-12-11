@@ -20,6 +20,7 @@ pub enum OperationFamily {
     Transactions,
     QueryAndContext,
     Knowledge,
+    Functions,
     PromptFlights,
     Tasks,
     Recall,
@@ -29,12 +30,13 @@ pub enum OperationFamily {
 
 impl OperationFamily {
     /// Every family, in reference order.
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::Inspection,
         Self::IdentityAndControl,
         Self::Transactions,
         Self::QueryAndContext,
         Self::Knowledge,
+        Self::Functions,
         Self::PromptFlights,
         Self::Tasks,
         Self::Recall,
@@ -49,6 +51,7 @@ impl OperationFamily {
             Self::Transactions => "transactions",
             Self::QueryAndContext => "query-and-context",
             Self::Knowledge => "knowledge",
+            Self::Functions => "functions",
             Self::PromptFlights => "prompt-flights",
             Self::Tasks => "tasks",
             Self::Recall => "recall",
@@ -64,6 +67,7 @@ impl OperationFamily {
             Self::Transactions => "Transactions",
             Self::QueryAndContext => "Query and context",
             Self::Knowledge => "Knowledge",
+            Self::Functions => "Functions",
             Self::PromptFlights => "Prompt flights",
             Self::Tasks => "Tasks",
             Self::Recall => "Recall",
@@ -150,7 +154,7 @@ pub fn referenced_operations() -> impl Iterator<Item = &'static str> {
     OPERATION_REFERENCES.iter().map(|(id, _)| *id)
 }
 
-const FAMILY_DESCRIPTIONS: [&str; 10] = [
+const FAMILY_DESCRIPTIONS: [&str; 11] = [
     // Inspection
     "Liveness, readiness, capabilities, the operation catalogue and OpenAPI document, diagnostics and storage inspection, and the data schema. The first five need no credentials.",
     // Identity and control
@@ -161,6 +165,8 @@ const FAMILY_DESCRIPTIONS: [&str; 10] = [
     "Bounded rrflowQL reads, Parquet export, live-query polling, query indexes, and ranked context assembly from one snapshot.",
     // Knowledge
     "The project's knowledge-tree catalogue: trees, paths and their native or external bindings, replaced by compare-and-swap.",
+    // Functions
+    "The project's function catalogue: sandboxed JavaScript and WebAssembly functions with typed inputs and outputs, replaced as one revision by compare-and-swap, and executed with a stored receipt of what ran.",
     // Prompt flights
     "Recorded prompt flights at one read stamp. Only the observe provider exists, so a flight is prepared and no provider runs.",
     // Tasks
@@ -286,6 +292,15 @@ const OPERATION_REFERENCES: &[(&str, OperationReference)] = &[
     ("flight-read", reference(F::PromptFlights,
         "Read one prompt flight with its events and uses",
         "Returns one flight at one read stamp: its record, the use edges to the canonical records its context used in rank order, and every event in ordinal order. Edges and events are read by identity, so the cost is the flight's own size within max_storage_keys. An unknown flight_id returns not found.")),
+    ("function-catalogue-read", reference(F::Functions,
+        "Read the project's function catalogue",
+        "Returns the current function catalogue: its revision, every function with its runtime, typed input and output schemas and limits, the artifacts those functions run, and the transaction bindings. A catalogue never written is returned empty at revision 0. Requires FunctionCatalogueRead.")),
+    ("function-catalogue-replace", reference(F::Functions,
+        "Replace the function catalogue by compare-and-swap",
+        "Replaces the whole catalogue when expected_revision equals the current revision; the replacement's revision must be the next one. Every artifact's digest, media type and size, every schema and every limit is checked before anything is stored, and a function left out is removed. Returns the catalogue as stored. Requires FunctionCatalogueWrite and an idempotency key.")),
+    ("function-execute", reference(F::Functions,
+        "Run one function on an input and keep its receipt",
+        "Runs function_id from the current catalogue on input in its sandbox, within the function's own limits, and returns a sealed receipt: the catalogue revision and digests of the definition, artifact, input and output, the output value, and the fuel and interrupts used. The input and output are checked against the function's schemas. A repeat of the same request returns the stored receipt without running again; the same identifiers with another input are refused. Requires FunctionExecute and an idempotency key.")),
     ("health-live", reference(F::Inspection,
         "Check that the server process is serving requests",
         "Returns only the server observation time and does not inspect storage state. Each call is still appended to the audit journal as service_inspect, and the call fails if that append fails. No credentials are required.")),

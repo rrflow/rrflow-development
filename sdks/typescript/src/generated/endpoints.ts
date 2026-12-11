@@ -1,6 +1,6 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: f6ff6ee493a2d42074f2f726e08a823b8f94d35643d9ca94e4aa52a21aadb878
-export const ENDPOINT_OPENAPI_DOCUMENT_SHA256 = "f6ff6ee493a2d42074f2f726e08a823b8f94d35643d9ca94e4aa52a21aadb878" as const;
+// OpenAPI SHA-256: afeab6002f0c0b94a273d4764cf2291690400b590ea13d5af783596ead357fb3
+export const ENDPOINT_OPENAPI_DOCUMENT_SHA256 = "afeab6002f0c0b94a273d4764cf2291690400b590ea13d5af783596ead357fb3" as const;
 
 export const endpoints = {
   "attunement-cancel": {
@@ -218,6 +218,24 @@ export const endpoints = {
     "path": "/v1/flights/read",
     "authentication": "session_bearer",
     "mutation": false
+  },
+  "function-catalogue-read": {
+    "method": "POST",
+    "path": "/v1/functions/catalogue/read",
+    "authentication": "session_bearer",
+    "mutation": false
+  },
+  "function-catalogue-replace": {
+    "method": "POST",
+    "path": "/v1/functions/catalogue/replace",
+    "authentication": "session_bearer",
+    "mutation": true
+  },
+  "function-execute": {
+    "method": "POST",
+    "path": "/v1/functions/execute",
+    "authentication": "session_bearer",
+    "mutation": true
   },
   "health-live": {
     "method": "GET",

@@ -1,9 +1,9 @@
 # Generated from rrd-contract; do not edit.
-# OpenAPI SHA-256: f6ff6ee493a2d42074f2f726e08a823b8f94d35643d9ca94e4aa52a21aadb878
+# OpenAPI SHA-256: afeab6002f0c0b94a273d4764cf2291690400b590ea13d5af783596ead357fb3
 from typing import Final, Literal, TypedDict
 
 ENDPOINT_OPENAPI_DOCUMENT_SHA256: Final[str] = (
-    "f6ff6ee493a2d42074f2f726e08a823b8f94d35643d9ca94e4aa52a21aadb878"
+    "afeab6002f0c0b94a273d4764cf2291690400b590ea13d5af783596ead357fb3"
 )
 
 OperationId = Literal[
@@ -42,6 +42,9 @@ OperationId = Literal[
     "flight-launch",
     "flight-list",
     "flight-read",
+    "function-catalogue-read",
+    "function-catalogue-replace",
+    "function-execute",
     "health-live",
     "health-ready",
     "knowledge-tree-list",
@@ -315,6 +318,24 @@ ENDPOINTS: Final[dict[OperationId, Endpoint]] = {
         "method": "POST",
         "mutation": False,
         "path": "/v1/flights/read",
+    },
+    "function-catalogue-read": {
+        "authentication": "session_bearer",
+        "method": "POST",
+        "mutation": False,
+        "path": "/v1/functions/catalogue/read",
+    },
+    "function-catalogue-replace": {
+        "authentication": "session_bearer",
+        "method": "POST",
+        "mutation": True,
+        "path": "/v1/functions/catalogue/replace",
+    },
+    "function-execute": {
+        "authentication": "session_bearer",
+        "method": "POST",
+        "mutation": True,
+        "path": "/v1/functions/execute",
     },
     "health-live": {
         "authentication": "public",

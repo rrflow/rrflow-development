@@ -177,6 +177,56 @@ impl ValidatedOperation for crate::operations::TaskBudgetResume {
     }
 }
 
+impl ValidatedOperation for crate::operations::FunctionCatalogueRead {
+    fn validate_request(_: &Self::Request) -> rrd_contract::Result<()> {
+        Ok(())
+    }
+
+    fn validate_response(_: &Self::Request, response: &Self::Response) -> rrd_contract::Result<()> {
+        response.validate()
+    }
+}
+
+impl ValidatedOperation for crate::operations::FunctionCatalogueReplace {
+    fn validate_request(request: &Self::Request) -> rrd_contract::Result<()> {
+        request.validate()
+    }
+
+    /// The engine answers with the catalogue it stored, which is the one sent.
+    fn validate_response(
+        request: &Self::Request,
+        response: &Self::Response,
+    ) -> rrd_contract::Result<()> {
+        response.validate()?;
+        if response != &request.catalogue {
+            return Err(rrd_contract::ContractError(
+                "the stored function catalogue differs from the one sent".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+impl ValidatedOperation for crate::operations::FunctionExecute {
+    fn validate_request(request: &Self::Request) -> rrd_contract::Result<()> {
+        request.validate()
+    }
+
+    /// The receipt must be sealed and be for the function that was asked.
+    fn validate_response(
+        request: &Self::Request,
+        response: &Self::Response,
+    ) -> rrd_contract::Result<()> {
+        response.validate()?;
+        if response.receipt.function_id != request.function_id {
+            return Err(rrd_contract::ContractError(
+                "the receipt is for another function".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
 impl RrdClient {
     /// Carry one validated operation through the current native session.
     ///
