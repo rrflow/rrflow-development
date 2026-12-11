@@ -28,7 +28,9 @@
 >   `python scripts/dev/connectome_dev.py` (see
 >   `docs/reference/client/connectome.md#development-loop`). Connectome work
 >   happens in the `connectome/` submodule through its own repository's pull
->   requests.
+>   requests. The engine's pointer to Connectome never gets a pull request or a
+>   journal of its own (owner, 2026-12-11): it moves only inside an engine pull
+>   request that needs newer Connectome content.
 > - If something is not actually done and verified, say so. Do not move on and
 >   do not describe it as done.
 >
