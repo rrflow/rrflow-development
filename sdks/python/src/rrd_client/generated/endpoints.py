@@ -1,12 +1,14 @@
 # Generated from rrd-contract; do not edit.
-# OpenAPI SHA-256: 8ec405563b894b94555e0cc9ba3ea2af39e128cbd3d1b2813d28e1d995926047
+# OpenAPI SHA-256: 124cf97fa669774f7e7bfbddd5c9e2ca6c230ec82be3c8d8f8a37cad9d5f6a74
 from typing import Final, Literal, TypedDict
 
 ENDPOINT_OPENAPI_DOCUMENT_SHA256: Final[str] = (
-    "8ec405563b894b94555e0cc9ba3ea2af39e128cbd3d1b2813d28e1d995926047"
+    "124cf97fa669774f7e7bfbddd5c9e2ca6c230ec82be3c8d8f8a37cad9d5f6a74"
 )
 
 OperationId = Literal[
+    "access-apply",
+    "access-preview",
     "access-read",
     "attunement-cancel",
     "attunement-job-list",
@@ -111,6 +113,18 @@ class Endpoint(TypedDict):
 
 
 ENDPOINTS: Final[dict[OperationId, Endpoint]] = {
+    "access-apply": {
+        "authentication": "session_bearer",
+        "method": "POST",
+        "mutation": True,
+        "path": "/v1/access/apply",
+    },
+    "access-preview": {
+        "authentication": "session_bearer",
+        "method": "POST",
+        "mutation": False,
+        "path": "/v1/access/preview",
+    },
     "access-read": {
         "authentication": "session_bearer",
         "method": "POST",

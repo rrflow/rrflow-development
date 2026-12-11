@@ -11,13 +11,13 @@ priority or closure status.
 
 Observed on 2026-12-11 on `main` at `bfb8e4eff`. The owner's direction of 2026-12-07 is that RRFlow has its own logins, passwords and accounts, with record users, JWT access, system access with RBAC and bearer access ([record](../../roadmap/access-and-query-owner-direction-20261207.md)).
 
-- The security authority (`rrflow/security/src/model.rs`: principals, roles, grants, data policies, identity bindings, token issuers) is changed only by `RrdEngine::replace_security_authority` (`rrd/engine/src/engine/security.rs`). The endpoint catalogue has no operation that reaches it, so no client, SDK or Connectome screen can add, change, disable or remove a principal, a role, an issuer or a binding.
+- The security authority (`rrflow/security/src/model.rs`: principals, roles, grants, data policies, identity bindings, token issuers) is changed only by `RrdEngine::replace_security_authority` (`rrd/engine/src/engine/security.rs`). The endpoint catalogue has no operation that reaches it, so no client, SDK or Connectome screen could add, change, disable or remove a principal, a role, an issuer or a binding when this was observed.
 - No account record, password verifier or sign-in by name and password exists. A session is opened with a machine key or a token RRD signed itself.
 - A token from another issuer is accepted only with a shared HS256 key; there is no asymmetric signature and no key-set address.
 - No operation says what the calling session may do, so a client cannot disable an action its principal is not granted.
 - No person can sign up as a record with table and field permissions.
 
-Reading the authority is built: `access-read`, since 2026-12-11.
+Reading the authority is built: `access-read`, since 2026-12-11. So is changing roles, the roles a principal holds and whether a principal may sign in: `access-preview` and `access-apply`, the same day. Adding or removing a principal, rotating a credential and changing an issuer or a binding are not.
 
 ## Impact
 

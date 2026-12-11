@@ -195,6 +195,12 @@ use OperationFamily as F;
 
 /// Sorted by operation identifier, the order of the endpoint catalogue.
 const OPERATION_REFERENCES: &[(&str, OperationReference)] = &[
+    ("access-apply", reference(F::IdentityAndControl,
+        "Change who may do what, as one step",
+        "Applies the changes in order to the access at expected_revision and stores the result as the next revision: a role added, replaced or removed, the roles a principal holds, and whether a principal may sign in. All of them are stored or none. Refused: a revision that is no longer current (conflict), a principal or role that does not exist, removing a role still held or inherited, and any result in which the caller could no longer administer access. Requires SecurityAdmin. No credential is read or changed.")),
+    ("access-preview", reference(F::IdentityAndControl,
+        "Show the access a set of changes would leave, storing nothing",
+        "Takes the same request as access-apply and answers the access as the changes would leave it, with applied false. Every refusal of access-apply is given here first. Requires SecurityAdmin.")),
     ("access-read", reference(F::IdentityAndControl,
         "Read who may sign in and what they may do",
         "Returns the instance's access at its current policy revision: every principal with its kind, validity window, roles and grants; every role with the roles it inherits; every sign-in binding from a token identity to a principal; and every token issuer. No credential or signing-key digest is returned. Requires SecurityRead. An instance whose security was never initialized answers enforced false and empty lists.")),

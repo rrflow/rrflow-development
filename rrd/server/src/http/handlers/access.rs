@@ -1,5 +1,5 @@
 use super::super::*;
-use rrd_contract::ReadAccess;
+use rrd_contract::{ChangeAccess, ReadAccess};
 
 impl AppState {
     pub(in crate::http) fn read_access(
@@ -24,6 +24,52 @@ impl AppState {
                         envelope.context.operation_id.as_str(),
                     )
                     .map_err(api_error)
+            },
+        )
+    }
+
+    pub(in crate::http) fn change_access(
+        &self,
+        headers: &HeaderMap,
+        body: &[u8],
+        now: u64,
+        apply: bool,
+    ) -> HttpResponse {
+        self.with_authenticated_envelope::<ChangeAccess, _, _>(
+            headers,
+            body,
+            now,
+            if apply {
+                RrdOperation::SecurityAdmin
+            } else {
+                RrdOperation::SecurityPreview
+            },
+            None,
+            |envelope, session, token| {
+                let (request_id, operation_id) = (
+                    envelope.context.request_id.as_str(),
+                    envelope.context.operation_id.as_str(),
+                );
+                if apply {
+                    self.service.apply_access_change(
+                        session,
+                        token,
+                        &envelope.payload,
+                        now,
+                        request_id,
+                        operation_id,
+                    )
+                } else {
+                    self.service.preview_access_change(
+                        session,
+                        token,
+                        &envelope.payload,
+                        now,
+                        request_id,
+                        operation_id,
+                    )
+                }
+                .map_err(api_error)
             },
         )
     }

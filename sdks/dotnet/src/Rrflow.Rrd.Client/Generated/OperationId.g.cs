@@ -1,9 +1,11 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: 8ec405563b894b94555e0cc9ba3ea2af39e128cbd3d1b2813d28e1d995926047
+// OpenAPI SHA-256: 124cf97fa669774f7e7bfbddd5c9e2ca6c230ec82be3c8d8f8a37cad9d5f6a74
 namespace Rrflow.Rrd;
 
 public enum OperationId
 {
+    AccessApply,
+    AccessPreview,
     AccessRead,
     AttunementCancel,
     AttunementJobList,
@@ -115,11 +117,13 @@ public sealed record Endpoint(
 
 public static class EndpointCatalog
 {
-    public const string OpenApiDocumentSha256 = "8ec405563b894b94555e0cc9ba3ea2af39e128cbd3d1b2813d28e1d995926047";
-    public const int Count = 93;
+    public const string OpenApiDocumentSha256 = "124cf97fa669774f7e7bfbddd5c9e2ca6c230ec82be3c8d8f8a37cad9d5f6a74";
+    public const int Count = 95;
 
     public static Endpoint Get(OperationId operation) => operation switch
     {
+        OperationId.AccessApply => new("access-apply", "POST", "/v1/access/apply", Authentication.SessionBearer, true),
+        OperationId.AccessPreview => new("access-preview", "POST", "/v1/access/preview", Authentication.SessionBearer, false),
         OperationId.AccessRead => new("access-read", "POST", "/v1/access/read", Authentication.SessionBearer, false),
         OperationId.AttunementCancel => new("attunement-cancel", "POST", "/v1/attunement/cancel", Authentication.SessionBearer, true),
         OperationId.AttunementJobList => new("attunement-job-list", "POST", "/v1/attunement/jobs/list", Authentication.SessionBearer, false),

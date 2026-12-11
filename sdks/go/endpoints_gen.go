@@ -2,13 +2,15 @@
 
 package rrd
 
-// OpenAPI SHA-256: 8ec405563b894b94555e0cc9ba3ea2af39e128cbd3d1b2813d28e1d995926047
+// OpenAPI SHA-256: 124cf97fa669774f7e7bfbddd5c9e2ca6c230ec82be3c8d8f8a37cad9d5f6a74
 
-const EndpointOpenAPIDocumentSHA256 = "8ec405563b894b94555e0cc9ba3ea2af39e128cbd3d1b2813d28e1d995926047"
+const EndpointOpenAPIDocumentSHA256 = "124cf97fa669774f7e7bfbddd5c9e2ca6c230ec82be3c8d8f8a37cad9d5f6a74"
 
 type OperationID string
 
 const (
+	OperationAccessApply                  OperationID = "access-apply"
+	OperationAccessPreview                OperationID = "access-preview"
 	OperationAccessRead                   OperationID = "access-read"
 	OperationAttunementCancel             OperationID = "attunement-cancel"
 	OperationAttunementJobList            OperationID = "attunement-job-list"
@@ -105,6 +107,8 @@ const (
 )
 
 var endpoints = map[OperationID]Endpoint{
+	OperationAccessApply:                  {Method: "POST", Path: "/v1/access/apply", Authentication: "session_bearer", Mutation: true},
+	OperationAccessPreview:                {Method: "POST", Path: "/v1/access/preview", Authentication: "session_bearer", Mutation: false},
 	OperationAccessRead:                   {Method: "POST", Path: "/v1/access/read", Authentication: "session_bearer", Mutation: false},
 	OperationAttunementCancel:             {Method: "POST", Path: "/v1/attunement/cancel", Authentication: "session_bearer", Mutation: true},
 	OperationAttunementJobList:            {Method: "POST", Path: "/v1/attunement/jobs/list", Authentication: "session_bearer", Mutation: false},

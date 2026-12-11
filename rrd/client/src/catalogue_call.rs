@@ -187,6 +187,46 @@ impl ValidatedOperation for crate::operations::FunctionCatalogueRead {
     }
 }
 
+impl ValidatedOperation for crate::operations::AccessApply {
+    fn validate_request(request: &Self::Request) -> rrd_contract::Result<()> {
+        request.validate()
+    }
+
+    /// The stored access is the next revision.
+    fn validate_response(
+        request: &Self::Request,
+        response: &Self::Response,
+    ) -> rrd_contract::Result<()> {
+        response.validate()?;
+        if !response.applied || response.access.revision != request.expected_revision + 1 {
+            return Err(rrd_contract::ContractError(
+                "the answer is not the next revision of the access that was asked about".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
+impl ValidatedOperation for crate::operations::AccessPreview {
+    fn validate_request(request: &Self::Request) -> rrd_contract::Result<()> {
+        request.validate()
+    }
+
+    /// A preview is the next revision, not stored.
+    fn validate_response(
+        request: &Self::Request,
+        response: &Self::Response,
+    ) -> rrd_contract::Result<()> {
+        response.validate()?;
+        if response.applied || response.access.revision != request.expected_revision + 1 {
+            return Err(rrd_contract::ContractError(
+                "the answer is not the next revision of the access that was asked about".into(),
+            ));
+        }
+        Ok(())
+    }
+}
+
 impl ValidatedOperation for crate::operations::AccessRead {
     fn validate_request(_: &Self::Request) -> rrd_contract::Result<()> {
         Ok(())

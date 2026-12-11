@@ -1,8 +1,10 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: 8ec405563b894b94555e0cc9ba3ea2af39e128cbd3d1b2813d28e1d995926047
+// OpenAPI SHA-256: 124cf97fa669774f7e7bfbddd5c9e2ca6c230ec82be3c8d8f8a37cad9d5f6a74
 package io.rrflow.rrd;
 
 public enum OperationId {
+    ACCESS_APPLY("access-apply", "POST", "/v1/access/apply", Authentication.SESSION_BEARER, true),
+    ACCESS_PREVIEW("access-preview", "POST", "/v1/access/preview", Authentication.SESSION_BEARER, false),
     ACCESS_READ("access-read", "POST", "/v1/access/read", Authentication.SESSION_BEARER, false),
     ATTUNEMENT_CANCEL("attunement-cancel", "POST", "/v1/attunement/cancel", Authentication.SESSION_BEARER, true),
     ATTUNEMENT_JOB_LIST("attunement-job-list", "POST", "/v1/attunement/jobs/list", Authentication.SESSION_BEARER, false),
@@ -97,7 +99,7 @@ public enum OperationId {
     VECTOR_QUANTIZATION_RETIRE("vector-quantization-retire", "POST", "/v1/vector/quantizations/retire", Authentication.SESSION_BEARER, true),
     VECTOR_SEARCH("vector-search", "POST", "/v1/vector/search", Authentication.SESSION_BEARER, false);
 
-    static final String OPENAPI_DOCUMENT_SHA256 = "8ec405563b894b94555e0cc9ba3ea2af39e128cbd3d1b2813d28e1d995926047";
+    static final String OPENAPI_DOCUMENT_SHA256 = "124cf97fa669774f7e7bfbddd5c9e2ca6c230ec82be3c8d8f8a37cad9d5f6a74";
 
     public enum Authentication { PUBLIC, API_KEY, SESSION_BEARER }
 
