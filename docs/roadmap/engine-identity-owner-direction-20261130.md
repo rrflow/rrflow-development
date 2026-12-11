@@ -582,6 +582,20 @@ Told that 71 unused upstream declarations had been removed from Connectome, the 
 | "IF ITS UNIQUE TO SURREAL UI ITS UNIQUE TO CONNECTOME IF ITS SOMETHING THAT NEEDS TO DRIVFE RRFLOW GET IT … IN THE ENGINE" | The rule for where a missing feature is authored: interface only, in Connectome; anything that must drive RRFlow, in the engine first | Applied first to Functions, the feature with the most missing rows in Connectome's ledger (32 of 38 said the engine cannot do it). Read: the engine already implemented the function catalogue and sandboxed JavaScript and WebAssembly execution with their own permissions, and had no public operation for them, so no client could reach them |
 | "AUTHOR THIS … NATIVELY GETTING THESE FEATURES AND FUNCTIONS AUTHORED AS RRFLOW" | The missing features are built, on RRFlow's own capabilities | Built in the engine: `function-catalogue-read`, `function-catalogue-replace` and `function-execute`, in the catalogue, the server, the Rust client and every SDK's operation list. One test publishes a real function over HTTP, reads it back, runs it and gets the expected output. Not built: the Functions screen in Connectome; authentication, migration, monitor and mini embed |
 
+### The owner's direction of 2026-12-11: the conversion is planned by taxonomy
+
+The owner asked whether the inherited client is fully authored as RRFlow, and was told that 85 of its 348 capabilities wait on the engine. The owner's words:
+
+> 'that is a massive problem that needs to be taken serious that truly planned out that results in well organized code, files and folders properly and clearly self-describing names that properly nest properly under existing boundaries properly grouped by taxonomy
+
+| The owner's words | What it settles | After the package that carries this entry |
+|---|---|---|
+| "truly planned out" | The engine work the conversion waits on is planned as a whole before more of it is built piece by piece | The [plan](connectome-conversion-engine-packages-engineering-plan.md) groups all 73 rows blocked today (85 less the 12 the Functions view moved on 2026-12-11) into eight subjects, with packages and an order. Nothing in it is built |
+| "properly nest properly under existing boundaries" | A capability is built in the component that already owns its subject; no new crate or folder is invented for it | The plan names the existing files of each boundary and proposes each new file beside them. Connectome's feature folders have no place in the framework yet; the plan makes naming them its first package |
+| "clearly self-describing names", "properly grouped by taxonomy" | Files, folders and operations are named for their subject and grouped by it | The plan's file and operation names are proposals, confirmed in each package's change brief |
+
+The 58 partial rows of the ledger are not yet sorted into interface work and engine work.
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -704,6 +718,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Twenty-fourth change, 2026-12-11: the engine work Connectome's conversion waits on is planned as a whole, grouped by subject and placed in existing boundaries, in the [conversion engine-packages plan](connectome-conversion-engine-packages-engineering-plan.md). No status changes.
 - Twenty-third change, 2026-12-10: a missing feature is authored in Connectome when it is interface only and in the engine first when it must drive RRFlow; functions are the first, as three public operations. The [capability coverage record](../reference/components/capability-coverage.json) no longer says user-defined functions are missing.
 - Twenty-second change, 2026-12-10: a project is attached to a running process by a proposal anyone may make and an approval that is the operator's. [Server](../reference/protocol/server.md#attaching-a-project-while-the-process-runs) describes it.
 - Twenty-first change, 2026-12-10: the engine is given what a Connectome view needs before the view is re-authored. [Server](../reference/protocol/server.md), the [installed lifecycle](../reference/deployment/installed-lifecycle.md) and [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md) say that `rrflow serve` serves several projects.
