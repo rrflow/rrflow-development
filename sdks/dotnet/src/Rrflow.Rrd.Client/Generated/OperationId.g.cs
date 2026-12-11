@@ -1,5 +1,5 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: afeab6002f0c0b94a273d4764cf2291690400b590ea13d5af783596ead357fb3
+// OpenAPI SHA-256: c63ede1fc2c3775e4502d84c7863f60ad6a2033361f84fd3cbb26204de205dfd
 namespace Rrflow.Rrd;
 
 public enum OperationId
@@ -42,6 +42,7 @@ public enum OperationId
     FunctionCatalogueRead,
     FunctionCatalogueReplace,
     FunctionExecute,
+    FunctionRuntimeRead,
     HealthLive,
     HealthReady,
     KnowledgeTreeList,
@@ -113,8 +114,8 @@ public sealed record Endpoint(
 
 public static class EndpointCatalog
 {
-    public const string OpenApiDocumentSha256 = "afeab6002f0c0b94a273d4764cf2291690400b590ea13d5af783596ead357fb3";
-    public const int Count = 91;
+    public const string OpenApiDocumentSha256 = "c63ede1fc2c3775e4502d84c7863f60ad6a2033361f84fd3cbb26204de205dfd";
+    public const int Count = 92;
 
     public static Endpoint Get(OperationId operation) => operation switch
     {
@@ -156,6 +157,7 @@ public static class EndpointCatalog
         OperationId.FunctionCatalogueRead => new("function-catalogue-read", "POST", "/v1/functions/catalogue/read", Authentication.SessionBearer, false),
         OperationId.FunctionCatalogueReplace => new("function-catalogue-replace", "POST", "/v1/functions/catalogue/replace", Authentication.SessionBearer, true),
         OperationId.FunctionExecute => new("function-execute", "POST", "/v1/functions/execute", Authentication.SessionBearer, true),
+        OperationId.FunctionRuntimeRead => new("function-runtime-read", "POST", "/v1/functions/runtimes/read", Authentication.SessionBearer, false),
         OperationId.HealthLive => new("health-live", "GET", "/v1/health/live", Authentication.Public, false),
         OperationId.HealthReady => new("health-ready", "GET", "/v1/health/ready", Authentication.Public, false),
         OperationId.KnowledgeTreeList => new("knowledge-tree-list", "POST", "/v1/knowledge/trees/list", Authentication.SessionBearer, false),

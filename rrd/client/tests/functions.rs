@@ -1,12 +1,15 @@
 //! The public function operations: a real function published, read and run over HTTP.
 //! Uses only this test's temporary installed engram; nothing outside it is called.
 
-use rrd_client::operations::{FunctionCatalogueRead, FunctionCatalogueReplace, FunctionExecute};
+use rrd_client::operations::{
+    FunctionCatalogueRead, FunctionCatalogueReplace, FunctionExecute, FunctionRuntimeRead,
+};
 use rrd_client::{ClientConfig, Error, RequestOptions, RrdClient, Session};
 use rrd_contract::{
     CanonicalId, CreateSession, ErrorCode, ExecuteFunction, FunctionCatalogue,
-    InstallationManagedPathKind, InstallationTargetKind, ListFunctionCatalogue, QueryValue,
-    ReplaceFunctionCatalogue, ResourceId, ResourceKind, ResourcePath, SessionLimits,
+    InstallationManagedPathKind, InstallationTargetKind, ListFunctionCatalogue,
+    ListFunctionRuntimes, QueryValue, ReplaceFunctionCatalogue, ResourceId, ResourceKind,
+    ResourcePath, SessionLimits,
 };
 use rrd_engine::RrdEngine;
 use rrd_server::RrdHttpServer;
@@ -208,6 +211,7 @@ async fn a_function_is_published_read_and_run_through_the_public_operations() {
             "/v1/functions/catalogue/replace",
         ),
         ("function-execute", "/v1/functions/execute"),
+        ("function-runtime-read", "/v1/functions/runtimes/read"),
     ] {
         let endpoint = catalogue
             .endpoints
@@ -220,6 +224,45 @@ async fn a_function_is_published_read_and_run_through_the_public_operations() {
     let owner = session(&client, "function-owner", "test-owner-key").await;
     let reader = session(&client, "function-reader", "test-reader-key").await;
     let denied = session(&client, "function-denied", "test-denied-key").await;
+
+    // The engine says which runtimes a function may name. What it lists is
+    // exactly what the fixture's function carries, so a client that reads
+    // this can write a function the engine accepts.
+    let runtimes = client
+        .call_operation::<FunctionRuntimeRead>(
+            &reader,
+            ListFunctionRuntimes {},
+            read_options("runtimes"),
+        )
+        .await
+        .unwrap();
+    assert_eq!(runtimes.runtimes.len(), 2);
+    assert_eq!(
+        runtimes.max_input_bytes as usize,
+        rrd_contract::MAX_FUNCTION_INPUT_BYTES
+    );
+    let written = &fixture.catalogue.functions[&fixture.execute.function_id].runtime;
+    let listed = runtimes
+        .runtimes
+        .iter()
+        .find(|runtime| runtime.runtime == written.kind())
+        .expect("the engine lists the fixture function's runtime");
+    assert_eq!(&listed.runtime_profile, written.runtime_profile());
+    assert_eq!(listed.runtime_build_sha256, written.runtime_build_sha256());
+    let artifact = &fixture.catalogue.artifacts[written.artifact_sha256()];
+    assert_eq!(listed.artifact_media_type, artifact.media_type);
+    assert!(artifact.byte_length <= listed.max_artifact_bytes);
+    assert_code(
+        client
+            .call_operation::<FunctionRuntimeRead>(
+                &denied,
+                ListFunctionRuntimes {},
+                read_options("denied-runtimes"),
+            )
+            .await
+            .unwrap_err(),
+        ErrorCode::PermissionDenied,
+    );
 
     // A project with no functions has an empty catalogue at revision 0.
     let empty = client

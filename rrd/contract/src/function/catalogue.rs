@@ -297,3 +297,58 @@ impl FunctionExecutionResult {
         Ok(())
     }
 }
+
+/// The request for the function runtimes this engine can run.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ListFunctionRuntimes {}
+
+/// One runtime a function may name. A definition is accepted only when its
+/// `runtime_profile` and `runtime_build_sha256` are exactly these, so a client
+/// reads them here before it writes a function.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FunctionRuntimeDescriptor {
+    pub runtime: FunctionRuntimeKind,
+    pub runtime_profile: CanonicalId,
+    pub runtime_build_sha256: String,
+    /// What a function's artifact for this runtime holds.
+    pub artifact_media_type: FunctionArtifactMediaType,
+    /// The largest artifact this runtime accepts, in bytes.
+    pub max_artifact_bytes: u32,
+}
+
+/// The runtimes this engine can run, and the bounds every function is held to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FunctionRuntimeCatalogue {
+    pub contract_version: u16,
+    pub runtimes: Vec<FunctionRuntimeDescriptor>,
+    pub max_functions: u32,
+    pub max_input_bytes: u32,
+    pub max_output_bytes: u32,
+}
+
+impl FunctionRuntimeCatalogue {
+    pub fn validate(&self) -> Result<()> {
+        if self.contract_version != FUNCTION_CONTRACT_VERSION {
+            return invalid("unsupported function contract version");
+        }
+        let mut kinds = Vec::new();
+        for runtime in &self.runtimes {
+            validate_sha256(&runtime.runtime_build_sha256, "function runtime build")?;
+            if runtime.max_artifact_bytes == 0 || kinds.contains(&runtime.runtime) {
+                return invalid("function runtimes must be distinct and accept an artifact");
+            }
+            let expected = match runtime.runtime {
+                FunctionRuntimeKind::JavaScriptEs2020 => FunctionArtifactMediaType::JavaScriptUtf8,
+                FunctionRuntimeKind::WebAssemblyV1 => FunctionArtifactMediaType::WebAssemblyBinary,
+            };
+            if runtime.artifact_media_type != expected {
+                return invalid("function runtime names the wrong artifact media type");
+            }
+            kinds.push(runtime.runtime);
+        }
+        Ok(())
+    }
+}

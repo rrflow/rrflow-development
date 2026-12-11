@@ -17,6 +17,13 @@ operations! {
         FunctionCatalogueWrite,
         ReplaceFunctionCatalogue => FunctionCatalogue,
         KeyedMutation;
+    FunctionRuntimeRead = "function-runtime-read",
+        Post "/v1/functions/runtimes/read",
+        SessionBearer,
+        false,
+        FunctionCatalogueRead,
+        ListFunctionRuntimes => FunctionRuntimeCatalogue,
+        Read;
     FunctionExecute = "function-execute",
         Post "/v1/functions/execute",
         SessionBearer,

@@ -1,6 +1,6 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: afeab6002f0c0b94a273d4764cf2291690400b590ea13d5af783596ead357fb3
-export const ENDPOINT_OPENAPI_DOCUMENT_SHA256 = "afeab6002f0c0b94a273d4764cf2291690400b590ea13d5af783596ead357fb3" as const;
+// OpenAPI SHA-256: c63ede1fc2c3775e4502d84c7863f60ad6a2033361f84fd3cbb26204de205dfd
+export const ENDPOINT_OPENAPI_DOCUMENT_SHA256 = "c63ede1fc2c3775e4502d84c7863f60ad6a2033361f84fd3cbb26204de205dfd" as const;
 
 export const endpoints = {
   "attunement-cancel": {
@@ -236,6 +236,12 @@ export const endpoints = {
     "path": "/v1/functions/execute",
     "authentication": "session_bearer",
     "mutation": true
+  },
+  "function-runtime-read": {
+    "method": "POST",
+    "path": "/v1/functions/runtimes/read",
+    "authentication": "session_bearer",
+    "mutation": false
   },
   "health-live": {
     "method": "GET",

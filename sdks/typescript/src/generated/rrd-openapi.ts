@@ -1,4 +1,4 @@
-// OpenAPI SHA-256: afeab6002f0c0b94a273d4764cf2291690400b590ea13d5af783596ead357fb3
+// OpenAPI SHA-256: c63ede1fc2c3775e4502d84c7863f60ad6a2033361f84fd3cbb26204de205dfd
 export interface paths {
     "/v1/attunement/cancel": {
         parameters: {
@@ -774,6 +774,26 @@ export interface paths {
          * @description Runs function_id from the current catalogue on input in its sandbox, within the function's own limits, and returns a sealed receipt: the catalogue revision and digests of the definition, artifact, input and output, the output value, and the fuel and interrupts used. The input and output are checked against the function's schemas. A repeat of the same request returns the stored receipt without running again; the same identifiers with another input are refused. Requires FunctionExecute and an idempotency key.
          */
         post: operations["function-execute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/functions/runtimes/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read the function runtimes this engine can run
+         * @description Returns each runtime a function may name, with the exact runtime_profile and runtime_build_sha256 a definition must carry, the media type and largest size of its artifact, and the bounds on the number of functions and on an input and an output. A function that names any other profile or build is refused when it is published. Requires FunctionCatalogueRead.
+         */
+        post: operations["function-runtime-read"];
         delete?: never;
         options?: never;
         head?: never;
@@ -34397,6 +34417,181 @@ export interface operations {
                                      */
                                     runtime_profile: string;
                                 };
+                            };
+                            /** @constant */
+                            status: "ok";
+                        } | {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_argument" | "not_found" | "already_exists" | "conflict" | "failed_precondition" | "unauthenticated" | "permission_denied" | "resource_exhausted" | "deadline_exceeded" | "cancelled" | "unavailable" | "corruption" | "unsupported_version" | "internal";
+                                details?: {
+                                    [key: string]: string;
+                                };
+                                message: string;
+                                retryable: boolean;
+                            };
+                            /** @constant */
+                            status: "error";
+                        };
+                        protocol: string;
+                        /** Format: uint16 */
+                        protocol_version: number;
+                        request_id: string;
+                    };
+                };
+            };
+        };
+    };
+    "function-runtime-read": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-RRD-Session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    context: {
+                        /** Format: uint64 */
+                        deadline_unix_ms?: number | null;
+                        idempotency_key?: string | null;
+                        operation_id: string;
+                        request_id: string;
+                    };
+                    /** @description The request for the function runtimes this engine can run. */
+                    payload: Record<string, never>;
+                    protocol: string;
+                    /** Format: uint16 */
+                    protocol_version: number;
+                    /**
+                     * @description A fully explicit hierarchical identity. No field is inferred from process
+                     *     cwd, connection state, or a human label.
+                     */
+                    resource: {
+                        segments: {
+                            /**
+                             * @description A canonical public identifier component.
+                             *
+                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                             *     labels are separate data and may use arbitrary Unicode.
+                             */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "organization" | "engram" | "project" | "instance" | "tenant" | "namespace" | "database" | "table" | "collection" | "record" | "point" | "relation" | "alias" | "cluster" | "node" | "shard" | "replica" | "segment" | "transaction" | "snapshot" | "backup" | "operation";
+                        }[];
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Typed RRD response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation_id: string;
+                        outcome: {
+                            /** @description The runtimes this engine can run, and the bounds every function is held to. */
+                            payload: {
+                                /** Format: uint16 */
+                                contract_version: number;
+                                /** Format: uint32 */
+                                max_functions: number;
+                                /** Format: uint32 */
+                                max_input_bytes: number;
+                                /** Format: uint32 */
+                                max_output_bytes: number;
+                                runtimes: {
+                                    /**
+                                     * @description What a function's artifact for this runtime holds.
+                                     * @enum {string}
+                                     */
+                                    artifact_media_type: "java_script_utf8" | "web_assembly_binary";
+                                    /**
+                                     * Format: uint32
+                                     * @description The largest artifact this runtime accepts, in bytes.
+                                     */
+                                    max_artifact_bytes: number;
+                                    /** @enum {string} */
+                                    runtime: "java_script_es2020" | "web_assembly_v1";
+                                    runtime_build_sha256: string;
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    runtime_profile: string;
+                                }[];
+                            };
+                            /** @constant */
+                            status: "ok";
+                        } | {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_argument" | "not_found" | "already_exists" | "conflict" | "failed_precondition" | "unauthenticated" | "permission_denied" | "resource_exhausted" | "deadline_exceeded" | "cancelled" | "unavailable" | "corruption" | "unsupported_version" | "internal";
+                                details?: {
+                                    [key: string]: string;
+                                };
+                                message: string;
+                                retryable: boolean;
+                            };
+                            /** @constant */
+                            status: "error";
+                        };
+                        protocol: string;
+                        /** Format: uint16 */
+                        protocol_version: number;
+                        request_id: string;
+                    };
+                };
+            };
+            /** @description Typed RRD error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation_id: string;
+                        outcome: {
+                            /** @description The runtimes this engine can run, and the bounds every function is held to. */
+                            payload: {
+                                /** Format: uint16 */
+                                contract_version: number;
+                                /** Format: uint32 */
+                                max_functions: number;
+                                /** Format: uint32 */
+                                max_input_bytes: number;
+                                /** Format: uint32 */
+                                max_output_bytes: number;
+                                runtimes: {
+                                    /**
+                                     * @description What a function's artifact for this runtime holds.
+                                     * @enum {string}
+                                     */
+                                    artifact_media_type: "java_script_utf8" | "web_assembly_binary";
+                                    /**
+                                     * Format: uint32
+                                     * @description The largest artifact this runtime accepts, in bytes.
+                                     */
+                                    max_artifact_bytes: number;
+                                    /** @enum {string} */
+                                    runtime: "java_script_es2020" | "web_assembly_v1";
+                                    runtime_build_sha256: string;
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    runtime_profile: string;
+                                }[];
                             };
                             /** @constant */
                             status: "ok";
