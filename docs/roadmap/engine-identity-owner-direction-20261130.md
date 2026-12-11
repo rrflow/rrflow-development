@@ -596,6 +596,18 @@ The owner asked whether the inherited client is fully authored as RRFlow, and wa
 
 The 58 partial rows of the ledger are not yet sorted into interface work and engine work.
 
+### The owner's direction of 2026-12-11: work off the latest; the checks came too early
+
+After being told that the engine's checkout pinned Connectome one merge behind and that three packages were waiting on their checks, the owner wrote:
+
+> we need to be working at all times off the latest this is causing such af ucking mess it feels like and why i felt this was too much CI too early when we do not even have a fucking release yet
+
+| The owner's words | What it settles | After the package that carries this entry |
+|---|---|---|
+| "working at all times off the latest" | Each repository works against the other's newest `main`, not a commit left behind | Measured on 2026-12-11: the engine pinned Connectome at `c9bd1d7e` while Connectome `main` was `d6a94d58` (one merge behind); Connectome pinned the engine at `0e4a9b52a` while engine `main` was `c4a889419` (two merges behind, both documentation). This package pins Connectome at `d6a94d58`. The two pins are still moved by hand, one pull request each way |
+| "too much CI too early when we do not even have a … release yet" | The owner judges the checks heavier than a pre-release needs | Measured the same day: an engine code pull request's gate took 16 to 18 minutes on its last four runs and a documentation one 2; a Connectome pull request took 13 to 18. One engine capability reaching a Connectome screen is three pull requests (engine, Connectome with its engine pin, the engine's Connectome pin) and three gates. Nothing is removed by this package; which checks go is the owner's to say |
+
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -718,6 +730,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Twenty-fifth change, 2026-12-11: the owner's words on working off the latest and on the weight of the checks are recorded with the measured drift and gate times; Connectome is pinned at `d6a94d58`. No rule or check changes.
 - Twenty-fourth change, 2026-12-11: the engine work Connectome's conversion waits on is planned as a whole, grouped by subject and placed in existing boundaries, in the [conversion engine-packages plan](connectome-conversion-engine-packages-engineering-plan.md). No status changes.
 - Twenty-third change, 2026-12-10: a missing feature is authored in Connectome when it is interface only and in the engine first when it must drive RRFlow; functions are the first, as three public operations. The [capability coverage record](../reference/components/capability-coverage.json) no longer says user-defined functions are missing.
 - Twenty-second change, 2026-12-10: a project is attached to a running process by a proposal anyone may make and an approval that is the operator's. [Server](../reference/protocol/server.md#attaching-a-project-while-the-process-runs) describes it.
