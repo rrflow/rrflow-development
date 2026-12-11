@@ -1,4 +1,4 @@
-// OpenAPI SHA-256: c63ede1fc2c3775e4502d84c7863f60ad6a2033361f84fd3cbb26204de205dfd
+// OpenAPI SHA-256: 9ad70dd2de888672b6b3a9194cd31419aee6244eb21a8ac3b4393756783a192d
 export interface paths {
     "/v1/attunement/cancel": {
         parameters: {
@@ -1844,6 +1844,50 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** FunctionValueShape */
+        FunctionValueShape: {
+            /** @constant */
+            shape: "canonical_value_v1";
+        } | {
+            /** @constant */
+            shape: "null";
+        } | {
+            /** @constant */
+            shape: "boolean";
+        } | {
+            /** @constant */
+            shape: "integer";
+        } | {
+            /** @constant */
+            shape: "unsigned";
+        } | {
+            /** @constant */
+            shape: "decimal";
+        } | {
+            /** Format: uint32 */
+            max_bytes: number;
+            /** @constant */
+            shape: "string";
+        } | {
+            /** @constant */
+            shape: "digest";
+        } | {
+            items: components["schemas"]["FunctionValueShape"];
+            /** Format: uint32 */
+            max_items: number;
+            /** @constant */
+            shape: "list";
+        } | {
+            allow_additional_properties: boolean;
+            /** @default {} */
+            properties: {
+                [key: string]: components["schemas"]["FunctionValueShape"];
+            };
+            /** @default [] */
+            required: string[];
+            /** @constant */
+            shape: "object";
+        };
         /** QueryValue */
         QueryValue: {
             /** @constant */
@@ -1929,15 +1973,15 @@ export interface components {
             /** @constant */
             kind: "condition";
         } | {
-            filters: components["schemas"]["QueryValue"][];
+            filters: components["schemas"]["VectorPayloadFilter"][];
             /** @constant */
             kind: "all";
         } | {
-            filters: components["schemas"]["QueryValue"][];
+            filters: components["schemas"]["VectorPayloadFilter"][];
             /** @constant */
             kind: "any";
         } | {
-            filter: components["schemas"]["QueryValue"];
+            filter: components["schemas"]["VectorPayloadFilter"];
             /** @constant */
             kind: "not";
         });
@@ -32490,7 +32534,7 @@ export interface operations {
                                                 /** @constant */
                                                 shape: "digest";
                                             } | {
-                                                items: paths["/v1/functions/catalogue/read"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                items: components["schemas"]["FunctionValueShape"];
                                                 /** Format: uint32 */
                                                 max_items: number;
                                                 /** @constant */
@@ -32499,7 +32543,7 @@ export interface operations {
                                                 allow_additional_properties: boolean;
                                                 /** @default {} */
                                                 properties: {
-                                                    [key: string]: paths["/v1/functions/catalogue/read"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                    [key: string]: components["schemas"]["FunctionValueShape"];
                                                 };
                                                 /** @default [] */
                                                 required: string[];
@@ -32566,7 +32610,7 @@ export interface operations {
                                                 /** @constant */
                                                 shape: "digest";
                                             } | {
-                                                items: paths["/v1/functions/catalogue/read"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                items: components["schemas"]["FunctionValueShape"];
                                                 /** Format: uint32 */
                                                 max_items: number;
                                                 /** @constant */
@@ -32575,7 +32619,7 @@ export interface operations {
                                                 allow_additional_properties: boolean;
                                                 /** @default {} */
                                                 properties: {
-                                                    [key: string]: paths["/v1/functions/catalogue/read"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                    [key: string]: components["schemas"]["FunctionValueShape"];
                                                 };
                                                 /** @default [] */
                                                 required: string[];
@@ -32688,51 +32732,6 @@ export interface operations {
                         /** Format: uint16 */
                         protocol_version: number;
                         request_id: string;
-                        $defs: {
-                            FunctionValueShape: {
-                                /** @constant */
-                                shape: "canonical_value_v1";
-                            } | {
-                                /** @constant */
-                                shape: "null";
-                            } | {
-                                /** @constant */
-                                shape: "boolean";
-                            } | {
-                                /** @constant */
-                                shape: "integer";
-                            } | {
-                                /** @constant */
-                                shape: "unsigned";
-                            } | {
-                                /** @constant */
-                                shape: "decimal";
-                            } | {
-                                /** Format: uint32 */
-                                max_bytes: number;
-                                /** @constant */
-                                shape: "string";
-                            } | {
-                                /** @constant */
-                                shape: "digest";
-                            } | {
-                                items: paths["/v1/functions/catalogue/read"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
-                                /** Format: uint32 */
-                                max_items: number;
-                                /** @constant */
-                                shape: "list";
-                            } | {
-                                allow_additional_properties: boolean;
-                                /** @default {} */
-                                properties: {
-                                    [key: string]: paths["/v1/functions/catalogue/read"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
-                                };
-                                /** @default [] */
-                                required: string[];
-                                /** @constant */
-                                shape: "object";
-                            };
-                        };
                     };
                 };
             };
@@ -32805,7 +32804,7 @@ export interface operations {
                                                 /** @constant */
                                                 shape: "digest";
                                             } | {
-                                                items: paths["/v1/functions/catalogue/read"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                items: components["schemas"]["FunctionValueShape"];
                                                 /** Format: uint32 */
                                                 max_items: number;
                                                 /** @constant */
@@ -32814,7 +32813,7 @@ export interface operations {
                                                 allow_additional_properties: boolean;
                                                 /** @default {} */
                                                 properties: {
-                                                    [key: string]: paths["/v1/functions/catalogue/read"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                    [key: string]: components["schemas"]["FunctionValueShape"];
                                                 };
                                                 /** @default [] */
                                                 required: string[];
@@ -32881,7 +32880,7 @@ export interface operations {
                                                 /** @constant */
                                                 shape: "digest";
                                             } | {
-                                                items: paths["/v1/functions/catalogue/read"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                items: components["schemas"]["FunctionValueShape"];
                                                 /** Format: uint32 */
                                                 max_items: number;
                                                 /** @constant */
@@ -32890,7 +32889,7 @@ export interface operations {
                                                 allow_additional_properties: boolean;
                                                 /** @default {} */
                                                 properties: {
-                                                    [key: string]: paths["/v1/functions/catalogue/read"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                    [key: string]: components["schemas"]["FunctionValueShape"];
                                                 };
                                                 /** @default [] */
                                                 required: string[];
@@ -33003,51 +33002,6 @@ export interface operations {
                         /** Format: uint16 */
                         protocol_version: number;
                         request_id: string;
-                        $defs: {
-                            FunctionValueShape: {
-                                /** @constant */
-                                shape: "canonical_value_v1";
-                            } | {
-                                /** @constant */
-                                shape: "null";
-                            } | {
-                                /** @constant */
-                                shape: "boolean";
-                            } | {
-                                /** @constant */
-                                shape: "integer";
-                            } | {
-                                /** @constant */
-                                shape: "unsigned";
-                            } | {
-                                /** @constant */
-                                shape: "decimal";
-                            } | {
-                                /** Format: uint32 */
-                                max_bytes: number;
-                                /** @constant */
-                                shape: "string";
-                            } | {
-                                /** @constant */
-                                shape: "digest";
-                            } | {
-                                items: paths["/v1/functions/catalogue/read"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
-                                /** Format: uint32 */
-                                max_items: number;
-                                /** @constant */
-                                shape: "list";
-                            } | {
-                                allow_additional_properties: boolean;
-                                /** @default {} */
-                                properties: {
-                                    [key: string]: paths["/v1/functions/catalogue/read"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
-                                };
-                                /** @default [] */
-                                required: string[];
-                                /** @constant */
-                                shape: "object";
-                            };
-                        };
                     };
                 };
             };
@@ -33133,7 +33087,7 @@ export interface operations {
                                             /** @constant */
                                             shape: "digest";
                                         } | {
-                                            items: paths["/v1/functions/catalogue/replace"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                            items: components["schemas"]["FunctionValueShape"];
                                             /** Format: uint32 */
                                             max_items: number;
                                             /** @constant */
@@ -33142,7 +33096,7 @@ export interface operations {
                                             allow_additional_properties: boolean;
                                             /** @default {} */
                                             properties?: {
-                                                [key: string]: paths["/v1/functions/catalogue/replace"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                [key: string]: components["schemas"]["FunctionValueShape"];
                                             };
                                             /** @default [] */
                                             required?: string[];
@@ -33209,7 +33163,7 @@ export interface operations {
                                             /** @constant */
                                             shape: "digest";
                                         } | {
-                                            items: paths["/v1/functions/catalogue/replace"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                            items: components["schemas"]["FunctionValueShape"];
                                             /** Format: uint32 */
                                             max_items: number;
                                             /** @constant */
@@ -33218,7 +33172,7 @@ export interface operations {
                                             allow_additional_properties: boolean;
                                             /** @default {} */
                                             properties?: {
-                                                [key: string]: paths["/v1/functions/catalogue/replace"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                [key: string]: components["schemas"]["FunctionValueShape"];
                                             };
                                             /** @default [] */
                                             required?: string[];
@@ -33335,51 +33289,6 @@ export interface operations {
                             kind: "organization" | "engram" | "project" | "instance" | "tenant" | "namespace" | "database" | "table" | "collection" | "record" | "point" | "relation" | "alias" | "cluster" | "node" | "shard" | "replica" | "segment" | "transaction" | "snapshot" | "backup" | "operation";
                         }[];
                     };
-                    $defs: {
-                        FunctionValueShape: {
-                            /** @constant */
-                            shape: "canonical_value_v1";
-                        } | {
-                            /** @constant */
-                            shape: "null";
-                        } | {
-                            /** @constant */
-                            shape: "boolean";
-                        } | {
-                            /** @constant */
-                            shape: "integer";
-                        } | {
-                            /** @constant */
-                            shape: "unsigned";
-                        } | {
-                            /** @constant */
-                            shape: "decimal";
-                        } | {
-                            /** Format: uint32 */
-                            max_bytes: number;
-                            /** @constant */
-                            shape: "string";
-                        } | {
-                            /** @constant */
-                            shape: "digest";
-                        } | {
-                            items: paths["/v1/functions/catalogue/replace"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
-                            /** Format: uint32 */
-                            max_items: number;
-                            /** @constant */
-                            shape: "list";
-                        } | {
-                            allow_additional_properties: boolean;
-                            /** @default {} */
-                            properties?: {
-                                [key: string]: paths["/v1/functions/catalogue/replace"]["post"]["requestBody"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
-                            };
-                            /** @default [] */
-                            required?: string[];
-                            /** @constant */
-                            shape: "object";
-                        };
-                    };
                 };
             };
         };
@@ -33453,7 +33362,7 @@ export interface operations {
                                                 /** @constant */
                                                 shape: "digest";
                                             } | {
-                                                items: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                items: components["schemas"]["FunctionValueShape"];
                                                 /** Format: uint32 */
                                                 max_items: number;
                                                 /** @constant */
@@ -33462,7 +33371,7 @@ export interface operations {
                                                 allow_additional_properties: boolean;
                                                 /** @default {} */
                                                 properties: {
-                                                    [key: string]: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                    [key: string]: components["schemas"]["FunctionValueShape"];
                                                 };
                                                 /** @default [] */
                                                 required: string[];
@@ -33529,7 +33438,7 @@ export interface operations {
                                                 /** @constant */
                                                 shape: "digest";
                                             } | {
-                                                items: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                items: components["schemas"]["FunctionValueShape"];
                                                 /** Format: uint32 */
                                                 max_items: number;
                                                 /** @constant */
@@ -33538,7 +33447,7 @@ export interface operations {
                                                 allow_additional_properties: boolean;
                                                 /** @default {} */
                                                 properties: {
-                                                    [key: string]: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                    [key: string]: components["schemas"]["FunctionValueShape"];
                                                 };
                                                 /** @default [] */
                                                 required: string[];
@@ -33651,51 +33560,6 @@ export interface operations {
                         /** Format: uint16 */
                         protocol_version: number;
                         request_id: string;
-                        $defs: {
-                            FunctionValueShape: {
-                                /** @constant */
-                                shape: "canonical_value_v1";
-                            } | {
-                                /** @constant */
-                                shape: "null";
-                            } | {
-                                /** @constant */
-                                shape: "boolean";
-                            } | {
-                                /** @constant */
-                                shape: "integer";
-                            } | {
-                                /** @constant */
-                                shape: "unsigned";
-                            } | {
-                                /** @constant */
-                                shape: "decimal";
-                            } | {
-                                /** Format: uint32 */
-                                max_bytes: number;
-                                /** @constant */
-                                shape: "string";
-                            } | {
-                                /** @constant */
-                                shape: "digest";
-                            } | {
-                                items: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
-                                /** Format: uint32 */
-                                max_items: number;
-                                /** @constant */
-                                shape: "list";
-                            } | {
-                                allow_additional_properties: boolean;
-                                /** @default {} */
-                                properties: {
-                                    [key: string]: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
-                                };
-                                /** @default [] */
-                                required: string[];
-                                /** @constant */
-                                shape: "object";
-                            };
-                        };
                     };
                 };
             };
@@ -33768,7 +33632,7 @@ export interface operations {
                                                 /** @constant */
                                                 shape: "digest";
                                             } | {
-                                                items: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                items: components["schemas"]["FunctionValueShape"];
                                                 /** Format: uint32 */
                                                 max_items: number;
                                                 /** @constant */
@@ -33777,7 +33641,7 @@ export interface operations {
                                                 allow_additional_properties: boolean;
                                                 /** @default {} */
                                                 properties: {
-                                                    [key: string]: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                    [key: string]: components["schemas"]["FunctionValueShape"];
                                                 };
                                                 /** @default [] */
                                                 required: string[];
@@ -33844,7 +33708,7 @@ export interface operations {
                                                 /** @constant */
                                                 shape: "digest";
                                             } | {
-                                                items: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                items: components["schemas"]["FunctionValueShape"];
                                                 /** Format: uint32 */
                                                 max_items: number;
                                                 /** @constant */
@@ -33853,7 +33717,7 @@ export interface operations {
                                                 allow_additional_properties: boolean;
                                                 /** @default {} */
                                                 properties: {
-                                                    [key: string]: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
+                                                    [key: string]: components["schemas"]["FunctionValueShape"];
                                                 };
                                                 /** @default [] */
                                                 required: string[];
@@ -33966,51 +33830,6 @@ export interface operations {
                         /** Format: uint16 */
                         protocol_version: number;
                         request_id: string;
-                        $defs: {
-                            FunctionValueShape: {
-                                /** @constant */
-                                shape: "canonical_value_v1";
-                            } | {
-                                /** @constant */
-                                shape: "null";
-                            } | {
-                                /** @constant */
-                                shape: "boolean";
-                            } | {
-                                /** @constant */
-                                shape: "integer";
-                            } | {
-                                /** @constant */
-                                shape: "unsigned";
-                            } | {
-                                /** @constant */
-                                shape: "decimal";
-                            } | {
-                                /** Format: uint32 */
-                                max_bytes: number;
-                                /** @constant */
-                                shape: "string";
-                            } | {
-                                /** @constant */
-                                shape: "digest";
-                            } | {
-                                items: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
-                                /** Format: uint32 */
-                                max_items: number;
-                                /** @constant */
-                                shape: "list";
-                            } | {
-                                allow_additional_properties: boolean;
-                                /** @default {} */
-                                properties: {
-                                    [key: string]: paths["/v1/functions/catalogue/replace"]["post"]["responses"]["default"]["content"]["application/json"]["schema"]["$defs"]["FunctionValueShape"];
-                                };
-                                /** @default [] */
-                                required: string[];
-                                /** @constant */
-                                shape: "object";
-                            };
-                        };
                     };
                 };
             };

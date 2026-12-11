@@ -1,7 +1,7 @@
 """Generated signal catalogue identity. Do not edit."""
 
 SIGNAL_CATALOGUE_SHA256: str = "239df2ced5974d4351ca01565369646964cb65c63d0fbae01dddccb4c3ac5a07"
-OPENAPI_DOCUMENT_SHA256: str = "c63ede1fc2c3775e4502d84c7863f60ad6a2033361f84fd3cbb26204de205dfd"
+OPENAPI_DOCUMENT_SHA256: str = "9ad70dd2de888672b6b3a9194cd31419aee6244eb21a8ac3b4393756783a192d"
 SIGNAL_CATALOGUE_JSON: str = (
     '{"contract_version":1,"default_diagnostic_level":"normal","d'
     'efault_metric_cardinality_limit":2000,"diagnostic_levels":["'

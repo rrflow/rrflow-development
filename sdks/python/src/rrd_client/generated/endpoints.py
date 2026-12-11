@@ -1,9 +1,9 @@
 # Generated from rrd-contract; do not edit.
-# OpenAPI SHA-256: c63ede1fc2c3775e4502d84c7863f60ad6a2033361f84fd3cbb26204de205dfd
+# OpenAPI SHA-256: 9ad70dd2de888672b6b3a9194cd31419aee6244eb21a8ac3b4393756783a192d
 from typing import Final, Literal, TypedDict
 
 ENDPOINT_OPENAPI_DOCUMENT_SHA256: Final[str] = (
-    "c63ede1fc2c3775e4502d84c7863f60ad6a2033361f84fd3cbb26204de205dfd"
+    "9ad70dd2de888672b6b3a9194cd31419aee6244eb21a8ac3b4393756783a192d"
 )
 
 OperationId = Literal[
