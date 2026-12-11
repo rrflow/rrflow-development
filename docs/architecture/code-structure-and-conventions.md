@@ -123,7 +123,23 @@ src-tauri/src/           the same crate pattern as 1.3
 | C7 | Every setting is rendered from its schema: no hand-written settings form |
 | C8 | The dev UI shows measured values from the engine, never a placeholder |
 
-Features: `workspace`, `connections`, `knowledge`, `reasoning`, `user-configuration`, `lab`, `settings`, `guides`, `diagnostics`, `query`.
+Features: `workspace`, `connections`, `knowledge`, `reasoning`, `user-configuration`, `lab`, `settings`, `guides`, `diagnostics`, `query`. Of these ten, named on 2026-11-28, `diagnostics` and `query` exist as folders on Connectome `main` at `d6a94d58`.
+
+Extended on 2026-12-11 for the [conversion engine-packages plan](../roadmap/connectome-conversion-engine-packages-engineering-plan.md) (owner: "properly nest properly under existing boundaries properly grouped by taxonomy"). Each is named for the engine subject it shows, and the subjects listed nest inside it:
+
+| Feature | Shows | Subjects inside it | On Connectome `main` at `d6a94d58` |
+|---|---|---|---|
+| `access` | who may sign in and what they may do (`rrflow/security`) | accounts, roles, grants, sign-in methods, permissions | not built |
+| `schema` | what the data is allowed to be (`rrflow/ql` schema) | tables and fields, indexes, stored parameters, import and export files | parts stand in `features/runtime/designer`, `import` and `dump` |
+| `functions` | stored functions (`rrd/contract` `function`) | catalogue, editor, run, bindings | exists |
+| `query` | the languages (`rrflow/ql`) | rrflowQL, GraphQL | exists; GraphQL not built |
+| `projects` | the projects one engine serves (`rrd/engine` `project_router`) | list, create, delete, scratch projects, which project may reach which | parts stand in `features/control-plane` and `features/runtime/engines` and `project` |
+| `explorer` | records and relations | tables, records, the record editor | exists |
+| `documentation` | the engine's own reference | articles, language clients, calls | exists |
+
+- A subject inside a feature is not a folder of its own. Its files sit in the feature's `components/`, `hooks/`, `services/` and `state/`, and carry the subject in their names: `ParameterList.tsx`, `IndexEditor.tsx`, `accounts.ts`.
+- `features/runtime/` holds 34 subject folders that predate this list. No new folder is added under it. Each moves into its feature in the pull request that builds or converts that feature, with visual parity before and after (C6).
+- A feature not in either list is added here first, in its own pull request.
 
 ### 1.6 Processes
 
