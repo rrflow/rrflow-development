@@ -1,5 +1,7 @@
 use super::super::*;
-use rrd_contract::{ExecuteFunction, ListFunctionCatalogue, ReplaceFunctionCatalogue};
+use rrd_contract::{
+    ExecuteFunction, ListFunctionCatalogue, ListFunctionRuntimes, ReplaceFunctionCatalogue,
+};
 
 impl AppState {
     pub(in crate::http) fn read_function_catalogue(
@@ -17,6 +19,32 @@ impl AppState {
             |envelope, session, token| {
                 self.service
                     .function_catalogue(
+                        session,
+                        token,
+                        now,
+                        envelope.context.request_id.as_str(),
+                        envelope.context.operation_id.as_str(),
+                    )
+                    .map_err(api_error)
+            },
+        )
+    }
+
+    pub(in crate::http) fn read_function_runtimes(
+        &self,
+        headers: &HeaderMap,
+        body: &[u8],
+        now: u64,
+    ) -> HttpResponse {
+        self.with_authenticated_envelope::<ListFunctionRuntimes, _, _>(
+            headers,
+            body,
+            now,
+            RrdOperation::FunctionCatalogueRead,
+            None,
+            |envelope, session, token| {
+                self.service
+                    .function_runtimes(
                         session,
                         token,
                         now,

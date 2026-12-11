@@ -106,7 +106,7 @@ The audited projection contains:
   `7efde511a5ba3b1cad630d2c63c473a966fb871182c8bd3a5fb85c3673924a11`.
 
 That audit describes an earlier projection. The current generated OpenAPI
-SHA-256 is `afeab6002f0c0b94a273d4764cf2291690400b590ea13d5af783596ead357fb3`.
+SHA-256 is `c63ede1fc2c3775e4502d84c7863f60ad6a2033361f84fd3cbb26204de205dfd`.
 
 The generated `rrd-openapi.ts` is a compile-time projection of roughly 1.6
 MiB. Its `paths`, `components`, and `operations` types are valuable compile-time

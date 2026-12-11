@@ -1,9 +1,9 @@
 # Generated from rrd-contract; do not edit.
-# OpenAPI SHA-256: afeab6002f0c0b94a273d4764cf2291690400b590ea13d5af783596ead357fb3
+# OpenAPI SHA-256: c63ede1fc2c3775e4502d84c7863f60ad6a2033361f84fd3cbb26204de205dfd
 from typing import Final, Literal, TypedDict
 
 ENDPOINT_OPENAPI_DOCUMENT_SHA256: Final[str] = (
-    "afeab6002f0c0b94a273d4764cf2291690400b590ea13d5af783596ead357fb3"
+    "c63ede1fc2c3775e4502d84c7863f60ad6a2033361f84fd3cbb26204de205dfd"
 )
 
 OperationId = Literal[
@@ -45,6 +45,7 @@ OperationId = Literal[
     "function-catalogue-read",
     "function-catalogue-replace",
     "function-execute",
+    "function-runtime-read",
     "health-live",
     "health-ready",
     "knowledge-tree-list",
@@ -336,6 +337,12 @@ ENDPOINTS: Final[dict[OperationId, Endpoint]] = {
         "method": "POST",
         "mutation": True,
         "path": "/v1/functions/execute",
+    },
+    "function-runtime-read": {
+        "authentication": "session_bearer",
+        "method": "POST",
+        "mutation": False,
+        "path": "/v1/functions/runtimes/read",
     },
     "health-live": {
         "authentication": "public",

@@ -94,6 +94,56 @@ impl RrdEngine {
         self.load_current_function_catalogue()
     }
 
+    /// The runtimes this engine can run. A client reads them before it writes
+    /// a function, because a definition must name one exactly.
+    pub fn function_runtimes(
+        &self,
+        session_id: &CorrelationId,
+        token: &CorrelationId,
+        now: u64,
+        request_id: &str,
+        operation_id: &str,
+    ) -> Result<FunctionRuntimeCatalogue> {
+        self.authorize(
+            session_id,
+            token,
+            SecurityAction::FunctionCatalogueRead,
+            now,
+            request_id,
+            operation_id,
+        )?;
+        let descriptor =
+            |runtime, artifact_media_type, max_artifact_bytes: usize| FunctionRuntimeDescriptor {
+                runtime,
+                runtime_profile: super::runtime_profile::runtime_profile(runtime),
+                runtime_build_sha256: super::runtime_profile::runtime_build_sha256(runtime),
+                artifact_media_type,
+                max_artifact_bytes: max_artifact_bytes as u32,
+            };
+        let catalogue = FunctionRuntimeCatalogue {
+            contract_version: rrd_contract::FUNCTION_CONTRACT_VERSION,
+            runtimes: vec![
+                descriptor(
+                    FunctionRuntimeKind::JavaScriptEs2020,
+                    FunctionArtifactMediaType::JavaScriptUtf8,
+                    rrd_contract::MAX_FUNCTION_SOURCE_BYTES,
+                ),
+                descriptor(
+                    FunctionRuntimeKind::WebAssemblyV1,
+                    FunctionArtifactMediaType::WebAssemblyBinary,
+                    rrd_contract::MAX_FUNCTION_WASM_BYTES,
+                ),
+            ],
+            max_functions: rrd_contract::MAX_FUNCTIONS_PER_CATALOGUE as u32,
+            max_input_bytes: rrd_contract::MAX_FUNCTION_INPUT_BYTES as u32,
+            max_output_bytes: rrd_contract::MAX_FUNCTION_OUTPUT_BYTES as u32,
+        };
+        catalogue
+            .validate()
+            .map_err(|error| ServiceError::Contract(error.to_string()))?;
+        Ok(catalogue)
+    }
+
     pub(in crate::engine) fn load_current_function_catalogue(&self) -> Result<FunctionCatalogue> {
         let snapshot = self
             .storage

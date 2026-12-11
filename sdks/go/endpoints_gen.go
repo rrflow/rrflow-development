@@ -2,9 +2,9 @@
 
 package rrd
 
-// OpenAPI SHA-256: afeab6002f0c0b94a273d4764cf2291690400b590ea13d5af783596ead357fb3
+// OpenAPI SHA-256: c63ede1fc2c3775e4502d84c7863f60ad6a2033361f84fd3cbb26204de205dfd
 
-const EndpointOpenAPIDocumentSHA256 = "afeab6002f0c0b94a273d4764cf2291690400b590ea13d5af783596ead357fb3"
+const EndpointOpenAPIDocumentSHA256 = "c63ede1fc2c3775e4502d84c7863f60ad6a2033361f84fd3cbb26204de205dfd"
 
 type OperationID string
 
@@ -47,6 +47,7 @@ const (
 	OperationFunctionCatalogueRead        OperationID = "function-catalogue-read"
 	OperationFunctionCatalogueReplace     OperationID = "function-catalogue-replace"
 	OperationFunctionExecute              OperationID = "function-execute"
+	OperationFunctionRuntimeRead          OperationID = "function-runtime-read"
 	OperationHealthLive                   OperationID = "health-live"
 	OperationHealthReady                  OperationID = "health-ready"
 	OperationKnowledgeTreeList            OperationID = "knowledge-tree-list"
@@ -141,6 +142,7 @@ var endpoints = map[OperationID]Endpoint{
 	OperationFunctionCatalogueRead:        {Method: "POST", Path: "/v1/functions/catalogue/read", Authentication: "session_bearer", Mutation: false},
 	OperationFunctionCatalogueReplace:     {Method: "POST", Path: "/v1/functions/catalogue/replace", Authentication: "session_bearer", Mutation: true},
 	OperationFunctionExecute:              {Method: "POST", Path: "/v1/functions/execute", Authentication: "session_bearer", Mutation: true},
+	OperationFunctionRuntimeRead:          {Method: "POST", Path: "/v1/functions/runtimes/read", Authentication: "session_bearer", Mutation: false},
 	OperationHealthLive:                   {Method: "GET", Path: "/v1/health/live", Authentication: "public", Mutation: false},
 	OperationHealthReady:                  {Method: "GET", Path: "/v1/health/ready", Authentication: "public", Mutation: false},
 	OperationKnowledgeTreeList:            {Method: "POST", Path: "/v1/knowledge/trees/list", Authentication: "session_bearer", Mutation: false},
