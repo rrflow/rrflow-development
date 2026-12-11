@@ -1056,6 +1056,22 @@ The standard and heavy jobs must report `rrflow-standard` and `rrflow-heavy`
 runner identities. Windows, macOS, the final gate, and all fork pull requests
 must remain GitHub-hosted.
 
+## The Connectome pin moves by itself
+
+The owner, 2026-12-11, on being shown that 3 of the engine's 17 pull requests in two days only moved the `connectome/` pin by hand: "THER EHAS TO BE A WAY WE HAVE AN EXTENSION […] MANAGE THAT FOR US".
+
+- `.github/dependabot.yml` configures GitHub's dependency bot for one thing, the `connectome/` submodule. Once a day it compares the pin with Connectome's `main` and, when they differ, opens one pull request that moves the pin. It can also be run at once from the repository's dependency graph page ("Check for updates").
+- `.github/workflows/pin-auto-merge.yml` runs when that bot opens a pull request and sets it to merge automatically. The pull request still merges only when `pipeline / ci-gate` is green.
+- A pin pull request carries no journal. The pin's history is the bot's commits.
+- No session opens a "Pin Connectome at …" pull request by hand any more, unless the bot's pull request fails its gate; then the failure is repaired on that pull request.
+
+Limits, not yet observed on a real bot pull request:
+
+- The bot's pull requests run without this repository's secrets and with a read-only token. A gate job that needs a secret would fail on them.
+- A merge that the workflow's own token set to auto-merge may not start the `ci` run on `main` for that merge commit. The next merge's run covers it.
+- The pin can lag Connectome's `main` by up to a day. `python scripts/dev/connectome_dev.py` runs the checkout's `connectome/` as it stands, so local work is not held to the pin.
+- The other direction, Connectome's pin of the engine, is not automated: it changes `package.json`, two lock files, `src-tauri/Cargo.toml` and three recorded fixtures, which a pointer bot cannot regenerate.
+
 ## Merge alarms
 
 `.github/workflows/merge-alarm.yml` runs `scripts/ci/merge_alarm.py` when `ci`

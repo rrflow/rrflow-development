@@ -637,6 +637,21 @@ The reading below is the recording sessions', not the owner's. The facts in the 
 
 No plan package carries the first two rows yet. They are the next addition to the [conversion plan](connectome-conversion-engine-packages-engineering-plan.md).
 
+### The owner's direction of 2026-12-11: the pins and the ledger are managed by a tool, not by hand
+
+After being shown what both repositories merged since 2026-12-10 (engine: 17 pull requests, of which 3 moved the Connectome pin, 3 recorded the owner's messages and 3 were plans; Connectome: 6, of which 3 were a counter, a pin and ledger accounting), the owner wrote:
+
+> how the fuck are we wasting that fucking much time on ledger and pins
+
+> THAT MAKES NO FUCKING SENSE THER EHAS TO BE A WAY WE HAVE AN EXTENSION FOR VSCODE MANAGE THAT FOR US
+
+| The owner's words | What it settles | After the package that carries this entry |
+|---|---|---|
+| "wasting that … much time on ledger and pins" | Pin moves and ledger upkeep are not work a session spends pull requests on | Measured on 2026-12-11: the product pull requests of those two days carried about 16,000 changed lines and the other twelve about 650, each with its own branch, journal and gate |
+| "THER EHAS TO BE A WAY WE HAVE AN EXTENSION … MANAGE THAT FOR US" | A tool moves the pins | The engine's pin of Connectome: GitHub's dependency bot opens the pull request and a workflow sets it to merge when the gate is green ([CI operations](../operations/ci.md#the-connectome-pin-moves-by-itself)). Not observed on a real bot pull request yet. It is a repository bot, not an editor extension: an extension would act only while the owner's editor is open. Connectome's pin of the engine and the ledger are not automated by this package |
+
+Sessions had also opened a separate pull request for each owner message. The rule at the top of `AGENTS.md` says the words go into the pull request of the work they govern; that is what this entry does.
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -759,6 +774,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Twenty-eighth change, 2026-12-11: the engine's Connectome pin is moved by a bot; [CI operations](../operations/ci.md#the-connectome-pin-moves-by-itself) says how and what is not yet observed.
 - Twenty-seventh change, 2026-12-11: the owner's words on connections, platforms and ease of use are recorded against `main`; a session's statement that desktop work stays on Windows is withdrawn. No plan or check changes.
 - Twenty-sixth change, 2026-12-11: what the 71 removed declarations left unrepresented is recorded: the monitor view gets ledger rows and the plan two more groups. Nothing was deleted from `target`.
 - Twenty-fifth change, 2026-12-11: the owner's words on working off the latest and on the weight of the checks are recorded with the measured drift and gate times; Connectome is pinned at `d6a94d58`. No rule or check changes.

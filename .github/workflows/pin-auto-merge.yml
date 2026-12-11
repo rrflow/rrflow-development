@@ -1,0 +1,28 @@
+name: pin-auto-merge
+
+# docs/operations/ci.md#the-connectome-pin-moves-by-itself owns this behavior.
+
+on:
+  pull_request:
+    types: [opened, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  enable:
+    name: pin-auto-merge
+    # Only the submodule bot's own pull requests, from this repository's branches.
+    if: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # The pull request still merges only when `pipeline / ci-gate` is green.
+      - name: Merge the pin when its gate is green
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --merge "$PR_URL"
