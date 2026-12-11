@@ -1,8 +1,20 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: 8ec405563b894b94555e0cc9ba3ea2af39e128cbd3d1b2813d28e1d995926047
-export const ENDPOINT_OPENAPI_DOCUMENT_SHA256 = "8ec405563b894b94555e0cc9ba3ea2af39e128cbd3d1b2813d28e1d995926047" as const;
+// OpenAPI SHA-256: 124cf97fa669774f7e7bfbddd5c9e2ca6c230ec82be3c8d8f8a37cad9d5f6a74
+export const ENDPOINT_OPENAPI_DOCUMENT_SHA256 = "124cf97fa669774f7e7bfbddd5c9e2ca6c230ec82be3c8d8f8a37cad9d5f6a74" as const;
 
 export const endpoints = {
+  "access-apply": {
+    "method": "POST",
+    "path": "/v1/access/apply",
+    "authentication": "session_bearer",
+    "mutation": true
+  },
+  "access-preview": {
+    "method": "POST",
+    "path": "/v1/access/preview",
+    "authentication": "session_bearer",
+    "mutation": false
+  },
   "access-read": {
     "method": "POST",
     "path": "/v1/access/read",

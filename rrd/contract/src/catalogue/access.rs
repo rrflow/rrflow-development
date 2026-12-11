@@ -3,6 +3,20 @@
 use crate::*;
 
 operations! {
+    AccessApply = "access-apply",
+        Post "/v1/access/apply",
+        SessionBearer,
+        true,
+        SecurityAdmin,
+        ChangeAccess => AccessChangeResult,
+        KeyedMutation;
+    AccessPreview = "access-preview",
+        Post "/v1/access/preview",
+        SessionBearer,
+        false,
+        SecurityAdmin,
+        ChangeAccess => AccessChangeResult,
+        Read;
     AccessRead = "access-read",
         Post "/v1/access/read",
         SessionBearer,

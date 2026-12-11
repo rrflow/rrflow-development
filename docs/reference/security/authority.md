@@ -102,10 +102,23 @@ Since 2026-12-11 the authority can be read through the public contract. The
 returns every principal with its kind, validity window, roles and grants,
 every role with the roles it inherits, every identity binding and every token
 issuer, at the current policy revision. It returns no credential digest and no
-signing-key digest. It cannot be changed through the public contract yet:
-adding, changing and removing a principal, a role, an issuer or a binding
-still needs `RrdEngine::replace_security_authority`, which no operation
-reaches ([POAM-103](../../poam/rrflow-1.0-alpha/poam-103.md)).
+signing-key digest.
+
+Since the same day part of it can be changed through the public contract.
+`access-preview` and `access-apply` (`POST /v1/access/preview` and
+`/v1/access/apply`, action `security_admin`) take one request: the revision
+the changes are made from and up to 64 changes, each a role added, replaced
+or removed, the roles a principal holds, or whether a principal may sign in.
+A preview answers the access the changes would leave and stores nothing; an
+apply stores it as the next revision, all of the changes or none. Refused: a
+revision that is no longer current, a principal or role that does not exist,
+removing a role still held or inherited, and any result in which the caller
+could no longer administer access, so an authority always keeps someone who
+can change it. The rules are `SecurityState::changed` in
+`rrflow/security/src/change.rs`. Adding or removing a principal, rotating a
+credential, and changing an issuer or a binding still need
+`RrdEngine::replace_security_authority`, which no operation reaches
+([POAM-103](../../poam/rrflow-1.0-alpha/poam-103.md)).
 
 ## The wall between projects
 

@@ -55,7 +55,7 @@ folder directly under the crate's `src/`.
       - subjects: `authority`, `backup_job/`, `backup_reconcile`, `commands/`, `document`, `local_authorization`, `local_process/`, `model`, `reconcile`, `recovery/`, `repository`, `requests`, `validation`
     - `rrflow/security` (rrflow-security): Persistent RRD principals, deny-by-default policy, and authenticated audit.
       - uses: `rrd-contract`, `rrflow-core`, `rrflow-kv`
-      - subjects: `audit`, `authorization`, `boundary/`, `codec`, `model`, `repository`, `validation`
+      - subjects: `audit`, `authorization`, `boundary/`, `change`, `codec`, `model`, `repository`, `validation`
     - `rrflow/observability` (rrflow-observability): Stateless bounded observation transport beneath the RRFlow engine.
       - uses: `rrd-contract`, `rrflow-core`
       - subjects: `export`, `references`

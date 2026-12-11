@@ -185,6 +185,77 @@ impl AccessSnapshot {
     }
 }
 
+pub const MAX_ACCESS_CHANGES: usize = 64;
+
+/// One change to who may do what. None of them touches a credential.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "change", rename_all = "snake_case", deny_unknown_fields)]
+pub enum AccessChange {
+    /// Adds the role, or replaces the one with its identifier.
+    PutRole { role: AccessRole },
+    /// Removes a role no principal holds and no role inherits.
+    RemoveRole { role_id: CanonicalId },
+    /// Replaces the roles one principal holds.
+    SetPrincipalRoles {
+        principal_id: CanonicalId,
+        role_ids: BTreeSet<CanonicalId>,
+    },
+    /// Stops a principal from signing in, or lets it again.
+    SetPrincipalDisabled {
+        principal_id: CanonicalId,
+        disabled: bool,
+    },
+}
+
+/// Changes to apply to the access at `expected_revision`, in order, as one
+/// step: all of them or none. The same request previews and applies.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ChangeAccess {
+    pub expected_revision: u64,
+    pub changes: Vec<AccessChange>,
+}
+
+impl ChangeAccess {
+    pub fn validate(&self) -> Result<()> {
+        if self.expected_revision == 0
+            || self.changes.is_empty()
+            || self.changes.len() > MAX_ACCESS_CHANGES
+        {
+            return invalid("an access change names a revision and 1..=64 changes");
+        }
+        for change in &self.changes {
+            if let AccessChange::PutRole { role } = change {
+                if role.grants.len() > MAX_ACCESS_GRANTS {
+                    return invalid("access role is oversized");
+                }
+                for grant in &role.grants {
+                    grant.validate()?;
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The access as the changes leave it. `applied` is false for a preview,
+/// which stores nothing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AccessChangeResult {
+    pub applied: bool,
+    pub access: AccessSnapshot,
+}
+
+impl AccessChangeResult {
+    pub fn validate(&self) -> Result<()> {
+        if !self.access.enforced {
+            return invalid("a changed access snapshot is enforced");
+        }
+        self.access.validate()
+    }
+}
+
 fn ascending<'a>(ids: impl Iterator<Item = &'a CanonicalId>, what: &str) -> Result<()> {
     let mut previous: Option<&CanonicalId> = None;
     for id in ids {

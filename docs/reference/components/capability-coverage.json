@@ -892,10 +892,14 @@
             {
               "file": "rrd/client/tests/access.rs",
               "test": "access_is_read_over_http_without_any_credential_digest"
+            },
+            {
+              "file": "rrd/client/tests/access_change.rs",
+              "test": "a_role_is_given_over_http_and_changes_what_its_holder_may_do"
             }
           ],
           "closes_in": "unassigned",
-          "note": "Owner, 2026-12-07: RRFlow has its own logins, passwords and accounts, with record users, JWT access, system access with RBAC and bearer access. Principals, roles, sign-in bindings and token issuers can be read through the public contract. None can be added, changed or removed through it, and accounts with a password and record users do not exist (POAM-103)."
+          "note": "Owner, 2026-12-07: RRFlow has its own logins, passwords and accounts, with record users, JWT access, system access with RBAC and bearer access. Principals, roles, sign-in bindings and token issuers can be read through the public contract; roles, the roles a principal holds and whether a principal may sign in can be changed through it. A principal cannot be added or removed, and accounts with a password and record users do not exist (POAM-103)."
         },
         {
           "id": "scope.namespaces",

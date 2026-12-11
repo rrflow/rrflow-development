@@ -64,6 +64,8 @@ pub enum RrdOperation {
     KnowledgeTreeRead,
     KnowledgeTreeWrite,
     SecurityRead,
+    SecurityPreview,
+    SecurityAdmin,
 }
 
 impl RrdOperation {
@@ -98,6 +100,7 @@ impl RrdOperation {
                 | Self::ObservationPrepare
                 | Self::ObservationDeliver
                 | Self::KnowledgeTreeWrite
+                | Self::SecurityAdmin
         )
     }
 
@@ -160,6 +163,7 @@ impl RrdOperation {
             Self::KnowledgeTreeRead => SecurityAction::KnowledgeTreeRead,
             Self::KnowledgeTreeWrite => SecurityAction::KnowledgeTreeWrite,
             Self::SecurityRead => SecurityAction::SecurityRead,
+            Self::SecurityPreview | Self::SecurityAdmin => SecurityAction::SecurityAdmin,
         }
     }
 }

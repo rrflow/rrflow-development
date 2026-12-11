@@ -637,6 +637,18 @@ The reading below is the recording sessions', not the owner's. The facts in the 
 
 No plan package carries the first two rows yet. They are the next addition to the [conversion plan](connectome-conversion-engine-packages-engineering-plan.md).
 
+### The owner's direction of 2026-12-11: the conversion first, and the gate is in the way
+
+Late on 2026-12-11 the owner wrote:
+
+> nevermind focus on surreal code ill step throwing a tantrum but this CI is killing us its and productivity i dont care what best practices say protecting fucking main is stupid right now and wrecking any kind of productivity until we actually have users and even a fucking product this needs to truly move or stop fucking half assing this and get the fucking entire surrealDB code authored in proper sections or figure this fucking bullshit out but get to work either way
+
+| The owner's words | What it settles | After the package that carries this entry |
+|---|---|---|
+| "focus on surreal code … get the … entire surrealDB code authored in proper sections" | The work is the conversion, by the plan's subjects | Package A2's first part is in this package: roles, the roles a principal holds and whether a principal may sign in are changed through `access-preview` and `access-apply` |
+| "protecting … main is stupid right now … until we actually have users" | The owner judges waiting on the gate before a merge to cost more than it protects, before there is a product | **Not done.** The session tried to remove the required-check rule from both repositories' rulesets, keeping the pull-request, no-deletion and no-force-push rules and the run on each push to `main`; the session's own permission system refused the change, so it waits for the owner to allow it. `AGENTS.md` and [CI operations](../operations/ci.md) still describe the gate and are still true |
+
+This disagrees with the owner direction of 2026-11-16 at the top of `AGENTS.md` ("merged when `pipeline / ci-gate` is green"). Both are recorded. The later one is acted on only when the ruleset changes.
 ### The owner's direction of 2026-12-11: what has no benefit leaves; chores are automated on the developer's machine
 
 After being shown what both repositories merged since 2026-12-10 (engine: 17 pull requests, of which 3 moved the Connectome pointer, 3 recorded the owner's messages and 3 were plans; Connectome: 6, of which 3 were a counter, a pin and ledger accounting), the owner wrote, in order:
@@ -784,6 +796,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Twenty-ninth change, 2026-12-11: the owner's words that the gate is in the way before there is a product are recorded with the 2026-11-16 rule they disagree with; the ruleset is unchanged.
 - Twenty-eighth change, 2026-12-11: the engine's pointer to Connectome gets no pull requests of its own; `AGENTS.md`, `.gitmodules` and [CI operations](../operations/ci.md#the-connectome-pointer-has-no-pull-requests-of-its-own) say so. The record of 2026-12-11 that "the two pins are still moved by hand, one pull request each way" now holds only for Connectome's pin of the engine.
 - Twenty-seventh change, 2026-12-11: the owner's words on connections, platforms and ease of use are recorded against `main`; a session's statement that desktop work stays on Windows is withdrawn. No plan or check changes.
 - Twenty-sixth change, 2026-12-11: what the 71 removed declarations left unrepresented is recorded: the monitor view gets ledger rows and the plan two more groups. Nothing was deleted from `target`.

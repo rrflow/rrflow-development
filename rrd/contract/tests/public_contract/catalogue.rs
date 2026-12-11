@@ -82,7 +82,7 @@ pub(super) fn endpoint_catalogue_is_complete_sorted_and_transport_neutral() {
         .endpoints
         .iter()
         .any(|endpoint| endpoint.operation.as_str() == "attunement-replan-accept"));
-    assert_eq!(catalogue.endpoints[0].operation.as_str(), "access-read");
+    assert_eq!(catalogue.endpoints[0].operation.as_str(), "access-apply");
     let create = catalogue
         .endpoints
         .iter()
@@ -108,6 +108,22 @@ pub(super) fn endpoint_catalogue_is_complete_sorted_and_transport_neutral() {
     );
     assert_eq!(context.path, "/v1/context/assemble");
     for (operation, path, action, mutation, request, response) in [
+        (
+            "access-apply",
+            "/v1/access/apply",
+            rrd_contract::SecurityAction::SecurityAdmin,
+            true,
+            "ChangeAccess",
+            "AccessChangeResult",
+        ),
+        (
+            "access-preview",
+            "/v1/access/preview",
+            rrd_contract::SecurityAction::SecurityAdmin,
+            false,
+            "ChangeAccess",
+            "AccessChangeResult",
+        ),
         (
             "access-read",
             "/v1/access/read",
