@@ -47,6 +47,10 @@ Not run here: the SDK conformance lanes in the five languages and the whole `rrd
 
 Publishing the identical catalogue a second time is accepted and answers the stored catalogue; the test first assumed a refusal. A replacement that expects a revision that is not current is refused with `conflict`.
 
+## Surfaced by candidate CI
+
+The first candidate run failed in the engine fast lane (alarm #598): 34 tests of `rrflow-lab-qualification-storage` refused with "public catalogue identity differs from validator". That crate's fixture pins the digest of the endpoint catalogue, and three new operations change it. The lane selector runs that crate for exactly this reason whenever `rrd-contract` changes; it was not run locally before the push. Fixed on the branch: the fixture's `public_catalogue_sha256` is the catalogue's new digest, `0caabf47…`, and the two goldens derived from it were rewritten with the test's own `RRFLOW_UPDATE_STORAGE_GOLDENS` switch. `cargo test --locked -p rrflow-lab-qualification-storage` then passed: 43 and 11.
+
 ## Not built
 
 - The Functions screen in Connectome, which is the reason for this package.
