@@ -649,6 +649,30 @@ Late on 2026-12-11 the owner wrote:
 | "protecting … main is stupid right now … until we actually have users" | The owner judges waiting on the gate before a merge to cost more than it protects, before there is a product | **Not done.** The session tried to remove the required-check rule from both repositories' rulesets, keeping the pull-request, no-deletion and no-force-push rules and the run on each push to `main`; the session's own permission system refused the change, so it waits for the owner to allow it. `AGENTS.md` and [CI operations](../operations/ci.md) still describe the gate and are still true |
 
 This disagrees with the owner direction of 2026-11-16 at the top of `AGENTS.md` ("merged when `pipeline / ci-gate` is green"). Both are recorded. The later one is acted on only when the ruleset changes.
+### The owner's direction of 2026-12-11: what has no benefit leaves; chores are automated on the developer's machine
+
+After being shown what both repositories merged since 2026-12-10 (engine: 17 pull requests, of which 3 moved the Connectome pointer, 3 recorded the owner's messages and 3 were plans; Connectome: 6, of which 3 were a counter, a pin and ledger accounting), the owner wrote, in order:
+
+> how the fuck are we wasting that fucking much time on ledger and pins
+
+> THAT MAKES NO FUCKING SENSE THER EHAS TO BE A WAY WE HAVE AN EXTENSION FOR VSCODE MANAGE THAT FOR US
+
+> I SAID A PERMANENT DEV VS EXTENSION OR MACHINE CODE WAY TO AUTOMATE THIS NOT FUCKING MORE EXPENSIVE FUCKING "BOTS"
+
+> what the fuck is this PIN bullshit anyways what fucking benefit does it actually provbe
+
+> there has to be a way to have this properly automated again internal extensions, plugins for vscode […] have CI yes but still actually developing and having it load actively being used while developing
+
+> FIX THE FUCKING CI […] YOU SAID THERE WAS SOME THAT HAD NO BEFIT […] EITHER MAKE IT BENEFICIAL OR GET IT THE FUCK OUT OF MY CODEBASE
+
+| The owner's words | What it settles | After the package that carries this entry |
+|---|---|---|
+| "EITHER MAKE IT BENEFICIAL OR GET IT … OUT OF MY CODEBASE" | A step with no benefit is removed, not kept and tended | The engine's pointer to Connectome no longer gets pull requests or journals of its own ([CI operations](../operations/ci.md#the-connectome-pointer-has-no-pull-requests-of-its-own)). The pointer itself stays for clean clones and document links |
+| "A PERMANENT DEV VS EXTENSION OR MACHINE CODE WAY TO AUTOMATE THIS NOT … MORE EXPENSIVE … BOTS" | Repository chores are automated by a program in the repository or the editor on the developer's machine, not by a hosted service | A session had opened pull request #607 (GitHub's dependency bot plus an auto-merge workflow); it was closed unmerged on these words. No local tool exists yet |
+| "what … benefit does it actually provbe" | Each pin must be able to state its benefit | Connectome's pin of the engine: an engine change cannot break Connectome until Connectome moves, and Connectome's types are generated from that commit. The engine's pointer to Connectome: none beyond clean clones and document links. For comparison, read on 2026-12-11: the product the owner points at has no pins; its client names published package versions and runs the installed database program |
+| "have CI yes but still actually developing and having it load actively being used while developing" | The application runs, loaded with current code, while it is being developed | Not met. `scripts/dev/connectome_dev.py` starts this checkout's engine under Connectome, but nothing starts it from the editor and it does not rebuild the engine when engine code changes. No Connectome release has ever been published, and the only built application on the owner's machine on 2026-12-11 dated from 2026-12-08 |
+
+Sessions had also opened a separate pull request for each owner message. The rule at the top of `AGENTS.md` puts the words in the pull request of the work they govern.
 
 ## What it changes
 
@@ -772,7 +796,8 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
-- Twenty-eighth change, 2026-12-11 (a second change of this number may land beside it from another session): the owner's words that the gate is in the way before there is a product are recorded with the 2026-11-16 rule they disagree with; the ruleset is unchanged.
+- Twenty-ninth change, 2026-12-11: the owner's words that the gate is in the way before there is a product are recorded with the 2026-11-16 rule they disagree with; the ruleset is unchanged.
+- Twenty-eighth change, 2026-12-11: the engine's pointer to Connectome gets no pull requests of its own; `AGENTS.md`, `.gitmodules` and [CI operations](../operations/ci.md#the-connectome-pointer-has-no-pull-requests-of-its-own) say so. The record of 2026-12-11 that "the two pins are still moved by hand, one pull request each way" now holds only for Connectome's pin of the engine.
 - Twenty-seventh change, 2026-12-11: the owner's words on connections, platforms and ease of use are recorded against `main`; a session's statement that desktop work stays on Windows is withdrawn. No plan or check changes.
 - Twenty-sixth change, 2026-12-11: what the 71 removed declarations left unrepresented is recorded: the monitor view gets ledger rows and the plan two more groups. Nothing was deleted from `target`.
 - Twenty-fifth change, 2026-12-11: the owner's words on working off the latest and on the weight of the checks are recorded with the measured drift and gate times; Connectome is pinned at `d6a94d58`. No rule or check changes.
