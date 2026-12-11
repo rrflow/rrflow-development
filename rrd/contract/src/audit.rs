@@ -57,6 +57,7 @@ pub enum SecurityAction {
     TaskWrite,
     TaskRead,
     SecurityAdmin,
+    SecurityRead,
     MemoryContextRead,
     ReasoningRead,
     ReasoningWrite,
@@ -73,7 +74,7 @@ pub enum SecurityAction {
 impl SecurityAction {
     /// Canonical policy-action catalogue. Installation profiles and other
     /// projections consume this list instead of maintaining parallel copies.
-    pub const ALL: [Self; 59] = [
+    pub const ALL: [Self; 60] = [
         Self::ServiceInspect,
         Self::UnknownRequest,
         Self::SessionCreate,
@@ -122,6 +123,7 @@ impl SecurityAction {
         Self::TaskWrite,
         Self::TaskRead,
         Self::SecurityAdmin,
+        Self::SecurityRead,
         Self::MemoryContextRead,
         Self::ReasoningRead,
         Self::ReasoningWrite,

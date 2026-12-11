@@ -18,9 +18,7 @@ mod endpoint_binding;
 mod endpoint_configuration;
 mod endpoint_generation;
 mod endpoint_worker;
-pub use endpoint_generation::{
-    EndpointGenerationSettings, EndpointResponseFormat, EndpointTokenParameter,
-};
+pub use endpoint_generation::*;
 pub use endpoint_worker::{
     EndpointWorkerAdapter, EndpointWorkerBinding, EndpointWorkerPolicy, TaskWorkerContext,
     TaskWorkerOutput, TaskWorkerRequest, TaskWorkerSourceProvenance, TaskWorkerSourceRequest,
@@ -274,6 +272,7 @@ pub use websocket::{
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+mod access;
 mod audit;
 mod backup;
 mod catalogue;
@@ -297,6 +296,7 @@ mod validation;
 mod vector;
 mod vector_search;
 
+pub use access::*;
 pub use audit::*;
 pub use backup::*;
 pub use catalogue::*;

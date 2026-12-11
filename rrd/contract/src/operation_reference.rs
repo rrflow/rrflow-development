@@ -158,7 +158,7 @@ const FAMILY_DESCRIPTIONS: [&str; 11] = [
     // Inspection
     "Liveness, readiness, capabilities, the operation catalogue and OpenAPI document, diagnostics and storage inspection, and the data schema. The first five need no credentials.",
     // Identity and control
-    "Sessions and their bearer tokens, the engram snapshot, the hash-chained audit journal, and the previewed and applied endpoint configuration.",
+    "Sessions and their bearer tokens, who may sign in and what they may do, the engram snapshot, the hash-chained audit journal, and the previewed and applied endpoint configuration.",
     // Transactions
     "Typed mutation work in a session: begin at a read cursor, preview without publishing, commit once with a receipt, or abort.",
     // Query and context
@@ -195,6 +195,9 @@ use OperationFamily as F;
 
 /// Sorted by operation identifier, the order of the endpoint catalogue.
 const OPERATION_REFERENCES: &[(&str, OperationReference)] = &[
+    ("access-read", reference(F::IdentityAndControl,
+        "Read who may sign in and what they may do",
+        "Returns the instance's access at its current policy revision: every principal with its kind, validity window, roles and grants; every role with the roles it inherits; every sign-in binding from a token identity to a principal; and every token issuer. No credential or signing-key digest is returned. Requires SecurityRead. An instance whose security was never initialized answers enforced false and empty lists.")),
     ("attunement-cancel", reference(F::IdentityAndControl,
         "Request cancellation of an installed attunement job",
         "Requires EngramAdmin, the exact job revision and plan digest, and an idempotency key. Returns the durable cancel_requested transition or its original receipt on replay. Cancellation is not proof that a worker or external resource has terminated.")),

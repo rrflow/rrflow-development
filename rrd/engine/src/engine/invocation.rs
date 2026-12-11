@@ -63,6 +63,7 @@ pub enum RrdOperation {
     ObservationRead,
     KnowledgeTreeRead,
     KnowledgeTreeWrite,
+    SecurityRead,
 }
 
 impl RrdOperation {
@@ -158,6 +159,7 @@ impl RrdOperation {
             Self::ObservationRead => SecurityAction::ObservationRead,
             Self::KnowledgeTreeRead => SecurityAction::KnowledgeTreeRead,
             Self::KnowledgeTreeWrite => SecurityAction::KnowledgeTreeWrite,
+            Self::SecurityRead => SecurityAction::SecurityRead,
         }
     }
 }

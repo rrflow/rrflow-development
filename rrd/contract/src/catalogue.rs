@@ -55,6 +55,7 @@ macro_rules! operations {
     };
 }
 
+mod access;
 mod data;
 mod function;
 mod lifecycle;
@@ -68,6 +69,7 @@ pub use operation::{Empty, EndpointRetry, OpenApiDocument, Operation};
 /// One typed marker per catalogue operation, generated from the same rows as
 /// `endpoint_catalogue()`.
 pub mod operations {
+    pub use super::access::markers::*;
     pub use super::data::markers::*;
     pub use super::function::markers::*;
     pub use super::lifecycle::markers::*;
@@ -302,6 +304,7 @@ pub fn endpoint_catalogue() -> EndpointCatalogue {
     endpoints.extend(lifecycle::endpoints());
     endpoints.extend(data::endpoints());
     endpoints.extend(function::endpoints());
+    endpoints.extend(access::endpoints());
     endpoints.extend(platform::endpoints());
     endpoints.sort_by(|left, right| left.operation.cmp(&right.operation));
     let catalogue = EndpointCatalogue {
