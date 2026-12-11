@@ -42,9 +42,12 @@ def run(command: list[str], cwd: Path = ROOT, env: dict[str, str] | None = None)
         capture_output=True,
         text=True,
         shell=os.name == "nt" and command[0] in {"pnpm"},
+        check=False,
     )
     if result.returncode != 0:
-        sys.exit(f"{' '.join(command)} failed in {cwd}:\n{result.stdout}{result.stderr}")
+        sys.exit(
+            f"{' '.join(command)} failed in {cwd}:\n{result.stdout}{result.stderr}"
+        )
     return result.stdout + result.stderr
 
 
@@ -52,9 +55,15 @@ def replace_digest() -> str:
     """Writes the contract's current OpenAPI digest wherever the old one stands."""
     old = re.search(r'"([0-9a-f]{64})"', PROTOCOL.read_text(encoding="utf-8")).group(1)
     probe = subprocess.run(
-        [*SURFACES, "--check"], cwd=ROOT, capture_output=True, text=True
+        [*SURFACES, "--check"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
     )
-    found = re.search(r"missing OpenAPI digest ([0-9a-f]{64})", probe.stdout + probe.stderr)
+    found = re.search(
+        r"missing OpenAPI digest ([0-9a-f]{64})", probe.stdout + probe.stderr
+    )
     if found is None:
         return old
     new = found.group(1)
@@ -73,9 +82,18 @@ def main() -> None:
     count = re.search(r"(\d+) HTTP operations", written).group(1)
     fixture = FIXTURE.read_bytes().decode("utf-8")
     FIXTURE.write_bytes(
-        re.sub(r'"endpoint_count": \d+,', f'"endpoint_count": {count},', fixture).encode("utf-8")
+        re.sub(
+            r'"endpoint_count": \d+,', f'"endpoint_count": {count},', fixture
+        ).encode("utf-8")
     )
-    storage = ["cargo", "run", "--locked", "-q", "-p", "rrflow-lab-qualification-storage"]
+    storage = [
+        "cargo",
+        "run",
+        "--locked",
+        "-q",
+        "-p",
+        "rrflow-lab-qualification-storage",
+    ]
     run([*storage, "--example", "refresh_storage_contract"])
     run(
         ["cargo", "test", "--locked", "-q", "-p", "rrflow-lab-qualification-storage"],
