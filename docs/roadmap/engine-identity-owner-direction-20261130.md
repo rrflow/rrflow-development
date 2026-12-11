@@ -620,6 +620,23 @@ Asked whether the folders of old work under the checkout's `target` are absorbed
 | "whatever of that 71 you deleted without having represented" | A removed leftover of an unreplaced feature must be represented in RRFlow or Connectome | The 21 leftovers are traced to their features in Connectome pull request 165. The monitor view had no ledger row and now has three; the [plan](connectome-conversion-engine-packages-engineering-plan.md#9-changes-since-the-plan-was-written) gains groups for measurements and logs and for models. None of the three is built |
 | "resume authoring … covering all of these functions" | The plan's packages continue | Package A1 is done in both repositories; A2 is next |
 
+### The owner's direction of 2026-12-11: connections like the inherited client's, every platform, friendly to a vibe coder
+
+At 22:07 UTC, answering a session's statement that "Connectome desktop work stays on Windows", the owner wrote:
+
+> wrong look at surrealDB and learn from that the connections and way it works should operatore similar as that is logical to me if you fold in our improvements.  Why are you so difficult stop taking fucking shortcuts are you just rushing?  We want the windows version to be rrflowe and connectome we want arm we want linux what part of this has to address all of the upfront complexity and work so we can have this vibe coder friendly a true memory engine offered for vibe coders that can easily learn and see and use it and truly benefit WHEN THE FUCK I CAN EVEN USE IT AFTER 5 FUCKING RESTSTARTS AND STILL GETTING SURREAL CODE AUTHORED IN MY GOD DAMN MEMORY ENGINE THAT I FUCKING HAVE HAD DESIGNED FIRST FOREVER NOW
+
+The reading below is the recording sessions', not the owner's. The facts in the last column were read on 2026-12-11 by the session the owner wrote to and passed to the session that wrote this entry, which did not read them again.
+
+| The owner's words | Read as | Against `main` |
+|---|---|---|
+| "the connections and way it works should operatore similar … if you fold in our improvements" | Connectome reaches an engine the way the inherited client reached its database: any saved connection, local or remote, with RRFlow's improvements kept | Departs. Connectome's `src-tauri/src/rrd/client.rs` (`loopback_candidates`) refuses an authenticated session that is not loopback HTTP; a remote engine is reached only through an SSH forward and otherwise shows capabilities only. The ledger's connection area: 17 native, 1 partial, 1 with no native screen (the authenticated remote profile), 6 the engine cannot do, 4 not applicable |
+| "We want the windows version to be rrflowe and connectome we want arm we want linux" | RRFlow and Connectome both ship for Windows, Linux and ARM. The statement that desktop work stays on Windows is withdrawn | Partial. Connectome's release workflow builds macOS on ARM and x86-64, Linux x86-64 and Windows x86-64; no Linux ARM and no Windows ARM desktop build. The engine's CI has Linux, Linux ARM64, Windows and macOS jobs |
+| "address all of the upfront complexity … vibe coder friendly a true memory engine … that can easily learn and see and use it" | The product, not the person, absorbs the setup work | Not measured by this entry |
+| "STILL GETTING SURREAL CODE AUTHORED IN MY … MEMORY ENGINE" | The inherited client's code is still present | 16,496 inherited lines in 203 of Connectome's files at `72420bfd` (`docs/inherited-lines.json`); none in the engine's product files, which `check_architecture.py` enforces |
+
+No plan package carries the first two rows yet. They are the next addition to the [conversion plan](connectome-conversion-engine-packages-engineering-plan.md).
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -742,6 +759,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Twenty-seventh change, 2026-12-11: the owner's words on connections, platforms and ease of use are recorded against `main`; a session's statement that desktop work stays on Windows is withdrawn. No plan or check changes.
 - Twenty-sixth change, 2026-12-11: what the 71 removed declarations left unrepresented is recorded: the monitor view gets ledger rows and the plan two more groups. Nothing was deleted from `target`.
 - Twenty-fifth change, 2026-12-11: the owner's words on working off the latest and on the weight of the checks are recorded with the measured drift and gate times; Connectome is pinned at `d6a94d58`. No rule or check changes.
 - Twenty-fourth change, 2026-12-11: the engine work Connectome's conversion waits on is planned as a whole, grouped by subject and placed in existing boundaries, in the [conversion engine-packages plan](connectome-conversion-engine-packages-engineering-plan.md). No status changes.
