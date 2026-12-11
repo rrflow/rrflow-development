@@ -676,3 +676,46 @@ pub(super) fn transaction_digest_has_a_cross_language_golden_vector() {
     assert_eq!(transaction_operation_sha256(&first), expected);
     assert_eq!(transaction_operation_sha256(&reordered), expected);
 }
+
+/// Every reference in the OpenAPI document points at a shared schema. A type
+/// that refers to itself and is left inside one route's schema makes a
+/// reference into that route, which generated clients cannot follow: the
+/// TypeScript client then fails its own type check.
+#[test]
+fn every_openapi_reference_points_at_a_shared_schema() {
+    fn references(value: &serde_json::Value, found: &mut Vec<String>) {
+        match value {
+            serde_json::Value::Object(object) => {
+                if let Some(serde_json::Value::String(reference)) = object.get("$ref") {
+                    found.push(reference.clone());
+                }
+                for value in object.values() {
+                    references(value, found);
+                }
+            }
+            serde_json::Value::Array(values) => {
+                for value in values {
+                    references(value, found);
+                }
+            }
+            _ => {}
+        }
+    }
+    let document = rrd_contract::openapi_document().unwrap();
+    let mut found = Vec::new();
+    references(&document, &mut found);
+    assert!(!found.is_empty(), "the document shares at least one schema");
+    let schemas = document["components"]["schemas"].as_object().unwrap();
+    for reference in found {
+        let name = reference
+            .strip_prefix("#/components/schemas/")
+            .unwrap_or_else(|| panic!("{reference} does not point at a shared schema"));
+        let name = name.split('/').next().unwrap();
+        assert!(
+            schemas.contains_key(name),
+            "{reference} names no shared schema"
+        );
+    }
+    // The function shape refers to itself, so it is one of them.
+    assert!(schemas.contains_key("FunctionValueShape"));
+}

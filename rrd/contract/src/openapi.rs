@@ -18,6 +18,7 @@ pub fn openapi_document() -> Result<serde_json::Value> {
     let signal_catalogue_sha256 = generated_signal_catalogue::SIGNAL_CATALOGUE_SHA256;
     let query_value_schema = openapi_query_value_schema()?;
     let vector_payload_filter_schema = openapi_vector_payload_filter_schema()?;
+    let function_value_shape_schema = openapi_function_value_shape_schema()?;
     let mut websocket_frame_schema = schema_json::<WebSocketFrame>();
     rebase_local_schema_refs(
         &mut websocket_frame_schema,
@@ -158,7 +159,8 @@ pub fn openapi_document() -> Result<serde_json::Value> {
             "schemas": {
                 "QueryValue": query_value_schema,
                 "WebSocketFrame": websocket_frame_schema,
-                "VectorPayloadFilter": vector_payload_filter_schema
+                "VectorPayloadFilter": vector_payload_filter_schema,
+                "FunctionValueShape": function_value_shape_schema
             },
             "securitySchemes": {
                 "rrdApiKey": {
@@ -211,6 +213,13 @@ pub(crate) fn openapi_schema_pointer(path: &str, method: &str, suffix: &str) -> 
     format!("#/paths/{escaped}/{method}/{suffix}")
 }
 
+/// Types that refer to themselves. Each is published once under
+/// `components/schemas` and every route refers to it there. A self-referring
+/// type left inside a route's own schema makes a reference into that route,
+/// which a generated client cannot follow.
+const SHARED_RECURSIVE_SCHEMAS: [&str; 3] =
+    ["QueryValue", "VectorPayloadFilter", "FunctionValueShape"];
+
 pub(crate) fn rebase_local_schema_refs(value: &mut serde_json::Value, schema_pointer: &str) {
     match value {
         serde_json::Value::Array(values) => {
@@ -220,10 +229,20 @@ pub(crate) fn rebase_local_schema_refs(value: &mut serde_json::Value, schema_poi
         }
         serde_json::Value::Object(object) => {
             if let Some(serde_json::Value::String(reference)) = object.get_mut("$ref") {
-                if reference == "#" || reference == "#/$defs/QueryValue" {
-                    *reference = "#/components/schemas/QueryValue".into();
-                } else if reference == "#/$defs/VectorPayloadFilter" {
-                    *reference = "#/components/schemas/VectorPayloadFilter".into();
+                let shared = reference
+                    .strip_prefix("#/$defs/")
+                    .filter(|name| SHARED_RECURSIVE_SCHEMAS.contains(name))
+                    .map(|name| format!("#/components/schemas/{name}"));
+                if let Some(shared) = shared {
+                    *reference = shared;
+                } else if reference == "#" {
+                    // A type that refers to itself at its root: the shared
+                    // schema being written, or QueryValue inside a route.
+                    *reference = if schema_pointer.starts_with("#/components/schemas/") {
+                        schema_pointer.to_owned()
+                    } else {
+                        "#/components/schemas/QueryValue".into()
+                    };
                 } else if let Some(suffix) = reference.strip_prefix("#/") {
                     *reference = format!("{schema_pointer}/{suffix}");
                 }
@@ -233,8 +252,9 @@ pub(crate) fn rebase_local_schema_refs(value: &mut serde_json::Value, schema_poi
             }
             let remove_definitions =
                 if let Some(serde_json::Value::Object(definitions)) = object.get_mut("$defs") {
-                    definitions.remove("QueryValue");
-                    definitions.remove("VectorPayloadFilter");
+                    for name in SHARED_RECURSIVE_SCHEMAS {
+                        definitions.remove(name);
+                    }
                     definitions.is_empty()
                 } else {
                     false
@@ -270,6 +290,19 @@ pub(crate) fn openapi_vector_payload_filter_schema() -> Result<serde_json::Value
         .cloned();
     let mut schema = definition.unwrap_or(generated);
     rebase_local_schema_refs(&mut schema, "#/components/schemas/VectorPayloadFilter");
+    Ok(schema)
+}
+
+pub(crate) fn openapi_function_value_shape_schema() -> Result<serde_json::Value> {
+    let generated = serde_json::to_value(schemars::schema_for!(FunctionValueShape))
+        .map_err(|error| ContractError(error.to_string()))?;
+    let definition = generated
+        .get("$defs")
+        .and_then(serde_json::Value::as_object)
+        .and_then(|definitions| definitions.get("FunctionValueShape"))
+        .cloned();
+    let mut schema = definition.unwrap_or(generated);
+    rebase_local_schema_refs(&mut schema, "#/components/schemas/FunctionValueShape");
     Ok(schema)
 }
 
