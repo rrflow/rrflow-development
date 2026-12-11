@@ -1056,6 +1056,18 @@ The standard and heavy jobs must report `rrflow-standard` and `rrflow-heavy`
 runner identities. Windows, macOS, the final gate, and all fork pull requests
 must remain GitHub-hosted.
 
+## The Connectome pointer has no pull requests of its own
+
+The owner, 2026-12-11, on the pull requests that only moved the `connectome/` pointer: "EITHER MAKE IT BENEFICIAL OR GET IT THE FUCK OUT OF MY CODEBASE". Three of the engine's 17 pull requests on 2026-12-10 and 2026-12-11 did only that (#595, #604, #605), each with a branch, a journal and a gate. The engine builds nothing from Connectome, so those pull requests proved nothing.
+
+- The pointer stays, because it has one use: a clean clone and a CI checkout get a Connectome whose files the engine's documents link to.
+- The pointer moves only inside an engine pull request that needs newer Connectome content, for example a document that links to a new Connectome file. It never gets a pull request or a journal of its own.
+- `.gitmodules` sets `branch = main` and `ignore = all` for it. `git submodule update --remote connectome` brings the local folder to Connectome's newest `main`, and `git status` no longer reports the pointer as changed, so neither a session nor an editor that commits automatically picks it up by accident.
+- To move it on purpose, inside the pull request that needs it: `git update-index --cacheinfo 160000,<Connectome commit>,connectome`.
+- `python scripts/dev/connectome_dev.py` runs the `connectome/` folder as it stands, so local work was never held to the pointer.
+
+Not changed here: Connectome's own pin of the engine (`package.json`, `src-tauri/Cargo.toml`, two lock files and three recorded fixtures). That pin has a use while the engine's contract changes daily, and moving it is still done by hand.
+
 ## Merge alarms
 
 `.github/workflows/merge-alarm.yml` runs `scripts/ci/merge_alarm.py` when `ci`
