@@ -26,7 +26,7 @@ From Connectome's [conversion ledger](../../connectome/docs/inherited-capability
 | missing on both sides | 6 |
 | not applicable | 23 |
 
-The count was 85 when the owner wrote. Connectome pull request 163 (the native Functions view over the engine's function operations of 2026-12-10) merged on 2026-12-11 and moved 12 rows. This plan covers the 73. The 58 partial rows are not grouped here; section 9 says why.
+The count was 85 when the owner wrote. Connectome pull request 163 (the native Functions view over the engine's function operations of 2026-12-10) merged on 2026-12-11 and moved 12 rows. This plan covers the 73. The 58 partial rows are not grouped here; section 10 says why.
 
 ## 3. The eight groups
 
@@ -212,7 +212,20 @@ So these are not known and are settled in the named package's change brief:
 - Where `GROUP BY` is planned and executed, and so where `HAVING` goes (Q3).
 - Whether an index can be dropped while a query reads it (I1).
 
-## 9. What this plan does not cover
+## 9. Changes since the plan was written
+
+**2026-12-11, package A1 done.** `access-read` is public (engine pull request 603) and Connectome's System > Access shows it (Connectome pull request 164). Four of the 22 accounts-and-access rows are native. Package 0 is done (engine pull request 602).
+
+**2026-12-11, two groups added.** The owner: "whatever of that 71 you deleted without having represented inside RRFLOW/Connectome". Connectome pull request 161 removed 71 unused declarations; about 21 were leftovers of features not yet replaced. Traced feature by feature (Connectome pull request 165), one feature had no ledger row, the monitor view, and one had rows this plan did not cover, the models. Both are groups now:
+
+| # | Group | Rows | Built in | Packages |
+|---|---|---|---|---|
+| 9 | Measurements and logs | 2 blocked, 1 partial | `rrflow/observability`; `rrd/contract/src/diagnostic/`; the catalogue file that holds `diagnostics-read`; Connectome `src/features/diagnostics/` | M1: a bounded read of the engine's own measurements over a time window (processor, memory, connections, requests). M2: a bounded, paged read of the engine's process log by severity and time |
+| 10 | Models | 3 missing on both sides | `rrflow/inference` (`registry`, `model`); `rrd/contract/src/inference.rs`; Connectome under `functions` | N1: the embedding model catalogue read through a public operation, and a model's detail. Bringing a model of one's own is not planned until the owner asks for it |
+
+The ledger now has 351 rows. Blocked on the engine: 71, of which this plan's first eight groups hold 69 and group 9 holds 2. Group 9 goes after package 9 in the order of section 7, and group 10 after it.
+
+## 10. What this plan does not cover
 
 - **The 58 partial rows.** Each names a missing part. Some are interface only and some need the engine; they have not been sorted. That is the next pass over the ledger.
 - **The 6 rows the engine can already do** with no native screen, and **the 6 missing on both sides**. The first are Connectome work now.

@@ -608,6 +608,18 @@ After being told that the engine's checkout pinned Connectome one merge behind a
 | "too much CI too early when we do not even have a … release yet" | The owner judges the checks heavier than a pre-release needs | Measured the same day: an engine code pull request's gate took 16 to 18 minutes on its last four runs and a documentation one 2; a Connectome pull request took 13 to 18. One engine capability reaching a Connectome screen is three pull requests (engine, Connectome with its engine pin, the engine's Connectome pin) and three gates. Nothing is removed by this package; which checks go is the owner's to say |
 
 
+### The owner's direction of 2026-12-11: what was removed is represented
+
+Asked whether the folders of old work under the checkout's `target` are absorbed, and told that they had not been audited, the owner wrote:
+
+> delete if necessary and then resume authoring and ensuring that RRFLOW is properly natively in its own properly way covering all of these functions, and whatever of that 71 you deleted without having represented inside RRFLOW/Connectome
+
+| The owner's words | What it settles | After the package that carries this entry |
+|---|---|---|
+| "delete if necessary" | Old build output may be removed when space is needed | Not needed: 488 GB was free. Nothing was deleted. The unaudited work under `target` (4 dangling Connectome worktrees, 23 patch files, 9 source snapshots, 249 evidence folders) is still there and still unaudited |
+| "whatever of that 71 you deleted without having represented" | A removed leftover of an unreplaced feature must be represented in RRFlow or Connectome | The 21 leftovers are traced to their features in Connectome pull request 165. The monitor view had no ledger row and now has three; the [plan](connectome-conversion-engine-packages-engineering-plan.md#9-changes-since-the-plan-was-written) gains groups for measurements and logs and for models. None of the three is built |
+| "resume authoring … covering all of these functions" | The plan's packages continue | Package A1 is done in both repositories; A2 is next |
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -730,6 +742,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Twenty-sixth change, 2026-12-11: what the 71 removed declarations left unrepresented is recorded: the monitor view gets ledger rows and the plan two more groups. Nothing was deleted from `target`.
 - Twenty-fifth change, 2026-12-11: the owner's words on working off the latest and on the weight of the checks are recorded with the measured drift and gate times; Connectome is pinned at `d6a94d58`. No rule or check changes.
 - Twenty-fourth change, 2026-12-11: the engine work Connectome's conversion waits on is planned as a whole, grouped by subject and placed in existing boundaries, in the [conversion engine-packages plan](connectome-conversion-engine-packages-engineering-plan.md). No status changes.
 - Twenty-third change, 2026-12-10: a missing feature is authored in Connectome when it is interface only and in the engine first when it must drive RRFlow; functions are the first, as three public operations. The [capability coverage record](../reference/components/capability-coverage.json) no longer says user-defined functions are missing.
