@@ -47,6 +47,7 @@ macro_rules! http_dispatch_catalogue {
 }
 
 http_dispatch_catalogue! {
+    AccessRead => ("access-read", RrdOperation::SecurityRead),
     AttunementCancel => ("attunement-cancel", RrdOperation::EngramAdmin),
     AttunementRead => ("attunement-read", RrdOperation::EngramRead),
     AttunementJobList => ("attunement-job-list", RrdOperation::EngramRead),
@@ -368,6 +369,7 @@ impl AppState {
             Some(HttpDispatch::BackupCreate) => self.create_instance_backup(&headers, &body, now),
             Some(HttpDispatch::BackupList) => self.list_instance_backups(&headers, &body, now),
             Some(HttpDispatch::RestoreCreate) => self.restore_instance_backup(&headers, &body, now),
+            Some(HttpDispatch::AccessRead) => self.read_access(&headers, &body, now),
             Some(HttpDispatch::AuditRead) => self.read_audit(&headers, &body, now),
             Some(HttpDispatch::AuditExport) => self.export_audit(&headers, &body, now),
             Some(HttpDispatch::ChangefeedRead) => self.read_changefeed(&headers, &body, now),

@@ -886,11 +886,16 @@
           "group": "security",
           "capability": "Users, sign-in and access methods",
           "reference_term": "DEFINE USER, DEFINE ACCESS",
-          "status": "missing",
-          "rrflow_form": "",
-          "proof": [],
+          "status": "partial",
+          "rrflow_form": "access-read operation",
+          "proof": [
+            {
+              "file": "rrd/client/tests/access.rs",
+              "test": "access_is_read_over_http_without_any_credential_digest"
+            }
+          ],
           "closes_in": "unassigned",
-          "note": "Owner, 2026-12-07: RRFlow has its own logins, passwords and accounts, with record users, JWT access, system access with RBAC and bearer access. Bearer access and parts of RBAC and JWT exist outside the language; accounts, passwords and record users do not."
+          "note": "Owner, 2026-12-07: RRFlow has its own logins, passwords and accounts, with record users, JWT access, system access with RBAC and bearer access. Principals, roles, sign-in bindings and token issuers can be read through the public contract. None can be added, changed or removed through it, and accounts with a password and record users do not exist (POAM-103)."
         },
         {
           "id": "scope.namespaces",

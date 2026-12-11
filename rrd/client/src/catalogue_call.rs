@@ -187,6 +187,16 @@ impl ValidatedOperation for crate::operations::FunctionCatalogueRead {
     }
 }
 
+impl ValidatedOperation for crate::operations::AccessRead {
+    fn validate_request(_: &Self::Request) -> rrd_contract::Result<()> {
+        Ok(())
+    }
+
+    fn validate_response(_: &Self::Request, response: &Self::Response) -> rrd_contract::Result<()> {
+        response.validate()
+    }
+}
+
 impl ValidatedOperation for crate::operations::FunctionRuntimeRead {
     fn validate_request(_: &Self::Request) -> rrd_contract::Result<()> {
         Ok(())

@@ -97,6 +97,16 @@ result shaping, explain output, errors, and caches must preserve the same
 authorized row/field boundary; F-05 caches must include the authorization
 digest and policy revision in identity and invalidation.
 
+Since 2026-12-11 the authority can be read through the public contract. The
+`access-read` operation (`POST /v1/access/read`, action `security_read`)
+returns every principal with its kind, validity window, roles and grants,
+every role with the roles it inherits, every identity binding and every token
+issuer, at the current policy revision. It returns no credential digest and no
+signing-key digest. It cannot be changed through the public contract yet:
+adding, changing and removing a principal, a role, an issuer or a binding
+still needs `RrdEngine::replace_security_authority`, which no operation
+reaches ([POAM-103](../../poam/rrflow-1.0-alpha/poam-103.md)).
+
 ## The wall between projects
 
 Owner, 2026-12-04 ([record](../../roadmap/engine-identity-owner-direction-20261130.md#the-owners-answers-to-the-three-open-questions-2026-12-04)): "Default all cross-project traversal and unauthorized operations to Blocked", with a typed interrupt "that pauses execution and forces a user decision in the UI", and grants that are "a general, reversible grant/constraint engine".

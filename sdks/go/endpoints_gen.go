@@ -2,13 +2,14 @@
 
 package rrd
 
-// OpenAPI SHA-256: 9ad70dd2de888672b6b3a9194cd31419aee6244eb21a8ac3b4393756783a192d
+// OpenAPI SHA-256: 8ec405563b894b94555e0cc9ba3ea2af39e128cbd3d1b2813d28e1d995926047
 
-const EndpointOpenAPIDocumentSHA256 = "9ad70dd2de888672b6b3a9194cd31419aee6244eb21a8ac3b4393756783a192d"
+const EndpointOpenAPIDocumentSHA256 = "8ec405563b894b94555e0cc9ba3ea2af39e128cbd3d1b2813d28e1d995926047"
 
 type OperationID string
 
 const (
+	OperationAccessRead                   OperationID = "access-read"
 	OperationAttunementCancel             OperationID = "attunement-cancel"
 	OperationAttunementJobList            OperationID = "attunement-job-list"
 	OperationAttunementPause              OperationID = "attunement-pause"
@@ -104,6 +105,7 @@ const (
 )
 
 var endpoints = map[OperationID]Endpoint{
+	OperationAccessRead:                   {Method: "POST", Path: "/v1/access/read", Authentication: "session_bearer", Mutation: false},
 	OperationAttunementCancel:             {Method: "POST", Path: "/v1/attunement/cancel", Authentication: "session_bearer", Mutation: true},
 	OperationAttunementJobList:            {Method: "POST", Path: "/v1/attunement/jobs/list", Authentication: "session_bearer", Mutation: false},
 	OperationAttunementPause:              {Method: "POST", Path: "/v1/attunement/pause", Authentication: "session_bearer", Mutation: true},
