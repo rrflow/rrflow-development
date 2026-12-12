@@ -31,4 +31,12 @@ Roadmap owner: [Gate H](../../roadmap/rrflow-1.0/gate-h.md).
 
 ## Closure evidence
 
-None yet. Closure needs `n > 500` and `n > -5` to bind and return the right rows on an `integer` field, in an rrflowQL test.
+Closure needed `n > 500` and `n > -5` to bind and return the right rows on an `integer` field, in an rrflowQL test.
+
+Closed on 2026-12-12. A whole-number literal now takes the field's number type when the query is bound (`literal_for` in `rrflow/ql/src/plan/fields.rs`, used by `bind_value` in `rrflow/ql/src/plan/binding.rs`), and a leading minus is read as a negative whole number (`value_expr` in `rrflow/ql/src/syntax/parser.rs`). A parameter keeps the type its caller gave it.
+
+`a_whole_number_literal_filters_an_integer_field_and_may_be_negative` (`rrflow/ql/tests/query/grouping.rs`) was written first and failed with the refusal quoted above. It now passes on the in-memory and the persistent engine: `units > 2`, `units > -5`, `units = -3`, `units < 0`, `units IN (-3, 4)` and `units <= -6` each return the rows a plain Rust filter over the same sales returns; an unsigned field still takes a whole number and refuses a negative one.
+
+Not covered: an `EDGE WHERE` filter still takes its literal as written, so a whole number there must match the relation property's type exactly ([journal](../../evidence/change-journals/gate-h/rrflowql-integer-literals-20261212.md)).
+
+The parent ledger row is closed in the same pull request.

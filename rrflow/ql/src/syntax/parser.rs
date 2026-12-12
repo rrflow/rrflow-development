@@ -549,6 +549,17 @@ impl Parser {
         match &token.kind {
             TokenKind::String(value) => Ok(ValueExpr::Literal(RuntimeValue::String(value.clone()))),
             TokenKind::Number(value) => Ok(ValueExpr::Literal(RuntimeValue::Unsigned(*value))),
+            // A leading minus makes a whole number negative: `-5`.
+            TokenKind::Word(value)
+                if value.len() > 1
+                    && value.starts_with('-')
+                    && value[1..].bytes().all(|byte| byte.is_ascii_digit()) =>
+            {
+                value
+                    .parse()
+                    .map(|whole| ValueExpr::Literal(RuntimeValue::Integer(whole)))
+                    .map_err(|_| ParseError::new(token.offset, "integer is outside i64 range"))
+            }
             TokenKind::Word(value) if value.starts_with('$') => {
                 parameter(value, token.offset).map(ValueExpr::Parameter)
             }

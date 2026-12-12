@@ -479,3 +479,71 @@ fn grouping_refuses_what_it_cannot_answer_exactly() {
         );
     }
 }
+
+/// The ids of the sales a filter on `units` admits, from the rows a query returns.
+fn admitted_ids(rows: &[rrflow_ql::QueryRow]) -> Vec<String> {
+    let mut ids = rows
+        .iter()
+        .map(|row| match &row.values["id"] {
+            RuntimeValue::String(id) => id.clone(),
+            other => panic!("id is a string, got {other:?}"),
+        })
+        .collect::<Vec<_>>();
+    ids.sort();
+    ids
+}
+
+/// The same filter in plain Rust over the same sales.
+fn reference_ids(admit: impl Fn(i64) -> bool) -> Vec<String> {
+    SALES
+        .iter()
+        .filter(|sale| sale.units.is_some_and(&admit))
+        .map(|sale| sale.id.to_owned())
+        .collect()
+}
+
+#[test]
+fn a_whole_number_literal_filters_an_integer_field_and_may_be_negative() {
+    let (memory, kv, _root) = engines();
+    type Admit = fn(i64) -> bool;
+    let cases: [(&str, Admit); 6] = [
+        ("WHERE units > 2 PROJECT id, units", |units| units > 2),
+        ("WHERE units > -5 PROJECT id, units", |units| units > -5),
+        ("WHERE units = -3 PROJECT id, units", |units| units == -3),
+        ("WHERE units < 0 PROJECT id, units", |units| units < 0),
+        ("WHERE units IN (-3, 4) PROJECT id, units", |units| {
+            units == -3 || units == 4
+        }),
+        ("WHERE units <= -6 PROJECT id, units", |units| units <= -6),
+    ];
+    for (clauses, admit) in cases {
+        let expected = reference_ids(admit);
+        assert!(!expected.is_empty(), "{clauses} admits something");
+        assert_eq!(admitted_ids(&run(&memory, clauses)), expected, "{clauses}");
+        assert_eq!(admitted_ids(&run(&kv, clauses)), expected, "{clauses}");
+    }
+
+    // An unsigned field still takes a whole number, and refuses a negative one.
+    let many = run(&memory, "WHERE qty > 5 PROJECT id, qty");
+    assert_eq!(
+        admitted_ids(&many),
+        SALES
+            .iter()
+            .filter(|sale| sale.qty > 5)
+            .map(|sale| sale.id.to_owned())
+            .collect::<Vec<_>>()
+    );
+    let text = text("WHERE qty > -1 PROJECT id, qty");
+    let refused = bind(
+        &parse(&text).unwrap(),
+        &Parameters::new(),
+        &sale_catalog(&memory),
+    )
+    .unwrap_err();
+    assert!(
+        refused
+            .to_string()
+            .contains("does not match accepted types"),
+        "{refused}"
+    );
+}

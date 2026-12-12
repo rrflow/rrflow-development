@@ -105,7 +105,7 @@ The owner, 2026-12-07: rrflowQL is "designed to deliver every capability of Surr
 
 | Package | Adds | Rows |
 |---|---|---|
-| Q1 Literals | a bare whole number matches an integer field ([POAM-102](../poam/rrflow-1.0-alpha/poam-102.md)) | part of 1 |
+| Q1 Literals | a bare whole number matches an integer field, and may be negative ([POAM-102](../poam/rrflow-1.0-alpha/poam-102.md)). Done 2026-12-12 | part of 1 |
 | Q2 Expressions | a computed column, a function call, a comment inside a query; calling a stored function | part of 1, and 1 |
 | Q3 Clauses | `HAVING`, `LEFT JOIN`, a subquery | closes the query-studio row |
 | Q4 Stored parameters | a parameter defined by a schema statement, read through `FROM schema:parameter`, usable in any query; list, map and decimal parameter values | 8 |
