@@ -12,7 +12,7 @@ priority or closure status.
 Observed on 2026-12-11 on `main` at `bfb8e4eff`. The owner's direction of 2026-12-07 is that RRFlow has its own logins, passwords and accounts, with record users, JWT access, system access with RBAC and bearer access ([record](../../roadmap/access-and-query-owner-direction-20261207.md)).
 
 - The security authority (`rrflow/security/src/model.rs`: principals, roles, grants, data policies, identity bindings, token issuers) is changed only by `RrdEngine::replace_security_authority` (`rrd/engine/src/engine/security.rs`). The endpoint catalogue has no operation that reaches it, so no client, SDK or Connectome screen could add, change, disable or remove a principal, a role, an issuer or a binding when this was observed.
-- No account record, password verifier or sign-in by name and password exists. A session is opened with a machine key or a token RRD signed itself.
+- When observed, no password verifier or sign-in by name and password existed; a session was opened with a machine key or a token RRD signed itself. Since 2026-12-12 a principal can be given a password and signs in with its name and that password, with guessing throttled.
 - A token from another issuer is accepted only with a shared HS256 key; there is no asymmetric signature and no key-set address.
 - When observed, no operation said what the calling session may do. `session-permissions-read` does since 2026-12-12.
 - No person can sign up as a record with table and field permissions.

@@ -28,6 +28,9 @@ pub(crate) fn validate_sha256(value: &str, field: &str) -> Result<()> {
     Ok(())
 }
 
+/// The crate's one SHA-256 hasher, for the modules that key a MAC with it.
+pub(crate) type Sha256Hasher = Sha256;
+
 pub(crate) fn sha256_bytes(bytes: &[u8]) -> String {
     let digest = Sha256::digest(bytes);
     let mut output = String::with_capacity(64);

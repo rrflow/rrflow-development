@@ -8,6 +8,7 @@ description = "Versioned public wire contracts for the RRFlow durable runtime."
 
 [dependencies]
 base64 = "0.22"
+hmac = "0.13"
 serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = "0.11"

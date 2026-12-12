@@ -70,6 +70,10 @@ pub(super) fn security_key(instance: &CanonicalId) -> String {
     format!("server/state/{instance}/security/policy")
 }
 
+pub(super) fn passwords_key(instance: &CanonicalId) -> String {
+    format!("server/state/{instance}/security/passwords")
+}
+
 pub(super) fn audit_key(instance: &CanonicalId, audit_id: &CanonicalId) -> String {
     format!("server/state/{instance}/audit/{audit_id}")
 }

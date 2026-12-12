@@ -31,9 +31,9 @@ impl RrdEngine {
             request_id,
             operation_id,
         )?;
-        let state = rrflow_security::SecurityRepository::new(&self.storage, self.instance.clone())
-            .load()?;
-        snapshot(state)
+        let repository =
+            rrflow_security::SecurityRepository::new(&self.storage, self.instance.clone());
+        snapshot(repository.load()?, &repository.load_passwords()?)
     }
 
     /// What the calling session's principal may do: its own grants and its
@@ -95,10 +95,10 @@ impl RrdEngine {
             request_id,
             operation_id,
         )?;
-        let (next, _) = self.next_access(session.principal_id, request, now)?;
+        let next = self.next_access(session.principal_id, request, now)?;
         Ok(AccessChangeResult {
             applied: false,
-            access: snapshot(Some(next))?,
+            access: snapshot(Some(next.state), &next.passwords)?,
             issued: Vec::new(),
         })
     }
@@ -122,37 +122,52 @@ impl RrdEngine {
             request_id,
             operation_id,
         )?;
-        let (next, issued) = self.next_access(session.principal_id, request, now)?;
-        rrflow_security::SecurityRepository::new(&self.storage, self.instance.clone()).replace(
-            request.expected_revision,
-            next.clone(),
-            now,
-            "rrd-engine-access-change",
-            request_id,
-            operation_id,
-        )?;
+        let next = self.next_access(session.principal_id, request, now)?;
+        let repository =
+            rrflow_security::SecurityRepository::new(&self.storage, self.instance.clone());
+        if next.passwords_changed {
+            // The authority and the password verifiers are stored together.
+            repository.replace_with_passwords(
+                request.expected_revision,
+                (next.state.clone(), &next.passwords),
+                now,
+                "rrd-engine-access-change",
+                request_id,
+                operation_id,
+            )?;
+        } else {
+            repository.replace(
+                request.expected_revision,
+                next.state.clone(),
+                now,
+                "rrd-engine-access-change",
+                request_id,
+                operation_id,
+            )?;
+        }
         Ok(AccessChangeResult {
             applied: true,
-            access: snapshot(Some(next))?,
-            issued,
+            access: snapshot(Some(next.state), &next.passwords)?,
+            issued: next.issued,
         })
     }
 
     /// The authority after `request`, checked against the current revision
-    /// and against locking its author out, with the keys generated for it.
-    /// A caller that does not store the authority drops the keys.
+    /// and against locking its author out, with the keys generated for it
+    /// and the password verifiers as the request leaves them. A caller that
+    /// does not store the authority drops the keys.
     fn next_access(
         &self,
         author: Option<CanonicalId>,
         request: &ChangeAccess,
         now: u64,
-    ) -> Result<(rrflow_security::SecurityState, Vec<IssuedCredential>)> {
+    ) -> Result<NextAccess> {
         request
             .validate()
             .map_err(|error| ServiceError::Contract(error.to_string()))?;
-        let current =
-            rrflow_security::SecurityRepository::new(&self.storage, self.instance.clone())
-                .load()?;
+        let repository =
+            rrflow_security::SecurityRepository::new(&self.storage, self.instance.clone());
+        let current = repository.load()?;
         let (Some(current), Some(author)) = (current, author) else {
             return Err(ServiceError::Contract(
                 "this engine does not enforce access, so there is nothing to change".into(),
@@ -182,11 +197,53 @@ impl RrdEngine {
                 })
             })
             .collect();
-        Ok((next, issued))
+        let stored = repository.load_passwords()?;
+        let mut passwords = stored.clone();
+        for change in &request.changes {
+            match change {
+                AccessChange::SetPassword {
+                    principal_id,
+                    verifier,
+                } => {
+                    passwords
+                        .verifiers
+                        .insert(principal_id.clone(), verifier.clone());
+                }
+                AccessChange::ClearPassword { principal_id } => {
+                    passwords.verifiers.remove(principal_id).ok_or_else(|| {
+                        ServiceError::Contract(format!(
+                            "principal {} has no password to take away",
+                            principal_id.as_str()
+                        ))
+                    })?;
+                }
+                _ => {}
+            }
+        }
+        // A removed principal's password goes with it.
+        passwords.retain_known(&next);
+        Ok(NextAccess {
+            passwords_changed: passwords != stored,
+            state: next,
+            issued,
+            passwords,
+        })
     }
 }
 
-fn snapshot(state: Option<rrflow_security::SecurityState>) -> Result<AccessSnapshot> {
+/// What a set of changes leaves: the authority, the keys issued for it and
+/// the password verifiers.
+struct NextAccess {
+    state: rrflow_security::SecurityState,
+    issued: Vec<IssuedCredential>,
+    passwords: rrflow_security::PasswordBook,
+    passwords_changed: bool,
+}
+
+fn snapshot(
+    state: Option<rrflow_security::SecurityState>,
+    passwords: &rrflow_security::PasswordBook,
+) -> Result<AccessSnapshot> {
     let snapshot = match state {
         None => AccessSnapshot {
             enforced: false,
@@ -202,7 +259,13 @@ fn snapshot(state: Option<rrflow_security::SecurityState>) -> Result<AccessSnaps
             principals: state
                 .principals
                 .into_values()
-                .map(principal)
+                .map(|entry| {
+                    let has_password = passwords.holds(&entry.id);
+                    Ok(AccessPrincipal {
+                        has_password,
+                        ..principal(entry)?
+                    })
+                })
                 .collect::<Result<_>>()?,
             roles: state
                 .roles
@@ -327,6 +390,12 @@ fn authority_change(
                 credential_sha256,
             }
         }
+        // The verifier itself is stored beside the authority (`next_access`);
+        // in the authority the change ends the principal's open sessions.
+        AccessChange::SetPassword { principal_id, .. }
+        | AccessChange::ClearPassword { principal_id } => {
+            AuthorityChange::EndSessions(principal_id.clone())
+        }
     })
 }
 
@@ -368,6 +437,7 @@ fn principal(principal: rrflow_security::Principal) -> Result<AccessPrincipal> {
         disabled: principal.disabled,
         role_ids: principal.role_ids,
         grants: grants(principal.grants)?,
+        has_password: false,
     })
 }
 

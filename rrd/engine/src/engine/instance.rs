@@ -110,6 +110,9 @@ pub struct RrdEngine {
     /// wrapped call from a direct embedded call and make the latter leave a
     /// durable authorization or denial record as well.
     pub(in crate::engine) active_invocations: Mutex<BTreeMap<(String, String), ActiveInvocation>>,
+    /// Wrong passwords in a row for each principal, held for this process only.
+    pub(in crate::engine) sign_in_attempts:
+        Mutex<BTreeMap<CanonicalId, super::security::SignInAttempts>>,
     /// One process-local physical authority for decoded vector artifacts.
     /// Durable catalogue/object state remains in `storage` and `objects`;
     /// this bounded manager alone owns serving residency across requests.
@@ -288,6 +291,7 @@ impl RrdEngine {
             cold_history_gate: Mutex::new(()),
             cold_history_next: std::sync::atomic::AtomicBool::new(false),
             active_invocations: Mutex::new(BTreeMap::new()),
+            sign_in_attempts: Mutex::new(BTreeMap::new()),
             vector_residency: Mutex::new(vector_residency),
             hnsw_accelerators: Mutex::new(rrflow_vector::HnswAcceleratorRegistry::default()),
             rrflow_cld: Mutex::new(crate::RrflowCldLifecycleState::default()),
@@ -337,6 +341,7 @@ impl RrdEngine {
             cold_history_gate: Mutex::new(()),
             cold_history_next: std::sync::atomic::AtomicBool::new(false),
             active_invocations: Mutex::new(BTreeMap::new()),
+            sign_in_attempts: Mutex::new(BTreeMap::new()),
             vector_residency: Mutex::new(vector_residency),
             hnsw_accelerators: Mutex::new(rrflow_vector::HnswAcceleratorRegistry::default()),
             rrflow_cld: Mutex::new(crate::RrflowCldLifecycleState::default()),

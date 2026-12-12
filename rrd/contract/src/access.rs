@@ -7,6 +7,10 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
+mod password;
+
+pub use password::*;
+
 pub const MAX_ACCESS_PRINCIPALS: usize = 4_096;
 pub const MAX_ACCESS_ROLES: usize = 1_024;
 pub const MAX_ACCESS_GRANTS: usize = 256;
@@ -77,6 +81,10 @@ pub struct AccessPrincipal {
     pub disabled: bool,
     pub role_ids: BTreeSet<CanonicalId>,
     pub grants: Vec<AccessGrant>,
+    /// Whether it may sign in with a password as well as its key. The
+    /// password and its verifier are never returned.
+    #[serde(default)]
+    pub has_password: bool,
 }
 
 /// A named set of grants, with the roles it inherits from.
@@ -213,6 +221,15 @@ pub enum AccessChange {
     /// Gives a principal a new key, returned once. Its old key and every
     /// session opened with it stop working.
     RotateCredential { principal_id: CanonicalId },
+    /// Sets the password a principal signs in with, as a verifier the caller
+    /// derived (`PasswordVerifier::derive`); the password itself is never
+    /// sent in a request body. Its open sessions end.
+    SetPassword {
+        principal_id: CanonicalId,
+        verifier: PasswordVerifier,
+    },
+    /// Takes a principal's password away. Its open sessions end.
+    ClearPassword { principal_id: CanonicalId },
 }
 
 /// A principal to add. It may sign in from the moment it is stored.
@@ -255,6 +272,10 @@ impl ChangeAccess {
                         return invalid("a new principal holds a grant or a role");
                     }
                     &principal.grants
+                }
+                AccessChange::SetPassword { verifier, .. } => {
+                    verifier.validate()?;
+                    continue;
                 }
                 _ => continue,
             };

@@ -1,6 +1,9 @@
 use super::*;
 
 mod access;
+mod sign_in;
+
+pub use sign_in::SignInAttempts;
 
 pub const MAX_AUDIT_PAGE_RECORDS: u64 = rrflow_security::MAX_AUDIT_PAGE as u64;
 pub const MAX_JWT_CREDENTIAL_BYTES: u64 = rrflow_security::MAX_JWT_BYTES as u64;

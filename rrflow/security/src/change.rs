@@ -32,6 +32,9 @@ pub enum AuthorityChange {
         principal_id: CanonicalId,
         credential_sha256: String,
     },
+    /// Ends every session a principal has open, because what it signs in
+    /// with has changed: its password was set or taken away.
+    EndSessions(CanonicalId),
 }
 
 impl SecurityState {
@@ -131,12 +134,10 @@ impl SecurityState {
                 } => {
                     let principal = principal_mut(&mut next, principal_id)?;
                     principal.credential_sha256 = credential_sha256.clone();
-                    principal.credential_revision = principal
-                        .credential_revision
-                        .checked_add(1)
-                        .ok_or_else(|| {
-                            invalid_change("the credential revision cannot advance".into())
-                        })?;
+                    advance_credential_revision(principal)?;
+                }
+                AuthorityChange::EndSessions(principal_id) => {
+                    advance_credential_revision(principal_mut(&mut next, principal_id)?)?;
                 }
             }
         }
@@ -161,6 +162,16 @@ fn principal_mut<'a>(state: &'a mut SecurityState, id: &CanonicalId) -> Result<&
         .principals
         .get_mut(id)
         .ok_or_else(|| invalid_change(format!("principal {} does not exist", id.as_str())))
+}
+
+/// A session is bound to the credential revision it was opened at, so
+/// advancing the revision ends the principal's open sessions.
+fn advance_credential_revision(principal: &mut Principal) -> Result<()> {
+    principal.credential_revision = principal
+        .credential_revision
+        .checked_add(1)
+        .ok_or_else(|| invalid_change("the credential revision cannot advance".into()))?;
+    Ok(())
 }
 
 fn invalid_change(message: String) -> Error {

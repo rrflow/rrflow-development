@@ -167,7 +167,7 @@ pub fn openapi_document() -> Result<serde_json::Value> {
                     "type": "apiKey",
                     "in": "header",
                     "name": "Authorization",
-                    "description": "Authorization: ApiKey <credential>; X-RRD-Principal is also required"
+                    "description": "Authorization: ApiKey <credential>, or to open a session Authorization: Password <base64url of the password>; X-RRD-Principal is also required"
                 },
                 "rrdBearer": {
                     "type": "http",

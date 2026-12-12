@@ -136,6 +136,33 @@ narrowed to (`SecurityState::effective_grants` in
 may ask; it never shows another principal's grants. A client reads it to
 offer only what the engine will allow.
 
+Since 2026-12-12 a principal can also sign in with its name and a password.
+
+- **What is stored.** Never the password: a verifier derived from it with
+  PBKDF2 over HMAC-SHA-256, at least 600,000 iterations and a random salt of
+  16 bytes or more (`PasswordVerifier` in `rrd/contract/src/access/password.rs`).
+  Verifiers are kept in a record of their own beside the authority
+  (`PasswordBook`, `rrflow/security/src/password.rs`), so nothing that reads or
+  exports the authority carries one, and both records change in one atomic
+  step. `access-read` says only whether a principal has a password.
+- **Setting one.** `access-apply` takes `set_password` with a verifier the
+  caller derived, and `clear_password`. The password itself is never in a
+  request body: bodies are digested into the audit journal, and a digest of a
+  human password can be guessed. Setting or clearing a password ends the
+  principal's open sessions.
+- **Signing in.** `POST /v1/sessions` with `X-RRD-Principal` and
+  `Authorization: Password <base64url of the password>`. The password is
+  checked once, when the request is admitted, and the session is opened only
+  by the request that proved it. An unknown name and a wrong password are one
+  refusal and cost the same work.
+- **Guessing.** After five wrong passwords in a row for one principal, sign-in
+  for it is refused without checking, first for 30 seconds, doubling to 15
+  minutes at most; a right password clears the count
+  (`rrd/engine/src/engine/security/sign_in.rs`). The count is held in the
+  engine process and starts again when it restarts.
+
+A key the engine issued keeps working beside a password; machines keep keys.
+
 Changing an issuer or a binding still needs
 `RrdEngine::replace_security_authority`, which no operation reaches
 ([POAM-103](../../poam/rrflow-1.0-alpha/poam-103.md)).

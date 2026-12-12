@@ -5701,6 +5701,7 @@ dependencies = [
 name = "rrd-client"
 version = "1.0.0"
 dependencies = [
+ "base64 0.22.1",
  "bytes",
  "futures-util",
  "http-body-util",
@@ -5728,6 +5729,7 @@ name = "rrd-contract"
 version = "1.0.0"
 dependencies = [
  "base64 0.22.1",
+ "hmac",
  "rrflow-core",
  "schemars",
  "serde",
@@ -5778,6 +5780,7 @@ name = "rrd-server"
 version = "1.0.0"
 dependencies = [
  "axum",
+ "base64 0.22.1",
  "hmac",
  "hyper",
  "hyper-util",

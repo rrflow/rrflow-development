@@ -27,6 +27,17 @@ impl AppState {
                         envelope.context.request_id.as_str(),
                         envelope.context.operation_id.as_str(),
                     ),
+                    // The password was proven when this request was admitted.
+                    Some(SessionIdentity::Password { principal_id, .. }) => {
+                        self.service.create_password_session(
+                            &principal_id,
+                            &envelope.payload,
+                            idempotency_key,
+                            now,
+                            envelope.context.request_id.as_str(),
+                            envelope.context.operation_id.as_str(),
+                        )
+                    }
                     Some(SessionIdentity::Jwt(jwt)) => {
                         self.service.create_jwt_authenticated_session(
                             &jwt,

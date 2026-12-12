@@ -127,7 +127,7 @@ impl RrdEngine {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn create_session_bound(
+    pub(in crate::engine) fn create_session_bound(
         &self,
         request: &CreateSession,
         idempotency_key: &CorrelationId,

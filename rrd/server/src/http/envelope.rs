@@ -69,6 +69,17 @@ impl AppState {
                     credential: credential.as_bytes(),
                 },
             ),
+            Some(SessionIdentity::Password {
+                principal_id,
+                password,
+            }) => self.service.begin_invocation(
+                invocation,
+                operation_kind,
+                InvocationCredential::Password {
+                    principal_id,
+                    password,
+                },
+            ),
             Some(SessionIdentity::Jwt(token)) => self.service.begin_invocation(
                 invocation,
                 operation_kind,
