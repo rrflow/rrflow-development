@@ -55,6 +55,28 @@ impl<'a, E: StorageEngine> SecurityRepository<'a, E> {
         Ok(())
     }
 
+    /// The password verifiers, empty when none was ever set.
+    pub fn load_passwords(&self) -> Result<PasswordBook> {
+        self.engine
+            .control()
+            .get(&passwords_key(&self.instance))?
+            .map(|bytes| serde_json::from_slice(&bytes).map_err(json_error))
+            .transpose()
+            .map(Option::unwrap_or_default)
+    }
+
+    /// Checks a password a person typed. An unknown principal and a wrong
+    /// password are one refusal, and cost the same work.
+    pub fn authenticate_password(&self, principal_id: &CanonicalId, password: &str) -> Result<()> {
+        let state = self.load()?.ok_or(Error::NotInitialized)?;
+        let verified = self.load_passwords()?.verifies(principal_id, password);
+        if verified && state.principals.contains_key(principal_id) {
+            Ok(())
+        } else {
+            Err(Error::Unauthenticated)
+        }
+    }
+
     /// Replaces the complete security authority with one compare-and-swap
     /// transition. Exact replay is a no-op; revision gaps, stale writers, and
     /// payload substitution fail closed.
@@ -66,6 +88,44 @@ impl<'a, E: StorageEngine> SecurityRepository<'a, E> {
         actor: &str,
         request_id: &str,
         operation_id: &str,
+    ) -> Result<()> {
+        self.replace_authority(
+            expected_revision,
+            replacement,
+            None,
+            at,
+            (actor, request_id, operation_id),
+        )
+    }
+
+    /// Replaces the authority and the password verifiers together, in the
+    /// same compare-and-swap step: both are stored or neither is.
+    pub fn replace_with_passwords(
+        &self,
+        expected_revision: u64,
+        (replacement, passwords): (SecurityState, &PasswordBook),
+        at: u64,
+        actor: &str,
+        request_id: &str,
+        operation_id: &str,
+    ) -> Result<()> {
+        passwords.validate(&replacement)?;
+        self.replace_authority(
+            expected_revision,
+            replacement,
+            Some(passwords),
+            at,
+            (actor, request_id, operation_id),
+        )
+    }
+
+    fn replace_authority(
+        &self,
+        expected_revision: u64,
+        replacement: SecurityState,
+        passwords: Option<&PasswordBook>,
+        at: u64,
+        (actor, request_id, operation_id): (&str, &str, &str),
     ) -> Result<()> {
         replacement.validate()?;
         if replacement.revision != expected_revision.saturating_add(1) {
@@ -80,7 +140,16 @@ impl<'a, E: StorageEngine> SecurityRepository<'a, E> {
             .get(&key)?
             .ok_or(Error::NotInitialized)?;
         let current = decode_state(&current_bytes)?;
-        if current == replacement {
+        let book_key = passwords_key(&self.instance);
+        let current_book_bytes = self.engine.control().get(&book_key)?;
+        let book_bytes = passwords
+            .map(|book| serde_json::to_vec(book).map_err(json_error))
+            .transpose()?;
+        let book_unchanged = match &book_bytes {
+            None => true,
+            Some(bytes) => current_book_bytes.as_ref() == Some(bytes),
+        };
+        if current == replacement && book_unchanged {
             return Ok(());
         }
         if current.revision != expected_revision {
@@ -97,14 +166,31 @@ impl<'a, E: StorageEngine> SecurityRepository<'a, E> {
             request_id: request_id.into(),
             operation_id: operation_id.into(),
         };
+        let mut transitions = vec![transition];
+        let mut replaced = replacement_bytes;
+        if let Some(bytes) = book_bytes {
+            // The audit identity covers both records. A verifier is itself a
+            // slow hash, so its digest gives nothing to guess against.
+            replaced.extend_from_slice(digest::sha256_hex(&bytes).as_bytes());
+            transitions.push(ControlTransition {
+                key: book_key,
+                expected: current_book_bytes,
+                replacement: Some(bytes),
+                at,
+                actor: actor.into(),
+                action: "security.passwords-replaced".into(),
+                request_id: request_id.into(),
+                operation_id: operation_id.into(),
+            });
+        }
         let audit = self.administrative_audit(
             at,
             request_id,
             operation_id,
-            &digest::sha256_hex(&replacement_bytes),
+            &digest::sha256_hex(&replaced),
             "security-authority-replaced",
         )?;
-        self.commit_with_audit(&[transition], &audit)
+        self.commit_with_audit(&transitions, &audit)
     }
 
     pub fn authenticate_and_authorize(

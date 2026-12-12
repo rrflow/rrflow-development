@@ -48,6 +48,8 @@ pub enum ServiceError {
     },
     Vector(String),
     VectorPressure(String),
+    /// Too many wrong passwords for one principal; the detail says how long to wait.
+    SignInThrottled(String),
     Changefeed(String),
     Subscription(String),
     SubscriptionNotFound,
@@ -157,6 +159,7 @@ impl ServiceError {
             | Self::SubscriptionBackpressure
             | Self::FunctionLimit(_)
             | Self::ConfigurationLimit(_)
+            | Self::SignInThrottled(_)
             | Self::VectorPressure(_) => ServiceErrorKind::ResourceExhausted,
             Self::DeadlineExceeded | Self::InferenceDeadlineExceeded { .. } => {
                 ServiceErrorKind::DeadlineExceeded
@@ -190,6 +193,7 @@ impl fmt::Display for ServiceError {
             Self::Inference(detail) => ("inference", detail),
             Self::Vector(detail) => ("vector", detail),
             Self::VectorPressure(detail) => ("vector pressure", detail),
+            Self::SignInThrottled(detail) => ("sign-in throttled", detail),
             Self::Changefeed(detail) => ("changefeed", detail),
             Self::Subscription(detail) => ("subscription", detail),
             Self::Backup(detail) => ("backup", detail),

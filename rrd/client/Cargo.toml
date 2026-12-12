@@ -7,6 +7,7 @@ publish.workspace = true
 description = "Supported asynchronous Rust client for the RRD v1 service contract."
 
 [dependencies]
+base64 = "0.22"
 rrd-contract = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

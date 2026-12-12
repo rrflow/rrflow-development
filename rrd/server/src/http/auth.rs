@@ -5,6 +5,11 @@ pub(super) enum SessionIdentity {
         principal_id: CanonicalId,
         credential: String,
     },
+    /// A name and the password a person typed.
+    Password {
+        principal_id: CanonicalId,
+        password: String,
+    },
     Jwt(String),
 }
 
@@ -115,6 +120,9 @@ pub(super) fn session_creation_identity(
             credential,
         });
     }
+    if let Some(encoded) = authorizations[0].strip_prefix("Password ") {
+        return password_identity(headers, encoded);
+    }
     if let Some(token) = authorizations[0].strip_prefix("Bearer ") {
         if headers.contains_key("X-RRD-Principal") || token.is_empty() {
             return Err(ApiError::new(
@@ -127,9 +135,38 @@ pub(super) fn session_creation_identity(
     }
     Err(ApiError::new(
         ErrorCode::Unauthenticated,
-        "session creation Authorization must use ApiKey or Bearer JWT",
+        "session creation Authorization must use ApiKey, Password or Bearer JWT",
         false,
     ))
+}
+
+/// `Authorization: Password <base64url of the password's UTF-8 bytes>` with
+/// `X-RRD-Principal`. The password is encoded only so that any text fits a
+/// header; it is in no request body, so no digest of it is ever recorded.
+fn password_identity(
+    headers: &HeaderMap,
+    encoded: &str,
+) -> std::result::Result<SessionIdentity, ApiError> {
+    let refused = |message: &str| ApiError::new(ErrorCode::Unauthenticated, message, false);
+    let principals = header_values(headers, "X-RRD-Principal")
+        .map_err(|_| refused("password sign-in requires exactly one X-RRD-Principal header"))?;
+    if principals.len() != 1 {
+        return Err(refused(
+            "password sign-in requires exactly one X-RRD-Principal header",
+        ));
+    }
+    use base64::Engine as _;
+    let password = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .decode(encoded)
+        .ok()
+        .and_then(|bytes| String::from_utf8(bytes).ok())
+        .filter(|password| !password.is_empty() && password.len() <= 1_024)
+        .ok_or_else(|| refused("the password is not base64url text of 1 to 1024 bytes"))?;
+    Ok(SessionIdentity::Password {
+        principal_id: CanonicalId::new(principals[0])
+            .map_err(|error| ApiError::new(ErrorCode::Unauthenticated, error.to_string(), false))?,
+        password,
+    })
 }
 
 pub(super) fn header_values<'a>(

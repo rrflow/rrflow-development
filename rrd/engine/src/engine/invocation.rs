@@ -186,6 +186,11 @@ pub enum InvocationCredential<'a> {
         principal_id: &'a CanonicalId,
         credential: &'a [u8],
     },
+    /// A name and the password a person typed, to open a session.
+    Password {
+        principal_id: &'a CanonicalId,
+        password: &'a str,
+    },
     Jwt {
         token: &'a str,
         signing_key: &'a [u8],
@@ -259,6 +264,28 @@ impl RrdEngine {
                 Ok(Some(principal_id.clone()))
             })(),
             InvocationCredential::ApiKey { .. } => Ok(None),
+            InvocationCredential::Password {
+                principal_id,
+                password,
+            } if security_enforced && operation == RrdOperation::SessionCreate => (|| {
+                self.prove_password(
+                    principal_id,
+                    password,
+                    invocation.context.request_id.as_str(),
+                    invocation.observed_at_unix_ms,
+                )?;
+                authenticated_principal = Some(principal_id.clone());
+                self.authorize_principal(
+                    principal_id,
+                    operation.action(),
+                    &invocation.resource,
+                    invocation.observed_at_unix_ms,
+                )?;
+                Ok(Some(principal_id.clone()))
+            })(),
+            // A password opens a session and nothing else, and only where
+            // access is enforced: nobody has one otherwise.
+            InvocationCredential::Password { .. } => Err(ServiceError::Unauthenticated),
             InvocationCredential::Jwt { token, signing_key } if security_enforced => (|| {
                 let principal_id = repository.authenticate_jwt(
                     token,

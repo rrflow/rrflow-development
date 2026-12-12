@@ -104,6 +104,41 @@ impl RrdClient {
         Ok(Session::new(principal_id, lease))
     }
 
+    /// Opens a session for a principal with the password a person typed. The
+    /// password goes in the `Authorization` header only, never in the body.
+    pub async fn create_session_with_password(
+        &self,
+        principal_id: CanonicalId,
+        password: &str,
+        request: CreateSession,
+        options: RequestOptions,
+    ) -> Result<Session> {
+        use base64::Engine as _;
+        let expected = options.context();
+        let envelope = self.envelope(request, &options, true)?;
+        let bytes = serde_json::to_vec(&envelope).map_err(decode)?;
+        let authorization = format!(
+            "Password {}",
+            base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(password)
+        );
+        let headers = [
+            ("X-RRD-Principal", principal_id.as_str()),
+            ("Authorization", authorization.as_str()),
+        ];
+        let response = self
+            .send_raw(
+                Method::POST,
+                "/v1/sessions",
+                bytes,
+                &headers,
+                true,
+                expected.deadline_unix_ms,
+            )
+            .await?;
+        let lease = outcome(StatusCode::OK, response, Some(&expected))?;
+        Ok(Session::new(principal_id, lease))
+    }
+
     pub async fn renew_session(
         &self,
         session: &Session,

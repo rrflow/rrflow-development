@@ -1,4 +1,4 @@
-// OpenAPI SHA-256: 6126f1ea43cc26052b192d75a5a49ed6a6e4a289529aba09c32b57fe18f0d555
+// OpenAPI SHA-256: 886469e7aa3e9c7ec0da056a66fede46f7b04e873bc46ba58a7990b6e3de5c1c
 export interface paths {
     "/v1/access/apply": {
         parameters: {
@@ -1211,7 +1211,7 @@ export interface paths {
         put?: never;
         /**
          * Create a session and issue its bearer token
-         * @description Authenticates with X-RRD-Principal and Authorization: ApiKey, or a Bearer JWT when the server has a JWT key; anonymous creation works only before security is initialized. limits sets idle and absolute timeouts (1000..=3600000 ms, idle not above absolute) and max_open_transactions (1..=256). An idempotency key is required; replaying it with the same payload returns the original lease.
+         * @description Authenticates with X-RRD-Principal and Authorization: ApiKey, or X-RRD-Principal and Authorization: Password with the password as base64url text, or a Bearer JWT when the server has a JWT key; anonymous creation works only before security is initialized. After five wrong passwords in a row for a principal, sign-in is refused with resource_exhausted for a time that doubles. limits sets idle and absolute timeouts (1000..=3600000 ms, idle not above absolute) and max_open_transactions (1..=256). An idempotency key is required; replaying it with the same payload returns the original lease.
          */
         post: operations["session-create"];
         delete?: never;
@@ -3886,6 +3886,37 @@ export interface operations {
                              *     labels are separate data and may use arbitrary Unicode.
                              */
                             principal_id: string;
+                        } | {
+                            /** @constant */
+                            change: "set_password";
+                            /**
+                             * @description A canonical public identifier component.
+                             *
+                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                             *     labels are separate data and may use arbitrary Unicode.
+                             */
+                            principal_id: string;
+                            /** @description What is stored for a password: enough to check a guess, not to recover it. */
+                            verifier: {
+                                /** @enum {string} */
+                                algorithm: "pbkdf2_hmac_sha256";
+                                /** @description The derived key, as lowercase hexadecimal. */
+                                hash: string;
+                                /** Format: uint32 */
+                                iterations: number;
+                                /** @description Random bytes, as lowercase hexadecimal. */
+                                salt: string;
+                            };
+                        } | {
+                            /** @constant */
+                            change: "clear_password";
+                            /**
+                             * @description A canonical public identifier component.
+                             *
+                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                             *     labels are separate data and may use arbitrary Unicode.
+                             */
+                            principal_id: string;
                         })[];
                         /** Format: uint64 */
                         expected_revision: number;
@@ -4098,6 +4129,12 @@ export interface operations {
                                                 }[];
                                             };
                                         }[];
+                                        /**
+                                         * @description Whether it may sign in with a password as well as its key. The
+                                         *     password and its verifier are never returned.
+                                         * @default false
+                                         */
+                                        has_password: boolean;
                                         /**
                                          * @description A canonical public identifier component.
                                          *
@@ -4457,6 +4494,12 @@ export interface operations {
                                                 }[];
                                             };
                                         }[];
+                                        /**
+                                         * @description Whether it may sign in with a password as well as its key. The
+                                         *     password and its verifier are never returned.
+                                         * @default false
+                                         */
+                                        has_password: boolean;
                                         /**
                                          * @description A canonical public identifier component.
                                          *
@@ -4971,6 +5014,37 @@ export interface operations {
                              *     labels are separate data and may use arbitrary Unicode.
                              */
                             principal_id: string;
+                        } | {
+                            /** @constant */
+                            change: "set_password";
+                            /**
+                             * @description A canonical public identifier component.
+                             *
+                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                             *     labels are separate data and may use arbitrary Unicode.
+                             */
+                            principal_id: string;
+                            /** @description What is stored for a password: enough to check a guess, not to recover it. */
+                            verifier: {
+                                /** @enum {string} */
+                                algorithm: "pbkdf2_hmac_sha256";
+                                /** @description The derived key, as lowercase hexadecimal. */
+                                hash: string;
+                                /** Format: uint32 */
+                                iterations: number;
+                                /** @description Random bytes, as lowercase hexadecimal. */
+                                salt: string;
+                            };
+                        } | {
+                            /** @constant */
+                            change: "clear_password";
+                            /**
+                             * @description A canonical public identifier component.
+                             *
+                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                             *     labels are separate data and may use arbitrary Unicode.
+                             */
+                            principal_id: string;
                         })[];
                         /** Format: uint64 */
                         expected_revision: number;
@@ -5183,6 +5257,12 @@ export interface operations {
                                                 }[];
                                             };
                                         }[];
+                                        /**
+                                         * @description Whether it may sign in with a password as well as its key. The
+                                         *     password and its verifier are never returned.
+                                         * @default false
+                                         */
+                                        has_password: boolean;
                                         /**
                                          * @description A canonical public identifier component.
                                          *
@@ -5542,6 +5622,12 @@ export interface operations {
                                                 }[];
                                             };
                                         }[];
+                                        /**
+                                         * @description Whether it may sign in with a password as well as its key. The
+                                         *     password and its verifier are never returned.
+                                         * @default false
+                                         */
+                                        has_password: boolean;
                                         /**
                                          * @description A canonical public identifier component.
                                          *
@@ -5944,6 +6030,12 @@ export interface operations {
                                         };
                                     }[];
                                     /**
+                                     * @description Whether it may sign in with a password as well as its key. The
+                                     *     password and its verifier are never returned.
+                                     * @default false
+                                     */
+                                    has_password: boolean;
+                                    /**
                                      * @description A canonical public identifier component.
                                      *
                                      *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
@@ -6282,6 +6374,12 @@ export interface operations {
                                             }[];
                                         };
                                     }[];
+                                    /**
+                                     * @description Whether it may sign in with a password as well as its key. The
+                                     *     password and its verifier are never returned.
+                                     * @default false
+                                     */
+                                    has_password: boolean;
                                     /**
                                      * @description A canonical public identifier component.
                                      *
