@@ -592,11 +592,11 @@ fn bind_edge_filters(
         let ValueExpr::Literal(value) = &filter.value else {
             return Err(Error::Binding("EDGE WHERE takes literal values".into()));
         };
-        ensure_value_type(
-            &filter.field,
-            value,
-            &[property.value_type, RuntimeValueType::Null],
-        )?;
+        let accepted = [property.value_type, RuntimeValueType::Null];
+        // The same rule as WHERE: a whole number takes the property's type.
+        // The edge is compared by value when it is walked (`edge_admitted`).
+        let value = &literal_for(value.clone(), &accepted);
+        ensure_value_type(&filter.field, value, &accepted)?;
         ensure_comparison(&filter.field, filter.comparison, value)?;
         if filter.comparison.is_ordering() && matches!(value, RuntimeValue::Null) {
             return Err(Error::Binding(format!(

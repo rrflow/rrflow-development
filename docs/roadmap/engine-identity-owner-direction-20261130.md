@@ -674,6 +674,19 @@ After being shown what both repositories merged since 2026-12-10 (engine: 17 pul
 
 Sessions had also opened a separate pull request for each owner message. The rule at the top of `AGENTS.md` puts the words in the pull request of the work they govern.
 
+### The owner's direction of 2026-12-12: a package is the whole subject, planned first, with no regression
+
+After five packages landed in a day, two of them a fix that left part of its own subject for later and an engine operation with nothing using it, the owner wrote:
+
+> what made you think you should commit at such a small task and waste CI when you could of abslutely accomplished EDGE WHERE filters that should of been included with the work currently get session-permissions-read properly implemented initiatlly and based off proper planning zero regression
+
+| The owner's words | What it settles | After the package that carries this entry |
+|---|---|---|
+| "commit at such a small task and waste CI" | A package is not sized to be small. One subject is one package and one wait on the gate | The whole-number literal fix was split in two: pull request 612 did WHERE and IN, and left EDGE WHERE. This package finishes it |
+| "should of been included with the work" | Before a fix is written, every place the behaviour applies is listed, and all of them are in the package | Every place rrflowQL binds a literal was listed (`grep` for the literal expression across `rrflow/ql/src`). Two were untyped: EDGE WHERE filters and the filters inside a query index's definition. The second was not known when 612 landed: with 612 alone, a view filtered on a signed field could be created and was never chosen |
+| "properly implemented initiatlly" | An engine operation lands with what uses it | `session-permissions-read` (pull request 611) landed with no client using it. Connectome's use of it is the next package, not a later one |
+| "based off proper planning zero regression" | The plan comes first and the whole suite is run, not the changed crate's | The complete `rrflow-ql` suite (13 test binaries) and the complete `rrd-engine` library suite (545 tests) passed before this was pushed |
+
 ## What it changes
 
 In one place, the relationship to each product:
@@ -796,6 +809,7 @@ The framework section for this, Connectome's file kinds, their base contracts, t
 
 ## Records changed with this record
 
+- Thirtieth change, 2026-12-12: a package is the whole subject, listed and planned before it is written, landed with what uses it and with the whole suite run. The literal fix split across pull request 612 is finished here.
 - Twenty-ninth change, 2026-12-11: the owner's words that the gate is in the way before there is a product are recorded with the 2026-11-16 rule they disagree with; the ruleset is unchanged.
 - Twenty-eighth change, 2026-12-11: the engine's pointer to Connectome gets no pull requests of its own; `AGENTS.md`, `.gitmodules` and [CI operations](../operations/ci.md#the-connectome-pointer-has-no-pull-requests-of-its-own) say so. The record of 2026-12-11 that "the two pins are still moved by hand, one pull request each way" now holds only for Connectome's pin of the engine.
 - Twenty-seventh change, 2026-12-11: the owner's words on connections, platforms and ease of use are recorded against `main`; a session's statement that desktop work stays on Windows is withdrawn. No plan or check changes.
