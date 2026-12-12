@@ -115,8 +115,18 @@ revision that is no longer current, a principal or role that does not exist,
 removing a role still held or inherited, and any result in which the caller
 could no longer administer access, so an authority always keeps someone who
 can change it. The rules are `SecurityState::changed` in
-`rrflow/security/src/change.rs`. Adding or removing a principal, rotating a
-credential, and changing an issuer or a binding still need
+`rrflow/security/src/change.rs`.
+
+Since 2026-12-12 the same two operations add a principal, remove one, and
+replace a principal's key. The engine generates the key (32 random bytes,
+written as 64 hexadecimal characters), stores only its digest, and returns
+the key once, in the `issued` list of the answer to the apply. A preview
+issues none. A re-keyed principal's old key and every session opened with it
+stop working, because a session is bound to the credential revision it was
+opened at; a removed principal's sessions stop with it. Refused: adding a
+principal that exists and removing one an outside identity is bound to. If
+the answer to an apply is lost, the key is lost with it and the principal is
+re-keyed again. Changing an issuer or a binding still needs
 `RrdEngine::replace_security_authority`, which no operation reaches
 ([POAM-103](../../poam/rrflow-1.0-alpha/poam-103.md)).
 
