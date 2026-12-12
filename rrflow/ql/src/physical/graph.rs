@@ -129,7 +129,9 @@ pub(crate) fn successor<'a>(
 
 /// Whether an edge passes every EDGE WHERE comparison. The semantics are
 /// WHERE's: a missing or null property is unequal to every value and fails
-/// every ordering; binding admits only values of the property's own type.
+/// every ordering. Binding admits only a value the property's type can hold;
+/// a whole number is compared by its value, whichever of the two
+/// whole-number types the query's literal was read as.
 pub(crate) fn edge_admitted(relation: &RuntimeRelation, filters: &[Filter]) -> bool {
     filters.iter().all(|filter| {
         let ValueExpr::Literal(expected) = &filter.value else {
@@ -142,12 +144,21 @@ pub(crate) fn edge_admitted(relation: &RuntimeRelation, filters: &[Filter]) -> b
         let ordering = match (actual, expected) {
             (RuntimeValue::Integer(a), RuntimeValue::Integer(b)) => Some(a.cmp(b)),
             (RuntimeValue::Unsigned(a), RuntimeValue::Unsigned(b)) => Some(a.cmp(b)),
+            (RuntimeValue::Integer(a), RuntimeValue::Unsigned(b)) => {
+                Some(i128::from(*a).cmp(&i128::from(*b)))
+            }
+            (RuntimeValue::Unsigned(a), RuntimeValue::Integer(b)) => {
+                Some(i128::from(*a).cmp(&i128::from(*b)))
+            }
             (RuntimeValue::String(a), RuntimeValue::String(b)) => Some(a.cmp(b)),
             _ => None,
         };
+        // Values that order are equal when they order equal; the rest (a
+        // null, a boolean) are equal only when they are the same value.
+        let equal = ordering.map_or(actual == expected, |order| order.is_eq());
         match filter.comparison {
-            ComparisonOperator::Equal => actual == expected,
-            ComparisonOperator::NotEqual => actual != expected,
+            ComparisonOperator::Equal => equal,
+            ComparisonOperator::NotEqual => !equal,
             ComparisonOperator::LessThan => ordering.is_some_and(|order| order.is_lt()),
             ComparisonOperator::LessThanOrEqual => ordering.is_some_and(|order| order.is_le()),
             ComparisonOperator::GreaterThan => ordering.is_some_and(|order| order.is_gt()),

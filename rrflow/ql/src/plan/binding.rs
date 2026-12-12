@@ -147,10 +147,15 @@ pub(crate) fn prepare_binding(
                     .filters
                     .iter()
                     .map(|filter| match &filter.value {
+                        // Typed as the query's own filters are, so a view's
+                        // filter equals the same filter written in a query.
                         ValueExpr::Literal(value) => Some(BoundFilter {
                             field: filter.field.clone(),
                             comparison: filter.comparison,
-                            value: value.clone(),
+                            value: literal_for(
+                                value.clone(),
+                                fields.get(&filter.field).map_or(&[], Vec::as_slice),
+                            ),
                         }),
                         ValueExpr::Parameter(_) => None,
                     })

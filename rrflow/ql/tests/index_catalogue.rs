@@ -956,3 +956,141 @@ fn geo_index_builds_from_the_same_catalogue_and_read_stamp() {
         1
     );
 }
+
+/// Tickets with a signed priority, and a catalogue captured over them.
+fn seed_tickets<E: StorageEngine>(engine: &E) -> Catalog {
+    let ticket = || RuntimeType::new("ticket").unwrap();
+    let mut registry = RuntimeSchemaRegistry::empty(1, "ticket fixture");
+    registry
+        .define_record_table(
+            ticket(),
+            RuntimeLogicalModel::Relational,
+            RuntimeRecordSchema {
+                properties: BTreeMap::from([
+                    (
+                        "title".into(),
+                        RuntimePropertySchema::required(RuntimeValueType::String),
+                    ),
+                    (
+                        "priority".into(),
+                        RuntimePropertySchema::required(RuntimeValueType::Integer),
+                    ),
+                ]),
+                ..RuntimeRecordSchema::default()
+            },
+        )
+        .unwrap();
+    let mut mutations = vec![RuntimeMutation::Schema { registry }];
+    for (id, priority) in [("t1", 3), ("t2", -1), ("t3", 3), ("t4", -1), ("t5", 0)] {
+        mutations.push(RuntimeMutation::Record {
+            record: RuntimeRecord {
+                reference: RuntimeRef::new("ticket", id).unwrap(),
+                valid_from: 10,
+                valid_to: None,
+                properties: BTreeMap::from([
+                    ("title".into(), RuntimeValue::String(id.to_uppercase())),
+                    ("priority".into(), RuntimeValue::Integer(priority)),
+                ]),
+            },
+        });
+    }
+    engine
+        .runtime()
+        .commit(&RuntimeCommit {
+            scope: scope(),
+            at: 1,
+            actor: "test".into(),
+            expected_cursor: 0,
+            mutations,
+        })
+        .unwrap();
+    Catalog::capture_for_sources(
+        engine,
+        &scope(),
+        &[Source::Record { kind: ticket() }],
+        read_budget(),
+    )
+    .unwrap()
+}
+
+#[test]
+fn a_view_filtered_on_a_signed_field_is_chosen_for_the_same_whole_number_filter() {
+    let engine = RrflowMxStore::new();
+    let catalogue = seed_tickets(&engine);
+    let repository = IndexCatalogueRepository::new(&engine, scope());
+    // Each view's filter is taken from query text, exactly as a person writes it.
+    for (id, filter, at) in [
+        ("urgent-tickets", "priority = 3", 20),
+        ("low-tickets", "priority = -1", 40),
+    ] {
+        let text = format!(
+            "FROM record:ticket AT VALID 10 KNOWN HEAD WHERE {filter} PROJECT priority, title"
+        );
+        let written = parse(&text).unwrap();
+        let id = ProjectionId::new(id).unwrap();
+        repository
+            .create(
+                &context(at, &format!("create-{id}")),
+                &catalogue,
+                IndexDefinition {
+                    id: id.clone(),
+                    source: written.source.clone(),
+                    fields: vec!["priority".into(), "title".into()],
+                    unique: false,
+                    kind: IndexKind::MaterializedView,
+                    filters: written.filters.clone(),
+                },
+            )
+            .unwrap();
+        repository
+            .build(
+                &context(at + 10, &format!("build-{id}")),
+                &id,
+                10,
+                &ExecutionBudget::default(),
+            )
+            .unwrap();
+    }
+    let captured = Catalog::capture_for_sources(
+        &engine,
+        &scope(),
+        &[Source::Record {
+            kind: RuntimeType::new("ticket").unwrap(),
+        }],
+        read_budget(),
+    )
+    .unwrap();
+    for (filter, view, expected) in [
+        ("priority = 3", "index:urgent-tickets", vec!["T1", "T3"]),
+        ("priority = -1", "index:low-tickets", vec!["T2", "T4"]),
+    ] {
+        let text = format!(
+            "FROM record:ticket AT VALID 10 KNOWN HEAD WHERE {filter} PROJECT priority, title EXPLAIN CONTRACT"
+        );
+        let planned =
+            plan(&bind(&parse(&text).unwrap(), &Parameters::new(), &captured).unwrap()).unwrap();
+        assert_eq!(
+            planned
+                .explanation
+                .candidates
+                .iter()
+                .find(|candidate| candidate.selected)
+                .unwrap()
+                .name,
+            view,
+            "{text}"
+        );
+        let execution = execute(&engine, &planned, &ExecutionBudget::default()).unwrap();
+        let mut titles = execution
+            .batches
+            .iter()
+            .flat_map(|batch| &batch.rows)
+            .map(|row| match &row.values["title"] {
+                RuntimeValue::String(title) => title.clone(),
+                other => panic!("title is a string, got {other:?}"),
+            })
+            .collect::<Vec<_>>();
+        titles.sort();
+        assert_eq!(titles, expected, "{text}");
+    }
+}

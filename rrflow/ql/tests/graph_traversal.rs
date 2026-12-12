@@ -1081,6 +1081,10 @@ fn road_schema() -> RuntimeSchemaRegistry {
                         "label".to_owned(),
                         property(rrflow_core::RuntimeValueType::String),
                     ),
+                    (
+                        "grade".to_owned(),
+                        property(rrflow_core::RuntimeValueType::Integer),
+                    ),
                 ]),
                 ..RuntimeRelationSchema::default()
             },
@@ -1095,6 +1099,7 @@ fn road(
     to: &str,
     weight: u64,
     label: &str,
+    grade: i64,
     valid: (u64, Option<u64>),
 ) -> RuntimeMutation {
     RuntimeMutation::Relation {
@@ -1107,30 +1112,31 @@ fn road(
             properties: RuntimeProperties::from([
                 ("weight".to_owned(), RuntimeValue::Unsigned(weight)),
                 ("label".to_owned(), RuntimeValue::String(label.to_owned())),
+                ("grade".to_owned(), RuntimeValue::Integer(grade)),
             ]),
         },
     }
 }
 
 /// a -r1(1, toll)-> b, a -r2(9 until 200, then 1; free)-> c, b -r3-> d,
-/// c -r4-> d, d -r5-> e.
+/// c -r4-> d, d -r5-> e. Grades, which are signed: r1 -2, r2 4, r3 0, r4 -7, r5 3.
 fn road_engram<E: StorageEngine>(engine: &E) -> ReadStamp {
     let mut mutations = vec![RuntimeMutation::Schema {
         registry: road_schema(),
     }];
     mutations.extend(["a", "b", "c", "d", "e"].map(|id| record(id, None)));
     mutations.extend([
-        road("r1", "a", "b", 1, "toll", (0, None)),
-        road("r2", "a", "c", 9, "free", (0, Some(200))),
-        road("r3", "b", "d", 2, "free", (0, None)),
-        road("r4", "c", "d", 3, "free", (0, None)),
-        road("r5", "d", "e", 1, "free", (0, None)),
+        road("r1", "a", "b", 1, "toll", -2, (0, None)),
+        road("r2", "a", "c", 9, "free", 4, (0, Some(200))),
+        road("r3", "b", "d", 2, "free", 0, (0, None)),
+        road("r4", "c", "d", 3, "free", -7, (0, None)),
+        road("r5", "d", "e", 1, "free", 3, (0, None)),
     ]);
     commit(engine, 1, mutations);
     commit(
         engine,
         2,
-        vec![road("r2", "a", "c", 1, "free", (200, None))],
+        vec![road("r2", "a", "c", 1, "free", 4, (200, None))],
     );
     engine.runtime().read_stamp(&scope()).unwrap()
 }
@@ -1153,7 +1159,7 @@ type EdgeCase = (&'static str, u64, &'static [(&'static str, u64)]);
 fn edge_filtered<E: StorageEngine>(engine: &E) -> Vec<BTreeMap<String, RuntimeValue>> {
     let read = road_engram(engine);
     let depth = |value: u64| RuntimeValue::Unsigned(value);
-    let cases: [EdgeCase; 7] = [
+    let cases: [EdgeCase; 12] = [
         ("", 100, &[("b", 1), ("c", 1), ("d", 2), ("e", 3)]),
         (
             " EDGE WHERE weight < 5",
@@ -1177,6 +1183,21 @@ fn edge_filtered<E: StorageEngine>(engine: &E) -> Vec<BTreeMap<String, RuntimeVa
             &[("c", 1), ("d", 2), ("e", 3)],
         ),
         (" EDGE WHERE weight >= 2", 100, &[("c", 1), ("d", 2)]),
+        // A whole number written in the query compares with a signed property,
+        // and may be negative.
+        (" EDGE WHERE grade >= 0", 100, &[("c", 1)]),
+        (
+            " EDGE WHERE grade > -3",
+            100,
+            &[("b", 1), ("c", 1), ("d", 2), ("e", 3)],
+        ),
+        (" EDGE WHERE grade = -7", 100, &[]),
+        (" EDGE WHERE grade < 0", 100, &[("b", 1)]),
+        (
+            " EDGE WHERE grade != 4",
+            100,
+            &[("b", 1), ("d", 2), ("e", 3)],
+        ),
     ];
     let mut results = Vec::new();
     for (filter, valid_at, expected) in cases {
