@@ -117,7 +117,7 @@ The current generated projection contains:
   `7efde511a5ba3b1cad630d2c63c473a966fb871182c8bd3a5fb85c3673924a11`.
 
 That audit describes an earlier projection. The current generated OpenAPI
-SHA-256 is `d67bb4a859ef274319f6b962b6d2a72b17ca36fe1da2adba64f4cb13d82b2264`.
+SHA-256 is `6126f1ea43cc26052b192d75a5a49ed6a6e4a289529aba09c32b57fe18f0d555`.
 
 It does not generate request models, response models, error-code constraints,
 path-parameter sets, security actions, exact success statuses, media types,

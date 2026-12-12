@@ -1,5 +1,5 @@
 use super::super::*;
-use rrd_contract::{ChangeAccess, ReadAccess};
+use rrd_contract::{ChangeAccess, ReadAccess, ReadSessionPermissions};
 
 impl AppState {
     pub(in crate::http) fn read_access(
@@ -70,6 +70,32 @@ impl AppState {
                     )
                 }
                 .map_err(api_error)
+            },
+        )
+    }
+
+    pub(in crate::http) fn read_session_permissions(
+        &self,
+        headers: &HeaderMap,
+        body: &[u8],
+        now: u64,
+    ) -> HttpResponse {
+        self.with_authenticated_envelope::<ReadSessionPermissions, _, _>(
+            headers,
+            body,
+            now,
+            RrdOperation::SessionPermissionsRead,
+            None,
+            |envelope, session, token| {
+                self.service
+                    .read_session_permissions(
+                        session,
+                        token,
+                        now,
+                        envelope.context.request_id.as_str(),
+                        envelope.context.operation_id.as_str(),
+                    )
+                    .map_err(api_error)
             },
         )
     }

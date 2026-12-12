@@ -24,4 +24,11 @@ operations! {
         SecurityRead,
         ReadAccess => AccessSnapshot,
         Read;
+    SessionPermissionsRead = "session-permissions-read",
+        Post "/v1/session/permissions/read",
+        SessionBearer,
+        false,
+        SessionCreate,
+        ReadSessionPermissions => SessionPermissions,
+        Read;
 }

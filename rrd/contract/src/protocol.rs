@@ -3,7 +3,7 @@
 pub const PROTOCOL: &str = "rrd";
 pub const PROTOCOL_VERSION: u16 = 1;
 pub const OPENAPI_DOCUMENT_SHA256: &str =
-    "d67bb4a859ef274319f6b962b6d2a72b17ca36fe1da2adba64f4cb13d82b2264";
+    "6126f1ea43cc26052b192d75a5a49ed6a6e4a289529aba09c32b57fe18f0d555";
 pub const MAX_ID_BYTES: usize = 128;
 pub const MAX_MESSAGE_BYTES: usize = 4_096;
 pub const MAX_CAPABILITIES: usize = 512;

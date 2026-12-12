@@ -5,7 +5,7 @@ use super::super::*;
 use rrd_contract::{
     AccessBinding, AccessChange, AccessChangeResult, AccessDataPolicy, AccessGrant, AccessIssuer,
     AccessPredicate, AccessPrincipal, AccessPrincipalKind, AccessRole, AccessSnapshot,
-    ChangeAccess, IssuedCredential,
+    ChangeAccess, IssuedCredential, SessionPermissions,
 };
 
 /// Bytes of entropy in a key the engine issues for a principal.
@@ -34,6 +34,46 @@ impl RrdEngine {
         let state = rrflow_security::SecurityRepository::new(&self.storage, self.instance.clone())
             .load()?;
         snapshot(state)
+    }
+
+    /// What the calling session's principal may do: its own grants and its
+    /// roles'. Any principal that may hold a session may ask.
+    pub fn read_session_permissions(
+        &self,
+        session_id: &CorrelationId,
+        token: &CorrelationId,
+        now: u64,
+        request_id: &str,
+        operation_id: &str,
+    ) -> Result<SessionPermissions> {
+        let (_, session) = self.authorize(
+            session_id,
+            token,
+            SecurityAction::SessionCreate,
+            now,
+            request_id,
+            operation_id,
+        )?;
+        let state = rrflow_security::SecurityRepository::new(&self.storage, self.instance.clone())
+            .load()?;
+        let permissions = match (state, session.principal_id) {
+            (Some(state), Some(principal_id)) => SessionPermissions {
+                enforced: true,
+                revision: state.revision,
+                grants: grants(state.effective_grants(&principal_id)?)?,
+                principal_id: Some(principal_id),
+            },
+            _ => SessionPermissions {
+                enforced: false,
+                revision: 0,
+                principal_id: None,
+                grants: Vec::new(),
+            },
+        };
+        permissions
+            .validate()
+            .map_err(|error| ServiceError::Contract(error.to_string()))?;
+        Ok(permissions)
     }
 
     /// What a set of changes would leave, storing nothing. The caller must

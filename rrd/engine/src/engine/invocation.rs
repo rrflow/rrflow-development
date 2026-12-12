@@ -66,6 +66,7 @@ pub enum RrdOperation {
     SecurityRead,
     SecurityPreview,
     SecurityAdmin,
+    SessionPermissionsRead,
 }
 
 impl RrdOperation {
@@ -164,6 +165,7 @@ impl RrdOperation {
             Self::KnowledgeTreeWrite => SecurityAction::KnowledgeTreeWrite,
             Self::SecurityRead => SecurityAction::SecurityRead,
             Self::SecurityPreview | Self::SecurityAdmin => SecurityAction::SecurityAdmin,
+            Self::SessionPermissionsRead => SecurityAction::SessionCreate,
         }
     }
 }

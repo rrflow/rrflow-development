@@ -1,5 +1,5 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: d67bb4a859ef274319f6b962b6d2a72b17ca36fe1da2adba64f4cb13d82b2264
+// OpenAPI SHA-256: 6126f1ea43cc26052b192d75a5a49ed6a6e4a289529aba09c32b57fe18f0d555
 namespace Rrflow.Rrd;
 
 public enum OperationId
@@ -66,6 +66,7 @@ public enum OperationId
     RestoreCreate,
     SessionClose,
     SessionCreate,
+    SessionPermissionsRead,
     SessionRenew,
     SubscriptionClose,
     SubscriptionOpen,
@@ -117,8 +118,8 @@ public sealed record Endpoint(
 
 public static class EndpointCatalog
 {
-    public const string OpenApiDocumentSha256 = "d67bb4a859ef274319f6b962b6d2a72b17ca36fe1da2adba64f4cb13d82b2264";
-    public const int Count = 95;
+    public const string OpenApiDocumentSha256 = "6126f1ea43cc26052b192d75a5a49ed6a6e4a289529aba09c32b57fe18f0d555";
+    public const int Count = 96;
 
     public static Endpoint Get(OperationId operation) => operation switch
     {
@@ -184,6 +185,7 @@ public static class EndpointCatalog
         OperationId.RestoreCreate => new("restore-create", "POST", "/v1/restores", Authentication.SessionBearer, true),
         OperationId.SessionClose => new("session-close", "DELETE", "/v1/sessions/{session}", Authentication.SessionBearer, true),
         OperationId.SessionCreate => new("session-create", "POST", "/v1/sessions", Authentication.ApiKey, true),
+        OperationId.SessionPermissionsRead => new("session-permissions-read", "POST", "/v1/session/permissions/read", Authentication.SessionBearer, false),
         OperationId.SessionRenew => new("session-renew", "POST", "/v1/sessions/{session}/renew", Authentication.SessionBearer, true),
         OperationId.SubscriptionClose => new("subscription-close", "POST", "/v1/subscriptions/close", Authentication.SessionBearer, true),
         OperationId.SubscriptionOpen => new("subscription-open", "POST", "/v1/subscriptions/open", Authentication.SessionBearer, true),
