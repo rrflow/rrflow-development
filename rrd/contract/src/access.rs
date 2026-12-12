@@ -329,6 +329,40 @@ impl AccessChangeResult {
     }
 }
 
+/// The request for what the calling session may do.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReadSessionPermissions {}
+
+/// What the calling session's principal may do at one policy revision: its
+/// own grants and those of every role it holds. When `enforced` is false the
+/// engine checks no grant, and the list is empty.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SessionPermissions {
+    pub enforced: bool,
+    pub revision: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub principal_id: Option<CanonicalId>,
+    pub grants: Vec<AccessGrant>,
+}
+
+impl SessionPermissions {
+    pub fn validate(&self) -> Result<()> {
+        if self.enforced != (self.revision > 0)
+            || self.enforced != self.principal_id.is_some()
+            || (!self.enforced && !self.grants.is_empty())
+            || self.grants.len() > MAX_ACCESS_GRANTS * (MAX_ACCESS_ROLES + 1)
+        {
+            return invalid("session permissions disagree with enforcement");
+        }
+        for grant in &self.grants {
+            grant.validate()?;
+        }
+        Ok(())
+    }
+}
+
 fn ascending<'a>(ids: impl Iterator<Item = &'a CanonicalId>, what: &str) -> Result<()> {
     let mut previous: Option<&CanonicalId> = None;
     for id in ids {

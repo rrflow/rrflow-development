@@ -25,6 +25,7 @@ mod boundary;
 mod change;
 mod codec;
 mod model;
+mod permission;
 mod repository;
 mod validation;
 

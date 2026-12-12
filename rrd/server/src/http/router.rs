@@ -108,6 +108,10 @@ http_dispatch_catalogue! {
     RestoreCreate => ("restore-create", RrdOperation::RestoreCreate),
     SessionClose => ("session-close", RrdOperation::SessionClose),
     SessionCreate => ("session-create", RrdOperation::SessionCreate),
+    SessionPermissionsRead => (
+        "session-permissions-read",
+        RrdOperation::SessionPermissionsRead
+    ),
     SessionRenew => ("session-renew", RrdOperation::SessionRenew),
     SubscriptionClose => ("subscription-close", RrdOperation::SubscriptionClose),
     SubscriptionOpen => ("subscription-open", RrdOperation::SubscriptionOpen),
@@ -374,6 +378,9 @@ impl AppState {
             Some(HttpDispatch::AccessApply) => self.change_access(&headers, &body, now, true),
             Some(HttpDispatch::AccessPreview) => self.change_access(&headers, &body, now, false),
             Some(HttpDispatch::AccessRead) => self.read_access(&headers, &body, now),
+            Some(HttpDispatch::SessionPermissionsRead) => {
+                self.read_session_permissions(&headers, &body, now)
+            }
             Some(HttpDispatch::AuditRead) => self.read_audit(&headers, &body, now),
             Some(HttpDispatch::AuditExport) => self.export_audit(&headers, &body, now),
             Some(HttpDispatch::ChangefeedRead) => self.read_changefeed(&headers, &body, now),

@@ -126,7 +126,17 @@ stop working, because a session is bound to the credential revision it was
 opened at; a removed principal's sessions stop with it. Refused: adding a
 principal that exists and removing one an outside identity is bound to. If
 the answer to an apply is lost, the key is lost with it and the principal is
-re-keyed again. Changing an issuer or a binding still needs
+re-keyed again.
+
+`session-permissions-read` (`POST /v1/session/permissions/read`) answers what
+the calling session's principal may do: its own grants and those of every
+role it holds, inherited roles included, with the rows and fields each is
+narrowed to (`SecurityState::effective_grants` in
+`rrflow/security/src/permission.rs`). Any principal that may hold a session
+may ask; it never shows another principal's grants. A client reads it to
+offer only what the engine will allow.
+
+Changing an issuer or a binding still needs
 `RrdEngine::replace_security_authority`, which no operation reaches
 ([POAM-103](../../poam/rrflow-1.0-alpha/poam-103.md)).
 

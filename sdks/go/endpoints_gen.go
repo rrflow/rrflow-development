@@ -2,9 +2,9 @@
 
 package rrd
 
-// OpenAPI SHA-256: d67bb4a859ef274319f6b962b6d2a72b17ca36fe1da2adba64f4cb13d82b2264
+// OpenAPI SHA-256: 6126f1ea43cc26052b192d75a5a49ed6a6e4a289529aba09c32b57fe18f0d555
 
-const EndpointOpenAPIDocumentSHA256 = "d67bb4a859ef274319f6b962b6d2a72b17ca36fe1da2adba64f4cb13d82b2264"
+const EndpointOpenAPIDocumentSHA256 = "6126f1ea43cc26052b192d75a5a49ed6a6e4a289529aba09c32b57fe18f0d555"
 
 type OperationID string
 
@@ -71,6 +71,7 @@ const (
 	OperationRestoreCreate                OperationID = "restore-create"
 	OperationSessionClose                 OperationID = "session-close"
 	OperationSessionCreate                OperationID = "session-create"
+	OperationSessionPermissionsRead       OperationID = "session-permissions-read"
 	OperationSessionRenew                 OperationID = "session-renew"
 	OperationSubscriptionClose            OperationID = "subscription-close"
 	OperationSubscriptionOpen             OperationID = "subscription-open"
@@ -169,6 +170,7 @@ var endpoints = map[OperationID]Endpoint{
 	OperationRestoreCreate:                {Method: "POST", Path: "/v1/restores", Authentication: "session_bearer", Mutation: true},
 	OperationSessionClose:                 {Method: "DELETE", Path: "/v1/sessions/{session}", Authentication: "session_bearer", Mutation: true},
 	OperationSessionCreate:                {Method: "POST", Path: "/v1/sessions", Authentication: "api_key", Mutation: true},
+	OperationSessionPermissionsRead:       {Method: "POST", Path: "/v1/session/permissions/read", Authentication: "session_bearer", Mutation: false},
 	OperationSessionRenew:                 {Method: "POST", Path: "/v1/sessions/{session}/renew", Authentication: "session_bearer", Mutation: true},
 	OperationSubscriptionClose:            {Method: "POST", Path: "/v1/subscriptions/close", Authentication: "session_bearer", Mutation: true},
 	OperationSubscriptionOpen:             {Method: "POST", Path: "/v1/subscriptions/open", Authentication: "session_bearer", Mutation: true},

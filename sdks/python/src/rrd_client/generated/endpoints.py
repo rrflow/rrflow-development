@@ -1,9 +1,9 @@
 # Generated from rrd-contract; do not edit.
-# OpenAPI SHA-256: d67bb4a859ef274319f6b962b6d2a72b17ca36fe1da2adba64f4cb13d82b2264
+# OpenAPI SHA-256: 6126f1ea43cc26052b192d75a5a49ed6a6e4a289529aba09c32b57fe18f0d555
 from typing import Final, Literal, TypedDict
 
 ENDPOINT_OPENAPI_DOCUMENT_SHA256: Final[str] = (
-    "d67bb4a859ef274319f6b962b6d2a72b17ca36fe1da2adba64f4cb13d82b2264"
+    "6126f1ea43cc26052b192d75a5a49ed6a6e4a289529aba09c32b57fe18f0d555"
 )
 
 OperationId = Literal[
@@ -69,6 +69,7 @@ OperationId = Literal[
     "restore-create",
     "session-close",
     "session-create",
+    "session-permissions-read",
     "session-renew",
     "subscription-close",
     "subscription-open",
@@ -484,6 +485,12 @@ ENDPOINTS: Final[dict[OperationId, Endpoint]] = {
         "method": "POST",
         "mutation": True,
         "path": "/v1/sessions",
+    },
+    "session-permissions-read": {
+        "authentication": "session_bearer",
+        "method": "POST",
+        "mutation": False,
+        "path": "/v1/session/permissions/read",
     },
     "session-renew": {
         "authentication": "session_bearer",
