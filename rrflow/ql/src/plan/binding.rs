@@ -357,9 +357,16 @@ fn bind_nearest(
 /// The most components a NEAREST query vector takes, as a stored vector.
 const MAX_NEAREST_DIMENSIONS: usize = 1_048_576;
 
-fn bind_value(value: &ValueExpr, parameters: &Parameters) -> Result<RuntimeValue> {
+/// The value a filter compares with. A literal takes the field's number type
+/// (`literal_for`); a parameter is already typed by its caller and is not
+/// changed.
+fn bind_value(
+    value: &ValueExpr,
+    parameters: &Parameters,
+    accepted: &[RuntimeValueType],
+) -> Result<RuntimeValue> {
     match value {
-        ValueExpr::Literal(value) => Ok(value.clone()),
+        ValueExpr::Literal(value) => Ok(literal_for(value.clone(), accepted)),
         ValueExpr::Parameter(name) => parameters
             .get(name)
             .cloned()
@@ -373,7 +380,7 @@ fn bind_filter(
     fields: &FieldCatalog,
 ) -> Result<BoundFilter> {
     let accepted = ensure_field(&filter.field, fields)?;
-    let value = bind_value(&filter.value, parameters)?;
+    let value = bind_value(&filter.value, parameters, accepted)?;
     ensure_value_type(&filter.field, &value, accepted)?;
     ensure_comparison(&filter.field, filter.comparison, &value)?;
     Ok(BoundFilter {
@@ -405,7 +412,7 @@ fn bind_condition(
                 values: values
                     .iter()
                     .map(|value| {
-                        let value = bind_value(value, parameters)?;
+                        let value = bind_value(value, parameters, accepted)?;
                         ensure_value_type(field, &value, accepted)?;
                         Ok(value)
                     })

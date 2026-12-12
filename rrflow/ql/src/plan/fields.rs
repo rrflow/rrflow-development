@@ -59,6 +59,27 @@ pub(super) fn is_schemaless_record_projection(
     })
 }
 
+/// A whole-number literal as the field's own number type. A query writes
+/// `500` or `-5` without saying which of the two whole-number types it
+/// means; the field decides. A value that already fits, one the field's type
+/// cannot hold, and every other kind of value are returned as written, so the
+/// type check that follows still refuses what does not belong.
+pub(super) fn literal_for(value: RuntimeValue, accepted: &[RuntimeValueType]) -> RuntimeValue {
+    if accepted.iter().any(|expected| expected.matches(&value)) {
+        return value;
+    }
+    let takes = |wanted| accepted.contains(&wanted);
+    match value {
+        RuntimeValue::Unsigned(whole) if takes(RuntimeValueType::Integer) => {
+            i64::try_from(whole).map_or(RuntimeValue::Unsigned(whole), RuntimeValue::Integer)
+        }
+        RuntimeValue::Integer(whole) if takes(RuntimeValueType::Unsigned) => {
+            u64::try_from(whole).map_or(RuntimeValue::Integer(whole), RuntimeValue::Unsigned)
+        }
+        other => other,
+    }
+}
+
 pub(super) fn ensure_value_type(
     field: &str,
     value: &RuntimeValue,
