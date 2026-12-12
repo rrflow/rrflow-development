@@ -1,4 +1,4 @@
-// OpenAPI SHA-256: 124cf97fa669774f7e7bfbddd5c9e2ca6c230ec82be3c8d8f8a37cad9d5f6a74
+// OpenAPI SHA-256: d67bb4a859ef274319f6b962b6d2a72b17ca36fe1da2adba64f4cb13d82b2264
 export interface paths {
     "/v1/access/apply": {
         parameters: {
@@ -11,7 +11,7 @@ export interface paths {
         put?: never;
         /**
          * Change who may do what, as one step
-         * @description Applies the changes in order to the access at expected_revision and stores the result as the next revision: a role added, replaced or removed, the roles a principal holds, and whether a principal may sign in. All of them are stored or none. Refused: a revision that is no longer current (conflict), a principal or role that does not exist, removing a role still held or inherited, and any result in which the caller could no longer administer access. Requires SecurityAdmin. No credential is read or changed.
+         * @description Applies the changes in order to the access at expected_revision and stores the next revision, all of them or none: roles put or removed, the roles a principal holds, whether it may sign in, a principal added or removed, a key replaced. A principal added or re-keyed gets a key the engine generates, returned once in issued and kept nowhere. Refused: a stale revision (conflict), a missing or duplicate principal or role, a role still held or inherited, a principal an outside identity is bound to, and any result that would leave the caller unable to administer access. Requires SecurityAdmin.
          */
         post: operations["access-apply"];
         delete?: never;
@@ -31,7 +31,7 @@ export interface paths {
         put?: never;
         /**
          * Show the access a set of changes would leave, storing nothing
-         * @description Takes the same request as access-apply and answers the access as the changes would leave it, with applied false. Every refusal of access-apply is given here first. Requires SecurityAdmin.
+         * @description Takes the same request as access-apply and answers the access as the changes would leave it, with applied false. It issues no key. Every refusal of access-apply is given here first. Requires SecurityAdmin.
          */
         post: operations["access-preview"];
         delete?: never;
@@ -3711,6 +3711,161 @@ export interface operations {
                              *     labels are separate data and may use arbitrary Unicode.
                              */
                             principal_id: string;
+                        } | {
+                            /** @constant */
+                            change: "add_principal";
+                            /** @description A principal to add. It may sign in from the moment it is stored. */
+                            principal: {
+                                /**
+                                 * Format: uint64
+                                 * @description When it stops being valid; absent for no end date.
+                                 */
+                                expires_at_unix_ms?: number | null;
+                                /** @default [] */
+                                grants?: {
+                                    /** @enum {string} */
+                                    action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                    /** @description What a grant narrows a read to: a tenant, rows and fields. */
+                                    data_policy?: {
+                                        allowed_fields?: string[] | null;
+                                        rows?: {
+                                            field: string;
+                                            value: {
+                                                /** @constant */
+                                                type: "null";
+                                            } | {
+                                                /** @constant */
+                                                type: "bool";
+                                                value: boolean;
+                                            } | {
+                                                /** @constant */
+                                                type: "integer";
+                                                /** Format: int64 */
+                                                value: number;
+                                            } | {
+                                                /** @constant */
+                                                type: "unsigned";
+                                                /** Format: uint64 */
+                                                value: number;
+                                            } | {
+                                                /** @constant */
+                                                type: "decimal";
+                                                value: string;
+                                            } | {
+                                                /** @constant */
+                                                type: "string";
+                                                value: string;
+                                            } | {
+                                                /** @constant */
+                                                type: "digest";
+                                                value: string;
+                                            } | {
+                                                /** @constant */
+                                                type: "list";
+                                                value: components["schemas"]["QueryValue"][];
+                                            } | {
+                                                /** @constant */
+                                                type: "map";
+                                                value: {
+                                                    [key: string]: components["schemas"]["QueryValue"];
+                                                };
+                                            };
+                                        }[];
+                                        /** @description One field a row must hold with exactly this value. */
+                                        tenant?: {
+                                            field: string;
+                                            value: {
+                                                /** @constant */
+                                                type: "null";
+                                            } | {
+                                                /** @constant */
+                                                type: "bool";
+                                                value: boolean;
+                                            } | {
+                                                /** @constant */
+                                                type: "integer";
+                                                /** Format: int64 */
+                                                value: number;
+                                            } | {
+                                                /** @constant */
+                                                type: "unsigned";
+                                                /** Format: uint64 */
+                                                value: number;
+                                            } | {
+                                                /** @constant */
+                                                type: "decimal";
+                                                value: string;
+                                            } | {
+                                                /** @constant */
+                                                type: "string";
+                                                value: string;
+                                            } | {
+                                                /** @constant */
+                                                type: "digest";
+                                                value: string;
+                                            } | {
+                                                /** @constant */
+                                                type: "list";
+                                                value: components["schemas"]["QueryValue"][];
+                                            } | {
+                                                /** @constant */
+                                                type: "map";
+                                                value: {
+                                                    [key: string]: components["schemas"]["QueryValue"];
+                                                };
+                                            };
+                                        } | null;
+                                    } | null;
+                                    /**
+                                     * @description A fully explicit hierarchical identity. No field is inferred from process
+                                     *     cwd, connection state, or a human label.
+                                     */
+                                    resource_prefix: {
+                                        segments: {
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            id: string;
+                                            /** @enum {string} */
+                                            kind: "organization" | "engram" | "project" | "instance" | "tenant" | "namespace" | "database" | "table" | "collection" | "record" | "point" | "relation" | "alias" | "cluster" | "node" | "shard" | "replica" | "segment" | "transaction" | "snapshot" | "backup" | "operation";
+                                        }[];
+                                    };
+                                }[];
+                                /**
+                                 * @description A canonical public identifier component.
+                                 *
+                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                 *     labels are separate data and may use arbitrary Unicode.
+                                 */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "user" | "service" | "node";
+                                /** @default [] */
+                                role_ids?: string[];
+                            };
+                        } | {
+                            /** @constant */
+                            change: "remove_principal";
+                            /**
+                             * @description A canonical public identifier component.
+                             *
+                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                             *     labels are separate data and may use arbitrary Unicode.
+                             */
+                            principal_id: string;
+                        } | {
+                            /** @constant */
+                            change: "rotate_credential";
+                            /**
+                             * @description A canonical public identifier component.
+                             *
+                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                             *     labels are separate data and may use arbitrary Unicode.
+                             */
+                            principal_id: string;
                         })[];
                         /** Format: uint64 */
                         expected_revision: number;
@@ -3750,7 +3905,7 @@ export interface operations {
                         outcome: {
                             /**
                              * @description The access as the changes leave it. `applied` is false for a preview,
-                             *     which stores nothing.
+                             *     which stores nothing and issues no key.
                              */
                             payload: {
                                 /**
@@ -4062,6 +4217,19 @@ export interface operations {
                                     }[];
                                 };
                                 applied: boolean;
+                                /** @description One key for each principal added or re-keyed by an apply. */
+                                issued?: {
+                                    credential: string;
+                                    /** Format: uint64 */
+                                    credential_revision: number;
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    principal_id: string;
+                                }[];
                             };
                             /** @constant */
                             status: "ok";
@@ -4096,7 +4264,7 @@ export interface operations {
                         outcome: {
                             /**
                              * @description The access as the changes leave it. `applied` is false for a preview,
-                             *     which stores nothing.
+                             *     which stores nothing and issues no key.
                              */
                             payload: {
                                 /**
@@ -4408,6 +4576,19 @@ export interface operations {
                                     }[];
                                 };
                                 applied: boolean;
+                                /** @description One key for each principal added or re-keyed by an apply. */
+                                issued?: {
+                                    credential: string;
+                                    /** Format: uint64 */
+                                    credential_revision: number;
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    principal_id: string;
+                                }[];
                             };
                             /** @constant */
                             status: "ok";
@@ -4615,6 +4796,161 @@ export interface operations {
                              *     labels are separate data and may use arbitrary Unicode.
                              */
                             principal_id: string;
+                        } | {
+                            /** @constant */
+                            change: "add_principal";
+                            /** @description A principal to add. It may sign in from the moment it is stored. */
+                            principal: {
+                                /**
+                                 * Format: uint64
+                                 * @description When it stops being valid; absent for no end date.
+                                 */
+                                expires_at_unix_ms?: number | null;
+                                /** @default [] */
+                                grants?: {
+                                    /** @enum {string} */
+                                    action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                    /** @description What a grant narrows a read to: a tenant, rows and fields. */
+                                    data_policy?: {
+                                        allowed_fields?: string[] | null;
+                                        rows?: {
+                                            field: string;
+                                            value: {
+                                                /** @constant */
+                                                type: "null";
+                                            } | {
+                                                /** @constant */
+                                                type: "bool";
+                                                value: boolean;
+                                            } | {
+                                                /** @constant */
+                                                type: "integer";
+                                                /** Format: int64 */
+                                                value: number;
+                                            } | {
+                                                /** @constant */
+                                                type: "unsigned";
+                                                /** Format: uint64 */
+                                                value: number;
+                                            } | {
+                                                /** @constant */
+                                                type: "decimal";
+                                                value: string;
+                                            } | {
+                                                /** @constant */
+                                                type: "string";
+                                                value: string;
+                                            } | {
+                                                /** @constant */
+                                                type: "digest";
+                                                value: string;
+                                            } | {
+                                                /** @constant */
+                                                type: "list";
+                                                value: components["schemas"]["QueryValue"][];
+                                            } | {
+                                                /** @constant */
+                                                type: "map";
+                                                value: {
+                                                    [key: string]: components["schemas"]["QueryValue"];
+                                                };
+                                            };
+                                        }[];
+                                        /** @description One field a row must hold with exactly this value. */
+                                        tenant?: {
+                                            field: string;
+                                            value: {
+                                                /** @constant */
+                                                type: "null";
+                                            } | {
+                                                /** @constant */
+                                                type: "bool";
+                                                value: boolean;
+                                            } | {
+                                                /** @constant */
+                                                type: "integer";
+                                                /** Format: int64 */
+                                                value: number;
+                                            } | {
+                                                /** @constant */
+                                                type: "unsigned";
+                                                /** Format: uint64 */
+                                                value: number;
+                                            } | {
+                                                /** @constant */
+                                                type: "decimal";
+                                                value: string;
+                                            } | {
+                                                /** @constant */
+                                                type: "string";
+                                                value: string;
+                                            } | {
+                                                /** @constant */
+                                                type: "digest";
+                                                value: string;
+                                            } | {
+                                                /** @constant */
+                                                type: "list";
+                                                value: components["schemas"]["QueryValue"][];
+                                            } | {
+                                                /** @constant */
+                                                type: "map";
+                                                value: {
+                                                    [key: string]: components["schemas"]["QueryValue"];
+                                                };
+                                            };
+                                        } | null;
+                                    } | null;
+                                    /**
+                                     * @description A fully explicit hierarchical identity. No field is inferred from process
+                                     *     cwd, connection state, or a human label.
+                                     */
+                                    resource_prefix: {
+                                        segments: {
+                                            /**
+                                             * @description A canonical public identifier component.
+                                             *
+                                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                             *     labels are separate data and may use arbitrary Unicode.
+                                             */
+                                            id: string;
+                                            /** @enum {string} */
+                                            kind: "organization" | "engram" | "project" | "instance" | "tenant" | "namespace" | "database" | "table" | "collection" | "record" | "point" | "relation" | "alias" | "cluster" | "node" | "shard" | "replica" | "segment" | "transaction" | "snapshot" | "backup" | "operation";
+                                        }[];
+                                    };
+                                }[];
+                                /**
+                                 * @description A canonical public identifier component.
+                                 *
+                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                 *     labels are separate data and may use arbitrary Unicode.
+                                 */
+                                id: string;
+                                /** @enum {string} */
+                                kind: "user" | "service" | "node";
+                                /** @default [] */
+                                role_ids?: string[];
+                            };
+                        } | {
+                            /** @constant */
+                            change: "remove_principal";
+                            /**
+                             * @description A canonical public identifier component.
+                             *
+                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                             *     labels are separate data and may use arbitrary Unicode.
+                             */
+                            principal_id: string;
+                        } | {
+                            /** @constant */
+                            change: "rotate_credential";
+                            /**
+                             * @description A canonical public identifier component.
+                             *
+                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                             *     labels are separate data and may use arbitrary Unicode.
+                             */
+                            principal_id: string;
                         })[];
                         /** Format: uint64 */
                         expected_revision: number;
@@ -4654,7 +4990,7 @@ export interface operations {
                         outcome: {
                             /**
                              * @description The access as the changes leave it. `applied` is false for a preview,
-                             *     which stores nothing.
+                             *     which stores nothing and issues no key.
                              */
                             payload: {
                                 /**
@@ -4966,6 +5302,19 @@ export interface operations {
                                     }[];
                                 };
                                 applied: boolean;
+                                /** @description One key for each principal added or re-keyed by an apply. */
+                                issued?: {
+                                    credential: string;
+                                    /** Format: uint64 */
+                                    credential_revision: number;
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    principal_id: string;
+                                }[];
                             };
                             /** @constant */
                             status: "ok";
@@ -5000,7 +5349,7 @@ export interface operations {
                         outcome: {
                             /**
                              * @description The access as the changes leave it. `applied` is false for a preview,
-                             *     which stores nothing.
+                             *     which stores nothing and issues no key.
                              */
                             payload: {
                                 /**
@@ -5312,6 +5661,19 @@ export interface operations {
                                     }[];
                                 };
                                 applied: boolean;
+                                /** @description One key for each principal added or re-keyed by an apply. */
+                                issued?: {
+                                    credential: string;
+                                    /** Format: uint64 */
+                                    credential_revision: number;
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    principal_id: string;
+                                }[];
                             };
                             /** @constant */
                             status: "ok";

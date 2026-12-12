@@ -5,8 +5,11 @@ use super::super::*;
 use rrd_contract::{
     AccessBinding, AccessChange, AccessChangeResult, AccessDataPolicy, AccessGrant, AccessIssuer,
     AccessPredicate, AccessPrincipal, AccessPrincipalKind, AccessRole, AccessSnapshot,
-    ChangeAccess,
+    ChangeAccess, IssuedCredential,
 };
+
+/// Bytes of entropy in a key the engine issues for a principal.
+const ISSUED_CREDENTIAL_BYTES: usize = 32;
 
 impl RrdEngine {
     /// Who may sign in and what they may do, at the current policy revision.
@@ -52,13 +55,11 @@ impl RrdEngine {
             request_id,
             operation_id,
         )?;
+        let (next, _) = self.next_access(session.principal_id, request, now)?;
         Ok(AccessChangeResult {
             applied: false,
-            access: snapshot(Some(self.next_access(
-                session.principal_id,
-                request,
-                now,
-            )?))?,
+            access: snapshot(Some(next))?,
+            issued: Vec::new(),
         })
     }
 
@@ -81,7 +82,7 @@ impl RrdEngine {
             request_id,
             operation_id,
         )?;
-        let next = self.next_access(session.principal_id, request, now)?;
+        let (next, issued) = self.next_access(session.principal_id, request, now)?;
         rrflow_security::SecurityRepository::new(&self.storage, self.instance.clone()).replace(
             request.expected_revision,
             next.clone(),
@@ -93,17 +94,19 @@ impl RrdEngine {
         Ok(AccessChangeResult {
             applied: true,
             access: snapshot(Some(next))?,
+            issued,
         })
     }
 
     /// The authority after `request`, checked against the current revision
-    /// and against locking its author out.
+    /// and against locking its author out, with the keys generated for it.
+    /// A caller that does not store the authority drops the keys.
     fn next_access(
         &self,
         author: Option<CanonicalId>,
         request: &ChangeAccess,
         now: u64,
-    ) -> Result<rrflow_security::SecurityState> {
+    ) -> Result<(rrflow_security::SecurityState, Vec<IssuedCredential>)> {
         request
             .validate()
             .map_err(|error| ServiceError::Contract(error.to_string()))?;
@@ -121,12 +124,25 @@ impl RrdEngine {
                 current.revision, request.expected_revision
             )));
         }
+        let mut keys = Vec::new();
         let changes = request
             .changes
             .iter()
-            .map(authority_change)
+            .map(|change| authority_change(change, now, &mut keys))
             .collect::<Result<Vec<_>>>()?;
-        Ok(current.changed(&changes, &author, &self.instance_resource(), now)?)
+        let next = current.changed(&changes, &author, &self.instance_resource(), now)?;
+        let issued = keys
+            .into_iter()
+            .filter_map(|(principal_id, credential)| {
+                let credential_revision = next.principals.get(&principal_id)?.credential_revision;
+                Some(IssuedCredential {
+                    principal_id,
+                    credential_revision,
+                    credential,
+                })
+            })
+            .collect();
+        Ok((next, issued))
     }
 }
 
@@ -192,7 +208,25 @@ fn snapshot(state: Option<rrflow_security::SecurityState>) -> Result<AccessSnaps
     Ok(snapshot)
 }
 
-fn authority_change(change: &AccessChange) -> Result<rrflow_security::AuthorityChange> {
+/// A new key as lowercase hexadecimal, and the digest the authority stores.
+fn issue_credential() -> Result<(String, String)> {
+    let mut entropy = [0_u8; ISSUED_CREDENTIAL_BYTES];
+    getrandom::fill(&mut entropy)
+        .map_err(|error| ServiceError::Storage(format!("credential entropy failed: {error}")))?;
+    let mut credential = String::with_capacity(ISSUED_CREDENTIAL_BYTES * 2);
+    for byte in entropy {
+        use std::fmt::Write as _;
+        write!(&mut credential, "{byte:02x}").expect("writing to String cannot fail");
+    }
+    let digest = digest::sha256_hex(credential.as_bytes());
+    Ok((credential, digest))
+}
+
+fn authority_change(
+    change: &AccessChange,
+    now: u64,
+    keys: &mut Vec<(CanonicalId, String)>,
+) -> Result<rrflow_security::AuthorityChange> {
     use rrflow_security::AuthorityChange;
     Ok(match change {
         AccessChange::PutRole { role } => AuthorityChange::PutRole(rrflow_security::Role {
@@ -219,6 +253,40 @@ fn authority_change(change: &AccessChange) -> Result<rrflow_security::AuthorityC
             principal_id: principal_id.clone(),
             disabled: *disabled,
         },
+        AccessChange::AddPrincipal { principal } => {
+            let (credential, credential_sha256) = issue_credential()?;
+            keys.push((principal.id.clone(), credential));
+            AuthorityChange::AddPrincipal(rrflow_security::Principal {
+                id: principal.id.clone(),
+                kind: match principal.kind {
+                    AccessPrincipalKind::User => rrflow_security::PrincipalKind::User,
+                    AccessPrincipalKind::Service => rrflow_security::PrincipalKind::Service,
+                    AccessPrincipalKind::Node => rrflow_security::PrincipalKind::Node,
+                },
+                credential_sha256,
+                credential_revision: 1,
+                not_before_unix_ms: now.max(1),
+                expires_at_unix_ms: principal.expires_at_unix_ms.unwrap_or(u64::MAX),
+                disabled: false,
+                role_ids: principal.role_ids.clone(),
+                grants: principal
+                    .grants
+                    .iter()
+                    .map(resource_grant)
+                    .collect::<Result<_>>()?,
+            })
+        }
+        AccessChange::RemovePrincipal { principal_id } => {
+            AuthorityChange::RemovePrincipal(principal_id.clone())
+        }
+        AccessChange::RotateCredential { principal_id } => {
+            let (credential, credential_sha256) = issue_credential()?;
+            keys.push((principal_id.clone(), credential));
+            AuthorityChange::SetCredential {
+                principal_id: principal_id.clone(),
+                credential_sha256,
+            }
+        }
     })
 }
 

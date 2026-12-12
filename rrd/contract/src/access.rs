@@ -205,6 +205,29 @@ pub enum AccessChange {
         principal_id: CanonicalId,
         disabled: bool,
     },
+    /// Adds a principal. The engine generates its key and returns it once,
+    /// in the answer to the apply.
+    AddPrincipal { principal: NewAccessPrincipal },
+    /// Removes a principal no outside identity is bound to.
+    RemovePrincipal { principal_id: CanonicalId },
+    /// Gives a principal a new key, returned once. Its old key and every
+    /// session opened with it stop working.
+    RotateCredential { principal_id: CanonicalId },
+}
+
+/// A principal to add. It may sign in from the moment it is stored.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct NewAccessPrincipal {
+    pub id: CanonicalId,
+    pub kind: AccessPrincipalKind,
+    #[serde(default)]
+    pub role_ids: BTreeSet<CanonicalId>,
+    #[serde(default)]
+    pub grants: Vec<AccessGrant>,
+    /// When it stops being valid; absent for no end date.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_at_unix_ms: Option<u64>,
 }
 
 /// Changes to apply to the access at `expected_revision`, in order, as one
@@ -225,32 +248,82 @@ impl ChangeAccess {
             return invalid("an access change names a revision and 1..=64 changes");
         }
         for change in &self.changes {
-            if let AccessChange::PutRole { role } = change {
-                if role.grants.len() > MAX_ACCESS_GRANTS {
-                    return invalid("access role is oversized");
+            let grants = match change {
+                AccessChange::PutRole { role } => &role.grants,
+                AccessChange::AddPrincipal { principal } => {
+                    if principal.grants.is_empty() && principal.role_ids.is_empty() {
+                        return invalid("a new principal holds a grant or a role");
+                    }
+                    &principal.grants
                 }
-                for grant in &role.grants {
-                    grant.validate()?;
-                }
+                _ => continue,
+            };
+            if grants.len() > MAX_ACCESS_GRANTS {
+                return invalid("access grants are oversized");
+            }
+            for grant in grants {
+                grant.validate()?;
             }
         }
         Ok(())
     }
 }
 
+/// A key the engine generated for a principal. It is returned once, in the
+/// answer to the apply that stored its digest, and kept nowhere.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct IssuedCredential {
+    pub principal_id: CanonicalId,
+    pub credential_revision: u64,
+    pub credential: String,
+}
+
+impl std::fmt::Debug for IssuedCredential {
+    /// Never prints the key.
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("IssuedCredential")
+            .field("principal_id", &self.principal_id)
+            .field("credential_revision", &self.credential_revision)
+            .field("credential", &"<redacted>")
+            .finish()
+    }
+}
+
 /// The access as the changes leave it. `applied` is false for a preview,
-/// which stores nothing.
+/// which stores nothing and issues no key.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AccessChangeResult {
     pub applied: bool,
     pub access: AccessSnapshot,
+    /// One key for each principal added or re-keyed by an apply.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub issued: Vec<IssuedCredential>,
 }
 
 impl AccessChangeResult {
     pub fn validate(&self) -> Result<()> {
         if !self.access.enforced {
             return invalid("a changed access snapshot is enforced");
+        }
+        if !self.applied && !self.issued.is_empty() {
+            return invalid("a preview issues no key");
+        }
+        for issued in &self.issued {
+            let known = self.access.principals.iter().any(|principal| {
+                principal.id == issued.principal_id
+                    && principal.credential_revision == issued.credential_revision
+            });
+            let hex = issued.credential.len() >= 64
+                && issued
+                    .credential
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || matches!(byte, b'a'..=b'f'));
+            if !known || !hex {
+                return invalid("an issued key is malformed or names no stored principal");
+            }
         }
         self.access.validate()
     }

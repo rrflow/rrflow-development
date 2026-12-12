@@ -1,9 +1,11 @@
-//! Changes to the authority: a role put or removed, and what an existing
-//! principal holds. Each set of changes yields the next revision or nothing.
+//! Changes to the authority: a role put or removed, what a principal holds,
+//! and a principal added, removed or given a new credential. Each set of
+//! changes yields the next revision or nothing.
 
 use super::*;
 
-/// One change to who may do what. None of them touches a credential.
+/// One change to who may do what. A credential arrives here only as the
+/// digest of a key the engine has just generated.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AuthorityChange {
     /// Adds the role, or replaces the one with its identifier.
@@ -19,6 +21,16 @@ pub enum AuthorityChange {
     SetPrincipalDisabled {
         principal_id: CanonicalId,
         disabled: bool,
+    },
+    /// Adds a principal that does not exist yet.
+    AddPrincipal(Principal),
+    /// Removes a principal no outside identity is bound to.
+    RemovePrincipal(CanonicalId),
+    /// Replaces a principal's credential, so its old key and every session
+    /// opened with it stop working.
+    SetCredential {
+        principal_id: CanonicalId,
+        credential_sha256: String,
     },
 }
 
@@ -84,6 +96,47 @@ impl SecurityState {
                     disabled,
                 } => {
                     principal_mut(&mut next, principal_id)?.disabled = *disabled;
+                }
+                AuthorityChange::AddPrincipal(principal) => {
+                    if next.principals.contains_key(&principal.id) {
+                        return Err(invalid_change(format!(
+                            "principal {} already exists",
+                            principal.id.as_str()
+                        )));
+                    }
+                    next.principals
+                        .insert(principal.id.clone(), principal.clone());
+                }
+                AuthorityChange::RemovePrincipal(principal_id) => {
+                    if next.principals.remove(principal_id).is_none() {
+                        return Err(invalid_change(format!(
+                            "principal {} does not exist",
+                            principal_id.as_str()
+                        )));
+                    }
+                    if next
+                        .identity_bindings
+                        .values()
+                        .any(|binding| &binding.principal_id == principal_id)
+                    {
+                        return Err(invalid_change(format!(
+                            "principal {} still has an outside identity bound to it",
+                            principal_id.as_str()
+                        )));
+                    }
+                }
+                AuthorityChange::SetCredential {
+                    principal_id,
+                    credential_sha256,
+                } => {
+                    let principal = principal_mut(&mut next, principal_id)?;
+                    principal.credential_sha256 = credential_sha256.clone();
+                    principal.credential_revision = principal
+                        .credential_revision
+                        .checked_add(1)
+                        .ok_or_else(|| {
+                            invalid_change("the credential revision cannot advance".into())
+                        })?;
                 }
             }
         }
