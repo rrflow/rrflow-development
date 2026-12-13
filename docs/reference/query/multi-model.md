@@ -229,10 +229,37 @@ FROM <source> AT VALID <time> KNOWN <cursor|HEAD>
   - `ORDER BY` names keys or totals other than `AVG`; groups then order by their keys, so the order is total. `LIMIT` and `OFFSET` page the groups.
   - With no `GROUP BY`, totals return exactly one row, identity `aggregate:all`, even when no row is admitted, and refuse `ORDER BY`, `LIMIT` and `OFFSET`.
   - With `MATCH`, only `COUNT(*)` is answered: the rows the ranking returned. Other totals and `GROUP BY` over `MATCH` are refused.
-  - Totals are computed in DataFusion from the filtered snapshot. The count and materialized-view indexes are not yet used to answer them. `HAVING` and grouping by a computed value are not built.
+  - Totals are computed in DataFusion from the filtered snapshot. The count and materialized-view indexes are not yet used to answer them.
+  - `HAVING <condition>` keeps groups by their keys and totals, named as `PROJECT` names them. It runs after grouping and before `ORDER BY`, `OFFSET` and `LIMIT`, so paging counts only the groups kept. With totals and no `GROUP BY` the one row is returned or not.
 - **Authorization.** A data policy with allowed fields denies a query whose WHERE, ORDER BY, GROUP BY or total names a field outside them; filtering, sorting or totalling a hidden field would reveal it. `ORDER BY` may name a total, whose own field is checked. `COUNT(*)` reads no field and counts only the rows the row policy admits.
 - **Index definitions.** Conditions, `ORDER BY`, `OFFSET`, `GROUP BY` and totals are query clauses; an index definition holds plain comparisons joined by `AND`.
 - **What a query still reads.** These clauses change what a query returns, not what it reads. A paged or counted query still reads the source family at its read stamp, within `max_input_rows`. An ordered index scan or a count index that avoids that read is later work.
+
+### Computed values, LEFT JOIN and subqueries
+
+Added on 2026-12-12 ([journal](../../evidence/change-journals/gate-f/rrflowql-expressions-and-clauses-20261212.md)):
+
+```text
+PROJECT title, qty * price - coalesce(discount, 0) AS due, upper(trim(note)) AS label
+WHERE due > 0 AND length(note) < 20
+PROJECT customer, SUM(qty * price) AS gross GROUP BY customer HAVING gross > 100
+FROM record:order LEFT JOIN record:customer ON customer = id AT VALID … KNOWN HEAD
+WHERE customer IN (FROM record:customer AT VALID … KNOWN HEAD WHERE tier = "gold" PROJECT id)
+WHERE price > (FROM record:order AT VALID … KNOWN HEAD PROJECT MIN(price) AS floor)
+PROJECT title, fn:slugify(title) AS slug
+```
+
+- **Arithmetic.** `+`, `-`, `*`, `/` and `%` over integer and unsigned values, with `*`, `/` and `%` binding tighter and parentheses as written. It is exact: a result outside its type, or a division by zero, stops the query and names the row. A result is unsigned only when both sides are unsigned and the operator is not `-`; otherwise it is an integer. `/` truncates toward zero. A null operand gives null. Decimals are compared but not calculated with. Because `-` and `/` are legal inside the identifiers a query names elsewhere, they are operators only where a value is read: `qty-1` there is `qty - 1`.
+- **Functions.** `lower`, `upper`, `trim`, `length` (characters of a string, entries of a list or map), `concat` (skips null), `substring(text, start[, length])` counted in characters from 1, `replace`, `starts_with`, `ends_with`, `contains`, `abs`, `coalesce` (first value that is not null). A null argument gives null except in `concat` and `coalesce`.
+- **Computed columns.** `expression AS name` in `PROJECT`, also after `*`. The name then stands where a field does: in `WHERE`, `GROUP BY`, `ORDER BY`. `field AS name` renames. A name cannot be a field of the source. A total takes an expression and then needs its `AS` name. A total itself is not part of an expression; `HAVING` reads it by name.
+- **Comparing computed values.** `WHERE` and `HAVING` compare an expression with an expression. Numbers compare by value across integer, unsigned and decimal; strings by their bytes. If either side is null the comparison is unknown, the row is not kept, and `NOT` of it is unknown too. A plain `field = value` keeps its two-valued meaning, also beside one.
+- **Evaluation.** Every computed value is worked out for every row the source returns, after the join and before `WHERE`. A query that computes a value reads its source and uses no index.
+- **LEFT JOIN.** Every left row is kept. One with no pair, or with no value in its join field, appears once with null in each `right.` field, so `WHERE right.id = null` finds the rows with no pair. A join field that an optional property leaves absent is a null key; before this change it stopped an inner join with an integrity error.
+- **Subqueries.** A whole query in parentheses that returns one column: one projected field, one total, or one `GROUP BY` key (its distinct values). After `IN` it gives the list (at most 1,024 different values; none means nothing is in it and everything is `NOT IN` it). Where a value stands it gives its one value, null for no row, and more than one row is refused. It cannot read the outer row. It runs first, at the outer query's read stamp and inside its storage budget, and its result takes its place in the plan. At most 8 in a query, nested 3 deep. `EXPLAIN` belongs to the outer query.
+- **Stored functions.** `fn:name(argument)` runs a function of the engine's function catalogue on each row; with several arguments the function receives a list. Only a function with no capability is callable. The caller needs the function-execute permission as well as query-execute. The plan names the function's revision and definition digest. One query makes at most 10,000 calls. No receipt is written for a call.
+- **Authorization.** A data policy with allowed fields denies a query that computes from a field outside them, in any clause. It is applied to every subquery as it is to the outer query, so a subquery sees only the rows and fields the caller may read. With `*`, the caller's allowed fields and the computed columns are returned.
+- **Not taken here.** A live query, an index definition and GraphQL refuse a subquery and a stored function; they take the rest.
+- **Comments.** `--` to the end of the line, and `/* … */`, where a word would begin. The canonical query the engine echoes holds none.
 
 ### Nearest neighbours
 

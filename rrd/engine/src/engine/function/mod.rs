@@ -14,6 +14,6 @@ mod transaction_binding;
 mod webassembly;
 
 pub(super) use execution::encode_receipt_record;
-pub(in crate::engine) use query_call::QueryFunctions;
 #[cfg(test)]
 pub(in crate::engine) use execution::{reset_test_execution_count, test_execution_count};
+pub(in crate::engine) use query_call::QueryFunctions;

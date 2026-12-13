@@ -807,7 +807,20 @@ Read on 2026-11-30 at `c39d8888`.
 
 The framework section for this, Connectome's file kinds, their base contracts, the header and the generated map, is the next framework package. Two owner statements set different orders: on 2026-11-25 the engine, then the ACID proof, then Connectome (the roadmap follows it); on 2026-11-30, "just focus on no regression properly having rrflow code support those capabilities and get them reauthored". Asked, the owner answered "go" on 2026-12-01: the Connectome conversion proceeds now.
 
+### The owner's direction of 2026-12-12 and 2026-12-13: finish the subject, go on to the next, and only then wait on CI
+
+When the next subject, the rest of rrflowQL, was named, the owner wrote:
+
+> get this fully implemented, and then continue after before wasting time on CI,
+
+| The owner's words | What it settles | After the package that carries this entry |
+|---|---|---|
+| "get this fully implemented" | The subject is built whole before it is offered to the gate: every clause the plan named, with the engine's authorization and its documents | Packages Q2 and Q3 of the [conversion plan](connectome-conversion-engine-packages-engineering-plan.md#52-rrflowql-language-10-rows) are one branch: computed columns, functions, comparisons of computed values, `HAVING`, `LEFT JOIN`, subqueries, stored-function calls and comments ([journal](../evidence/change-journals/gate-f/rrflowql-expressions-and-clauses-20261212.md)) |
+| "and then continue after before wasting time on CI" | Work goes on to the next subject without stopping for a gate run between subjects | Read by the session, not said by the owner: the work is committed on its branch as each stage passes its tests, and the branch is pushed once. This sits beside the 2026-11-16 rule that work is never held outside a branch with an open pull request; the branch exists and nothing is stashed, and its pull request is opened when the subject is whole |
+
 ## Records changed with this record
+
+- Thirty-first change, 2026-12-13: a subject is built whole and the next one started before a gate run is waited on. The [rrflowQL component page](../reference/components/rrflowql.md), the [query reference](../reference/query/multi-model.md), the [capability coverage record](../reference/components/capability-coverage.json) and the [conversion plan](connectome-conversion-engine-packages-engineering-plan.md) record what rrflowQL now takes; [POAM-104](../poam/rrflow-1.0-alpha/poam-104.md) records what it still does not.
 
 - Thirtieth change, 2026-12-12: a package is the whole subject, listed and planned before it is written, landed with what uses it and with the whole suite run. The literal fix split across pull request 612 is finished here.
 - Twenty-ninth change, 2026-12-11: the owner's words that the gate is in the way before there is a product are recorded with the 2026-11-16 rule they disagree with; the ruleset is unchanged.

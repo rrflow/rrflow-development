@@ -67,8 +67,8 @@ pub(super) fn a_query_calls_a_stored_function_on_each_row() {
             schema: DataSchema {
                 revision: 1,
                 migration: "install the note table".into(),
-                statements: "TABLE note relational (title string REQUIRED, stars unsigned REQUIRED);"
-                    .into(),
+                statements:
+                    "TABLE note relational (title string REQUIRED, stars unsigned REQUIRED);".into(),
             },
         },
         note("a", "alpha", 5),

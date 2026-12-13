@@ -25,9 +25,7 @@ impl QueryFunctions {
             .ok()
             .and_then(|id| self.catalogue.functions.get(&id))
             .ok_or_else(|| {
-                rrflow_ql::Error::Binding(format!(
-                    "fn:{function} is not in the function catalogue"
-                ))
+                rrflow_ql::Error::Binding(format!("fn:{function} is not in the function catalogue"))
             })
     }
 }

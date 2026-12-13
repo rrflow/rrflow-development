@@ -298,6 +298,6 @@ fn persist_function_commit_intent(
 }
 
 mod catalogue_security;
-mod query_call;
 mod execution;
+mod query_call;
 mod transactions;
