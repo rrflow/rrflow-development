@@ -123,26 +123,24 @@ impl ExecuteQuery {
                 "query parameters may contain at most {MAX_QUERY_PARAMETERS} entries"
             ));
         }
-        // A flat, non-empty list of numbers is a NEAREST query vector;
-        // nothing nests.
-        let number = |value: &QueryValue| {
-            matches!(
-                value,
-                QueryValue::Integer(_) | QueryValue::Unsigned(_) | QueryValue::Decimal(_)
-            )
-        };
-        if self.parameters.values().any(|value| match value {
-            QueryValue::Null
-            | QueryValue::Bool(_)
-            | QueryValue::Integer(_)
-            | QueryValue::Unsigned(_)
-            | QueryValue::String(_) => false,
-            QueryValue::List(values) => values.is_empty() || !values.iter().all(number),
-            _ => true,
-        }) {
-            return invalid(
-                "query parameters support only null, boolean, integer, unsigned, and string values, and lists of numbers",
-            );
+        // A parameter holds any value, as a stored parameter does: a list
+        // after IN, a map as a function's input, a decimal in a comparison.
+        // The byte bound below limits its size; this limits its nesting.
+        fn depth(value: &QueryValue) -> usize {
+            match value {
+                QueryValue::List(values) => 1 + values.iter().map(depth).max().unwrap_or(0),
+                QueryValue::Map(values) => 1 + values.values().map(depth).max().unwrap_or(0),
+                _ => 0,
+            }
+        }
+        if self
+            .parameters
+            .values()
+            .any(|value| depth(value) > MAX_QUERY_PARAMETER_DEPTH)
+        {
+            return invalid(format!(
+                "a query parameter's lists and maps nest at most {MAX_QUERY_PARAMETER_DEPTH} deep"
+            ));
         }
         let parameter_bytes = serde_json::to_vec(&self.parameters)
             .map_err(|error| ContractError(error.to_string()))?

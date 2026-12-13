@@ -108,7 +108,7 @@ The owner, 2026-12-07: rrflowQL is "designed to deliver every capability of Surr
 | Q1 Literals | a bare whole number matches an integer field, and may be negative ([POAM-102](../poam/rrflow-1.0-alpha/poam-102.md)). Done 2026-12-12 | part of 1 |
 | Q2 Expressions | a computed column, a function call, a comment inside a query; calling a stored function. Done 2026-12-12 with Q3 ([journal](../evidence/change-journals/gate-f/rrflowql-expressions-and-clauses-20261212.md)) | part of 1, and 1 |
 | Q3 Clauses | `HAVING`, `LEFT JOIN`, a subquery. Done 2026-12-12; what is left is [POAM-104](../poam/rrflow-1.0-alpha/poam-104.md) | closes the query-studio row |
-| Q4 Stored parameters | a parameter defined by a schema statement, read through `FROM schema:parameter`, usable in any query; list, map and decimal parameter values | 8 |
+| Q4 Stored parameters | a parameter defined by a schema statement, read through `FROM schema:parameter`, usable in any query; list, map and decimal parameter values. Engine done 2026-12-13 ([journal](../evidence/change-journals/gate-f/rrflowql-stored-parameters-20261213.md)) | 8 |
 
 ### 5.3 GraphQL (10 rows)
 

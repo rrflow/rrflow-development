@@ -1,4 +1,4 @@
-// OpenAPI SHA-256: 886469e7aa3e9c7ec0da056a66fede46f7b04e873bc46ba58a7990b6e3de5c1c
+// OpenAPI SHA-256: db9ec467fc65994c56979bc98f7c18ab99f0a6a86764ecafd520cc7eecc8c9cc
 export interface paths {
     "/v1/access/apply": {
         parameters: {
@@ -1011,7 +1011,7 @@ export interface paths {
         put?: never;
         /**
          * Run a bounded rrflowQL query at one read stamp
-         * @description Parses and runs one rrflowQL query (at most 64 KiB and 128 null, boolean, integer, unsigned or string parameters) on scope instance:{id} at one captured read stamp, returning rows with the canonical query, plan and read evidence. The budget caps storage keys, rows, output, batch rows, memory, spill and elapsed time within engram limits. A principal data policy adds row filters and limits fields.
+         * @description Parses and runs one rrflowQL query (at most 64 KiB, with up to 128 parameters of any value type; a $name sent no value is the schema's stored parameter) on scope instance:{id} at one captured read stamp, returning rows with the canonical query, plan and read evidence. The budget caps storage keys, rows, output, batch rows, memory, spill and elapsed time within engram limits. A principal data policy adds row filters and limits fields.
          */
         post: operations["query-execute"];
         delete?: never;

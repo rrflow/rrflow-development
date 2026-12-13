@@ -245,28 +245,38 @@ pub(super) fn query_contract_is_transport_neutral_bounded_and_strict() {
     let mut invalid_memory = minimal_budget;
     invalid_memory.max_memory_bytes = rrd_contract::MAX_QUERY_MEMORY_BYTES + 1;
     assert!(invalid_memory.validate().is_err());
-    // A flat, non-empty list of numbers is a NEAREST query vector; nothing
-    // else is a list parameter.
+    // A parameter holds any value: a NEAREST query vector, a list after
+    // IN, a map, a decimal. Only its nesting is bounded here; its size is
+    // bounded with the other parameters'.
     let with = |value: QueryValue| {
         let mut request = request.clone();
-        request.parameters.insert("vector".into(), value);
+        request.parameters.insert("value".into(), value);
         request.validate()
     };
-    with(QueryValue::List(vec![
-        QueryValue::Integer(-1),
-        QueryValue::Unsigned(2),
-        QueryValue::Decimal("0.5".into()),
-    ]))
-    .unwrap();
-    for refused in [
+    for accepted in [
+        QueryValue::List(vec![
+            QueryValue::Integer(-1),
+            QueryValue::Unsigned(2),
+            QueryValue::Decimal("0.5".into()),
+        ]),
         QueryValue::List(Vec::new()),
         QueryValue::List(vec![QueryValue::String("1".into())]),
         QueryValue::List(vec![QueryValue::List(vec![QueryValue::Integer(1)])]),
         QueryValue::Decimal("0.5".into()),
-        QueryValue::Map(BTreeMap::new()),
+        QueryValue::Map(BTreeMap::from([("low".into(), QueryValue::Unsigned(1))])),
     ] {
-        assert!(with(refused.clone()).is_err(), "{refused:?}");
+        with(accepted.clone()).unwrap_or_else(|error| panic!("{accepted:?}: {error}"));
     }
+    let nested = |levels: usize| {
+        (0..levels).fold(QueryValue::Unsigned(1), |inner, _| {
+            QueryValue::List(vec![inner])
+        })
+    };
+    with(nested(rrd_contract::MAX_QUERY_PARAMETER_DEPTH)).unwrap();
+    assert!(with(nested(rrd_contract::MAX_QUERY_PARAMETER_DEPTH + 1))
+        .unwrap_err()
+        .to_string()
+        .contains("nest at most 8 deep"));
 }
 
 #[test]

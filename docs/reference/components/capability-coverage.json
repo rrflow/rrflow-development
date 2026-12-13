@@ -240,16 +240,27 @@
           "group": "read",
           "capability": "Bind parameters into a query",
           "reference_term": "$parameters",
-          "status": "partial",
-          "rrflow_form": "bound parameters in identity ranges and MUTATE bindings",
+          "status": "built",
+          "rrflow_form": "$name in any clause; PARAM name VALUE value keeps one in the schema",
           "proof": [
             {
               "file": "rrflow/ql/tests/query/identity_ranges.rs",
               "test": "identity_ranges_resolve_parameters_and_preserve_fallback_predicates"
+            },
+            {
+              "file": "rrflow/ql/tests/query/parameters.rs",
+              "test": "a_query_reads_a_stored_parameter_and_the_callers_value_wins"
+            },
+            {
+              "file": "rrflow/ql/tests/query/parameters.rs",
+              "test": "the_schema_lists_its_parameters_with_their_values_as_written"
+            },
+            {
+              "file": "rrflow/ql/tests/query/expressions.rs",
+              "test": "comments_are_skipped_and_parameters_enter_expressions"
             }
           ],
-          "closes_in": "unassigned",
-          "note": "Bound in identity ranges and transaction bindings; not a general expression parameter."
+          "note": "A parameter stands wherever a value does and holds any value type. A stored parameter is defined by a schema statement and read when the request sends none."
         },
         {
           "id": "read.timeout",
