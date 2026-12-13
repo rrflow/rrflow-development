@@ -346,6 +346,15 @@ impl Parser {
                 member
             });
         }
+        // A value standing alone is a condition when it is true: a boolean
+        // field, or a function that answers yes or no.
+        if self.ends_a_condition() {
+            return Ok(Condition::Test {
+                left,
+                comparison: ComparisonOperator::Equal,
+                right: Expression::literal(RuntimeValue::Bool(true)),
+            });
+        }
         let comparison = self.comparison()?;
         let right = self.expression()?;
         Ok(match (left, right) {
@@ -370,6 +379,22 @@ impl Parser {
                 }
             }
         })
+    }
+
+    /// Whether the condition being read is over: the query ends, a `)`
+    /// closes it, `AND` or `OR` joins the next, or another clause begins.
+    fn ends_a_condition(&self) -> bool {
+        const NEXT: [&str; 11] = [
+            "AND", "OR", "PROJECT", "GROUP", "HAVING", "ORDER", "LIMIT", "OFFSET", "NEAREST",
+            "EXPLAIN", "WHERE",
+        ];
+        match self.peek() {
+            None => true,
+            Some(token) => {
+                token.kind == TokenKind::RightParenthesis
+                    || NEXT.iter().any(|keyword| token.is_keyword(keyword))
+            }
+        }
     }
 
     /// What follows `IN`: a list of values, or a subquery of one column.

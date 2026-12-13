@@ -470,6 +470,27 @@ fn where_compares_computed_values_and_null_is_unknown() {
         ),
         [value("o1"), value("o3")]
     );
+    // A function that answers yes or no stands alone as a condition, and
+    // means the same as comparing it with true; null is unknown here too.
+    assert_eq!(
+        column(
+            &order("WHERE starts_with(note, \"g\") OR (contains(note, \"walk\") AND qty > 2) PROJECT id ORDER BY id"),
+            "id"
+        ),
+        [value("o2"), value("o4")]
+    );
+    assert_eq!(
+        column(
+            &order("WHERE NOT contains(note, \"i\") PROJECT id ORDER BY id"),
+            "id"
+        ),
+        [value("o1"), value("o5")]
+    );
+    assert_eq!(
+        parse(&order("WHERE contains(note, \"i\") PROJECT id")).unwrap(),
+        parse(&order("WHERE contains(note, \"i\") = true PROJECT id")).unwrap()
+    );
+    assert!(refusal(&order("WHERE upper(note) PROJECT id")).contains("is not compared with"));
     assert!(refusal(&order("WHERE note > qty PROJECT id")).contains("is not compared with"));
     assert!(refusal(&order("WHERE qty + 1 MATCH \"x\" PROJECT id")).contains("MATCH takes a field"));
 }

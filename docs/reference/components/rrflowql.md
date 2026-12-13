@@ -67,7 +67,7 @@ AT VALID <time> KNOWN <cursor|HEAD>
 | `HAVING` over the keys and totals of a grouped query, before `ORDER BY`, `OFFSET` and `LIMIT` | built on 2026-12-12 |
 | Computed columns: `expression AS name` in `PROJECT`, also after `*`; `+ - * / %` over integer and unsigned values, exact, with overflow and division by zero refused; the name stands in `WHERE`, `GROUP BY` and `ORDER BY`; a total takes an expression, `SUM(qty * price) AS gross` | built on 2026-12-12 (no decimal arithmetic) |
 | Functions: `lower`, `upper`, `trim`, `length`, `concat`, `substring`, `replace`, `starts_with`, `ends_with`, `contains`, `abs`, `coalesce` | built on 2026-12-12 |
-| A comparison of computed values in `WHERE` and `HAVING`, on either side; unknown when a side is null | built on 2026-12-12 |
+| A comparison of computed values in `WHERE` and `HAVING`, on either side, unknown when a side is null; a true-or-false value alone as a condition | built on 2026-12-12 |
 | A subquery of one column: after `IN` and `NOT IN`, or in parentheses where a value stands (at most one row). It does not read the outer row; it runs first at the same read stamp. Up to 8 in a query, nested 3 deep | built on 2026-12-12 |
 | A stored function called on each row: `fn:name(argument)`; several arguments reach the function as a list | built on 2026-12-12 (functions with no capability; needs the function-execute permission) |
 | Comments: `--` to the end of the line and `/* … */`, where a word would begin | built on 2026-12-12 |
