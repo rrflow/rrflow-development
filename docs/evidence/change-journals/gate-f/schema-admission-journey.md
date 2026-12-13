@@ -1,6 +1,6 @@
 # Author and correct a schema in one session
 
-**Status:** local engine and native desktop evidence
+**Status:** active package evidence
 **Coordinate:** `rrflow://rrflow-instance/data/evidence/change-journal/gate-f/schema-admission-journey`
 **Owner:** [schema ownership, S0](../../../roadmap/connectome-conversion-engine-packages-engineering-plan.md#54-schema-9-rows)
 
@@ -39,5 +39,7 @@ The [review checklist](../../../roadmap/rrflow-1.0-execution/change-authoring.md
 - With `VITE_CONNECTOME_PREVIEW=true`, `pnpm exec tauri build --debug --no-bundle` built the preview in the Connectome checkout. From the engine root, `node scripts/dev/schema_journey.mjs connectome/src-tauri/target/debug/connectome.exe target/dev-loop/rrflow.exe` added and installed a fresh project. Query Lab refused `DROP PARAM absent`, committed `PARAM focus_limit VALUE 42`, and Parameters read 42 after a webview reload. The run reached readback in 19 seconds. Its three screenshots are in the local temporary directory printed by the driver. The first teardown expected a stopped row to offer Start within five seconds. That extra expectation failed after readback. The final driver uses the UI's Remove project action, which stops and forgets the owned scratch instance, and verifies the row disappears.
 - `cargo fmt --all -- --check`, `python scripts/ci/check_code_shape.py`, `python scripts/ci/check_architecture.py` and `python scripts/knowledge/render_navigation.py --check` passed. The file-size and argument-count ratchets initially rejected the change. Moving begin diagnostics into their transaction subject and passing a typed query intent resolved both.
 - The complete authoring and rendering functions, transaction program, administrative schema read, owning test and desktop driver were reviewed. The transaction coordinator was traced at begin, replay and commit. No whole-repository review, full product parity, crash-after-power-loss or performance qualification is claimed.
+
+The first candidate documentation job rejected a journal status missing the required active or historical designation. The same error reproduced with `python scripts/ci/check_documentation.py`. The journal now declares active package evidence.
 
 Gate F and S0 remain open. The persisted schema model still lives in core and the stored-data validation runs in KV. The remaining dependency work is owned by the S0 engineering plan. This package closes the reproduced admission defect. CI and the eventual landing revision are recorded by the pull request.
