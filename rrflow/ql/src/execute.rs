@@ -6,6 +6,7 @@ use crate::{
     IndexMaintenanceEvidence, LogicalOperator, PhysicalOperator, PhysicalPlan, Result,
     INDEX_ARTIFACT_CONTRACT_VERSION,
 };
+use crate::{BoundComputed, BoundExpression, StoredFunctions, HIDDEN_PREFIX};
 use crate::{Join, OrderKey, Projection, Source, WalkStart};
 use rrflow_core::result_identity::{self, ResultIdentityFamily, RESULT_IDENTITY_VERSION};
 use rrflow_core::{
@@ -21,6 +22,7 @@ use std::fmt;
 
 mod bm25;
 mod budget;
+mod expression;
 mod hybrid;
 mod nearest;
 mod read_path;
@@ -30,6 +32,8 @@ mod shape;
 
 pub(crate) use bm25::*;
 pub use budget::*;
+use expression::Evaluator;
+pub use expression::MAX_STORED_CALLS;
 use hybrid::*;
 use nearest::*;
 pub(crate) use rows::*;

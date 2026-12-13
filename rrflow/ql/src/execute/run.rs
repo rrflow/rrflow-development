@@ -7,6 +7,17 @@ pub fn execute<E: StorageEngine>(
     plan: &PhysicalPlan,
     budget: &ExecutionBudget,
 ) -> Result<QueryExecution> {
+    execute_with(engine, plan, budget, None)
+}
+
+/// As `execute`, with the function catalogue a plan that calls a stored
+/// function needs.
+pub fn execute_with<E: StorageEngine>(
+    engine: &E,
+    plan: &PhysicalPlan,
+    budget: &ExecutionBudget,
+    functions: Option<&dyn StoredFunctions>,
+) -> Result<QueryExecution> {
     plan.verify()?;
     budget.validate()?;
     let contract = &plan.explanation.contract;
@@ -38,12 +49,22 @@ pub fn execute<E: StorageEngine>(
         let right = loaded.right_rows.take().ok_or_else(|| {
             Error::Integrity("join plan did not load its right-hand source".into())
         })?;
-        loaded.rows = exact_join_rows(&loaded.rows, &right, join, budget.max_rows)?;
+        let right_fields = plan
+            .logical
+            .field_types
+            .keys()
+            .filter(|field| field.starts_with("right."))
+            .map(String::as_str)
+            .collect::<Vec<_>>();
+        loaded.rows = exact_join_rows(&loaded.rows, &right, join, &right_fields, budget.max_rows)?;
     } else if loaded.right_rows.is_some() {
         return Err(Error::Integrity(
             "single-source plan unexpectedly loaded join rows".into(),
         ));
     }
+    // Computed columns exist on every row before WHERE reads them.
+    let evaluator = Evaluator::new(functions);
+    evaluator.materialize(&mut loaded.rows, &shape.computed)?;
     // BM25 corpus statistics are calculated from the complete authoritative
     // source snapshot, before relational predicates narrow the result set.
     let bm25_scores = match loaded.ranked.take() {
@@ -76,8 +97,9 @@ pub fn execute<E: StorageEngine>(
             conditions: &shape.conditions,
             projection: &shape.projection,
             order: &shape.order,
-            limit: shape.limit,
-            offset: shape.offset,
+            // HAVING removes groups before OFFSET and LIMIT count them.
+            limit: shape.limit.filter(|_| shape.having.is_none()),
+            offset: shape.offset.filter(|_| shape.having.is_none()),
             ranked: has_match || shape.nearest.is_some(),
         },
         &FusionBudget {
@@ -135,6 +157,19 @@ pub fn execute<E: StorageEngine>(
             }
         }
     }
+    if let Some(having) = &shape.having {
+        let mut kept = Vec::with_capacity(rows.len());
+        for row in rows {
+            if evaluator.holds(having, &row)? {
+                kept.push(row);
+            }
+        }
+        kept.drain(..shape.offset.unwrap_or(0).min(kept.len()));
+        if let Some(limit) = shape.limit {
+            kept.truncate(limit);
+        }
+        rows = kept;
+    }
     let semantic_rows = rows.len();
     rows.truncate(budget.max_rows);
     let row_truncated = rows.len() < semantic_rows;
@@ -143,6 +178,8 @@ pub fn execute<E: StorageEngine>(
     let mut byte_truncated = false;
     for mut row in rows {
         apply_projection(&mut row, &shape.projection);
+        row.values
+            .retain(|field, _| !field.starts_with(HIDDEN_PREFIX));
         let bytes = serde_json::to_vec(&row)?.len();
         if output_bytes.saturating_add(bytes) > budget.max_output_bytes {
             byte_truncated = true;

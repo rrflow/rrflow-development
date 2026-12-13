@@ -22,6 +22,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 #[path = "query/adjacency_reads.rs"]
 mod adjacency_reads;
+#[path = "query/expressions.rs"]
+mod expressions;
 #[path = "query/grouping.rs"]
 mod grouping;
 #[path = "query/hybrid.rs"]

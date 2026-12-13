@@ -10,6 +10,8 @@ pub(super) struct PlanShape {
     pub(super) filters: Vec<BoundFilter>,
     pub(super) conditions: Vec<BoundCondition>,
     pub(super) projection: Projection,
+    pub(super) computed: Vec<BoundComputed>,
+    pub(super) having: Option<BoundExpression>,
     pub(super) order: Vec<OrderKey>,
     pub(super) limit: Option<usize>,
     pub(super) offset: Option<usize>,
@@ -26,6 +28,8 @@ impl PlanShape {
         let mut filters = Vec::new();
         let mut conditions = Vec::new();
         let mut projection = None;
+        let mut computed = Vec::new();
+        let mut having = None;
         let mut order = None;
         let mut limit = None;
         let mut offset = None;
@@ -43,17 +47,27 @@ impl PlanShape {
                     source,
                     left_field,
                     right_field,
+                    kind,
                 } => {
                     if join
                         .replace(Join {
                             source: source.clone(),
                             left_field: left_field.clone(),
                             right_field: right_field.clone(),
+                            kind: *kind,
                         })
                         .is_some()
                     {
                         return Err(Error::Integrity(
                             "logical plan contains more than one join".into(),
+                        ));
+                    }
+                }
+                LogicalOperator::Compute { columns } => computed.extend(columns.iter().cloned()),
+                LogicalOperator::Having { predicate } => {
+                    if having.replace(predicate.clone()).is_some() {
+                        return Err(Error::Integrity(
+                            "logical plan contains more than one HAVING".into(),
                         ));
                     }
                 }
@@ -119,6 +133,8 @@ impl PlanShape {
             conditions,
             projection: projection
                 .ok_or_else(|| Error::Integrity("logical plan has no projection".into()))?,
+            computed,
+            having,
             order: order.unwrap_or_default(),
             limit,
             offset,
@@ -129,20 +145,46 @@ impl PlanShape {
     }
 }
 
+/// Pairs each left row with the right rows whose join field equals its own.
+/// A LEFT JOIN also keeps a left row with no pair, with null in each of
+/// `right_fields`.
 pub(super) fn exact_join_rows(
     left: &[QueryRow],
     right: &[QueryRow],
     join: &Join,
+    right_fields: &[&str],
     max_rows: usize,
 ) -> Result<Vec<QueryRow>> {
-    let mut right_by_key = BTreeMap::<String, Vec<&QueryRow>>::new();
-    for row in right {
-        let Some(value) = row.values.get(&join.right_field) else {
-            return Err(Error::Integrity(format!(
-                "right join row {} lacks bound field {:?}",
-                row.identity, join.right_field
+    let keep_unmatched = join.kind == crate::JoinKind::Left;
+    let full = |joined: &Vec<QueryRow>| -> Result<()> {
+        if joined.len() == max_rows {
+            return Err(Error::Budget(format!(
+                "join produces more than the {max_rows}-row execution bound"
             )));
-        };
+        }
+        Ok(())
+    };
+    let unmatched = |left_row: &QueryRow| QueryRow {
+        identity: format!("join:{}:{}", left_row.identity.len(), left_row.identity),
+        values: left_row
+            .values
+            .iter()
+            .map(|(field, value)| (format!("left.{field}"), value.clone()))
+            .chain(
+                right_fields
+                    .iter()
+                    .map(|field| ((*field).to_owned(), RuntimeValue::Null)),
+            )
+            .collect(),
+    };
+    let mut right_by_key = BTreeMap::<String, Vec<&QueryRow>>::new();
+    // The binder proved both join fields exist. A row that holds no value
+    // for an optional one is a null key, which pairs with nothing.
+    for row in right {
+        let value = row
+            .values
+            .get(&join.right_field)
+            .unwrap_or(&RuntimeValue::Null);
         if !matches!(value, RuntimeValue::Null) {
             right_by_key
                 .entry(serde_json::to_string(value)?)
@@ -153,22 +195,21 @@ pub(super) fn exact_join_rows(
 
     let mut joined = Vec::new();
     for left_row in left {
-        let Some(value) = left_row.values.get(&join.left_field) else {
-            return Err(Error::Integrity(format!(
-                "left join row {} lacks bound field {:?}",
-                left_row.identity, join.left_field
-            )));
+        let value = left_row
+            .values
+            .get(&join.left_field)
+            .unwrap_or(&RuntimeValue::Null);
+        let pairs = if matches!(value, RuntimeValue::Null) {
+            None
+        } else {
+            right_by_key.get(&serde_json::to_string(value)?)
         };
-        if matches!(value, RuntimeValue::Null) {
-            continue;
+        if pairs.is_none() && keep_unmatched {
+            full(&joined)?;
+            joined.push(unmatched(left_row));
         }
-        let key = serde_json::to_string(value)?;
-        for right_row in right_by_key.get(&key).into_iter().flatten() {
-            if joined.len() == max_rows {
-                return Err(Error::Budget(format!(
-                    "join produces more than the {max_rows}-row execution bound"
-                )));
-            }
+        for right_row in pairs.into_iter().flatten() {
+            full(&joined)?;
             let values = left_row
                 .values
                 .iter()

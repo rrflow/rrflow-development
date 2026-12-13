@@ -41,7 +41,9 @@ pub use bm25::{
 pub use catalog::{Catalog, SchemaVersion, SourceWatermarks};
 pub use error::{Error, Result};
 #[cfg(feature = "execution")]
-pub use execute::{execute, ExecutionBudget, QueryBatch, QueryExecution, QueryRow};
+pub use execute::{
+    execute, execute_with, ExecutionBudget, QueryBatch, QueryExecution, QueryRow, MAX_STORED_CALLS,
+};
 #[cfg(feature = "execution")]
 pub use fusion::{execute_snapshot, Evaluation, FusionAnalysis, FusionBudget, AGGREGATE_IDENTITY};
 #[cfg(feature = "execution")]
@@ -69,6 +71,11 @@ pub use plan::{
 };
 #[cfg(feature = "execution")]
 pub use plan::{BoundCommitIndex, BoundFuse, CommitIndexProbe, MAX_COMMIT_INDEX_TOP_K};
+#[cfg(feature = "execution")]
+pub use plan::{
+    BoundComputed, BoundExpression, ScalarFunction, StoredFunctionSignature, StoredFunctions,
+    HIDDEN_PREFIX,
+};
 #[cfg(feature = "execution")]
 pub use rank::{reciprocal_rank, HYBRID_FIELDS};
 #[cfg(feature = "execution")]

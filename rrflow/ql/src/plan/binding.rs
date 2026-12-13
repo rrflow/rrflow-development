@@ -3,7 +3,7 @@
 use super::*;
 
 pub fn bind(query: &Query, parameters: &Parameters, catalog: &Catalog) -> Result<BoundQuery> {
-    let (bound, required) = prepare_binding(query, parameters, catalog)?;
+    let (bound, required) = prepare_binding(query, parameters, catalog, None)?;
     catalog.require_version_sources(&required)?;
     Ok(bound)
 }
@@ -15,6 +15,7 @@ pub(crate) fn prepare_binding(
     query: &Query,
     parameters: &Parameters,
     catalog: &Catalog,
+    functions: Option<&dyn StoredFunctions>,
 ) -> Result<(BoundQuery, Vec<RuntimeVersionedSource>)> {
     query
         .validate()
@@ -49,24 +50,136 @@ pub(crate) fn prepare_binding(
                 join.left_field, join.right_field
             )));
         }
-        joined_field_catalog(&source_fields, &right_fields)
+        joined_field_catalog(&source_fields, &right_fields, join.kind)
     } else {
         source_fields
     };
+    // Computed columns are typed first: a filter, a sort key, a group key and
+    // a total may each name one. They and the totals may read a schemaless
+    // property, as a plain projection may; a predicate may not.
+    let mut projection = query.projection.clone();
+    let mut projected = fields.clone();
+    let read = query
+        .computed
+        .iter()
+        .flat_map(|column| column.expression.fields())
+        .chain(match &query.projection {
+            Projection::Aggregate(aggregation) => aggregation.reads().collect(),
+            _ => Vec::new(),
+        });
+    for field in read {
+        if !projected.contains_key(field) && is_schemaless_record_projection(field, query, schema) {
+            projected.insert(field.to_owned(), Vec::new());
+        }
+    }
+    let mut computed = Vec::new();
+    for column in &query.computed {
+        if projected.contains_key(&column.name) {
+            return Err(Error::Binding(format!(
+                "computed column {:?} takes the name of a field of the source; give it another name",
+                column.name
+            )));
+        }
+        let (expression, types) = ExpressionBinder {
+            parameters,
+            fields: &projected,
+            functions,
+        }
+        .value(&column.expression)?;
+        projected.insert(column.name.clone(), types.clone());
+        fields.insert(column.name.clone(), types);
+        computed.push(BoundComputed {
+            name: column.name.clone(),
+            expression,
+        });
+    }
+    // A total over an expression reads a hidden column that holds it.
+    if let Projection::Aggregate(aggregation) = &mut projection {
+        for output in &mut aggregation.outputs {
+            let Some(expression) = output.expression.take() else {
+                continue;
+            };
+            let name = hidden_name("total", computed.len(), &fields)?;
+            let (expression, types) = ExpressionBinder {
+                parameters,
+                fields: &projected,
+                functions,
+            }
+            .value(&expression)
+            .map_err(|error| total_error(output, error, &name))?;
+            fields.insert(name.clone(), types);
+            computed.push(BoundComputed {
+                name: name.clone(),
+                expression,
+            });
+            output.field = Some(name.clone());
+            // Checked here, where the total still has its own words.
+            bind_aggregation(
+                &crate::Aggregation {
+                    group_by: Vec::new(),
+                    outputs: vec![output.clone()],
+                },
+                &fields,
+            )
+            .map_err(|error| total_error(output, error, &name))?;
+        }
+    }
     let filters = query
         .filters
         .iter()
         .map(|filter| bind_filter(filter, parameters, &fields))
         .collect::<Result<Vec<_>>>()?;
-    let conditions = query
-        .conditions
-        .iter()
-        .map(|condition| bind_condition(condition, parameters, &fields))
-        .collect::<Result<Vec<_>>>()?;
+    // A condition that compares computed values is evaluated whole, row by
+    // row, into a hidden boolean column that WHERE then reads like any field.
+    // Inside it a comparison of computed values is unknown on null; a plain
+    // comparison keeps its two-valued meaning.
+    let mut tests = Vec::new();
+    let conditions = {
+        let binder = ExpressionBinder {
+            parameters,
+            fields: &fields,
+            functions,
+        };
+        query
+            .conditions
+            .iter()
+            .map(|condition| {
+                if !condition.has_test() {
+                    return bind_condition(condition, parameters, &fields);
+                }
+                let name = format!("{HIDDEN_PREFIX}test.{}", tests.len());
+                tests.push(BoundComputed {
+                    name: name.clone(),
+                    expression: binder.condition(condition)?,
+                });
+                Ok(BoundCondition::Compare(BoundFilter {
+                    field: name,
+                    comparison: ComparisonOperator::Equal,
+                    value: RuntimeValue::Bool(true),
+                }))
+            })
+            .collect::<Result<Vec<_>>>()?
+    };
+    for test in tests {
+        if fields.contains_key(&test.name) {
+            return Err(Error::Binding(format!(
+                "field {:?} takes a name the query engine keeps for itself",
+                test.name
+            )));
+        }
+        fields.insert(
+            test.name.clone(),
+            vec![RuntimeValueType::Null, RuntimeValueType::Bool],
+        );
+        computed.push(test);
+    }
+    // An index holds stored fields; a query that computes values reads its
+    // source, where every field an expression names is present.
+    let reads_source = !computed.is_empty();
     // A grouped query orders by its keys and totals; a total's type is its
     // function's, checked with the totals below.
     for key in &query.order {
-        if let Projection::Aggregate(aggregation) = &query.projection {
+        if let Projection::Aggregate(aggregation) = &projection {
             if aggregation.output(&key.field).is_some() {
                 continue;
             }
@@ -98,7 +211,7 @@ pub(crate) fn prepare_binding(
             let _ = ensure_field(field, &fields)?;
         }
     }
-    if let Projection::Aggregate(aggregation) = &query.projection {
+    if let Projection::Aggregate(aggregation) = &projection {
         let read = aggregation.reads().map(str::to_owned).collect::<Vec<_>>();
         for field in read {
             if !fields.contains_key(&field)
@@ -109,6 +222,22 @@ pub(crate) fn prepare_binding(
         }
         bind_aggregation(aggregation, &fields)?;
     }
+    let having = match (&query.having, &projection) {
+        (Some(having), Projection::Aggregate(aggregation)) => Some(
+            ExpressionBinder {
+                parameters,
+                fields: &grouped_fields(aggregation, &fields)?,
+                functions,
+            }
+            .condition(having)?,
+        ),
+        (Some(_), _) => {
+            return Err(Error::Binding(
+                "HAVING keeps groups; it needs GROUP BY or a total in PROJECT".into(),
+            ))
+        }
+        (None, _) => None,
+    };
     if query.join.is_some()
         && query
             .filters
@@ -124,7 +253,7 @@ pub(crate) fn prepare_binding(
         .iter()
         .map(|filter| filter.field.as_str())
         .collect::<std::collections::BTreeSet<_>>();
-    let index_candidates = if query.join.is_none() {
+    let index_candidates = if query.join.is_none() && !reads_source {
         catalog
             .indexes
             .entries
@@ -181,7 +310,7 @@ pub(crate) fn prepare_binding(
     };
     let version_sources = bound_version_sources(query, &filters, schema)?;
     let commit_indexes = match (&query.source, &query.join) {
-        (Source::Record { kind }, None) => {
+        (Source::Record { kind }, None) if !reads_source => {
             let model = schema
                 .logical_model(kind)
                 .map_err(|error| Error::Binding(error.to_string()))?;
@@ -221,7 +350,7 @@ pub(crate) fn prepare_binding(
                 .iter()
                 .find(|filter| filter.comparison.is_match())
                 .map(|filter| filter.field.as_str()),
-            ranked_cut_allowed(&conditions, &query.projection),
+            ranked_cut_allowed(&conditions, &projection),
         )
         .is_some();
     let addressed = query.join.is_none()
@@ -277,7 +406,9 @@ pub(crate) fn prepare_binding(
             field_types: fields,
             filters,
             conditions,
-            projection: query.projection.clone(),
+            projection,
+            computed,
+            having,
             order: query.order.clone(),
             limit: query.limit,
             offset: query.offset,
@@ -395,6 +526,30 @@ fn bind_filter(
     })
 }
 
+/// The name of the hidden column a total or a comparison is computed into.
+fn hidden_name(purpose: &str, ordinal: usize, fields: &FieldCatalog) -> Result<String> {
+    let name = format!("{HIDDEN_PREFIX}{purpose}.{ordinal}");
+    if fields.contains_key(&name) {
+        return Err(Error::Binding(format!(
+            "field {name:?} takes a name the query engine keeps for itself"
+        )));
+    }
+    Ok(name)
+}
+
+/// Names the total a failed expression belongs to, not its hidden column.
+fn total_error(output: &crate::Aggregate, error: Error, hidden: &str) -> Error {
+    match error {
+        Error::Binding(message) => Error::Binding(format!(
+            "{} AS {}: {}",
+            output.function.keyword(),
+            output.alias,
+            message.replace(hidden, "its expression")
+        )),
+        other => other,
+    }
+}
+
 fn bind_condition(
     condition: &Condition,
     parameters: &Parameters,
@@ -407,6 +562,15 @@ fn bind_condition(
             .collect::<Result<Vec<_>>>()
     };
     Ok(match condition {
+        Condition::Test { .. } => {
+            return Err(Error::Integrity(
+                "a comparison of computed values reached the plain condition binder".into(),
+            ))
+        }
+        Condition::InQuery { .. } => return Err(Error::Binding(
+            "a subquery is run by the query pipeline before binding; this path does not take one"
+                .into(),
+        )),
         Condition::Compare(filter) => {
             BoundCondition::Compare(bind_filter(filter, parameters, fields)?)
         }
@@ -418,7 +582,11 @@ fn bind_condition(
                     .iter()
                     .map(|value| {
                         let value = bind_value(value, parameters, accepted)?;
-                        ensure_value_type(field, &value, accepted)?;
+                        // A null in the list matches a null field; a field
+                        // that is never null simply never matches it.
+                        if value != RuntimeValue::Null {
+                            ensure_value_type(field, &value, accepted)?;
+                        }
                         Ok(value)
                     })
                     .collect::<Result<_>>()?,
