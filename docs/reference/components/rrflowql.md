@@ -36,14 +36,15 @@ The query language: RRFlow's own, not SQL. Every query names the time it asks ab
 ## The language today
 
 ```
-[SELECT <fields and totals>]
+[SELECT <fields, computed columns and totals>]
 FROM <record|relation|event|series|geo|vector>:<type>
    | traverse:<relation> START <kind>:<id> [TO <kind>:<id>] DIRECTION OUTGOING|INCOMING|BOTH DEPTH <n>
    | claim[:<predicate>]
-[JOIN <source> ON a = b
+[[LEFT] JOIN <source> ON a = b
    | JOIN traverse:<relation>|pattern START EACH <kind> … ON id = start_id]
 AT VALID <time> KNOWN <cursor|HEAD>
-[WHERE …] [NEAREST TO $q|<kind>:<id> [METRIC …] [FUSE <field> MATCH [ALL] … [RRF k]]] [PROJECT …] [GROUP BY …] [ORDER BY …] [OFFSET n] [LIMIT n] [EXPLAIN CONTRACT|ANALYZE]
+[WHERE …] [NEAREST TO $q|<kind>:<id> [METRIC …] [FUSE <field> MATCH [ALL] … [RRF k]]] [PROJECT …] [GROUP BY …] [HAVING …] [ORDER BY …] [OFFSET n] [LIMIT n] [EXPLAIN CONTRACT|ANALYZE]
+-- a comment to the end of the line        /* a comment between marks */
 ```
 
 | Clause | State |
@@ -54,6 +55,7 @@ AT VALID <time> KNOWN <cursor|HEAD>
 | `ORDER BY` (ascending, descending, nulls first or last, up to 16 keys) | built on 2026-12-02 |
 | `OFFSET`, `COUNT(*)` | built on 2026-12-02 |
 | One equality `JOIN` | built |
+| `LEFT JOIN`: every left row is kept, and one with no pair holds null in each `right.` field | built on 2026-12-12 |
 | Traversal, depth 1 to 32, one relation, one start | built |
 | A walk from each row: `FROM record:<kind> JOIN traverse:… START EACH <kind> … ON id = start_id`, one walk per current record, each row naming its `start_kind` and `start_id` | built on 2026-12-05 for traversals and patterns (the left side's `WHERE` filters rows after the walks, so every record of the type is walked) |
 | Shortest path: traversal `TO` a target, fewest hops, stops at the target's level | built on 2026-12-05 |
@@ -61,7 +63,14 @@ AT VALID <time> KNOWN <cursor|HEAD>
 | Graph patterns: `pattern START ... STEP rel dir ...`, every path of 1 to 8 steps over different relations, no edge twice | built on 2026-12-05 (linear chains only) |
 | `BEGIN; MUTATE …; COMMIT` transaction program | built |
 | `TABLE …` and `DROP TABLE …` schema statements in a transaction program | built on 2026-12-05 |
-| `GROUP BY` up to 8 keys; `COUNT(*)`, `COUNT(f)`, `SUM`, `MIN`, `MAX`, `AVG` with `AS` names; totals without `GROUP BY` | built on 2026-12-05 (exact `SUM` and `AVG` over integer and unsigned fields; no `HAVING`) |
+| `GROUP BY` up to 8 keys; `COUNT(*)`, `COUNT(f)`, `SUM`, `MIN`, `MAX`, `AVG` with `AS` names; totals without `GROUP BY` | built on 2026-12-05 (exact `SUM` and `AVG` over integer and unsigned fields) |
+| `HAVING` over the keys and totals of a grouped query, before `ORDER BY`, `OFFSET` and `LIMIT` | built on 2026-12-12 |
+| Computed columns: `expression AS name` in `PROJECT`, also after `*`; `+ - * / %` over integer and unsigned values, exact, with overflow and division by zero refused; the name stands in `WHERE`, `GROUP BY` and `ORDER BY`; a total takes an expression, `SUM(qty * price) AS gross` | built on 2026-12-12 (no decimal arithmetic) |
+| Functions: `lower`, `upper`, `trim`, `length`, `concat`, `substring`, `replace`, `starts_with`, `ends_with`, `contains`, `abs`, `coalesce` | built on 2026-12-12 |
+| A comparison of computed values in `WHERE` and `HAVING`, on either side, unknown when a side is null; a true-or-false value alone as a condition | built on 2026-12-12 |
+| A subquery of one column: after `IN` and `NOT IN`, or in parentheses where a value stands (at most one row). It does not read the outer row; it runs first at the same read stamp. Up to 8 in a query, nested 3 deep | built on 2026-12-12 |
+| A stored function called on each row: `fn:name(argument)`; several arguments reach the function as a list | built on 2026-12-12 (functions with no capability; needs the function-execute permission) |
+| Comments: `--` to the end of the line and `/* … */`, where a word would begin | built on 2026-12-12 |
 | `MATCH` (any word) and `MATCH ANY`; `MATCH ALL` (every word) through the scan and the commit-time index | built; `MATCH ALL` on 2026-12-05 |
 | `MATCH` under `OR` or `NOT`; more than one `MATCH`; `ORDER BY` with `MATCH` | refused |
 | `NEAREST TO` over a `vector:` source: `COSINE`, `DOT`, `EUCLIDEAN`, `MANHATTAN`, `LIMIT` as k, `_distance` and `_rank` | built on 2026-12-05 (exact over every admitted vector; the HNSW index is used only by the separate vector-search operation) |
@@ -113,6 +122,8 @@ The daemon builds the budget from its own contract, whose default output is 512 
 | Traversal equals an exact graph | `graph_traversal` |
 | An index read equals a full scan | `commit_index_read`, `index_catalogue` |
 | Live queries; GraphQL equals the native form | `live_query`, `graphql_equivalence` |
+| Computed columns, functions, `HAVING`, `LEFT JOIN`, subqueries and comments return values worked out by hand, the same on rrflowMX and rrflowKV, and each query's canonical text reads back as the same query | `query`, submodule `expressions` |
+| A stored function runs once per use per row; a data policy denies a computed value or a subquery over a hidden field, and a subquery sees only admitted rows | `rrd-engine` tests `function::query_call`, `security::policy` |
 
 - **CI:** the engine lane on every candidate that touches the crate; the query suite of the full matrix, on dispatch.
 - No benchmark exists.
@@ -121,7 +132,10 @@ The daemon builds the budget from its own contract, whose default output is 512 
 
 | Gap | Owner |
 |---|---|
-| `HAVING`; `SUM` and `AVG` of a decimal; phrase and proximity `MATCH` | Gate F |
+| `SUM` and `AVG` of a decimal; arithmetic on decimals; a decimal literal; phrase and proximity `MATCH` | Gate F |
+| A subquery that reads the outer row; a query as a source (`FROM (…)`); `RIGHT` and `FULL` joins; more than one join | Gate F |
+| An index used by a query that computes a value (it reads its source); a subquery or a stored function in a live query, an index definition or GraphQL | Gate F |
+| Date, time, math and list functions; a comment inside a transaction program | Gate F |
 | A paged or counted query that does not read the whole family | Gate F |
 | `NEAREST` through the HNSW index; weighted fusion, and fusion of a record's words with its vectors; `NEAREST` in a live query | Gates E and F |
 | Refusals a client can act on; checking a query without running it ([POAM-044](../../poam/rrflow-1.0-alpha/poam-044.md)) | Gates E and H |

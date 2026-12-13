@@ -106,7 +106,7 @@ impl std::error::Error for ParseError {}
 
 pub fn parse(input: &str) -> Result<Query, ParseError> {
     let tokens = tokenize(input)?;
-    let mut parser = Parser { tokens, cursor: 0 };
+    let mut parser = Parser::new(tokens);
     let query = parser.query()?;
     if let Some(token) = parser.peek() {
         return Err(ParseError::new(
@@ -170,6 +170,21 @@ pub(super) fn tokenize(input: &str) -> Result<Vec<Token>, ParseError> {
     while cursor < bytes.len() {
         if bytes[cursor].is_ascii_whitespace() {
             cursor += 1;
+            continue;
+        }
+        // A comment begins where a token would: `-- to the end of the line`
+        // or `/* to the closing mark */`. Inside a word, `--` is part of it.
+        if bytes[cursor..].starts_with(b"--") {
+            while cursor < bytes.len() && bytes[cursor] != b'\n' {
+                cursor += 1;
+            }
+            continue;
+        }
+        if bytes[cursor..].starts_with(b"/*") {
+            let Some(length) = input[cursor + 2..].find("*/") else {
+                return Err(ParseError::new(cursor, "unterminated comment"));
+            };
+            cursor += length + 4;
             continue;
         }
         let offset = cursor;

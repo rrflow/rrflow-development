@@ -1,12 +1,13 @@
 use crate::{
-    bind, execute, plan, BoundQuery, Catalog, Error, ExecutionBudget, Parameters, PhysicalPlan,
-    Query, QueryExecution, Result,
+    execute_with, plan, BoundQuery, Catalog, Error, ExecutionBudget, Parameters, PhysicalPlan,
+    Query, QueryExecution, Result, StoredFunctions,
 };
 use rrflow_core::ReadStamp;
 use rrflow_kv::{RuntimeReadBudget, RuntimeReadEvidence, StorageEngine};
 
 #[path = "pipeline/evidence.rs"]
 mod evidence;
+mod subquery;
 
 /// One provider-neutral rrflowQL pipeline bound to a caller-owned read stamp.
 ///
@@ -16,6 +17,8 @@ mod evidence;
 pub struct StampedQueryPipeline<'a, E: StorageEngine> {
     engine: &'a E,
     read: ReadStamp,
+    /// The engine's function catalogue, for a query that calls `fn:name(...)`.
+    functions: Option<&'a dyn StoredFunctions>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,7 +32,17 @@ impl<'a, E: StorageEngine> StampedQueryPipeline<'a, E> {
     pub fn new(engine: &'a E, read: ReadStamp) -> Result<Self> {
         read.validate()
             .map_err(|error| Error::Integrity(error.to_string()))?;
-        Ok(Self { engine, read })
+        Ok(Self {
+            engine,
+            read,
+            functions: None,
+        })
+    }
+
+    /// Lets queries on this pipeline call the stored functions `functions` holds.
+    pub fn with_functions(mut self, functions: &'a dyn StoredFunctions) -> Self {
+        self.functions = Some(functions);
+        self
     }
 
     pub fn read(&self) -> &ReadStamp {
@@ -46,7 +59,30 @@ impl<'a, E: StorageEngine> StampedQueryPipeline<'a, E> {
             .map(|(bound, _)| bound)
     }
 
+    /// Binds a query after running the subqueries it holds: each is replaced
+    /// by the values it returned at this pipeline's read stamp.
     fn bind_with_evidence(
+        &self,
+        query: &Query,
+        parameters: &Parameters,
+        budget: &ExecutionBudget,
+    ) -> Result<(BoundQuery, RuntimeReadEvidence)> {
+        let mut holds_subquery = false;
+        query.subqueries(&mut |_| holds_subquery = true);
+        if !holds_subquery {
+            return self.bind_resolved(query, parameters, budget);
+        }
+        let (resolved, used) = self.resolve_subqueries(query, parameters, budget)?;
+        let mut outer = budget.clone();
+        outer.max_storage_keys = evidence::remaining(budget.max_storage_keys, used.keys_examined)?;
+        let (bound, captured) = self.bind_resolved(&resolved, parameters, &outer)?;
+        Ok((
+            bound,
+            evidence::combine(used, captured, budget.max_storage_keys)?,
+        ))
+    }
+
+    fn bind_resolved(
         &self,
         query: &Query,
         parameters: &Parameters,
@@ -58,7 +94,8 @@ impl<'a, E: StorageEngine> StampedQueryPipeline<'a, E> {
             &[],
             RuntimeReadBudget::new(budget.max_storage_keys)?,
         )?;
-        let (candidate, required) = crate::plan::prepare_binding(query, parameters, &catalog)?;
+        let (candidate, required) =
+            crate::plan::prepare_binding(query, parameters, &catalog, self.functions)?;
         let (bound, captured) = if catalog.covers_version_sources(&required) {
             (candidate, catalog.read_evidence)
         } else {
@@ -70,7 +107,9 @@ impl<'a, E: StorageEngine> StampedQueryPipeline<'a, E> {
                 query,
                 RuntimeReadBudget::new(remaining)?,
             )?;
-            let bound = bind(query, parameters, &full)?;
+            let (bound, required) =
+                crate::plan::prepare_binding(query, parameters, &full, self.functions)?;
+            full.require_version_sources(&required)?;
             let captured = evidence::combine(
                 catalog.read_evidence,
                 full.read_evidence,
@@ -95,7 +134,7 @@ impl<'a, E: StorageEngine> StampedQueryPipeline<'a, E> {
         budget: &ExecutionBudget,
     ) -> Result<QueryExecution> {
         self.require_plan_read(physical)?;
-        let execution = execute(self.engine, physical, budget)?;
+        let execution = execute_with(self.engine, physical, budget, self.functions)?;
         let contract = &physical.explanation.contract;
         if execution.plan_digest != physical.digest
             || execution.read_manifest != self.read.manifest_id

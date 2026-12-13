@@ -117,3 +117,4 @@
 | POAM-101 | High | Open | [every HTTP request writes and syncs an audit record before it answers](rrflow-1.0-alpha/poam-101.md) |
 | POAM-102 | High | Closed | [rrflowQL reads every number literal as unsigned, so an integer field cannot be compared](rrflow-1.0-alpha/poam-102.md) |
 | POAM-103 | High | Open | [accounts and access cannot be changed through the public contract, and no account has a password](rrflow-1.0-alpha/poam-103.md) |
+| POAM-104 | High | Open | [rrflowQL computes only whole numbers, a subquery cannot read the outer row, and a computed query uses no index](rrflow-1.0-alpha/poam-104.md) |

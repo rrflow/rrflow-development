@@ -5,6 +5,20 @@ use super::*;
 pub(super) struct Parser {
     pub(super) tokens: Vec<Token>,
     pub(super) cursor: usize,
+    /// How deep the expression and the subquery being read are nested.
+    pub(super) expression_depth: usize,
+    pub(super) subquery_depth: usize,
+}
+
+impl Parser {
+    pub(super) fn new(tokens: Vec<Token>) -> Self {
+        Self {
+            tokens,
+            cursor: 0,
+            expression_depth: 0,
+            subquery_depth: 0,
+        }
+    }
 }
 
 impl Parser {
@@ -19,6 +33,16 @@ impl Parser {
         };
         self.keyword("FROM")?;
         let source = self.source()?;
+        // `LEFT JOIN` keeps every left row; a source is never named `left`
+        // without its family, so the word is free here.
+        let left_join = self.peek().is_some_and(|token| token.is_keyword("LEFT"))
+            && self
+                .tokens
+                .get(self.cursor + 1)
+                .is_some_and(|token| token.is_keyword("JOIN"));
+        if left_join {
+            self.cursor += 1;
+        }
         let join = if self.peek().is_some_and(|token| token.is_keyword("JOIN")) {
             self.cursor += 1;
             let source = self.source()?;
@@ -32,6 +56,11 @@ impl Parser {
                 source,
                 left_field,
                 right_field,
+                kind: if left_join {
+                    JoinKind::Left
+                } else {
+                    JoinKind::Inner
+                },
             })
         } else {
             None
@@ -53,7 +82,9 @@ impl Parser {
         query.join = join;
         let mut saw_where = false;
         let mut saw_project = selected_projection.is_some();
-        let mut projection = selected_projection.unwrap_or(ProjectionList::All);
+        let mut projection = selected_projection.unwrap_or(ProjectionList::All {
+            computed: Vec::new(),
+        });
         let mut group_by = None;
         let mut saw_limit = false;
         let mut saw_order = false;
@@ -67,6 +98,12 @@ impl Parser {
                 saw_where = true;
                 self.cursor += 1;
                 (query.filters, query.conditions) = self.where_clause()?;
+            } else if token.is_keyword("HAVING") {
+                if query.having.is_some() {
+                    return Err(ParseError::new(token.offset, "duplicate HAVING clause"));
+                }
+                self.cursor += 1;
+                query.having = Some(self.disjunction(1)?);
             } else if token.is_keyword("NEAREST") {
                 if query.nearest.is_some() {
                     return Err(ParseError::new(token.offset, "duplicate NEAREST clause"));
@@ -146,7 +183,7 @@ impl Parser {
                 break;
             }
         }
-        query.projection = projection.finish(group_by)?;
+        (query.projection, query.computed) = projection.finish(group_by)?;
         Ok(query)
     }
 
@@ -373,107 +410,6 @@ impl Parser {
         }
     }
 
-    /// WHERE, split into its plain comparisons and its other conjuncts. A
-    /// WHERE of plain comparisons joined by AND has no conditions at all.
-    fn where_clause(&mut self) -> Result<(Vec<Filter>, Vec<Condition>), ParseError> {
-        let conjuncts = match self.disjunction(1)? {
-            Condition::All { members } => members,
-            condition => vec![condition],
-        };
-        let mut filters = Vec::new();
-        let mut conditions = Vec::new();
-        for conjunct in conjuncts {
-            match conjunct {
-                Condition::Compare(filter) => filters.push(filter),
-                condition => conditions.push(condition),
-            }
-        }
-        Ok((filters, conditions))
-    }
-
-    /// OR binds loosest, then AND, then NOT, as in SQL.
-    fn disjunction(&mut self, depth: usize) -> Result<Condition, ParseError> {
-        if depth > MAX_CONDITION_DEPTH {
-            return Err(ParseError::new(
-                self.peek().map_or(0, |token| token.offset),
-                format!("WHERE nests deeper than {MAX_CONDITION_DEPTH}"),
-            ));
-        }
-        let mut members = vec![self.conjunction(depth)?];
-        while self.peek().is_some_and(|token| token.is_keyword("OR")) {
-            self.cursor += 1;
-            members.push(self.conjunction(depth)?);
-        }
-        Ok(joined(members, true))
-    }
-
-    fn conjunction(&mut self, depth: usize) -> Result<Condition, ParseError> {
-        let mut members = vec![self.negation(depth)?];
-        while self.peek().is_some_and(|token| token.is_keyword("AND")) {
-            self.cursor += 1;
-            members.push(self.negation(depth)?);
-        }
-        Ok(joined(members, false))
-    }
-
-    fn negation(&mut self, depth: usize) -> Result<Condition, ParseError> {
-        let Some(token) = self.peek().filter(|token| token.is_keyword("NOT")) else {
-            return self.primary(depth);
-        };
-        if depth >= MAX_CONDITION_DEPTH {
-            return Err(ParseError::new(
-                token.offset,
-                format!("WHERE nests deeper than {MAX_CONDITION_DEPTH}"),
-            ));
-        }
-        self.cursor += 1;
-        Ok(Condition::Not {
-            member: Box::new(self.negation(depth + 1)?),
-        })
-    }
-
-    fn primary(&mut self, depth: usize) -> Result<Condition, ParseError> {
-        if self.peek_is(TokenKind::LeftParenthesis) {
-            self.cursor += 1;
-            let condition = self.disjunction(depth + 1)?;
-            self.punctuation(TokenKind::RightParenthesis, "')' closing a condition")?;
-            return Ok(condition);
-        }
-        let field = self.word("filter field")?;
-        validate_field(&field, self.previous_offset())?;
-        if self.peek().is_some_and(|token| token.is_keyword("NOT")) {
-            self.cursor += 1;
-            self.keyword("IN")?;
-            let values = self.in_values()?;
-            return Ok(Condition::Not {
-                member: Box::new(Condition::In { field, values }),
-            });
-        }
-        if self.peek().is_some_and(|token| token.is_keyword("IN")) {
-            self.cursor += 1;
-            let values = self.in_values()?;
-            return Ok(Condition::In { field, values });
-        }
-        let comparison = self.comparison()?;
-        let value = self.value_expr()?;
-        Ok(Condition::Compare(Filter {
-            field,
-            comparison,
-            value,
-        }))
-    }
-
-    fn in_values(&mut self) -> Result<Vec<ValueExpr>, ParseError> {
-        self.punctuation(TokenKind::LeftParenthesis, "'(' opening IN values")?;
-        let mut values = vec![self.value_expr()?];
-        while self.peek_is(TokenKind::Comma) {
-            self.cursor += 1;
-            values.push(self.value_expr()?);
-        }
-        self.punctuation(TokenKind::RightParenthesis, "')' closing IN values")?;
-        Ok(values)
-    }
-
     fn order_keys(&mut self) -> Result<Vec<OrderKey>, ParseError> {
         let mut keys = Vec::new();
         loop {
@@ -629,7 +565,7 @@ impl Parser {
         }
     }
 
-    fn number(&mut self, description: &str) -> Result<u64, ParseError> {
+    pub(super) fn number(&mut self, description: &str) -> Result<u64, ParseError> {
         let token = self.next(description)?;
         match token.kind {
             TokenKind::Number(value) => Ok(value),
@@ -668,27 +604,6 @@ impl Parser {
 
 pub(super) fn is_false(value: &bool) -> bool {
     !*value
-}
-
-/// One member stands alone; several join under OR (`any`) or AND. A
-/// parenthesized OR inside an OR, or AND inside an AND, joins the outer one.
-fn joined(members: Vec<Condition>, any: bool) -> Condition {
-    if members.len() == 1 {
-        return members.into_iter().next().expect("one member");
-    }
-    let mut flat = Vec::with_capacity(members.len());
-    for member in members {
-        match member {
-            Condition::Any { members } if any => flat.extend(members),
-            Condition::All { members } if !any => flat.extend(members),
-            member => flat.push(member),
-        }
-    }
-    if any {
-        Condition::Any { members: flat }
-    } else {
-        Condition::All { members: flat }
-    }
 }
 
 impl Token {

@@ -178,6 +178,8 @@ pub fn lower_graphql(request: &GraphqlRequest, catalog: &Catalog) -> Result<Lowe
         conditions: Vec::new(),
         nearest: None,
         projection,
+        computed: Vec::new(),
+        having: None,
         order: Vec::new(),
         limit,
         offset: None,
@@ -435,6 +437,7 @@ pub(super) fn lower_join(value: &Value, parameters: &Parameters) -> Result<Join>
             parameters,
             "join.rightField",
         )?,
+        kind: crate::JoinKind::Inner,
     })
 }
 

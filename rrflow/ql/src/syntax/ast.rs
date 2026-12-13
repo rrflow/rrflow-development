@@ -32,6 +32,13 @@ pub struct Query {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub nearest: Option<Nearest>,
     pub projection: Projection,
+    /// The computed columns PROJECT names, each `expression AS name`. A name
+    /// stands wherever a field does: WHERE, GROUP BY, ORDER BY and a total.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub computed: Vec<ComputedColumn>,
+    /// Which groups a grouped query keeps, by their keys and totals.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub having: Option<Condition>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub order: Vec<OrderKey>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -55,6 +62,8 @@ impl Query {
             conditions: Vec::new(),
             nearest: None,
             projection: Projection::All,
+            computed: Vec::new(),
+            having: None,
             order: Vec::new(),
             limit: None,
             offset: None,
@@ -64,6 +73,12 @@ impl Query {
     }
 
     pub fn validate(&self) -> Result<(), ParseError> {
+        self.validate_own()?;
+        self.validate_subqueries()
+    }
+
+    /// This query's own rules; `validate` adds the subqueries it holds.
+    pub(super) fn validate_own(&self) -> Result<(), ParseError> {
         if self.contract_version != QUERY_CONTRACT_VERSION {
             return Err(ParseError::new(
                 0,
@@ -109,8 +124,13 @@ impl Query {
             if fields.is_empty() {
                 return Err(ParseError::new(0, "PROJECT requires at least one field"));
             }
+            let mut named = std::collections::BTreeSet::new();
             for field in fields {
                 validate_field(field, 0)?;
+                if !named.insert(field) && self.computed.iter().any(|column| column.name == *field)
+                {
+                    return Err(ParseError::new(0, format!("PROJECT names {field:?} twice")));
+                }
             }
         }
         for filter in &self.filters {
@@ -161,13 +181,17 @@ impl Query {
         if let Some(nearest) = &self.nearest {
             nearest.validate(self)?;
         }
-        Ok(())
+        self.validate_computed()?;
+        self.validate_having()
     }
 
     pub fn canonical(&self) -> String {
         let mut out = format!("FROM {}", self.source.canonical());
         if let Some(join) = &self.join {
-            out.push_str(" JOIN ");
+            out.push_str(match join.kind {
+                JoinKind::Inner => " JOIN ",
+                JoinKind::Left => " LEFT JOIN ",
+            });
             out.push_str(&join.source.canonical());
             out.push_str(" ON ");
             out.push_str(&join.left_field);
@@ -198,7 +222,11 @@ impl Query {
             nearest.canonical_into(&mut out);
         }
         out.push_str(" PROJECT ");
-        self.projection.canonical_into(&mut out);
+        self.projection.canonical_into(&mut out, &self.computed);
+        if let Some(having) = &self.having {
+            out.push_str(" HAVING ");
+            having.canonical_member(&mut out, false);
+        }
         if !self.order.is_empty() {
             out.push_str(" ORDER BY ");
             out.push_str(
@@ -230,6 +258,24 @@ pub struct Join {
     pub source: Source,
     pub left_field: String,
     pub right_field: String,
+    #[serde(default, skip_serializing_if = "JoinKind::is_inner")]
+    pub kind: JoinKind,
+}
+
+/// Which left rows a join keeps: those with a match, or every one. An
+/// unmatched left row of a LEFT JOIN carries null in each right field.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum JoinKind {
+    #[default]
+    Inner,
+    Left,
+}
+
+impl JoinKind {
+    pub fn is_inner(&self) -> bool {
+        *self == Self::Inner
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -421,153 +467,6 @@ impl Filter {
     }
 }
 
-/// A WHERE condition other than one plain comparison joined by AND. Its
-/// meaning is two-valued, like `!=`: a null field is unequal to every value,
-/// so NOT inverts exactly and never leaves a row undecided.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "condition", rename_all = "snake_case")]
-pub enum Condition {
-    Compare(Filter),
-    /// The field equals one of the values; `null` among them matches a null field.
-    In {
-        field: String,
-        values: Vec<ValueExpr>,
-    },
-    /// OR over two or more members.
-    Any {
-        members: Vec<Condition>,
-    },
-    /// AND over two or more members, inside an OR or a NOT.
-    All {
-        members: Vec<Condition>,
-    },
-    Not {
-        member: Box<Condition>,
-    },
-}
-
-impl Condition {
-    fn validate(&self, depth: usize, nodes: &mut usize) -> Result<(), ParseError> {
-        *nodes += 1;
-        if *nodes > MAX_CONDITION_NODES {
-            return Err(ParseError::new(
-                0,
-                format!("WHERE holds more than {MAX_CONDITION_NODES} conditions"),
-            ));
-        }
-        if depth > MAX_CONDITION_DEPTH {
-            return Err(ParseError::new(
-                0,
-                format!("WHERE nests deeper than {MAX_CONDITION_DEPTH}"),
-            ));
-        }
-        match self {
-            Self::Compare(filter) => {
-                if filter.comparison.is_match() {
-                    return Err(ParseError::new(
-                        0,
-                        "MATCH must stand alone in the AND of WHERE, not inside OR, NOT or parentheses",
-                    ));
-                }
-                filter.validate()
-            }
-            Self::In { field, values } => {
-                validate_field(field, 0)?;
-                if values.is_empty() || values.len() > MAX_IN_VALUES {
-                    return Err(ParseError::new(
-                        0,
-                        format!("IN takes 1..={MAX_IN_VALUES} values"),
-                    ));
-                }
-                values.iter().try_for_each(ValueExpr::validate)
-            }
-            Self::Any { members } | Self::All { members } => {
-                if members.len() < 2 {
-                    return Err(ParseError::new(
-                        0,
-                        "OR and AND join at least two conditions",
-                    ));
-                }
-                for member in members {
-                    if std::mem::discriminant(member) == std::mem::discriminant(self) {
-                        return Err(ParseError::new(
-                            0,
-                            "an OR inside an OR, or an AND inside an AND, is written as one",
-                        ));
-                    }
-                    member.validate(depth + 1, nodes)?;
-                }
-                Ok(())
-            }
-            Self::Not { member } => member.validate(depth + 1, nodes),
-        }
-    }
-
-    /// Every field this condition reads.
-    pub fn fields(&self) -> Vec<&str> {
-        match self {
-            Self::Compare(filter) => vec![filter.field.as_str()],
-            Self::In { field, .. } => vec![field.as_str()],
-            Self::Any { members } | Self::All { members } => {
-                members.iter().flat_map(Self::fields).collect()
-            }
-            Self::Not { member } => member.fields(),
-        }
-    }
-
-    /// Writes this condition where it is joined to others by AND (`inside_or`
-    /// false) or by OR (`inside_or` true); an OR is parenthesized under AND.
-    fn canonical_member(&self, out: &mut String, inside_or: bool) {
-        match self {
-            Self::Compare(filter) => filter.canonical_into(out),
-            Self::In { field, values } => {
-                out.push_str(field);
-                out.push_str(" IN (");
-                out.push_str(
-                    &values
-                        .iter()
-                        .map(ValueExpr::canonical)
-                        .collect::<Vec<_>>()
-                        .join(", "),
-                );
-                out.push(')');
-            }
-            Self::Any { members } => {
-                if !inside_or {
-                    out.push('(');
-                }
-                for (index, member) in members.iter().enumerate() {
-                    if index > 0 {
-                        out.push_str(" OR ");
-                    }
-                    member.canonical_member(out, true);
-                }
-                if !inside_or {
-                    out.push(')');
-                }
-            }
-            Self::All { members } => {
-                for (index, member) in members.iter().enumerate() {
-                    if index > 0 {
-                        out.push_str(" AND ");
-                    }
-                    member.canonical_member(out, false);
-                }
-            }
-            Self::Not { member } => {
-                out.push_str("NOT ");
-                if matches!(**member, Self::All { .. }) {
-                    out.push('(');
-                    member.canonical_member(out, false);
-                    out.push(')');
-                } else {
-                    member.canonical_member(out, false);
-                }
-            }
-        }
-    }
-}
-
 /// One ORDER BY key. Rows tie-break on their identity after the last key.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OrderKey {
@@ -656,7 +555,7 @@ impl ComparisonOperator {
         }
     }
 
-    fn canonical(self) -> &'static str {
+    pub(super) fn canonical(self) -> &'static str {
         match self {
             Self::Equal => "=",
             Self::NotEqual => "!=",
@@ -678,7 +577,7 @@ pub enum ValueExpr {
 }
 
 impl ValueExpr {
-    fn validate(&self) -> Result<(), ParseError> {
+    pub(super) fn validate(&self) -> Result<(), ParseError> {
         match self {
             Self::Literal(
                 RuntimeValue::Null
@@ -695,7 +594,7 @@ impl ValueExpr {
         }
     }
 
-    fn canonical(&self) -> String {
+    pub(super) fn canonical(&self) -> String {
         match self {
             Self::Parameter(value) => format!("${value}"),
             Self::Literal(RuntimeValue::Null) => "null".into(),

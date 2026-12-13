@@ -52,6 +52,13 @@ pub struct BoundQuery {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub conditions: Vec<BoundCondition>,
     pub projection: Projection,
+    /// Every column computed per row before WHERE: the query's computed
+    /// columns, then the hidden ones its totals and comparisons need.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub computed: Vec<BoundComputed>,
+    /// Which groups are kept, over the grouped result's keys and totals.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub having: Option<BoundExpression>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub order: Vec<OrderKey>,
     pub limit: Option<usize>,
@@ -152,6 +159,16 @@ pub enum LogicalOperator {
         source: Source,
         left_field: String,
         right_field: String,
+        #[serde(default, skip_serializing_if = "crate::JoinKind::is_inner")]
+        kind: crate::JoinKind,
+    },
+    /// Columns computed for every row after the join and before WHERE.
+    Compute {
+        columns: Vec<BoundComputed>,
+    },
+    /// The groups a grouped result keeps, before ORDER BY, OFFSET and LIMIT.
+    Having {
+        predicate: BoundExpression,
     },
     Temporal {
         valid_at: u64,

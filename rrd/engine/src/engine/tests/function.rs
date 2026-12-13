@@ -299,4 +299,5 @@ fn persist_function_commit_intent(
 
 mod catalogue_security;
 mod execution;
+mod query_call;
 mod transactions;

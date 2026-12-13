@@ -37,12 +37,25 @@ impl Projection {
         matches!(self, Self::Aggregate(_))
     }
 
-    pub(super) fn canonical_into(&self, out: &mut String) {
+    /// Writes PROJECT; a computed column is written where its name stands.
+    pub(super) fn canonical_into(&self, out: &mut String, computed: &[ComputedColumn]) {
+        let item = |name: &String| match computed.iter().find(|column| column.name == *name) {
+            Some(column) => format!("{} AS {name}", column.expression.canonical()),
+            None => name.clone(),
+        };
         match self {
-            Self::All => out.push('*'),
-            Self::Fields(fields) => out.push_str(&fields.join(", ")),
+            Self::All => {
+                out.push('*');
+                for column in computed {
+                    out.push_str(", ");
+                    out.push_str(&item(&column.name));
+                }
+            }
+            Self::Fields(fields) => {
+                out.push_str(&fields.iter().map(item).collect::<Vec<_>>().join(", "))
+            }
             Self::Aggregate(aggregation) => {
-                let mut items = aggregation.group_by.clone();
+                let mut items = aggregation.group_by.iter().map(item).collect::<Vec<_>>();
                 items.extend(aggregation.outputs.iter().map(Aggregate::canonical));
                 out.push_str(&items.join(", "));
                 if !aggregation.group_by.is_empty() {
@@ -63,13 +76,23 @@ pub struct Aggregation {
 }
 
 impl Aggregation {
-    /// The source fields the groups and totals read.
+    /// The fields the groups and totals read; a key may be a computed
+    /// column's name.
     pub fn reads(&self) -> impl Iterator<Item = &str> {
-        self.group_by.iter().map(String::as_str).chain(
-            self.outputs
-                .iter()
-                .filter_map(|output| output.field.as_deref()),
-        )
+        self.group_by
+            .iter()
+            .map(String::as_str)
+            .chain(
+                self.outputs
+                    .iter()
+                    .filter_map(|output| output.field.as_deref()),
+            )
+            .chain(
+                self.outputs
+                    .iter()
+                    .filter_map(|output| output.expression.as_ref())
+                    .flat_map(Expression::fields),
+            )
     }
 
     /// The total named `name` in the result, if one is.
@@ -111,15 +134,22 @@ impl Aggregation {
             }
         }
         for output in &self.outputs {
-            match (&output.field, output.function) {
-                (None, AggregateFunction::Count) => {}
-                (None, function) => {
+            match (&output.field, &output.expression, output.function) {
+                (Some(_), Some(_), _) => {
+                    return Err(ParseError::new(
+                        0,
+                        "a total reads a field or an expression, not both",
+                    ))
+                }
+                (None, Some(expression), _) => expression.validate()?,
+                (None, None, AggregateFunction::Count) => {}
+                (None, None, function) => {
                     return Err(ParseError::new(
                         0,
                         format!("{}(*) is not defined; name a field", function.keyword()),
                     ))
                 }
-                (Some(field), _) => validate_field(field, 0)?,
+                (Some(field), None, _) => validate_field(field, 0)?,
             }
             validate_field(&output.alias, 0)?;
             if !names.insert(output.alias.as_str()) {
@@ -192,7 +222,7 @@ pub enum AggregateFunction {
 pub const AVG_SCALE: u32 = 12;
 
 impl AggregateFunction {
-    const ALL: [Self; 5] = [Self::Count, Self::Sum, Self::Min, Self::Max, Self::Avg];
+    pub(super) const ALL: [Self; 5] = [Self::Count, Self::Sum, Self::Min, Self::Max, Self::Avg];
 
     pub fn keyword(self) -> &'static str {
         match self {
@@ -215,13 +245,16 @@ impl AggregateFunction {
     }
 }
 
-/// One total: `function` over `field` (`None` only for `COUNT(*)`), named
-/// `alias` in the result.
+/// One total: `function` over `field` or over `expression` (neither only for
+/// `COUNT(*)`), named `alias` in the result.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Aggregate {
     pub function: AggregateFunction,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub field: Option<String>,
+    /// The value each row contributes when it is computed: `SUM(points * 2)`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expression: Option<Expression>,
     pub alias: String,
 }
 
@@ -233,6 +266,17 @@ impl Aggregate {
         Self {
             function,
             field,
+            expression: None,
+            alias,
+        }
+    }
+
+    /// A total over a computed value, which has no default name.
+    pub fn over(function: AggregateFunction, expression: Expression, alias: String) -> Self {
+        Self {
+            function,
+            field: None,
+            expression: Some(expression),
             alias,
         }
     }
@@ -241,9 +285,14 @@ impl Aggregate {
         let mut out = format!(
             "{}({})",
             self.function.keyword(),
-            self.field.as_deref().unwrap_or("*")
+            match &self.expression {
+                Some(expression) => expression.canonical(),
+                None => self.field.as_deref().unwrap_or("*").to_owned(),
+            }
         );
-        if self.alias != default_alias(self.function, self.field.as_deref()) {
+        if self.expression.is_some()
+            || self.alias != default_alias(self.function, self.field.as_deref())
+        {
             out.push_str(" AS ");
             out.push_str(&self.alias);
         }
@@ -259,45 +308,69 @@ fn default_alias(function: AggregateFunction, field: Option<&str>) -> String {
 }
 
 /// A PROJECT list as written, before GROUP BY decides what its plain fields
-/// mean.
+/// mean. `fields` holds every plain name in order, a computed column's too.
 pub(super) enum ProjectionList {
-    All,
+    /// `*`, and any computed columns written after it.
+    All { computed: Vec<ComputedColumn> },
     Items {
         fields: Vec<String>,
         totals: Vec<Aggregate>,
+        computed: Vec<ComputedColumn>,
     },
 }
 
 impl ProjectionList {
-    /// The projection this list and an optional GROUP BY ask for. Every
-    /// plain field beside a total must be a GROUP BY key, and every key must
-    /// be projected.
+    /// The projection this list and an optional GROUP BY ask for, with its
+    /// computed columns. Every plain name beside a total must be a GROUP BY
+    /// key, and every key must be projected.
     pub(super) fn finish(
         self,
         group_by: Option<(usize, Vec<String>)>,
-    ) -> Result<Projection, ParseError> {
+    ) -> Result<(Projection, Vec<ComputedColumn>), ParseError> {
         match (self, group_by) {
-            (Self::All, None) => Ok(Projection::All),
-            (Self::All, Some((offset, _))) => Err(ParseError::new(
+            (Self::All { computed }, None) => Ok((Projection::All, computed)),
+            (Self::All { .. }, Some((offset, _))) => Err(ParseError::new(
                 offset,
                 "GROUP BY needs a PROJECT that names its keys",
             )),
-            (Self::Items { fields, totals }, None) if totals.is_empty() => {
-                Ok(Projection::Fields(fields))
-            }
-            (Self::Items { fields, totals }, None) => {
+            (
+                Self::Items {
+                    fields,
+                    totals,
+                    computed,
+                },
+                None,
+            ) if totals.is_empty() => Ok((Projection::Fields(fields), computed)),
+            (
+                Self::Items {
+                    fields,
+                    totals,
+                    computed,
+                },
+                None,
+            ) => {
                 if let Some(field) = fields.first() {
                     return Err(ParseError::new(
                         0,
                         format!("{field:?} beside a total must be a GROUP BY key"),
                     ));
                 }
-                Ok(Projection::Aggregate(Aggregation {
-                    group_by: Vec::new(),
-                    outputs: totals,
-                }))
+                Ok((
+                    Projection::Aggregate(Aggregation {
+                        group_by: Vec::new(),
+                        outputs: totals,
+                    }),
+                    computed,
+                ))
             }
-            (Self::Items { fields, totals }, Some((offset, group_by))) => {
+            (
+                Self::Items {
+                    fields,
+                    totals,
+                    computed,
+                },
+                Some((offset, group_by)),
+            ) => {
                 let projected = fields.iter().collect::<std::collections::BTreeSet<_>>();
                 let keys = group_by.iter().collect::<std::collections::BTreeSet<_>>();
                 if projected != keys || projected.len() != fields.len() {
@@ -306,10 +379,13 @@ impl ProjectionList {
                         "PROJECT must name every GROUP BY key once and no other plain field",
                     ));
                 }
-                Ok(Projection::Aggregate(Aggregation {
-                    group_by,
-                    outputs: totals,
-                }))
+                Ok((
+                    Projection::Aggregate(Aggregation {
+                        group_by,
+                        outputs: totals,
+                    }),
+                    computed,
+                ))
             }
         }
     }
@@ -317,13 +393,21 @@ impl ProjectionList {
 
 impl Parser {
     pub(super) fn projection(&mut self) -> Result<ProjectionList, ParseError> {
-        if self.peek_is(TokenKind::Star) {
+        let every = self.peek_is(TokenKind::Star);
+        if every {
             self.cursor += 1;
-            return Ok(ProjectionList::All);
+            if !self.peek_is(TokenKind::Comma) {
+                return Ok(ProjectionList::All {
+                    computed: Vec::new(),
+                });
+            }
+            self.cursor += 1;
         }
         let mut fields = Vec::new();
         let mut totals = Vec::new();
+        let mut computed = Vec::new();
         loop {
+            let offset = self.peek().map_or(0, |token| token.offset);
             // `sum` alone is a field; `SUM(` begins a total.
             let function = AggregateFunction::ALL.into_iter().find(|function| {
                 self.peek()
@@ -335,26 +419,51 @@ impl Parser {
             });
             if let Some(function) = function {
                 self.cursor += 2;
-                let field = if self.peek_is(TokenKind::Star) {
+                let operand = if self.peek_is(TokenKind::Star) {
                     self.cursor += 1;
                     None
                 } else {
-                    let field = self.word("field in a total")?;
-                    validate_field(&field, self.previous_offset())?;
-                    Some(field)
+                    Some(self.expression()?)
                 };
                 self.punctuation(TokenKind::RightParenthesis, "')' closing a total")?;
-                let mut total = Aggregate::new(function, field);
-                if self.peek().is_some_and(|token| token.is_keyword("AS")) {
-                    self.cursor += 1;
-                    total.alias = self.word("name after AS")?;
-                    validate_field(&total.alias, self.previous_offset())?;
-                }
-                totals.push(total);
+                let alias = self.alias()?;
+                totals.push(match operand {
+                    Some(Expression::Field { name }) => {
+                        let mut total = Aggregate::new(function, Some(name));
+                        total.alias = alias.unwrap_or(total.alias);
+                        total
+                    }
+                    Some(expression) => Aggregate::over(
+                        function,
+                        expression,
+                        alias.ok_or_else(|| {
+                            ParseError::new(
+                                offset,
+                                "a total over a computed value needs a name: write AS name after it",
+                            )
+                        })?,
+                    ),
+                    None => {
+                        let mut total = Aggregate::new(function, None);
+                        total.alias = alias.unwrap_or(total.alias);
+                        total
+                    }
+                });
             } else {
-                let field = self.word("projection field")?;
-                validate_field(&field, self.previous_offset())?;
-                fields.push(field);
+                let expression = self.expression()?;
+                match (expression, self.alias()?) {
+                    (Expression::Field { name }, None) => fields.push(name),
+                    (expression, Some(name)) => {
+                        fields.push(name.clone());
+                        computed.push(ComputedColumn { name, expression });
+                    }
+                    (_, None) => {
+                        return Err(ParseError::new(
+                            offset,
+                            "a computed column needs a name: write AS name after it",
+                        ))
+                    }
+                }
             }
             if self.peek_is(TokenKind::Comma) {
                 self.cursor += 1;
@@ -362,7 +471,31 @@ impl Parser {
                 break;
             }
         }
-        Ok(ProjectionList::Items { fields, totals })
+        if every {
+            if !totals.is_empty() || fields.len() != computed.len() {
+                return Err(ParseError::new(
+                    0,
+                    "after * PROJECT takes only computed columns, each with AS name",
+                ));
+            }
+            return Ok(ProjectionList::All { computed });
+        }
+        Ok(ProjectionList::Items {
+            fields,
+            totals,
+            computed,
+        })
+    }
+
+    /// An optional `AS name`.
+    fn alias(&mut self) -> Result<Option<String>, ParseError> {
+        if !self.peek().is_some_and(|token| token.is_keyword("AS")) {
+            return Ok(None);
+        }
+        self.cursor += 1;
+        let name = self.word("name after AS")?;
+        validate_field(&name, self.previous_offset())?;
+        Ok(Some(name))
     }
 
     pub(super) fn group_keys(&mut self) -> Result<Vec<String>, ParseError> {

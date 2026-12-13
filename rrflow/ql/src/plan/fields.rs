@@ -24,14 +24,22 @@ pub(super) fn ensure_field<'a>(
     })
 }
 
-pub(super) fn joined_field_catalog(left: &FieldCatalog, right: &FieldCatalog) -> FieldCatalog {
+/// The fields of a join's rows. A LEFT JOIN's right fields may each be
+/// null, for a left row with no pair.
+pub(super) fn joined_field_catalog(
+    left: &FieldCatalog,
+    right: &FieldCatalog,
+    kind: crate::JoinKind,
+) -> FieldCatalog {
     left.iter()
         .map(|(field, types)| (format!("left.{field}"), types.clone()))
-        .chain(
-            right
-                .iter()
-                .map(|(field, types)| (format!("right.{field}"), types.clone())),
-        )
+        .chain(right.iter().map(|(field, types)| {
+            let mut types = types.clone();
+            if kind == crate::JoinKind::Left && !types.contains(&RuntimeValueType::Null) {
+                types.insert(0, RuntimeValueType::Null);
+            }
+            (format!("right.{field}"), types)
+        }))
         .collect()
 }
 

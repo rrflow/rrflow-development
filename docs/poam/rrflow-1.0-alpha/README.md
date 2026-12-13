@@ -113,4 +113,5 @@
 - [POAM-101 — every HTTP request writes and syncs an audit record before it answers](poam-101.md) — [`rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-101`](rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-101) — active parent-owned POA&M detail
 - [POAM-102 — rrflowQL reads every number literal as unsigned, so an integer field cannot be compared](poam-102.md) — [`rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-102`](rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-102) — active parent-owned POA&M detail
 - [POAM-103 — accounts and access cannot be changed through the public contract, and no account has a password](poam-103.md) — [`rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-103`](rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-103) — active parent-owned POA&M detail
+- [POAM-104 — rrflowQL computes only whole numbers, a subquery cannot read the outer row, and a computed query uses no index](poam-104.md) — [`rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-104`](rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-104) — active parent-owned POA&M detail
 <!-- rrflow:generated-index:end -->

@@ -464,6 +464,87 @@ pub(super) fn compiled_role_policy_injects_tenant_rows_and_fields_before_query_p
             "{text}"
         );
     }
+    // A computed value over a hidden field reveals it just as well, in any
+    // clause, and so does a subquery that reads it.
+    for (text, request) in [
+        (
+            "FROM record:document AT VALID 20 KNOWN HEAD PROJECT id, upper(secret) AS loud",
+            "request-hidden-computed",
+        ),
+        (
+            "FROM record:document AT VALID 20 KNOWN HEAD WHERE length(secret) > 3 PROJECT id",
+            "request-hidden-test",
+        ),
+        (
+            "FROM record:document AT VALID 20 KNOWN HEAD PROJECT MAX(length(secret)) AS longest",
+            "request-hidden-total-expression",
+        ),
+        (
+            "FROM record:document AT VALID 20 KNOWN HEAD PROJECT length(secret) AS size, COUNT(*) GROUP BY size",
+            "request-hidden-computed-key",
+        ),
+        (
+            "FROM record:document AT VALID 20 KNOWN HEAD WHERE id IN (FROM record:document AT VALID 20 KNOWN HEAD WHERE secret = \"beta-secret\" PROJECT id) PROJECT id",
+            "request-hidden-subquery",
+        ),
+        (
+            "FROM record:document AT VALID 20 KNOWN HEAD WHERE body = (FROM record:document AT VALID 20 KNOWN HEAD PROJECT MIN(secret) AS least) PROJECT id",
+            "request-hidden-value-subquery",
+        ),
+        // Calling a stored function needs its own permission.
+        (
+            "FROM record:document AT VALID 20 KNOWN HEAD PROJECT fn:any(body) AS x",
+            "request-function-without-grant",
+        ),
+    ] {
+        assert!(
+            matches!(run(text, request), Err(ServiceError::PermissionDenied)),
+            "{text}"
+        );
+    }
+    // Over a visible field a computed value is the caller's to read, also
+    // beside `*`, which still means only the fields the policy allows.
+    let computed = run(
+        "FROM record:document AT VALID 20 KNOWN HEAD WHERE length(body) > 3 PROJECT *, upper(body) AS loud",
+        "request-visible-computed",
+    )
+    .unwrap();
+    assert_eq!(computed.rows.len(), 1);
+    assert_eq!(
+        computed.rows[0].values,
+        BTreeMap::from([
+            ("body".into(), QueryValue::String("visible".into())),
+            ("id".into(), QueryValue::String("alpha-public".into())),
+            ("loud".into(), QueryValue::String("VISIBLE".into())),
+        ])
+    );
+    // A subquery sees only the rows the policy admits: it counts one
+    // document, not the three that exist, and lists one id.
+    let counted_inside = run(
+        "FROM record:document AT VALID 20 KNOWN HEAD PROJECT id, 0 + (FROM record:document AT VALID 20 KNOWN HEAD PROJECT COUNT(*) AS n) AS documents",
+        "request-subquery-count",
+    )
+    .unwrap();
+    assert_eq!(counted_inside.rows.len(), 1);
+    assert_eq!(
+        counted_inside.rows[0].values["documents"],
+        QueryValue::Unsigned(1)
+    );
+    assert!(
+        counted_inside
+            .canonical_query
+            .matches("tenant_id = \"tenant-alpha\"")
+            .count()
+            == 2,
+        "{}",
+        counted_inside.canonical_query
+    );
+    let listed = run(
+        "FROM record:document AT VALID 20 KNOWN HEAD WHERE id NOT IN (FROM record:document AT VALID 20 KNOWN HEAD WHERE body = \"other\" PROJECT id) PROJECT id",
+        "request-subquery-rows",
+    )
+    .unwrap();
+    assert_eq!(listed.rows.len(), 1);
     // A count reads no field and counts only the rows the policy admits.
     let counted = run(
         "FROM record:document AT VALID 20 KNOWN HEAD PROJECT COUNT(*)",

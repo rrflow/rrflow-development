@@ -10,15 +10,20 @@ use serde::{Deserialize, Serialize};
 use std::fmt;
 
 mod ast;
+mod condition;
+mod expression;
 mod nearest;
 mod parse;
 mod parser;
 mod pattern;
 mod projection;
 mod schema;
+mod subquery;
 mod walk;
 
 pub use ast::*;
+pub use condition::*;
+pub use expression::*;
 pub use nearest::*;
 pub use parse::*;
 use parser::*;

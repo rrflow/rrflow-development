@@ -17,6 +17,17 @@ pub fn plan(bound: &BoundQuery) -> Result<PhysicalPlan> {
             source: join.source.clone(),
             left_field: join.left_field.clone(),
             right_field: join.right_field.clone(),
+            kind: join.kind,
+        });
+    }
+    if !bound.computed.is_empty() {
+        operators.push(LogicalOperator::Compute {
+            columns: bound.computed.clone(),
+        });
+    }
+    if let Some(predicate) = &bound.having {
+        operators.push(LogicalOperator::Having {
+            predicate: predicate.clone(),
         });
     }
     if !bound.filters.is_empty() {

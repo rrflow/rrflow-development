@@ -273,7 +273,7 @@
           "capability": "Group rows and aggregate them",
           "reference_term": "GROUP BY with math::sum and other aggregates",
           "status": "partial",
-          "rrflow_form": "PROJECT k, COUNT(*), SUM(f) AS s, MIN(f), MAX(f), AVG(f) GROUP BY k",
+          "rrflow_form": "PROJECT k, COUNT(*), SUM(f) AS s, MIN(f), MAX(f), AVG(f) GROUP BY k HAVING s > 10",
           "proof": [
             {
               "file": "rrflow/ql/tests/query/grouping.rs",
@@ -286,40 +286,86 @@
             {
               "file": "rrflow/ql/tests/query/grouping.rs",
               "test": "totals_without_groups_return_one_row_even_when_nothing_is_admitted"
+            },
+            {
+              "file": "rrflow/ql/tests/query/expressions.rs",
+              "test": "having_keeps_groups_before_order_offset_and_limit"
+            },
+            {
+              "file": "rrflow/ql/tests/query/expressions.rs",
+              "test": "grouping_and_totals_take_computed_values"
             }
           ],
           "closes_in": "unassigned",
-          "note": "Exact SUM and AVG over integer and unsigned fields. Not built: HAVING, SUM or AVG of a decimal, ORDER BY an AVG, totals over a MATCH ranking beyond COUNT(*), grouping by a computed value."
+          "note": "Exact SUM and AVG over integer and unsigned fields. HAVING and grouping by a computed value were built on 2026-12-12. Not built: SUM or AVG of a decimal, ORDER BY an AVG, totals over a MATCH ranking beyond COUNT(*)."
         },
         {
           "id": "read.subquery",
           "group": "read",
           "capability": "Use a query inside another",
           "reference_term": "subqueries",
-          "status": "missing",
-          "rrflow_form": "",
-          "proof": [],
-          "closes_in": "unassigned"
+          "status": "partial",
+          "rrflow_form": "WHERE f IN (FROM ... PROJECT g) and WHERE f > (FROM ... PROJECT MIN(g) AS m)",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/expressions.rs",
+              "test": "a_subquery_is_run_first_and_its_values_take_its_place"
+            },
+            {
+              "file": "rrflow/ql/tests/query/expressions.rs",
+              "test": "a_subquery_is_refused_where_no_pipeline_runs_it"
+            }
+          ],
+          "closes_in": "unassigned",
+          "note": "A subquery of one column that does not read the outer row, after IN or as a value; it runs first at the same read stamp. Not built: a subquery that reads the outer row, and a query as a source."
         },
         {
           "id": "read.computed",
           "group": "read",
           "capability": "Compute values in a projection",
           "reference_term": "expressions and operators in SELECT",
-          "status": "missing",
-          "rrflow_form": "",
-          "proof": [],
-          "closes_in": "unassigned"
+          "status": "partial",
+          "rrflow_form": "PROJECT qty * price - discount AS due",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/expressions.rs",
+              "test": "a_computed_column_is_exact_whole_number_arithmetic_with_null_passing_through"
+            },
+            {
+              "file": "rrflow/ql/tests/query/expressions.rs",
+              "test": "a_computed_name_stands_wherever_a_field_does"
+            },
+            {
+              "file": "rrflow/ql/tests/query/expressions.rs",
+              "test": "where_compares_computed_values_and_null_is_unknown"
+            },
+            {
+              "file": "rrflow/ql/tests/query/expressions.rs",
+              "test": "arithmetic_that_cannot_be_exact_is_refused_and_names_its_row"
+            }
+          ],
+          "closes_in": "unassigned",
+          "note": "Exact arithmetic over integer and unsigned values. Not built: arithmetic on decimals and a decimal literal."
         },
         {
           "id": "read.functions",
           "group": "read",
           "capability": "Call built-in functions (string, math, time, array)",
           "reference_term": "function library",
-          "status": "missing",
-          "rrflow_form": "",
-          "proof": [],
-          "closes_in": "unassigned"
+          "status": "partial",
+          "rrflow_form": "upper(trim(note)), coalesce(discount, 0), fn:stored-function(title)",
+          "proof": [
+            {
+              "file": "rrflow/ql/tests/query/expressions.rs",
+              "test": "the_language_functions_give_the_values_their_names_promise"
+            },
+            {
+              "file": "rrd/engine/src/engine/tests/function/query_call.rs",
+              "test": "a_query_calls_a_stored_function_on_each_row"
+            }
+          ],
+          "closes_in": "unassigned",
+          "note": "Twelve string and number functions, and any stored function with no capability. Not built: date, time, math and list functions."
         },
         {
           "id": "read.omit-split-fetch",
