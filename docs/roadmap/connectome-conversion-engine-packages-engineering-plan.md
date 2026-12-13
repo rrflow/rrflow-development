@@ -123,11 +123,11 @@ One package, G1. The inherited view was switched off by default in every build, 
 
 ### 5.4 Schema (9 rows)
 
-The owner, 2026-12-07, on which crate owns schema: "rrflowQL". The code departs: the types are in `rrflow/core/src/schema/types.rs` and again in `rrd/contract/src/data.rs`, and `rrflow-kv` checks them at commit (`rrflow/kv/src/access/semantic_commit/schema_check.rs`). rrflowQL sits above rrflowKV, so the types cannot move up while that check stays below. Package S0 settles this before any type is added, because the framework forbids `rrflow-core` from growing.
+The owner, 2026-12-07, on which crate owns schema: "rrflowQL". The persisted registry uses core types in `rrflow/core/src/schema/`. The public `DataSchema` in `rrd/contract/src/data.rs` carries revision, migration and rrflowQL text. RRD parses and renders that text through rrflowQL. The stored-data checks still run in `rrflow/kv/src/access/semantic_commit/schema_check.rs`. rrflowQL sits above rrflowKV, so the types cannot move up while that check stays below. Package S0 settles this before any type is added, because the framework forbids `rrflow-core` from growing.
 
 | Package | Adds | Rows |
 |---|---|---|
-| S0 Schema has one owner | the schema model in `rrflow/ql/src/schema.rs` and `schema/`, beside the statements in `syntax/schema/`; the commit check moved to where it can use it; the second copy in `rrd/contract` generated, not written | 0; unblocks the rest |
+| S0 Schema has one owner | the schema model in `rrflow/ql/src/schema.rs` and `schema/`, beside the statements in `syntax/schema/`; the commit check moved to where it can use it; the public contract carries the canonical rrflowQL text | 0; unblocks the rest |
 | S1 Value types | date and time, duration, float, identifier, bytes; an element type on a list; a link to a table | 4 |
 | S2 Property rules | a default, a computed value, read-only. Checks (`ASSERT`) were built on 2026-12-08 and 2026-12-09 | 2 |
 | S3 Table write policy | a table that refuses writes | 1 |

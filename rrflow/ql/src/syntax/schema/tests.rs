@@ -1,4 +1,5 @@
 use super::*;
+use crate::schema::{parse_schema, schema_revision, schema_text};
 use rrflow_core::{RuntimeValue, RuntimeValueCheck};
 
 fn kind(name: &str) -> RuntimeType {

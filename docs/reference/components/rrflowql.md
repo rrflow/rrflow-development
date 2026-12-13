@@ -93,6 +93,10 @@ The GraphQL adapter parses one query and lowers it to the same `Query`. Nothing 
 
 A paged or counted query still reads the whole source family before the library trims it.
 
+### Schema authoring
+
+`src/syntax/schema/` parses individual statements. `src/schema.rs` binds them to one candidate revision, and `src/schema/description.rs` renders the catalogue for the wire and schema queries. RRD binds a schema edit at its authorized transaction read stamp before publishing the open lease. rrflowKV still validates the candidate against stored data at commit.
+
 ## Settings
 
 The crate has no `config.rs`.

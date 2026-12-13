@@ -62,7 +62,7 @@ continuation, retain the exact failure and next action. For overlapping packages
 dependency through its normal gate and merge it into the dependent candidate;
 do not start a competing edit or force a merge. Run focused checks while a
 draft is incomplete, group compatible fixes for the coherent candidate, then
-run required candidate and merge-group CI on the actual ready revisions. This
+run the candidate gate once on the ready revision. This
 is a delivery practice within the existing PR and journal owners, not a new
 runtime workflow, status ledger, or permission to skip checks.
 
@@ -127,6 +127,16 @@ A missing fact blocks only the mutation or claim that depends on it. It does
 not make prior exploration invalid. If implementation discovers a materially
 different scope, stop and open a new pull request from current `main`.
 
+### Test admission checklist
+
+Complete this in the existing PR brief before adding or expanding coverage. Record the result in the package journal.
+
+- [ ] Name the user, their goal, starting state and observable failure. Give the entry point and the result a user should see. For a durable change, include how a fresh read or reopen confirms it.
+- [ ] Identify the existing journey and its owning folder. Extend it when the same actions exercise the change. Name the uncovered failure before creating a separate test. Remove a superseded check only after its distinct assertions have an owner.
+- [ ] For a Connectome experience, drive the actual controls with Playwright. Observe a useful result, refusal or recovery in the UI. Record the desktop and engine revisions, environment, credentials class and fixture. Label simulated native responses explicitly. A claim about the joined product requires a real native bridge, a served RRD and its readback.
+- [ ] Keep component coverage for a named invariant a UI journey cannot reliably isolate, such as concurrent conflicts, snapshot visibility or a single-slot quota. State why that test belongs to its layer. A successful HTTP response or sent request alone cannot demonstrate that a user's work succeeded.
+- [ ] Name the exact command, existing CI lane, expected resource cost and any overlapping run it replaces. Capture the first failed action and its visible error. Keep a sanitized trace or screenshot when it explains the outcome. Record the actual duration and uncovered steps. Run full candidate CI once on the ready revision.
+
 ## Pull request and CI binding
 
 ### Team ownership and integration
@@ -157,7 +167,7 @@ Land dependency-ready packages through the required repository merge controls.
 Consolidating PRs requires the implementation-requirements traceability map;
 only close superseded work after reusable behavior and tests have an identified
 destination. Avoid duplicating full candidate runs for intermediate drafts.
-Queue, check and branch state come from GitHub, not a copied Markdown board.
+Check and branch state come from GitHub, not a copied Markdown board.
 
 Before a long C-07/J-04 qualification, integrate required repairs and freeze
 the exact tested revision/tree, binary and harness digests, configuration,
