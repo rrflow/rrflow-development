@@ -76,18 +76,31 @@ impl RrdEngine {
             .map_err(|error| ServiceError::Query(error.to_string()))?;
         let mut query = rrflow_ql::parse(&request.query)
             .map_err(|error| ServiceError::Query(error.to_string()))?;
-        // A NEAREST ranking is a vector search, as the retrieval API's is.
-        if query.nearest.is_some() {
+        // A NEAREST ranking is a vector search, as the retrieval API's is,
+        // and a call to a stored function runs it; a subquery's count too.
+        let mut also = Vec::new();
+        if query.any_query(&|query| query.nearest.is_some()) {
+            also.push(SecurityAction::VectorSearch);
+        }
+        let calls_stored = query.any_query(&rrflow_ql::Query::calls_stored);
+        if calls_stored {
+            also.push(SecurityAction::FunctionExecute);
+        }
+        for action in also {
             self.authorize_resource(
                 session_id,
                 token,
-                SecurityAction::VectorSearch,
+                action,
                 resource,
                 now,
                 request_id,
                 operation_id,
             )?;
         }
+        let functions = calls_stored
+            .then(|| self.load_current_function_catalogue())
+            .transpose()?
+            .map(super::function::QueryFunctions::new);
         if let Some(policy) = &data_policy {
             apply_query_policy(&mut query, policy)?;
         }
@@ -102,8 +115,11 @@ impl RrdEngine {
             .runtime()
             .read_stamp(&scope)
             .map_err(super::error::query_storage_error)?;
-        let pipeline = rrflow_ql::StampedQueryPipeline::new(&self.storage, read)
+        let mut pipeline = rrflow_ql::StampedQueryPipeline::new(&self.storage, read)
             .map_err(ServiceError::from)?;
+        if let Some(functions) = &functions {
+            pipeline = pipeline.with_functions(functions);
+        }
         let stamped = pipeline
             .run(&query, &parameters, &budget)
             .map_err(ServiceError::from)?;
@@ -305,46 +321,31 @@ impl RrdEngine {
     }
 }
 
+/// Narrows a query, and every subquery it holds, to what a data policy lets
+/// its caller read.
 pub(in crate::engine) fn apply_query_policy(
     query: &mut rrflow_ql::Query,
     policy: &rrflow_security::DataPolicy,
 ) -> Result<()> {
-    // A predicate or a sort key on a field the caller may not read reveals
-    // it, as PostgreSQL's column privileges also hold. The policy's own
-    // predicates are appended after this check.
+    // A subquery reads a source of its own under the same policy.
+    let mut nested = Ok(());
+    query.subqueries_mut(&mut |subquery| {
+        if nested.is_ok() {
+            nested = apply_query_policy(subquery, policy);
+        }
+    });
+    nested?;
+    // A predicate, a sort key or a computed value over a field the caller
+    // may not read reveals it, as PostgreSQL's column privileges also hold.
+    // The policy's own predicates are appended after this check. A computed
+    // column cannot take a source field's name, so it cannot stand in for one
+    // the policy filters on.
     if let Some(allowed) = &policy.allowed_fields {
-        let mut named = query
-            .filters
-            .iter()
-            .map(|filter| filter.field.as_str())
-            .chain(
-                query
-                    .conditions
-                    .iter()
-                    .flat_map(rrflow_ql::Condition::fields),
-            )
-            // A hybrid NEAREST ranks by a field's words, which reveals it as
-            // a MATCH in WHERE would.
-            .chain(
-                query
-                    .nearest
-                    .iter()
-                    .filter_map(|nearest| nearest.fuse.as_ref())
-                    .map(|fuse| fuse.text.field.as_str()),
-            )
-            // A grouped query may order by a total's name; the total's own
-            // field is checked with the projection below.
-            .chain(
-                query
-                    .order
-                    .iter()
-                    .map(|key| key.field.as_str())
-                    .filter(|field| match &query.projection {
-                        Projection::Aggregate(aggregation) => aggregation.output(field).is_none(),
-                        _ => true,
-                    }),
-            );
-        if named.any(|field| !allowed.contains(field)) {
+        if query
+            .fields_read()
+            .into_iter()
+            .any(|field| !allowed.contains(field))
+        {
             return Err(ServiceError::PermissionDenied);
         }
         // The ranking reads each vector; the policy must name its distance.
@@ -360,18 +361,28 @@ pub(in crate::engine) fn apply_query_policy(
         });
     }
     if let Some(allowed) = &policy.allowed_fields {
+        let computed = |field: &String| query.computed.iter().any(|column| column.name == *field);
         match &query.projection {
+            // Every field the caller may read, and what the query computes
+            // from them.
             Projection::All => {
-                query.projection = Projection::Fields(allowed.iter().cloned().collect())
+                query.projection = Projection::Fields(
+                    allowed
+                        .iter()
+                        .cloned()
+                        .chain(query.computed.iter().map(|column| column.name.clone()))
+                        .collect(),
+                )
             }
             Projection::Fields(requested)
-                if requested.iter().all(|field| allowed.contains(field)) => {}
+                if requested
+                    .iter()
+                    .all(|field| allowed.contains(field) || computed(field)) => {}
             Projection::Fields(_) => return Err(ServiceError::PermissionDenied),
-            // Groups and totals read only the fields they name; the row
-            // policy decides which rows they cover. COUNT(*) reads none.
-            Projection::Aggregate(aggregation)
-                if aggregation.reads().all(|field| allowed.contains(field)) => {}
-            Projection::Aggregate(_) => return Err(ServiceError::PermissionDenied),
+            // Groups and totals read only the fields they name, which the
+            // check above covered; the row policy decides which rows they
+            // cover. COUNT(*) reads none.
+            Projection::Aggregate(_) => {}
         }
     }
     query
