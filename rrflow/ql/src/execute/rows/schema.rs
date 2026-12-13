@@ -1,5 +1,5 @@
-//! Rows that describe the schema in force: `FROM schema:table`, `schema:domain`
-//! and `schema:category`, rrflowQL's own form of describing a catalogue.
+//! Rows that describe the schema in force: `FROM schema:table`, `schema:domain`,
+//! `schema:category` and `schema:parameter`, rrflowQL's own form of describing a catalogue.
 //! `properties` is every field the table declares, whichever model's
 //! definition holds it; `record`, `relation` and `event` are those
 //! definitions whole.
@@ -120,6 +120,25 @@ pub(super) fn schema_rows(
                 Ok(row(id.as_str(), values, statements.categories.get(id)))
             })
             .collect::<Result<_>>()?,
+        SchemaSection::Parameter => registry
+            .parameters
+            .iter()
+            .map(|(name, parameter)| {
+                let values = BTreeMap::from([
+                    ("value".into(), parameter.value.clone()),
+                    (
+                        "value_type".into(),
+                        string(crate::syntax::value_type_name(&parameter.value).to_owned()),
+                    ),
+                    (
+                        "value_text".into(),
+                        string(crate::syntax::value_text(&parameter.value)),
+                    ),
+                    ("description".into(), optional_text(&parameter.description)),
+                ]);
+                row(name, values, statements.parameters.get(name))
+            })
+            .collect(),
     })
 }
 

@@ -3,7 +3,8 @@
 use super::words::Words;
 use super::*;
 
-const SCHEMA_KEYWORDS: [&str; 7] = [
+const SCHEMA_KEYWORDS: [&str; 8] = [
+    "PARAM",
     "TABLE",
     "DROP",
     "DOMAIN",
@@ -61,10 +62,18 @@ pub(in crate::syntax) fn parse_schema_statement(
 ) -> Result<SchemaStatement, ParseError> {
     let mut words = Words::new(statement, offset)?;
     let parsed = if words.keyword("DROP") {
-        words.expect("TABLE")?;
-        SchemaStatement::Drop {
-            kind: words.kind()?,
+        if words.keyword("PARAM") {
+            SchemaStatement::DropParameter {
+                name: parameter::parameter_name(&mut words)?,
+            }
+        } else {
+            words.expect("TABLE")?;
+            SchemaStatement::Drop {
+                kind: words.kind()?,
+            }
         }
+    } else if words.keyword("PARAM") {
+        SchemaStatement::Parameter(parameter::parameter(&mut words)?)
     } else if words.keyword("TABLE") {
         SchemaStatement::Table(table(&mut words)?)
     } else if words.keyword("DOMAIN") {

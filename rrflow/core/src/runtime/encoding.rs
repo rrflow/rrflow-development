@@ -339,6 +339,17 @@ pub(super) fn encode_schema(out: &mut Vec<u8>, registry: &RuntimeSchemaRegistry)
             }
         }
     }
+    if !registry.parameters.is_empty() {
+        // Appended only when a parameter is defined, as the declarations above.
+        out.push(0xFD);
+        out.extend_from_slice(b"rrflow-schema-parameters-v1\0");
+        out.extend_from_slice(&(registry.parameters.len() as u64).to_be_bytes());
+        for (name, parameter) in &registry.parameters {
+            text(out, name);
+            encode_value(out, &parameter.value);
+            text(out, &parameter.description);
+        }
+    }
 }
 
 /// Appended only when the organisation is not the default. What can follow a

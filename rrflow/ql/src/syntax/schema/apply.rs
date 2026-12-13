@@ -121,11 +121,19 @@ pub(crate) struct DescribedStatements {
     pub(crate) tables: BTreeMap<RuntimeType, String>,
     pub(crate) domains: BTreeMap<RuntimeType, String>,
     pub(crate) categories: BTreeMap<RuntimeType, String>,
+    pub(crate) parameters: BTreeMap<String, String>,
 }
 
 pub(crate) fn described_statements(registry: &RuntimeSchemaRegistry) -> DescribedStatements {
     let mut described = DescribedStatements::default();
     for statement in statements(registry) {
+        if let SchemaStatement::Parameter(parameter) = &statement {
+            described.parameters.insert(
+                parameter.name.clone(),
+                format!("{};\n", statement.canonical()),
+            );
+            continue;
+        }
         let (section, name) = match &statement {
             SchemaStatement::Table(table) => (&mut described.tables, &table.kind),
             SchemaStatement::Domain(domain) => (&mut described.domains, &domain.id),
@@ -192,6 +200,13 @@ fn statements(registry: &RuntimeSchemaRegistry) -> Vec<SchemaStatement> {
                 tag: tag.tag.clone(),
             }));
         }
+    }
+    for (name, parameter) in &registry.parameters {
+        statements.push(SchemaStatement::Parameter(ParameterDefinition {
+            name: name.clone(),
+            value: parameter.value.clone(),
+            description: parameter.description.clone(),
+        }));
     }
     statements
 }
@@ -278,6 +293,20 @@ fn properties(fields: &[FieldDefinition]) -> BTreeMap<String, RuntimePropertySch
 
 fn apply(registry: &mut RuntimeSchemaRegistry, statement: &SchemaStatement) -> CoreResult<()> {
     match statement {
+        SchemaStatement::Parameter(parameter) => {
+            registry.parameters.insert(
+                parameter.name.clone(),
+                rrflow_core::RuntimeParameter {
+                    value: parameter.value.clone(),
+                    description: parameter.description.clone(),
+                },
+            );
+        }
+        SchemaStatement::DropParameter { name } => {
+            if registry.parameters.remove(name).is_none() {
+                return invalid(format!("DROP PARAM {name}: no such parameter"));
+            }
+        }
         SchemaStatement::Drop { kind } => {
             if registry.tables.remove(kind).is_none() {
                 return invalid(format!("DROP TABLE {kind}: no such table"));

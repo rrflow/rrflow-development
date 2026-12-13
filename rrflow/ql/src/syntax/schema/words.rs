@@ -128,6 +128,14 @@ impl<'a> Words<'a> {
         }
     }
 
+    /// The next token when it is a string in double quotes.
+    pub(super) fn quoted(&mut self) -> Option<String> {
+        match self.peek() {
+            Some(Token::Text(_)) => self.text("a string").ok(),
+            _ => None,
+        }
+    }
+
     /// A field name: a plain name, or any non-empty string in double quotes.
     pub(super) fn field_name(&mut self) -> Result<String, ParseError> {
         let at = self.offset();
