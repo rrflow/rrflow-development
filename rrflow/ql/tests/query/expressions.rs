@@ -490,6 +490,13 @@ fn where_compares_computed_values_and_null_is_unknown() {
         parse(&order("WHERE contains(note, \"i\") PROJECT id")).unwrap(),
         parse(&order("WHERE contains(note, \"i\") = true PROJECT id")).unwrap()
     );
+    // A lone value is written back alone, so it keeps its meaning.
+    assert!(parse(&order(
+        "WHERE contains(note, \"i\") = true AND qty > 1 PROJECT id"
+    ))
+    .unwrap()
+    .canonical()
+    .contains("WHERE qty > 1 AND contains(note, \"i\") PROJECT"));
     assert!(refusal(&order("WHERE upper(note) PROJECT id")).contains("is not compared with"));
     assert!(refusal(&order("WHERE note > qty PROJECT id")).contains("is not compared with"));
     assert!(refusal(&order("WHERE qty + 1 MATCH \"x\" PROJECT id")).contains("MATCH takes a field"));

@@ -217,6 +217,13 @@ impl Condition {
                 right,
             } => {
                 out.push_str(&left.canonical());
+                // A value standing alone is written alone: `done = true`
+                // would read back as the plain, two-valued comparison.
+                if *comparison == ComparisonOperator::Equal
+                    && *right == Expression::literal(RuntimeValue::Bool(true))
+                {
+                    return;
+                }
                 out.push(' ');
                 out.push_str(comparison.canonical());
                 out.push(' ');
