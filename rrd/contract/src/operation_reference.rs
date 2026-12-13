@@ -345,7 +345,7 @@ const OPERATION_REFERENCES: &[(&str, OperationReference)] = &[
         "Read project policy state", "Read the latest recorded project policy and installed baseline for editing. Use effective-configuration reads to select historical valid and known revisions.")),
     ("query-execute", reference(F::QueryAndContext,
         "Run a bounded rrflowQL query at one read stamp",
-        "Parses and runs one rrflowQL query (at most 64 KiB and 128 null, boolean, integer, unsigned or string parameters) on scope instance:{id} at one captured read stamp, returning rows with the canonical query, plan and read evidence. The budget caps storage keys, rows, output, batch rows, memory, spill and elapsed time within engram limits. A principal data policy adds row filters and limits fields.")),
+        "Parses and runs one rrflowQL query (at most 64 KiB, with up to 128 parameters of any value type; a $name sent no value is the schema's stored parameter) on scope instance:{id} at one captured read stamp, returning rows with the canonical query, plan and read evidence. The budget caps storage keys, rows, output, batch rows, memory, spill and elapsed time within engram limits. A principal data policy adds row filters and limits fields.")),
     ("query-export", reference(F::QueryAndContext,
         "Export a query result as a Parquet artifact",
         "Runs the embedded query as query-execute does and encodes the result as one rrflow-parquet-1 artifact, returned base64-encoded with its SHA-256 and the source query evidence. The result must be untruncated with at most 1024 rows and 64 fields; max_output_bytes must be 1 to 524288 and within the query budget, and max_elapsed_ms bounds the whole export.")),

@@ -15,6 +15,8 @@
 //! KIND invoice IN DOMAIN billing
 //! COLLECTION invoice-text IN DOMAIN billing
 //! KIND invoice TAG stage draft
+//! PARAM tax_rate VALUE 0.2 DESCRIPTION "VAT, as a fraction"
+//! DROP PARAM tax_rate
 //! ```
 
 use super::*;
@@ -26,11 +28,14 @@ use std::collections::BTreeSet;
 
 mod apply;
 mod checks;
+mod parameter;
 mod parse;
 mod words;
 
 pub(crate) use apply::described_statements;
 pub use apply::{parse_schema, schema_revision, schema_text};
+pub(crate) use parameter::{value_text, value_type_name};
+pub use parameter::{ParameterDefinition, MAX_PARAMETER_VALUE_BYTES, MAX_PARAMETER_VALUE_DEPTH};
 pub(super) use parse::{is_schema_statement, parse_schema_statement, split_statements};
 
 #[cfg(test)]
@@ -97,6 +102,10 @@ pub enum SchemaStatement {
     Tag(TagDefinition),
     /// Places a kind or a collection in a domain, or tags a kind.
     Place(Placement),
+    /// Defines or replaces one stored parameter.
+    Parameter(ParameterDefinition),
+    /// Removes one stored parameter.
+    DropParameter { name: String },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -209,6 +218,8 @@ impl SchemaStatement {
     pub fn canonical(&self) -> String {
         match self {
             Self::Drop { kind } => format!("DROP TABLE {kind}"),
+            Self::Parameter(parameter) => parameter.canonical(),
+            Self::DropParameter { name } => format!("DROP PARAM {name}"),
             Self::Table(table) => table.canonical(),
             Self::Domain(domain) => {
                 let mut text = format!("DOMAIN {} TITLE {}", domain.id, quote(&domain.title));
@@ -384,6 +395,7 @@ pub enum SchemaSection {
     Table,
     Domain,
     Category,
+    Parameter,
 }
 
 impl SchemaSection {
@@ -392,6 +404,7 @@ impl SchemaSection {
             "table" => Some(Self::Table),
             "domain" => Some(Self::Domain),
             "category" => Some(Self::Category),
+            "parameter" => Some(Self::Parameter),
             _ => None,
         }
     }
@@ -401,6 +414,7 @@ impl SchemaSection {
             Self::Table => "table",
             Self::Domain => "domain",
             Self::Category => "category",
+            Self::Parameter => "parameter",
         }
     }
 }

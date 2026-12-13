@@ -3,7 +3,7 @@
 pub const PROTOCOL: &str = "rrd";
 pub const PROTOCOL_VERSION: u16 = 1;
 pub const OPENAPI_DOCUMENT_SHA256: &str =
-    "886469e7aa3e9c7ec0da056a66fede46f7b04e873bc46ba58a7990b6e3de5c1c";
+    "db9ec467fc65994c56979bc98f7c18ab99f0a6a86764ecafd520cc7eecc8c9cc";
 pub const MAX_ID_BYTES: usize = 128;
 pub const MAX_MESSAGE_BYTES: usize = 4_096;
 pub const MAX_CAPABILITIES: usize = 512;
@@ -13,6 +13,7 @@ pub const MAX_VECTOR_DIMENSIONS: usize = 1_048_576;
 pub const MAX_QUERY_BYTES: usize = 64 * 1024;
 pub const MAX_QUERY_PARAMETERS: usize = 128;
 pub const MAX_QUERY_PARAMETER_BYTES: usize = 64 * 1024;
+pub const MAX_QUERY_PARAMETER_DEPTH: usize = 8;
 pub const MAX_QUERY_STORAGE_KEYS: u64 = 1_000_000;
 pub const MAX_QUERY_ROWS: u64 = 100_000;
 pub const MAX_QUERY_OUTPUT_BYTES: u64 = 768 * 1024;

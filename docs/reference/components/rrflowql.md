@@ -63,6 +63,7 @@ AT VALID <time> KNOWN <cursor|HEAD>
 | Graph patterns: `pattern START ... STEP rel dir ...`, every path of 1 to 8 steps over different relations, no edge twice | built on 2026-12-05 (linear chains only) |
 | `BEGIN; MUTATE …; COMMIT` transaction program | built |
 | `TABLE …` and `DROP TABLE …` schema statements in a transaction program | built on 2026-12-05 |
+| Stored parameters: `PARAM name VALUE value [DESCRIPTION "…"]` and `DROP PARAM name` in the schema; `FROM schema:parameter` lists them; a `$name` the caller sends no value for is the stored one, as the schema at the query's known cursor holds it; a parameter that holds a list gives its members after `IN` | built on 2026-12-13 |
 | `GROUP BY` up to 8 keys; `COUNT(*)`, `COUNT(f)`, `SUM`, `MIN`, `MAX`, `AVG` with `AS` names; totals without `GROUP BY` | built on 2026-12-05 (exact `SUM` and `AVG` over integer and unsigned fields) |
 | `HAVING` over the keys and totals of a grouped query, before `ORDER BY`, `OFFSET` and `LIMIT` | built on 2026-12-12 |
 | Computed columns: `expression AS name` in `PROJECT`, also after `*`; `+ - * / %` over integer and unsigned values, exact, with overflow and division by zero refused; the name stands in `WHERE`, `GROUP BY` and `ORDER BY`; a total takes an expression, `SUM(qty * price) AS gross` | built on 2026-12-12 (no decimal arithmetic) |
@@ -122,6 +123,7 @@ The daemon builds the budget from its own contract, whose default output is 512 
 | Traversal equals an exact graph | `graph_traversal` |
 | An index read equals a full scan | `commit_index_read`, `index_catalogue` |
 | Live queries; GraphQL equals the native form | `live_query`, `graphql_equivalence` |
+| A stored parameter is written, listed, read at the known cursor, replaced by the caller's value, and dropped | `query`, submodule `parameters`; `rrd-engine` test `query_parameters` |
 | Computed columns, functions, `HAVING`, `LEFT JOIN`, subqueries and comments return values worked out by hand, the same on rrflowMX and rrflowKV, and each query's canonical text reads back as the same query | `query`, submodule `expressions` |
 | A stored function runs once per use per row; a data policy denies a computed value or a subquery over a hidden field, and a subquery sees only admitted rows | `rrd-engine` tests `function::query_call`, `security::policy` |
 

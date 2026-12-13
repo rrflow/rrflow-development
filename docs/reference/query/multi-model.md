@@ -261,6 +261,26 @@ PROJECT title, fn:slugify(title) AS slug
 - **Not taken here.** A live query, an index definition and GraphQL refuse a subquery and a stored function; they take the rest.
 - **Comments.** `--` to the end of the line, and `/* … */`, where a word would begin. The canonical query the engine echoes holds none.
 
+### Stored parameters
+
+Added on 2026-12-13 ([journal](../../evidence/change-journals/gate-f/rrflowql-stored-parameters-20261213.md)):
+
+```text
+PARAM tax_rate VALUE 0.2 DESCRIPTION "VAT, as a fraction"
+PARAM regions VALUE ("north", "south", null)
+PARAM limits VALUE MAP ("low" 1, "high" 10)
+DROP PARAM tax_rate
+FROM schema:parameter AT VALID 1 KNOWN HEAD PROJECT parameter, value, value_type, value_text, description
+FROM record:order AT VALID $as_of KNOWN HEAD WHERE region IN ($regions) AND qty * $factor > $floor PROJECT id
+```
+
+- **Where it is kept.** A parameter is part of the schema: `PARAM` and `DROP PARAM` are schema statements, written in a transaction program or in the schema text of a schema write, and a schema revision holds every parameter as it holds every table. A schema with no parameter encodes and digests as it did before parameters existed. At most 256 in a schema.
+- **Names and values.** A name is letters, digits and `_`, at most 64, as written after `$`. A value is a string in double quotes, `true`, `false`, `null`, a whole number (negative with a leading minus), a decimal written with a point, a list in parentheses, or `MAP` with quoted keys; lists and maps nest 8 deep and a value's text is at most 16 KiB.
+- **Reading one.** `FROM schema:parameter` returns one row for each: `parameter`, `value` (the value itself), `value_type`, `value_text` (the value as a `PARAM` statement writes it), `description`, `statement` and `schema_revision`.
+- **Using one.** In any query, a `$name` the request sends no value for takes the stored parameter of that name. A value the request sends wins for that query. The schema read is the one in force at the query's known cursor, so a query at an earlier cursor reads the value it had then; the known cursor itself is always the caller's. A stored value is type-checked where it is used exactly as a sent one is.
+- **Lists.** After `IN`, a parameter that holds a list gives its members: `region IN ($regions)`. A list beside other values is flattened with them; 1 to 1,024 values result.
+- **What a request may send.** A parameter of a query request holds any value: null, boolean, integer, unsigned, decimal, string, digest, a list or a map, nested at most 8 deep, within the request's 64 KiB of parameters. Before 2026-12-13 a request took only scalars and a flat list of numbers.
+
 ### Nearest neighbours
 
 Added on 2026-12-05 ([journal](../../evidence/change-journals/gate-f/nearest-in-rrflowql-20261205.md)):

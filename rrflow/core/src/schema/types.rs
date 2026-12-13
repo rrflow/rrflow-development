@@ -43,6 +43,24 @@ pub struct RuntimePropertySchema {
     pub checks: Vec<RuntimeValueCheck>,
 }
 
+/// A named value kept with the schema, which a query reads as `$name`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RuntimeParameter {
+    pub value: RuntimeValue,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
+}
+
+pub const MAX_SCHEMA_PARAMETERS: usize = 256;
+
+/// A parameter is named as a query writes it after `$`: letters, digits and `_`.
+pub fn parameter_name(name: &str) -> bool {
+    (1..=64).contains(&name.len())
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+}
+
 /// One value check: an order bound, the allowed values, a length bound, or a
 /// pattern a string must match.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

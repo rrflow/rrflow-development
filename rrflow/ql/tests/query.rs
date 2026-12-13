@@ -38,6 +38,8 @@ mod identity_reads;
 mod nearest;
 #[path = "query/ordering_and_counting.rs"]
 mod ordering_and_counting;
+#[path = "query/parameters.rs"]
+mod parameters;
 #[path = "query/relational_select.rs"]
 mod relational_select;
 #[path = "query/schema_description.rs"]

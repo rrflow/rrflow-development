@@ -18,6 +18,9 @@ pub struct RuntimeSchemaRegistry {
     pub relations: BTreeMap<RuntimeType, RuntimeRelationSchema>,
     #[serde(default)]
     pub events: BTreeMap<RuntimeType, RuntimeEventSchema>,
+    /// Named values a query reads as `$name`, kept with the schema.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub parameters: BTreeMap<String, RuntimeParameter>,
 }
 
 impl RuntimeSchemaRegistry {
@@ -30,6 +33,7 @@ impl RuntimeSchemaRegistry {
             records: BTreeMap::new(),
             relations: BTreeMap::new(),
             events: BTreeMap::new(),
+            parameters: BTreeMap::new(),
         }
     }
 
@@ -153,7 +157,15 @@ impl RuntimeSchemaRegistry {
         for (kind, schema) in &self.events {
             validate_property_schema(kind, &schema.properties, schema.allow_additional_properties)?;
         }
-        Ok(())
+        if self.parameters.len() > MAX_SCHEMA_PARAMETERS {
+            return invalid(format!(
+                "a schema holds at most {MAX_SCHEMA_PARAMETERS} parameters"
+            ));
+        }
+        match self.parameters.keys().find(|name| !parameter_name(name)) {
+            Some(name) => invalid(format!("invalid parameter name {name:?}")),
+            None => Ok(()),
+        }
     }
 
     /// Validates and returns the exact authoritative table catalogue. No table

@@ -236,6 +236,33 @@ const SCHEMA_TABLE_FIELDS: BuiltinFields = &[
     ("schema_revision", &[RuntimeValueType::Unsigned]),
 ];
 
+/// A stored parameter's value is of any type; `value_text` is the value as
+/// a PARAM statement writes it.
+const SCHEMA_PARAMETER_FIELDS: BuiltinFields = &[
+    ("parameter", &[RuntimeValueType::String]),
+    (
+        "value",
+        &[
+            RuntimeValueType::Null,
+            RuntimeValueType::Bool,
+            RuntimeValueType::Integer,
+            RuntimeValueType::Unsigned,
+            RuntimeValueType::Decimal,
+            RuntimeValueType::String,
+            RuntimeValueType::List,
+            RuntimeValueType::Map,
+        ],
+    ),
+    ("value_type", &[RuntimeValueType::String]),
+    ("value_text", &[RuntimeValueType::String]),
+    (
+        "description",
+        &[RuntimeValueType::Null, RuntimeValueType::String],
+    ),
+    ("statement", &[RuntimeValueType::String]),
+    ("schema_revision", &[RuntimeValueType::Unsigned]),
+];
+
 const SCHEMA_DOMAIN_FIELDS: BuiltinFields = &[
     ("domain", &[RuntimeValueType::String]),
     ("title", &[RuntimeValueType::String]),
@@ -557,6 +584,7 @@ pub(crate) fn fields_for_source(
                 SchemaSection::Table => SCHEMA_TABLE_FIELDS,
                 SchemaSection::Domain => SCHEMA_DOMAIN_FIELDS,
                 SchemaSection::Category => SCHEMA_CATEGORY_FIELDS,
+                SchemaSection::Parameter => SCHEMA_PARAMETER_FIELDS,
             },
             Vec::new(),
         ),

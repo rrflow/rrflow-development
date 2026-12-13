@@ -105,6 +105,7 @@ mod native_inference;
 mod observation_source;
 mod observed_configuration;
 mod query_admission;
+mod query_parameters;
 mod query_transaction;
 mod reasoning_budget;
 mod recovery;

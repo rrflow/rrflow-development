@@ -20,7 +20,6 @@ pub(crate) fn prepare_binding(
     query
         .validate()
         .map_err(|error| Error::Binding(error.to_string()))?;
-    let valid_at = resolve_u64_time(&query.temporal.valid_at, parameters, "valid time")?;
     let known_at_cursor = match &query.temporal.known_at {
         CursorExpr::Head => catalog.read.commit_cursor,
         CursorExpr::Literal(value) => *value,
@@ -37,6 +36,27 @@ pub(crate) fn prepare_binding(
             "no schema was visible at known cursor {known_at_cursor}"
         ))
     })?;
+    // A `$name` the caller gives no value for is the stored parameter of
+    // that name, as the schema in force at the known cursor defines it. The
+    // known cursor itself is the caller's, since it chooses that schema.
+    let stored;
+    let parameters = if schema
+        .parameters
+        .keys()
+        .all(|name| parameters.contains_key(name))
+    {
+        parameters
+    } else {
+        let mut merged = parameters.clone();
+        for (name, parameter) in &schema.parameters {
+            merged
+                .entry(name.clone())
+                .or_insert_with(|| parameter.value.clone());
+        }
+        stored = merged;
+        &stored
+    };
+    let valid_at = resolve_u64_time(&query.temporal.valid_at, parameters, "valid time")?;
     let source_fields = fields_for_source(&query.source, schema)?;
     let mut fields = if let Some(join) = &query.join {
         let right_fields = fields_for_source(&join.source, schema)?;
@@ -578,18 +598,36 @@ fn bind_condition(
             let accepted = ensure_field(field, fields)?;
             BoundCondition::In {
                 field: field.clone(),
-                values: values
-                    .iter()
-                    .map(|value| {
-                        let value = bind_value(value, parameters, accepted)?;
-                        // A null in the list matches a null field; a field
-                        // that is never null simply never matches it.
-                        if value != RuntimeValue::Null {
-                            ensure_value_type(field, &value, accepted)?;
+                values: {
+                    let mut bound = Vec::new();
+                    for value in values {
+                        // A parameter that holds a list gives its members.
+                        let members = match bind_value(value, parameters, accepted)? {
+                            RuntimeValue::List(members)
+                                if matches!(value, ValueExpr::Parameter(_)) =>
+                            {
+                                members
+                            }
+                            value => vec![value],
+                        };
+                        for value in members {
+                            // A null in the list matches a null field; a field
+                            // that is never null simply never matches it.
+                            if value != RuntimeValue::Null {
+                                ensure_value_type(field, &value, accepted)?;
+                            }
+                            bound.push(value);
                         }
-                        Ok(value)
-                    })
-                    .collect::<Result<_>>()?,
+                    }
+                    if bound.is_empty() || bound.len() > crate::MAX_IN_VALUES {
+                        return Err(Error::Binding(format!(
+                            "IN takes 1..={} values; a list parameter gave {}",
+                            crate::MAX_IN_VALUES,
+                            bound.len()
+                        )));
+                    }
+                    bound
+                },
             }
         }
         Condition::Any { members: any } => BoundCondition::Any {
