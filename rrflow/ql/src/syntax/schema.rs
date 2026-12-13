@@ -26,17 +26,14 @@ use rrflow_core::{
 };
 use std::collections::BTreeSet;
 
-mod apply;
 mod checks;
 mod parameter;
 mod parse;
 mod words;
 
-pub(crate) use apply::described_statements;
-pub use apply::{parse_schema, schema_revision, schema_text};
 pub(crate) use parameter::{value_text, value_type_name};
 pub use parameter::{ParameterDefinition, MAX_PARAMETER_VALUE_BYTES, MAX_PARAMETER_VALUE_DEPTH};
-pub(super) use parse::{is_schema_statement, parse_schema_statement, split_statements};
+pub(crate) use parse::{is_schema_statement, parse_schema_statement, split_statements};
 
 #[cfg(test)]
 mod tests;

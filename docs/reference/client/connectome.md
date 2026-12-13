@@ -231,6 +231,19 @@ engine's path, SHA-256, version and both revisions, and starts the desktop app
 engines panel installs, serves and stops one engine process per project through
 that `rrflow`, which the app reports as an explicit executable selection.
 
+### Run the schema edit in the desktop
+
+From the engine checkout on Windows, build the preview app and stage the engine:
+
+```powershell
+python scripts/dev/connectome_dev.py --check
+$env:VITE_CONNECTOME_PREVIEW = "true"
+pnpm --dir connectome exec tauri build --debug --no-bundle
+node scripts/dev/schema_journey.mjs connectome/src-tauri/target/debug/connectome.exe target/dev-loop/rrflow.exe
+```
+
+Use the actual binary paths printed by the builds when using custom Cargo targets. Close a running preview before starting the driver. Playwright attaches to the new preview's WebView2 profile, adds a scratch project and opens it through the installation review. It runs an invalid schema edit and a corrected edit in Query Lab, reloads Parameters and reads the saved value. The driver prints the temporary directory containing the screenshots and forgets its scratch connection through Project engines. The screenshots contain synthetic project data. The temporary project also contains local operator credentials, so share only the screenshots.
+
 Two limits are stated rather than hidden:
 
 - An installation records the SHA-256 of the executable that applied it, and

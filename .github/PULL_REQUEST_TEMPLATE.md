@@ -26,6 +26,7 @@ tests -> canonical destination, owning gate and replacement proof:
 
 ## Proof and limits
 
+- [Test admission checklist](https://github.com/rrflow/rrflow-development/blob/main/docs/roadmap/rrflow-1.0-execution/change-authoring.md#test-admission-checklist): user goal, owning journey, visible result and fresh read, real or simulated dependencies, uncovered invariant, lane and cost:
 - Smallest failure oracle and acceptance commands:
 - Research/provenance decision:
 - Trace, resource and debugging decision:
@@ -44,5 +45,5 @@ tests -> canonical destination, owning gate and replacement proof:
 
 <!-- Ready means implementation, focused validation, full diff review and journal
 are complete, dependencies are accounted for, and full candidate CI can begin.
-Merge only through the required queue/checks. Do not call skipped draft checks,
+Merge only through the required candidate gate. Do not call skipped draft checks,
 a successful build, or partial campaign progress alpha/qualification evidence. -->

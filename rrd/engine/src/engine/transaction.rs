@@ -2,65 +2,9 @@ use super::*;
 mod outcomes;
 mod referential;
 
-// This diagnostic is independent of the durable runtime log. It is created
-// before the transaction permit so its Drop runs after the permit is released.
-struct BeginTiming {
-    request_sha256: String,
-    started: std::time::Instant,
-    stage_started: std::time::Instant,
-    stage: usize,
-    elapsed_ns: [u64; 6],
-    outcome: &'static str,
-}
-
-impl BeginTiming {
-    fn new(request_id: &str) -> Option<Self> {
-        if !tracing::enabled!(target: "rrd_engine::transaction_diagnostic", tracing::Level::DEBUG) {
-            return None;
-        }
-        let now = std::time::Instant::now();
-        Some(Self {
-            request_sha256: rrflow_core::digest::sha256_hex(request_id.as_bytes()),
-            started: now,
-            stage_started: now,
-            stage: 0,
-            elapsed_ns: [0; 6],
-            outcome: "error",
-        })
-    }
-
-    fn advance(&mut self, stage: usize) {
-        let now = std::time::Instant::now();
-        self.elapsed_ns[self.stage] = nanos(now.duration_since(self.stage_started));
-        self.stage_started = now;
-        self.stage = stage;
-    }
-}
-
-fn nanos(duration: std::time::Duration) -> u64 {
-    u64::try_from(duration.as_nanos()).unwrap_or(u64::MAX)
-}
-
-impl Drop for BeginTiming {
-    fn drop(&mut self) {
-        let now = std::time::Instant::now();
-        self.elapsed_ns[self.stage] = nanos(now.duration_since(self.stage_started));
-        tracing::debug!(
-            target: "rrd_engine::transaction_diagnostic",
-            request_sha256 = %self.request_sha256,
-            outcome = self.outcome,
-            last_stage = ["validation", "admission", "authentication", "replay", "snapshot", "publication"][self.stage],
-            validation_ns = self.elapsed_ns[0],
-            admission_ns = self.elapsed_ns[1],
-            authentication_ns = self.elapsed_ns[2],
-            replay_ns = self.elapsed_ns[3],
-            snapshot_ns = self.elapsed_ns[4],
-            publication_ns = self.elapsed_ns[5],
-            total_ns = nanos(now.duration_since(self.started)),
-            "transaction begin phase timings"
-        );
-    }
-}
+mod timing;
+use super::query_transaction::QueryTransactionIntent;
+use timing::BeginTiming;
 
 impl RrdEngine {
     pub fn begin_transaction(
@@ -72,11 +16,14 @@ impl RrdEngine {
         now: u64,
     ) -> Result<TransactionLease> {
         self.begin_transaction_with_intent(session_id, token, request, context, now, None)
+            .map(|(lease, _)| lease)
     }
 
     /// Begin a transaction whose persisted idempotency record is also bound to
     /// a higher-level canonical intent. Ordinary public transactions pass no
     /// intent and retain their exact pre-existing operation identity.
+    /// Bind against the authorized read stamp before recording an open lease.
+    /// A terminal replay already has its outcome and needs no new binding.
     pub(super) fn begin_transaction_with_intent(
         &self,
         session_id: &CorrelationId,
@@ -84,8 +31,8 @@ impl RrdEngine {
         request: &BeginTransaction,
         context: &RequestContext,
         now: u64,
-        intent_sha256: Option<&str>,
-    ) -> Result<TransactionLease> {
+        intent: Option<QueryTransactionIntent<'_>>,
+    ) -> Result<(TransactionLease, Option<TransactionMutation>)> {
         let mut timing = BeginTiming::new(context.request_id.as_str());
         context
             .validate(true)
@@ -115,10 +62,11 @@ impl RrdEngine {
         if let Some(timing) = &mut timing {
             timing.advance(3);
         }
-        let operation_sha256 = match intent_sha256 {
-            Some(intent_sha256) => operation_digest(&(request, intent_sha256))?,
+        let operation_sha256 = match &intent {
+            Some(intent) => operation_digest(&(request, intent.sha256))?,
             None => operation_digest(request)?,
         };
+        let bind = |read: &ReadStamp| self.bind_query_schema(read, intent.as_ref());
         let transaction_id = self.keyed_id(
             "transaction",
             &[session_id.as_str(), idempotency_key.as_str()],
@@ -129,10 +77,15 @@ impl RrdEngine {
             {
                 return Err(ServiceError::IdempotencyConflict);
             }
+            let bound = if existing.lease.state == TransactionState::Open {
+                bind(&existing.read)?
+            } else {
+                None
+            };
             if let Some(timing) = &mut timing {
                 timing.outcome = "replayed";
             }
-            return Ok(existing.lease.clone());
+            return Ok((existing.lease, bound));
         }
         if let Some(timing) = &mut timing {
             timing.advance(4);
@@ -165,6 +118,7 @@ impl RrdEngine {
         let scope = ScopeId::new(format!("instance:{}", self.instance))
             .map_err(|error| ServiceError::Contract(error.to_string()))?;
         let read = self.storage.runtime().read_stamp(&scope)?;
+        let bound = bind(&read)?;
         let transaction = TransactionLease {
             transaction_id: transaction_id.clone(),
             session_id: session_id.clone(),
@@ -202,7 +156,7 @@ impl RrdEngine {
         if let Some(timing) = &mut timing {
             timing.outcome = "created";
         }
-        Ok(transaction)
+        Ok((transaction, bound))
     }
 
     #[allow(clippy::too_many_arguments)]

@@ -15,7 +15,7 @@ const SCHEMA_KEYWORDS: [&str; 8] = [
 ];
 
 /// True when `statement` starts a schema statement rather than `MUTATE`.
-pub(in crate::syntax) fn is_schema_statement(statement: &str) -> bool {
+pub(crate) fn is_schema_statement(statement: &str) -> bool {
     statement.split_whitespace().next().is_some_and(|word| {
         SCHEMA_KEYWORDS
             .iter()
@@ -26,7 +26,7 @@ pub(in crate::syntax) fn is_schema_statement(statement: &str) -> bool {
 /// Splits text at `;` outside double-quoted strings. Each piece is trimmed and
 /// paired with the byte offset where it starts; empty pieces are kept so the
 /// caller decides whether they are allowed.
-pub(in crate::syntax) fn split_statements(text: &str) -> Vec<(usize, &str)> {
+pub(crate) fn split_statements(text: &str) -> Vec<(usize, &str)> {
     let mut statements = Vec::new();
     let mut start = 0;
     let mut quoted = false;
@@ -56,7 +56,7 @@ fn trimmed(text: &str, start: usize, stop: usize) -> (usize, &str) {
     (start + leading, piece.trim())
 }
 
-pub(in crate::syntax) fn parse_schema_statement(
+pub(crate) fn parse_schema_statement(
     statement: &str,
     offset: usize,
 ) -> Result<SchemaStatement, ParseError> {

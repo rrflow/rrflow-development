@@ -76,6 +76,12 @@ Read on `main` at `a724c89b5`. A claim names the file.
 - **Fast and slow paths: missing.** Every query copies its rows into memory first; F-01 in [Gate F](rrflow-1.0/gate-f.md) is open.
 - **Schema in rrflowQL: departs.** Schema types sit in `rrflow-core` and again in `rrd/contract`, with converters between them.
 
+### Follow-up, 2026-12-13
+
+> I need to know tests are getting created through a proper check list that will ensure our tests are properly being organized and properly using playwright to then test the actual user experience not just individual 200s and hundreds and hundreds of tests that are just wasting CI, time and money when it is not demonstrating flow or intent
+
+The [test admission checklist](rrflow-1.0-execution/change-authoring.md#test-admission-checklist) governs new and extended coverage. The December 7 schema inventory above is historical. The [S0 engineering plan](connectome-conversion-engine-packages-engineering-plan.md#54-schema-9-rows) tracks the current public schema text and the remaining persisted type and commit boundaries.
+
 ## Records changed with this record
 
 - [Capability coverage list](../reference/components/capability-coverage.json): row `security.users` changes from `rejected` ("Owner: RRFlow does no auth") to `missing`. The rejection was written by an AI session on 2026-12-05 (`a9c64ca79`, pull request #563) and quotes no owner words.

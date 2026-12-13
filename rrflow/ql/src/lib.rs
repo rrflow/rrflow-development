@@ -30,6 +30,7 @@ mod pipeline;
 mod plan;
 #[cfg(feature = "execution")]
 mod rank;
+mod schema;
 mod syntax;
 
 pub use bm25::{
@@ -83,4 +84,5 @@ pub use rrflow_arrow::{
     record_batch_to_rows, rows_to_arrow_snapshot, rows_to_record_batch, ArrowReadStamp,
     ArrowSnapshot,
 };
+pub use schema::{parse_schema, schema_revision, schema_text};
 pub use syntax::*;

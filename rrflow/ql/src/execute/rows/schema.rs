@@ -5,7 +5,7 @@
 //! definitions whole.
 
 use super::*;
-use crate::syntax::described_statements;
+use crate::schema::described_statements;
 use crate::SchemaSection;
 
 /// One row per table, domain or category of the newest schema in `scope`

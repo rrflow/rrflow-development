@@ -84,7 +84,7 @@ pub struct ParseError {
 }
 
 impl ParseError {
-    pub(super) fn new(offset: usize, message: impl Into<String>) -> Self {
+    pub(crate) fn new(offset: usize, message: impl Into<String>) -> Self {
         Self {
             offset,
             message: message.into(),

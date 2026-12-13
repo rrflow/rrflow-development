@@ -355,7 +355,7 @@ fn declared_schema_commits_one_revision_and_constrains_its_own_program() {
     let (_root, engine) = isolated_engine();
     let lease = engine
         .create_session(
-            &session_request(8_000, 8),
+            &session_request(8_000, 1),
             &id("query-schema-session"),
             1_000,
             "request-query-schema-session",
@@ -376,6 +376,17 @@ fn declared_schema_commits_one_revision_and_constrains_its_own_program() {
                 now,
             )
         };
+    let invalid = execute(
+        "BEGIN; DROP PARAM missing; COMMIT;",
+        BTreeMap::new(),
+        "unknown-param",
+        1_099,
+    )
+    .unwrap_err();
+    assert!(
+        invalid.to_string().contains("no such parameter"),
+        "{invalid}"
+    );
     let record = |id: &str, title: Option<&str>| TransactionMutation::PutRecord {
         reference: reference("prompt", id),
         valid_from: 1_100,

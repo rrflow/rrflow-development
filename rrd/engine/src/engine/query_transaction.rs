@@ -1,6 +1,32 @@
 use super::*;
 
+pub(super) struct QueryTransactionIntent<'a> {
+    pub(super) sha256: &'a str,
+    statements: &'a [rrflow_ql::SchemaStatement],
+}
+
 impl RrdEngine {
+    pub(super) fn bind_query_schema(
+        &self,
+        read: &ReadStamp,
+        intent: Option<&QueryTransactionIntent<'_>>,
+    ) -> Result<Option<TransactionMutation>> {
+        let Some(intent) = intent.filter(|intent| !intent.statements.is_empty()) else {
+            return Ok(None);
+        };
+        let current = if read.schema_revision.is_some() {
+            self.schema_at_stamp(read, self.engram_configuration.query.max_storage_keys)?
+                .0
+        } else {
+            None
+        };
+        let revision = rrflow_ql::schema_revision(intent.statements, current.as_ref())
+            .map_err(|error| ServiceError::Query(error.to_string()))?;
+        Ok(Some(TransactionMutation::PutSchema {
+            schema: public_schema(&revision),
+        }))
+    }
+
     /// Execute a bounded rrflowQL mutation program through the canonical
     /// session transaction authority. Parsing and binding complete before a
     /// transaction is opened; publication remains one existing runtime commit.
@@ -66,7 +92,7 @@ impl RrdEngine {
             "begin",
             outer_idempotency.as_str(),
         )?;
-        let lease = self.begin_transaction_with_intent(
+        let (lease, schema) = self.begin_transaction_with_intent(
             session_id,
             token,
             &BeginTransaction {
@@ -75,87 +101,58 @@ impl RrdEngine {
             },
             &begin_context,
             now,
-            Some(&intent_sha256),
+            Some(QueryTransactionIntent {
+                sha256: &intent_sha256,
+                statements: &program.schema,
+            }),
         )?;
         let mutation_count =
             u64::try_from(mutations.len() + usize::from(!program.schema.is_empty()))
                 .map_err(|_| ServiceError::Query("mutation count exceeds u64".into()))?;
-        // Schema statements lower into the one next revision of the current
-        // schema; the commit refuses it if another revision lands first or if
-        // current data breaks it. A retry of a program that already committed
-        // replays its stored receipt instead of lowering again, because the
-        // current schema is then the revision this program produced.
-        let mutations = if program.schema.is_empty() {
-            mutations
-        } else {
-            if lease.state == TransactionState::Committed
-                && matches!(
-                    program.disposition,
-                    rrflow_ql::TransactionDisposition::Commit
-                )
-            {
-                let commit_key = query_transaction_id(
-                    "commit-key",
-                    &[outer_idempotency.as_str(), &program_sha256],
-                )?;
-                let receipt = self.committed_receipt(
-                    session_id,
-                    token,
-                    &lease.transaction_id,
-                    &commit_key,
-                    now,
-                )?;
-                return Ok(QueryTransactionResult {
-                    canonical_program,
-                    transaction_id: lease.transaction_id,
-                    read_cursor: lease.read_cursor,
-                    state: TransactionState::Committed,
-                    mutation_count,
-                    commit: Some(receipt),
-                });
-            }
-            let current = self
-                .storage
-                .runtime()
-                .schema(&self.query_scope(&request.scope)?)?;
-            let registry = rrflow_ql::schema_revision(&program.schema, current.as_ref())
-                .map_err(|error| ServiceError::Query(error.to_string()))?;
-            std::iter::once(TransactionMutation::PutSchema {
-                schema: public_schema(&registry),
-            })
-            .chain(mutations)
-            .collect()
-        };
-        let mutation_sha256 = transaction_operation_sha256(&mutations);
-
         match program.disposition {
             rrflow_ql::TransactionDisposition::Commit => {
                 let commit_key = query_transaction_id(
                     "commit-key",
                     &[outer_idempotency.as_str(), &program_sha256],
                 )?;
-                let commit_request = CommitTransaction {
-                    operation_sha256: mutation_sha256,
-                    mutations,
-                };
-                let receipt = self.commit_transaction(
-                    session_id,
-                    token,
-                    &lease.transaction_id,
-                    &commit_key,
-                    &commit_request,
-                    now,
-                    query_transaction_id(
-                        "commit-request",
-                        &[context.request_id.as_str(), &program_sha256],
-                    )?
-                    .as_str(),
-                    query_transaction_id(
-                        "commit-operation",
-                        &[context.operation_id.as_str(), &program_sha256],
-                    )?
-                    .as_str(),
-                )?;
+                let receipt =
+                    if lease.state == TransactionState::Committed && !program.schema.is_empty() {
+                        self.committed_receipt(
+                            session_id,
+                            token,
+                            &lease.transaction_id,
+                            &commit_key,
+                            now,
+                        )?
+                    } else {
+                        let mutations = match schema {
+                            Some(schema) => std::iter::once(schema).chain(mutations).collect(),
+                            None => mutations,
+                        };
+                        let mutation_sha256 = transaction_operation_sha256(&mutations);
+                        let commit_request = CommitTransaction {
+                            operation_sha256: mutation_sha256,
+                            mutations,
+                        };
+                        self.commit_transaction(
+                            session_id,
+                            token,
+                            &lease.transaction_id,
+                            &commit_key,
+                            &commit_request,
+                            now,
+                            query_transaction_id(
+                                "commit-request",
+                                &[context.request_id.as_str(), &program_sha256],
+                            )?
+                            .as_str(),
+                            query_transaction_id(
+                                "commit-operation",
+                                &[context.operation_id.as_str(), &program_sha256],
+                            )?
+                            .as_str(),
+                        )?
+                    };
                 Ok(QueryTransactionResult {
                     canonical_program,
                     transaction_id: lease.transaction_id,

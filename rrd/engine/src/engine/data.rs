@@ -30,36 +30,48 @@ impl RrdEngine {
         )?;
         let scope = self.query_scope(&request.scope)?;
         let read = self.storage.runtime().read_stamp(&scope)?;
+        let (schema, evidence) =
+            self.schema_at_stamp(&read, u64::from(request.max_storage_keys))?;
+        Ok(DataSchemaSnapshot {
+            scope: request.scope.clone(),
+            known_at_cursor: read.commit_cursor,
+            read_manifest_sha256: read.manifest_id,
+            schema: schema.as_ref().map(public_schema),
+            read_evidence: crate::runtime::public_read_evidence(evidence)?,
+        })
+    }
+
+    pub(super) fn schema_at_stamp(
+        &self,
+        read: &ReadStamp,
+        max_storage_keys: u64,
+    ) -> Result<(
+        Option<rrflow_core::RuntimeSchemaRegistry>,
+        rrflow_kv::RuntimeReadEvidence,
+    )> {
         let direct = self.storage.runtime().read_versioned(
-            &read,
+            read,
             &[RuntimeVersionedSource::Schema],
-            RuntimeReadBudget::new(u64::from(request.max_storage_keys))?,
+            RuntimeReadBudget::new(max_storage_keys)?,
         )?;
         let schema = direct
             .changes
-            .iter()
+            .into_iter()
             .rev()
-            .find_map(|change| match &change.mutation {
+            .find_map(|change| match change.mutation {
                 RuntimeMutation::Schema { registry }
                     if Some(registry.revision) == read.schema_revision =>
                 {
                     Some(registry)
                 }
                 _ => None,
-            })
-            .map(public_schema);
+            });
         if schema.as_ref().map(|schema| schema.revision) != read.schema_revision {
             return Err(ServiceError::Query(
                 "stamped schema revision is unavailable".into(),
             ));
         }
-        Ok(DataSchemaSnapshot {
-            scope: request.scope.clone(),
-            known_at_cursor: read.commit_cursor,
-            read_manifest_sha256: read.manifest_id,
-            schema,
-            read_evidence: crate::runtime::public_read_evidence(direct.evidence)?,
-        })
+        Ok((schema, direct.evidence))
     }
 
     /// Read every logical model through one catalogue revision, valid-time
