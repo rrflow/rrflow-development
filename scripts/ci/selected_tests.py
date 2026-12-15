@@ -27,7 +27,7 @@ LIFECYCLE_CASES = frozenset({
     "plans::installed_engine_plans_applies_serves_discovers_authenticates_and_reopens",
     "engrams_and_history::a_served_engram_is_found_proved_and_not_served_twice",
     "instances::a_registered_instance_is_listed_served_and_stopped_cleanly",
-    "instances::one_serve_process_serves_two_named_projects_and_one_stop_ends_both",
+    "instances::one_serve_process_serves_two_named_projects_and_stops_each_alone",
     "instances::a_proposed_project_is_attached_to_a_running_process_only_once_approved",
     "instances::a_process_that_serves_one_unnamed_project_takes_no_attachment",
     "instances::install_and_serve_succeed_and_say_why_when_the_registry_cannot_be_written",

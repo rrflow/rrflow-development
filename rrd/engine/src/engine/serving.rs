@@ -147,11 +147,20 @@ struct StopRequest {
     instance_id: CanonicalId,
     url: String,
     process_id: u32,
+    /// Ask the process to end with every project it serves, not only the one
+    /// whose record this names.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    every_project: bool,
 }
 
 impl StopRequest {
-    fn addressing(record: &ServingRecord) -> Self {
+    fn addresses(&self, record: &ServingRecord) -> bool {
+        self == &Self::addressing(record, self.every_project)
+    }
+
+    fn addressing(record: &ServingRecord, every_project: bool) -> Self {
         Self {
+            every_project,
             format_version: STOP_REQUEST_FORMAT,
             instance_id: record.instance_id.clone(),
             url: record.url.clone(),
@@ -206,8 +215,9 @@ impl RrdEngine {
         read_record(&project, &locator.identity.instance_id)
     }
 
-    /// Asks the process that published this project's serving record to stop.
-    /// `None` means no record is published, so nothing is being served.
+    /// Asks the process that published this project's serving record to stop
+    /// serving this project. Other projects it serves go on; it ends with its
+    /// last. `None` means no record is published, so nothing is being served.
     ///
     /// The request is a file in the project's `.rrflow` directory, so the
     /// principals who may stop an instance are exactly those who may write
@@ -216,12 +226,22 @@ impl RrdEngine {
     /// That is authorization by the filesystem, not by a credential, and it
     /// reaches only a process serving this project.
     pub fn request_serving_stop(project: &Path) -> Result<Option<ServingStopRequest>> {
+        Self::request_stop(project, false)
+    }
+
+    /// As `request_serving_stop`, for the whole process: every project it
+    /// serves is stopped with this one.
+    pub fn request_serving_process_stop(project: &Path) -> Result<Option<ServingStopRequest>> {
+        Self::request_stop(project, true)
+    }
+
+    fn request_stop(project: &Path, every_project: bool) -> Result<Option<ServingStopRequest>> {
         let (project, locator, _) = read_locator(project)?;
         let Some(record) = read_record(&project, &locator.identity.instance_id)? else {
             return Ok(None);
         };
         let request = ServingStopRequest {
-            bytes: serde_json::to_vec(&StopRequest::addressing(&record))
+            bytes: serde_json::to_vec(&StopRequest::addressing(&record, every_project))
                 .map_err(|error| ServiceError::Contract(error.to_string()))?,
             path: safe_join(&project, STOP_REQUEST_RELATIVE_PATH)?,
             temporary: safe_join(&project, STOP_REQUEST_PENDING)?,
@@ -342,6 +362,14 @@ impl ServingRegistration {
         Ok(self.addressed_request()?.is_some())
     }
 
+    /// True when the request addressed to this record asks for every project
+    /// the process serves.
+    pub fn process_stop_requested(&self) -> Result<bool> {
+        Ok(self
+            .addressed_request()?
+            .is_some_and(|request| request.every_project))
+    }
+
     /// Removes the stop request addressed to this record and says whether
     /// there was one. Call it after the record is withdrawn, so that a
     /// requester which has gone leaves no request behind.
@@ -363,7 +391,7 @@ impl ServingRegistration {
         };
         Ok(serde_json::from_slice::<StopRequest>(&bytes)
             .ok()
-            .filter(|request| request == &StopRequest::addressing(&self.record)))
+            .filter(|request| request.addresses(&self.record)))
     }
 }
 

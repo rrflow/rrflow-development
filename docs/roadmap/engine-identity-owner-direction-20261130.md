@@ -818,8 +818,20 @@ When the next subject, the rest of rrflowQL, was named, the owner wrote:
 | "get this fully implemented" | The subject is built whole before it is offered to the gate: every clause the plan named, with the engine's authorization and its documents | Packages Q2 and Q3 of the [conversion plan](connectome-conversion-engine-packages-engineering-plan.md#52-rrflowql-language-10-rows) are one branch: computed columns, functions, comparisons of computed values, `HAVING`, `LEFT JOIN`, subqueries, stored-function calls and comments ([journal](../evidence/change-journals/gate-f/rrflowql-expressions-and-clauses-20261212.md)) |
 | "and then continue after before wasting time on CI" | Work goes on to the next subject without stopping for a gate run between subjects | Read by the session, not said by the owner: the work is committed on its branch as each stage passes its tests, and the branch is pushed once. This sits beside the 2026-11-16 rule that work is never held outside a branch with an open pull request; the branch exists and nothing is stashed, and its pull request is opened when the subject is whole |
 
+### The owner's direction of 2026-12-15: one main engine, projects in namespaces, different instances
+
+> no GET ALL OF THE BRANCHES MERGED SO I CAN ACTUALLY FUCKING SEE IF THIS IS GETTING ANYWHERE GOD DAMNIT I STILL DO NOT HAVE THIS I BET PROPERLY RUNNING NAMESPACES PROPERLY MANAGED FOR MY PROJECTS PROPERLY HAVING THE MAIN SYSTEM RUNNING SO I CAN HAVE DIFFERENT INSTANCES i am going in fucking circles
+
+| The owner's words | What was found | What follows |
+|---|---|---|
+| "GET ALL OF THE BRANCHES MERGED" | On 2026-12-15 neither repository had an open pull request or a remote branch ahead of `main` | Nothing was waiting; what was missing was not built |
+| "PROPERLY RUNNING NAMESPACES PROPERLY MANAGED FOR MY PROJECTS" | The engine could serve projects as `namespace::project`; Connectome named none and showed none | Connectome groups projects by namespace and sends the name with every request. A namespace as an object of the engine is [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md) steps 2 and 4, still open |
+| "HAVING THE MAIN SYSTEM RUNNING" | Connectome started one engine for each project | One engine serves them; projects join and leave it while it runs, which needed a stop that ends one project alone |
+| "SO I CAN HAVE DIFFERENT INSTANCES" | Read by the session, not said by the owner: an instance is one project's engine data, and a person may also want a separate process | Each project is its own instance in the shared engine, and one can be given an engine process of its own |
+
 ## Records changed with this record
 
+- Thirty-second change, 2026-12-15: one main engine with projects in namespaces comes before the next subject of the conversion plan. [Server](../reference/protocol/server.md), the [installed lifecycle](../reference/deployment/installed-lifecycle.md) and [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md) say that one project is stopped alone.
 - Thirty-first change, 2026-12-13: a subject is built whole and the next one started before a gate run is waited on. The [rrflowQL component page](../reference/components/rrflowql.md), the [query reference](../reference/query/multi-model.md), the [capability coverage record](../reference/components/capability-coverage.json) and the [conversion plan](connectome-conversion-engine-packages-engineering-plan.md) record what rrflowQL now takes; [POAM-104](../poam/rrflow-1.0-alpha/poam-104.md) records what it still does not.
 
 - Thirtieth change, 2026-12-12: a package is the whole subject, listed and planned before it is written, landed with what uses it and with the whole suite run. The literal fix split across pull request 612 is finished here.

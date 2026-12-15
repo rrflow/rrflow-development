@@ -179,6 +179,12 @@ impl<S> InProcessRouter<S> {
         Ok(())
     }
 
+    /// Stops serving a project and returns what served it. Its name and its
+    /// storage directory are free for another from then on.
+    pub fn withdraw(&mut self, project: &StoreAddress) -> Option<ProjectBackend<S>> {
+        self.backends.remove(project)
+    }
+
     /// The one project served, when there is exactly one.
     pub fn sole(&self) -> Option<&StoreAddress> {
         let mut projects = self.backends.keys();

@@ -122,7 +122,7 @@ rrd-server --project team::app=/work/app --project team::site=/work/site \
 
 - Each project is opened from its own installed directory and keeps its own store, serving record, maintenance and attunement follower. Two projects whose storage directories are the same or nested are refused.
 - A request names its project in the [`x-rrd-project` header](public-contract.md#which-project-a-request-is-for).
-- A stop request addressed to any one project's serving record ends the process; every project's record is then withdrawn. One process serves them all, so one cannot be stopped alone.
+- A stop request addressed to one project's serving record stops that project alone (owner, 2026-12-15): new requests for it are refused, its live sockets are closed, the requests it had admitted finish, its engine closes, and then its record is withdrawn. The others go on. The process ends when the last project is asked to stop, on an interrupt, or on `rrflow stop --every-project`, and withdraws every record.
 - The instance registry lists each project.
 - A named project is served on plain loopback HTTP only. The arguments refuse TLS and JWT flags with one.
 - One `--project PATH` with no name behaves as before.

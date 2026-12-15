@@ -62,7 +62,7 @@ rrflow install apply  --project <root> --plan <file> --expect <sha256>
 rrflow install status --project <root>
 rrflow attune status|resume|cancel ...
 rrflow serve          --project [<namespace>::<project>=]<root> [--project <namespace>::<project>=<root> ...] [endpoint options] [--stop-poll-interval-ms <ms>]
-rrflow stop           --project <root> [--wait-ms <ms>] [--poll-interval-ms <ms>]
+rrflow stop           --project <root> [--every-project] [--wait-ms <ms>] [--poll-interval-ms <ms>]
 rrflow attach propose --project <root> --to <served-root> --as <namespace>::<project> --by <who>
 rrflow attach status  --project <root>
 rrflow attach approve --project <root> --expect <sha256> [--wait-ms <ms>] [--poll-interval-ms <ms>]
@@ -850,7 +850,9 @@ never readiness.
 A served engine ends in one of two ways: the operator interrupts it (Ctrl+C), or
 `rrflow stop --project <root>` asks it to stop. Both run the same clean
 shutdown: the server drains, the engine closes, and the serving record is
-withdrawn. There is one stop mechanism. `rrflow serve` and the internal
+withdrawn. When the process serves several projects, the request stops the one
+it names and the process goes on with the others; it ends with the last one, or
+with `--every-project`. There is one stop mechanism. `rrflow serve` and the internal
 `rrd-server` that the [local process driver](local-process-driver.md) starts
 both serve through `rrd_server::serve_published`, and the driver stops a
 managed instance with the same request `rrflow stop` makes.
@@ -870,7 +872,8 @@ managed instance with the same request `rrflow stop` makes.
 - **Request.** `rrflow stop` reads the serving record and writes
   `.rrflow/stop-request.json` beside its final name, then moves it into place.
   The request holds its format, the instance ID, and the URL and process ID
-  from the serving record, and no credential. Naming the record keeps a request
+  from the serving record, `every_project` when the whole process is to end, and
+  no credential. Naming the record keeps a request
   left for a process that has gone from stopping the next one: a serving
   process removes any request it finds when it publishes its record, and it
   ignores a request that names another record. A `stop-request.json` or

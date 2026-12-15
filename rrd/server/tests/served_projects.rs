@@ -228,10 +228,10 @@ fn blocking_get(address: &str, project: &str) -> (u16, String) {
 }
 
 /// The real executable, two installed projects, one port: each project
-/// answers under its own name, and asking one to stop ends the process with
-/// both serving records withdrawn.
+/// answers under its own name, asking one to stop stops that one alone, and
+/// the process ends with the last.
 #[test]
-fn the_daemon_serves_two_installed_projects_and_one_stop_request_ends_both() {
+fn the_daemon_serves_two_installed_projects_and_stops_each_on_its_own_request() {
     let temporary = tempfile::tempdir().unwrap();
     let app = temporary.path().join("app");
     let site = temporary.path().join("site");
@@ -294,8 +294,27 @@ fn the_daemon_serves_two_installed_projects_and_one_stop_request_ends_both() {
     assert_ne!(installed(&app_answer), installed(&site_answer));
     assert_eq!(blocking_get(address, "team::docs").0, 421);
 
-    // A stop request addressed to one project ends the process for both.
-    assert!(RrdEngine::request_serving_stop(&site).unwrap().is_some());
+    // A stop request addressed to one project stops that project alone.
+    let asked = RrdEngine::request_serving_stop(&site).unwrap().unwrap();
+    assert_eq!(
+        asked
+            .wait(
+                std::time::Duration::from_secs(30),
+                std::time::Duration::from_millis(25)
+            )
+            .unwrap(),
+        rrd_engine::ServingStopState::Stopped
+    );
+    assert_eq!(blocking_get(address, "team::site").0, 421);
+    let (status, still) = blocking_get(address, "team::app");
+    assert_eq!(status, 200, "{still}");
+    assert!(daemon.try_wait().unwrap().is_none(), "app is still served");
+    // Its record went only after its engine let go of its storage, so it
+    // opens here while the process that served it runs on.
+    drop(RrdEngine::open_installed(&site, &executable).unwrap());
+
+    // The process ends with its last project.
+    assert!(RrdEngine::request_serving_stop(&app).unwrap().is_some());
     let stopping = std::time::Instant::now();
     let status = loop {
         if let Some(status) = daemon.try_wait().unwrap() {
@@ -303,7 +322,7 @@ fn the_daemon_serves_two_installed_projects_and_one_stop_request_ends_both() {
         }
         if stopping.elapsed() > std::time::Duration::from_secs(30) {
             let _ = daemon.kill();
-            panic!("the daemon did not stop after a stop request to one project");
+            panic!("the daemon did not end with its last project");
         }
         std::thread::sleep(std::time::Duration::from_millis(25));
     };

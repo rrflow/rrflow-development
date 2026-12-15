@@ -4,11 +4,15 @@
 //!
 //! Every process that serves an installed engram ends the same way. It serves
 //! until it is interrupted or until a stop request addressed to the serving
-//! record it published appears, then closes that record. `rrflow serve` and
+//! record it published appears, then closes that record. A process that serves
+//! several projects stops the one a request addresses and goes on with the
+//! others; it ends with the last. `rrflow serve` and
 //! `rrd-server` both call this one function; neither has a stop of its own.
 
 use crate::{HttpError, ProjectAttacher, RrdHttpServer};
-use rrd_engine::{RrdEngine, ServiceError, ServingAttachCandidate, ServingRegistration};
+use rrd_engine::{
+    RrdEngine, ServiceError, ServingAttachCandidate, ServingRegistration, StoreAddress,
+};
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -23,14 +27,26 @@ pub struct AttachPolicy {
     pub distribution_executable: PathBuf,
 }
 
-/// The records this process has published, in the order it took the projects.
-type Registrations = Arc<Mutex<Vec<Arc<ServingRegistration>>>>;
+/// One record this process has published.
+struct Published {
+    registration: Arc<ServingRegistration>,
+    /// Set once this project alone was asked to stop: the task that closes
+    /// its engine and then its record.
+    stopping: Option<tokio::task::JoinHandle<Result<bool, ServiceError>>>,
+}
 
+/// The records this process has published, in the order it took the projects.
+type Registrations = Arc<Mutex<Vec<Published>>>;
+
+/// The records of the projects still being served.
 fn held(registrations: &Registrations) -> Vec<Arc<ServingRegistration>> {
     registrations
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .clone()
+        .iter()
+        .filter(|published| published.stopping.is_none())
+        .map(|published| Arc::clone(&published.registration))
+        .collect()
 }
 
 /// The process interrupt, listened for from the moment this is created.
@@ -106,7 +122,8 @@ pub async fn serve_published(
 /// How a server of several published projects ended.
 #[derive(Debug)]
 pub struct PublishedProjectsEnd {
-    /// True when a stop request ended serving, false for an interrupt.
+    /// True when the last project's stop request ended serving, false for an
+    /// interrupt.
     pub stop_requested: bool,
     pub served: Result<(), HttpError>,
     /// Each record's close: the registrations given, in their order, then one
@@ -115,9 +132,10 @@ pub struct PublishedProjectsEnd {
 }
 
 /// Serves several projects, each with a serving record of its own, until
-/// `interrupt` is received or a stop request addressed to any one of the
-/// records appears. One process serves them all, so stopping one project
-/// stops the process; every record is then withdrawn.
+/// `interrupt` is received or the last of them has been asked to stop. A stop
+/// request addressed to one of several stops that project alone: its engine
+/// closes, its record is withdrawn, and the others go on being served. An
+/// interrupt ends them all.
 ///
 /// With an `attach` policy the process also takes a project whose attachment
 /// the operator approved: the same look that finds a stop request finds the
@@ -130,10 +148,19 @@ pub async fn serve_published_projects(
     attach: Option<AttachPolicy>,
 ) -> PublishedProjectsEnd {
     let stop_requested = Arc::new(AtomicBool::new(false));
-    let registrations: Registrations = Arc::new(Mutex::new(registrations));
+    let registrations: Registrations = Arc::new(Mutex::new(
+        registrations
+            .into_iter()
+            .map(|registration| Published {
+                registration,
+                stopping: None,
+            })
+            .collect(),
+    ));
+    let attacher = server.attacher();
     let attaching = attach.map(|policy| Attaching {
         policy,
-        attacher: server.attacher(),
+        attacher: attacher.clone(),
         address: server.local_addr(),
     });
     let served = server
@@ -142,17 +169,81 @@ pub async fn serve_published_projects(
             stop_poll_interval,
             Arc::clone(&stop_requested),
             interrupt,
+            attacher,
             attaching,
         ))
         .await;
+    let published = std::mem::take(
+        &mut *registrations
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner),
+    );
+    let mut closed = Vec::with_capacity(published.len());
+    for project in published {
+        closed.push(match project.stopping {
+            // A project stopped on its own closes its record itself.
+            Some(stopping) => stopping.await.unwrap_or_else(|error| {
+                Err(ServiceError::Storage(format!(
+                    "stopping the project did not finish: {error}"
+                )))
+            }),
+            None => project.registration.close(),
+        });
+    }
     PublishedProjectsEnd {
         stop_requested: stop_requested.load(Ordering::Relaxed),
         served,
-        closed: held(&registrations)
-            .iter()
-            .map(|registration| registration.close())
-            .collect(),
+        closed,
     }
+}
+
+/// Stops one of several served projects, beside the others' work.
+fn stop_one(
+    attacher: &ProjectAttacher,
+    registration: &Arc<ServingRegistration>,
+    project: StoreAddress,
+    registrations: &Registrations,
+) {
+    let started = Instant::now();
+    let attacher = attacher.clone();
+    let closing = Arc::clone(registration);
+    let task = tokio::spawn(async move {
+        attacher
+            .stop(&project)
+            .await
+            .map_err(|error| ServiceError::Storage(error.to_string()))?;
+        // As at the end of the process: the record goes once the engine has.
+        let closed = closing.close();
+        tracing::info!(
+            target: "rrd_server::stop",
+            operation = "serve.project_stopped",
+            instance_id = %closing.record().instance_id,
+            served_as = %project,
+            serving_record_withdrawn = closed.is_ok(),
+            total_ms = started.elapsed().as_millis() as u64,
+            "one project of this serving process stopped"
+        );
+        closed
+    });
+    let mut registrations = registrations
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(published) = registrations
+        .iter_mut()
+        .find(|published| Arc::ptr_eq(&published.registration, registration))
+    {
+        published.stopping = Some(task);
+    }
+}
+
+/// The name a published record serves its project under.
+fn served_name(registration: &ServingRegistration) -> Option<StoreAddress> {
+    let (namespace, project) = registration
+        .record()
+        .served_as
+        .as_deref()?
+        .split_once("::")?;
+    StoreAddress::new(namespace, project).ok()
 }
 
 /// What a serving process needs to take one more project.
@@ -258,7 +349,10 @@ async fn take_attachment(
             registrations
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .push(Arc::new(attached));
+                .push(Published {
+                    registration: Arc::new(attached),
+                    stopping: None,
+                });
             let acknowledged = candidate.accept().is_ok();
             tracing::info!(
                 target: "rrd_server::attach",
@@ -295,6 +389,7 @@ async fn interrupt_or_stop_request(
     poll_interval: Duration,
     stop_requested: Arc<AtomicBool>,
     mut interrupt: Interrupt,
+    attacher: ProjectAttacher,
     attaching: Option<Attaching>,
 ) {
     let attaching = attaching.map(Arc::new);
@@ -306,7 +401,18 @@ async fn interrupt_or_stop_request(
                     take_attachment(attaching, registration, &registrations).await;
                 }
                 match registration.stop_requested() {
-                    Ok(true) => return,
+                    Ok(true) => {
+                        // The process ends with its last project, or when
+                        // the request asks for all of them.
+                        let last = held(&registrations).len() <= 1
+                            || registration.process_stop_requested().unwrap_or(false);
+                        match served_name(registration) {
+                            Some(project) if !last => {
+                                stop_one(&attacher, registration, project, &registrations);
+                            }
+                            _ => return,
+                        }
+                    }
                     Ok(false) => {}
                     Err(error) if !reported => {
                         reported = true;
