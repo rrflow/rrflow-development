@@ -140,9 +140,9 @@ fn stop(project: &str, extra: &[&str], captured: &mut Vec<u8>) -> (Output, serde
 
 /// One `rrflow serve` serves two installed projects under their names. Each
 /// keeps its own identity and credential, a request must say which it is for,
-/// and stopping either one ends the process and withdraws both records.
+/// stopping one leaves the other served, and the process ends with the last.
 #[test]
-fn one_serve_process_serves_two_named_projects_and_one_stop_ends_both() {
+fn one_serve_process_serves_two_named_projects_and_stops_each_alone() {
     let root = tempfile::tempdir().unwrap();
     let registry_path = root.path().join("state").join("instances");
     let registry = registry_path.to_str().unwrap();
@@ -320,17 +320,69 @@ fn one_serve_process_serves_two_named_projects_and_one_stop_ends_both() {
     capture_output(&absent, &mut captured);
     assert!(!absent.status.success());
 
-    // Stopping the second project ends the one process; both records go.
+    // Stopping beta leaves alpha served by the same process.
     let (output, report) = stop(beta.project_arg(), &[], &mut captured);
     assert_success(&output, "stop one of two served projects");
     assert_eq!(report["status"], "stopped");
     assert_eq!(report["process_id"], served.child.id());
+    assert_eq!(RrdEngine::read_serving_record(&beta.project).unwrap(), None);
+    let output = prove(&alpha, Some("lab::alpha"));
+    capture_output(&output, &mut captured);
+    assert_success(&output, "alpha is still served");
+    assert!(!prove(&beta, Some("lab::beta")).status.success());
+    let listing = listed(registry, &mut captured);
+    for (installed, serving) in [(&alpha, true), (&beta, false)] {
+        let entry = listing["instances"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["instance_id"] == installed.instance_id.as_str())
+            .unwrap();
+        assert_eq!(entry["serving_record_present"], serving, "{entry}");
+    }
+
+    // It can join the same process again, under another name.
+    let (output, proposed) = attach(
+        &[
+            "propose",
+            "--project",
+            beta.project_arg(),
+            "--to",
+            alpha.project_arg(),
+            "--as",
+            "archive::beta",
+            "--by",
+            "the test",
+        ],
+        &mut captured,
+    );
+    assert_success(&output, "propose beta again");
+    let (output, attached) = attach(
+        &[
+            "approve",
+            "--project",
+            beta.project_arg(),
+            "--expect",
+            proposed["proposal_sha256"].as_str().unwrap(),
+        ],
+        &mut captured,
+    );
+    assert_success(&output, "attach beta again");
+    assert_eq!(attached["served_as"], "archive::beta");
+    assert_success(&prove(&beta, Some("archive::beta")), "beta answers again");
+
+    // The process ends with its last project, whichever that is.
+    for installed in [&alpha, &beta] {
+        let (output, report) = stop(installed.project_arg(), &[], &mut captured);
+        assert_success(&output, "stop a served project");
+        assert_eq!(report["status"], "stopped");
+    }
     served.finish_stopped(&mut captured);
     for installed in [&alpha, &beta] {
         assert_eq!(
             RrdEngine::read_serving_record(&installed.project).unwrap(),
             None,
-            "stopping one project withdraws every record of the process"
+            "a stopped project leaves no record"
         );
     }
     let listing = listed(registry, &mut captured);
@@ -572,8 +624,8 @@ fn a_proposed_project_is_attached_to_a_running_process_only_once_approved() {
     let (_, status) = attach(&["status", "--project", gamma.project_arg()], &mut captured);
     assert_eq!(status["status"], "none");
 
-    // One stop ends the process; the attached project's record goes too.
-    let (output, report) = stop(alpha.project_arg(), &[], &mut captured);
+    // Asked for every project, one stop ends the process with them all.
+    let (output, report) = stop(alpha.project_arg(), &["--every-project"], &mut captured);
     assert_success(&output, "stop the shared process");
     assert_eq!(report["status"], "stopped");
     served.finish_stopped(&mut captured);

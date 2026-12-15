@@ -125,6 +125,7 @@ pub(super) fn resolve_registry(
 /// directory, so whoever may write that directory may stop its instance.
 pub(super) fn stop(
     project: &Path,
+    every_project: bool,
     wait_limit: Duration,
     poll_interval: Duration,
     json: bool,
@@ -143,7 +144,12 @@ pub(super) fn stop(
         waited_ms: 0,
         wait_limit_ms: wait_limit.as_millis() as u64,
     };
-    if let Some(request) = RrdEngine::request_serving_stop(project)? {
+    let request = if every_project {
+        RrdEngine::request_serving_process_stop(project)?
+    } else {
+        RrdEngine::request_serving_stop(project)?
+    };
+    if let Some(request) = request {
         report.url = Some(request.record().url.clone());
         report.process_id = Some(request.record().process_id);
         // The serving record decides, never the request file: the engine

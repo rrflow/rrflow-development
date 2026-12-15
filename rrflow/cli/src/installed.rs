@@ -113,10 +113,12 @@ pub fn execute(
         ),
         Command::Stop {
             project,
+            every_project,
             wait_ms,
             poll_interval_ms,
         } => stop(
             project,
+            *every_project,
             Duration::from_millis(*wait_ms),
             Duration::from_millis(*poll_interval_ms),
             json,

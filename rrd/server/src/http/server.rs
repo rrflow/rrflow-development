@@ -7,9 +7,16 @@ pub struct RrdHttpServer {
     projects: Arc<ServedProjects>,
     tls: Option<TlsAcceptor>,
     composition: Composition,
-    /// Projects attached while serving arrive here to start their upkeep.
-    attached: tokio::sync::mpsc::UnboundedReceiver<Arc<AppState>>,
-    attach: tokio::sync::mpsc::UnboundedSender<Arc<AppState>>,
+    /// Projects attached or stopped while serving arrive here, to start or
+    /// end their upkeep.
+    changes: tokio::sync::mpsc::UnboundedReceiver<UpkeepChange>,
+    change: tokio::sync::mpsc::UnboundedSender<UpkeepChange>,
+}
+
+/// One project joined or left a server that is serving.
+enum UpkeepChange {
+    Start(Arc<AppState>),
+    End(Arc<AppState>),
 }
 
 /// What every project of one server shares: how it is presented and secured.
@@ -20,13 +27,13 @@ struct Composition {
     jwt_verification_key: Option<RrdJwtVerificationKey>,
 }
 
-/// Attaches one more project to a server that is serving. Take it from the
-/// server before `serve_until` consumes it.
+/// Attaches a project to a server that is serving, or stops one of its
+/// projects. Take it from the server before `serve_until` consumes it.
 #[derive(Clone)]
 pub struct ProjectAttacher {
     projects: Arc<ServedProjects>,
     composition: Composition,
-    attach: tokio::sync::mpsc::UnboundedSender<Arc<AppState>>,
+    change: tokio::sync::mpsc::UnboundedSender<UpkeepChange>,
 }
 
 /// A project checked and ready to be served, not yet reachable.
@@ -78,11 +85,39 @@ impl ProjectAttacher {
         let state = Arc::clone(&prepared.state);
         self.projects
             .attach(prepared.project, prepared.storage_directory, prepared.state)?;
-        self.attach
-            .send(state)
+        self.change
+            .send(UpkeepChange::Start(state))
             .map_err(|_| HttpError::Contract("the server has stopped".into()))
     }
+
+    /// Stops serving one project and closes its engine; the others go on.
+    /// New requests for it are refused at once, its live sockets are closed
+    /// at their next look, and this returns once every request it had
+    /// admitted has ended and the engine has let go of its storage.
+    pub async fn stop(&self, project: &StoreAddress) -> Result<()> {
+        let Some(mut state) = self.projects.withdraw(project) else {
+            return Err(HttpError::Contract(format!(
+                "project {project} is not served"
+            )));
+        };
+        state.stopping.store(true, Ordering::Release);
+        // A server that has stopped has ended every upkeep already.
+        let _ = self.change.send(UpkeepChange::End(Arc::clone(&state)));
+        let state = loop {
+            match Arc::try_unwrap(state) {
+                Ok(state) => break state,
+                Err(held) => state = held,
+            }
+            tokio::time::sleep(STOP_LOOK_INTERVAL).await;
+        };
+        tokio::task::spawn_blocking(move || drop(state))
+            .await
+            .map_err(|error| HttpError::Contract(format!("the engine did not close: {error}")))
+    }
 }
+
+/// How often a project being stopped looks whether its last request ended.
+const STOP_LOOK_INTERVAL: std::time::Duration = std::time::Duration::from_millis(20);
 
 /// In-memory verifier material for RRD-issued HS256 session credentials.
 /// Only its SHA-256 is persisted in the security authority.
@@ -146,6 +181,8 @@ pub(super) struct AppState {
     pub(super) service: RrdEngine,
     pub(super) capabilities: ServiceCapabilities,
     pub(super) jwt_verification_key: Option<RrdJwtVerificationKey>,
+    /// Set when this project alone is being stopped: its live sockets close.
+    pub(super) stopping: std::sync::atomic::AtomicBool,
 }
 
 impl RrdHttpServer {
@@ -293,7 +330,7 @@ impl RrdHttpServer {
             .route(&websocket_endpoint.path, get(websocket_upgrade))
             .fallback(any(dispatch))
             .with_state(Arc::clone(&projects));
-        let (attach, attached) = tokio::sync::mpsc::unbounded_channel();
+        let (change, changes) = tokio::sync::mpsc::unbounded_channel();
         Ok(Self {
             listener,
             app,
@@ -304,17 +341,17 @@ impl RrdHttpServer {
                 tls_enabled,
                 jwt_verification_key,
             },
-            attached,
-            attach,
+            changes,
+            change,
         })
     }
 
-    /// The means to attach one more project while this server serves.
+    /// The means to attach or stop one project while this server serves.
     pub fn attacher(&self) -> ProjectAttacher {
         ProjectAttacher {
             projects: Arc::clone(&self.projects),
             composition: self.composition.clone(),
-            attach: self.attach.clone(),
+            change: self.change.clone(),
         }
     }
 
@@ -341,22 +378,37 @@ impl RrdHttpServer {
         // attunement follower: one project's work never waits on another's.
         let mut upkeep = Vec::new();
         for state in self.projects.states() {
+            let served = Arc::as_ptr(&state) as usize;
             let project: std::pin::Pin<Box<dyn Future<Output = Result<()>> + Send>> =
                 Box::pin(ProjectUpkeep::start(state)?.run());
-            upkeep.push(project);
+            upkeep.push((served, project));
         }
-        let mut attached = self.attached;
+        let mut changes = self.changes;
         let upkeep_failed = std::future::poll_fn(move |context| {
             // A project attached while serving starts its upkeep here, beside
             // the others. The sender lives in every attacher, and one is held
             // by this server's own state, so the channel never closes first.
-            while let std::task::Poll::Ready(Some(state)) = attached.poll_recv(context) {
-                match ProjectUpkeep::start(state) {
-                    Ok(started) => upkeep.push(Box::pin(started.run())),
-                    Err(error) => return std::task::Poll::Ready(Err(error)),
+            while let std::task::Poll::Ready(Some(change)) = changes.poll_recv(context) {
+                match change {
+                    UpkeepChange::Start(state) => {
+                        let served = Arc::as_ptr(&state) as usize;
+                        match ProjectUpkeep::start(state) {
+                            Ok(started) => upkeep.push((served, Box::pin(started.run()))),
+                            Err(error) => return std::task::Poll::Ready(Err(error)),
+                        }
+                    }
+                    UpkeepChange::End(state) => {
+                        let ending = Arc::as_ptr(&state) as usize;
+                        if let Some(at) = upkeep.iter().position(|(served, _)| *served == ending) {
+                            // Ending joins the project's worker threads, so it
+                            // is done where it holds up no other project.
+                            let (_, ended) = upkeep.swap_remove(at);
+                            tokio::task::spawn_blocking(move || drop(ended));
+                        }
+                    }
                 }
             }
-            for project in &mut upkeep {
+            for (_, project) in &mut upkeep {
                 if let std::task::Poll::Ready(result) = project.as_mut().poll(context) {
                     return std::task::Poll::Ready(result);
                 }
@@ -474,7 +526,7 @@ impl ProjectUpkeep {
         })
     }
 
-    /// Runs until it fails; a project's upkeep has no other end.
+    /// Runs until it fails, or is dropped when its project or the server stops.
     async fn run(mut self) -> Result<()> {
         let mut sweep = tokio::time::interval(std::time::Duration::from_secs(1));
         sweep.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
@@ -559,6 +611,7 @@ fn project_state(
         service: engine,
         capabilities,
         jwt_verification_key,
+        stopping: std::sync::atomic::AtomicBool::new(false),
     })
 }
 

@@ -91,10 +91,13 @@ pub enum Command {
         #[arg(long = "test-distribution-executable", hide = true)]
         test_distribution_executable: Option<std::path::PathBuf>,
     },
-    /// Ask the instance serving a project to stop, and wait until it has.
+    /// Stop serving a project, and wait until it has stopped. Other projects the same process serves go on.
     Stop {
         #[arg(long, default_value = ".")]
         project: std::path::PathBuf,
+        /// End the process that serves the project, with every project it serves.
+        #[arg(long)]
+        every_project: bool,
         /// How long to wait for the serving process to withdraw its record.
         #[arg(long, value_name = "MS", default_value_t = rrd_engine::DEFAULT_STOP_WAIT_MS)]
         wait_ms: u64,

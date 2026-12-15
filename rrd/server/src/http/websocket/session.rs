@@ -176,6 +176,10 @@ pub(super) async fn serve_websocket(
                 }
             }
             _ = poll.tick() => {
+                if state.stopping.load(Ordering::Acquire) {
+                    close_socket(&mut socket, close_code::AWAY, "this project stopped being served").await;
+                    return;
+                }
                 if poll_subscriptions(
                     &mut socket,
                     &mut sender,

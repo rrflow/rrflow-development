@@ -15,7 +15,8 @@ use rrd_engine::{InProcessRouter, ProjectRouter, StoreAddress};
 pub use rrd_contract::RRD_PROJECT_HEADER;
 
 pub(super) struct ServedProjects {
-    /// Read by every request and written only when a project is attached.
+    /// Read by every request and written only when a project is attached or
+    /// stopped.
     router: std::sync::RwLock<InProcessRouter<Arc<AppState>>>,
     /// True when every project is served under a name its operator gave.
     /// Only such a server takes another project: one that serves a single
@@ -89,6 +90,20 @@ impl ServedProjects {
                 )),
             )
             .map_err(|refusal| HttpError::Contract(refusal.to_string()))
+    }
+
+    /// Takes a project out of service: from now on a request that names it is
+    /// refused. Requests it already admitted hold its state until they end.
+    pub(super) fn withdraw(&self, project: &StoreAddress) -> Option<Arc<AppState>> {
+        let backend = self
+            .router
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .withdraw(project)?;
+        match backend {
+            rrd_engine::ProjectBackend::InProcess(handle) => Some(Arc::clone(handle.service())),
+            rrd_engine::ProjectBackend::DedicatedProcess(_) => None,
+        }
     }
 
     /// The state of the project a request is for, or the refusal to send.
