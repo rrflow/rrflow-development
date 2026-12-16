@@ -6,7 +6,7 @@
 //! process, and waits for the project's own serving record.
 
 use super::*;
-use rrd_engine::{ProposedAttachment, ServingAttachState, StoreAddress};
+use rrd_engine::{ProposedAttachment, ServingAttachState};
 
 #[derive(Debug, Serialize)]
 struct ProposalReport {
@@ -53,7 +53,11 @@ fn proposal_lines(proposed: &ProposedAttachment) -> String {
     )
 }
 
-pub(super) fn attach(action: &AttachAction, json: bool) -> Result<Execution, BoxError> {
+pub(super) fn attach(
+    action: &AttachAction,
+    json: bool,
+    registry: RegistryOptions<'_>,
+) -> Result<Execution, BoxError> {
     match action {
         AttachAction::Propose {
             project,
@@ -61,10 +65,7 @@ pub(super) fn attach(action: &AttachAction, json: bool) -> Result<Execution, Box
             served_as,
             proposed_by,
         } => {
-            let name = served_as
-                .split_once("::")
-                .and_then(|(namespace, name)| StoreAddress::new(namespace, name).ok())
-                .ok_or("--as is NAMESPACE::PROJECT, each 1 to 64 bytes of lowercase letters, digits, '-' and '_'")?;
+            let name = namespaces::parse_name(served_as)?;
             let proposed = RrdEngine::propose_serving_attach(
                 project,
                 to,
@@ -139,6 +140,7 @@ pub(super) fn attach(action: &AttachAction, json: bool) -> Result<Execution, Box
             Duration::from_millis(*wait_ms),
             Duration::from_millis(*poll_interval_ms),
             json,
+            registry,
         ),
     }
 }
@@ -149,6 +151,7 @@ fn approve(
     wait_limit: Duration,
     poll_interval: Duration,
     json: bool,
+    registry: RegistryOptions<'_>,
 ) -> Result<Execution, BoxError> {
     let locator = RrdEngine::read_project_locator(project)?;
     let mut report = AttachReport {
@@ -164,6 +167,23 @@ fn approve(
         wait_limit_ms: wait_limit.as_millis() as u64,
         poll_interval_ms: poll_interval.as_millis() as u64,
     };
+    // The approval is the operator's, so it is also what keeps the project in
+    // the namespace proposed for it, which has to exist.
+    if let Some(proposed) = RrdEngine::read_attach_proposal(project)?
+        .filter(|proposed| proposed.proposal_sha256 == expect)
+    {
+        let name = namespaces::parse_name(&proposed.proposal.served_as.to_string())?;
+        if let Err(error) = resolve_registry(registry)?.place_project(project, &name) {
+            let reason = error.to_string();
+            let human = format!("RRFlow did not attach this project: {reason}");
+            report.status = "refused";
+            report.reason = Some(reason);
+            return Ok(Execution {
+                text: render(&report, json, human)?,
+                success: false,
+            });
+        }
+    }
     // Timed from the approval, so the figure is what the operator waits.
     let started = Instant::now();
     if let Some(request) = RrdEngine::approve_serving_attach(project, expect)? {

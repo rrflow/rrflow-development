@@ -116,6 +116,11 @@ pub enum Command {
         #[command(subcommand)]
         action: AttachAction,
     },
+    /// Manage the namespaces that group this user's projects.
+    Namespace {
+        #[command(subcommand)]
+        action: NamespaceAction,
+    },
     /// List the projects this user installed or served, with what each project records now.
     Instances,
     /// Authenticate against a running engram and return UI discovery documents.
@@ -202,6 +207,28 @@ pub enum RestoreAction {
         /// Debug-test surrogate for the distribution executable.
         #[arg(long = "test-distribution-executable", hide = true)]
         test_distribution_executable: Option<std::path::PathBuf>,
+    },
+}
+
+#[derive(Subcommand, Debug, Clone)]
+pub enum NamespaceAction {
+    /// List every namespace, empty ones included, with the projects in it.
+    List,
+    /// Create an empty namespace.
+    Create { name: String },
+    /// Drop a namespace that holds no project. No project file is touched.
+    Drop { name: String },
+    /// Keep an installed project in a namespace, under this name.
+    Place {
+        #[arg(long, default_value = ".")]
+        project: std::path::PathBuf,
+        #[arg(long = "as", value_name = "NAMESPACE::PROJECT")]
+        served_as: String,
+    },
+    /// Take a project out of its namespace. The project is not changed.
+    Release {
+        #[arg(long, default_value = ".")]
+        project: std::path::PathBuf,
     },
 }
 
