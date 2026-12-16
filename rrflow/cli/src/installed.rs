@@ -32,9 +32,10 @@ mod attaching;
 mod configuration;
 mod endpoint_credentials;
 mod instances;
+mod namespaces;
 mod serving;
 
-use instances::{instances, stop, update_registry, RegistryUpdate};
+use instances::{instances, resolve_registry, stop, update_registry, RegistryUpdate};
 use serving::serve;
 
 #[derive(Debug, Serialize)]
@@ -123,7 +124,8 @@ pub fn execute(
             Duration::from_millis(*poll_interval_ms),
             json,
         ),
-        Command::Attach { action } => attaching::attach(action, json),
+        Command::Attach { action } => attaching::attach(action, json, instance_registry),
+        Command::Namespace { action } => namespaces::namespace(action, json, instance_registry),
         Command::Instances => instances(json, instance_registry),
         Command::Ready {
             project,

@@ -30,6 +30,10 @@ use std::ffi::OsString;
 use std::fs::{File, TryLockError};
 use std::time::Duration;
 
+mod namespaces;
+
+pub use namespaces::{NamespaceListing, PlacedProject, PlacedProjectStatus};
+
 /// Names the registry directory when no explicit override is given. The
 /// `rrflow` command's `--instance-registry` flag takes precedence over it.
 pub const INSTANCE_REGISTRY_ENVIRONMENT: &str = "RRFLOW_INSTANCE_REGISTRY";
@@ -321,21 +325,7 @@ impl InstanceRegistry {
             ));
         }
         let name = entry_file_name(entry);
-        let path = directory.join(&name);
-        let temporary = directory.join(format!(".{name}.pending"));
-        // Writers hold the lock, so a pending file found now was left by a
-        // writer that died before it could move its entry into place.
-        match temporary.remove_file() {
-            Ok(()) => {}
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-            Err(error) => return Err(storage(error)),
-        }
-        let published =
-            write_private_anchored(&temporary, &bytes).and_then(|()| temporary.rename_to(&path));
-        if published.is_err() {
-            let _ = temporary.remove_file();
-        }
-        published.map_err(storage)?;
+        write_whole(&directory, &name, &bytes)?;
         // Read under the same lock, so the answer is what this write left. The
         // entry is written; a directory that cannot be read back now is not a
         // failed write, and the listing reports shared identities as well.
@@ -434,6 +424,25 @@ impl InstanceRegistry {
             Err(error) => Err(storage(error)),
         }
     }
+}
+
+/// Writes one private file beside its final name and moves it into place. The
+/// caller holds the registry lock, so a pending file found now was left by a
+/// writer that died before it could move its own.
+fn write_whole(directory: &AnchoredPath, name: &str, bytes: &[u8]) -> Result<()> {
+    let path = directory.join(name);
+    let temporary = directory.join(format!(".{name}.pending"));
+    match temporary.remove_file() {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(storage(error)),
+    }
+    let published =
+        write_private_anchored(&temporary, bytes).and_then(|()| temporary.rename_to(&path));
+    if published.is_err() {
+        let _ = temporary.remove_file();
+    }
+    published.map_err(storage)
 }
 
 /// Opens the retained empty lock file, creating it only for a writer. It is

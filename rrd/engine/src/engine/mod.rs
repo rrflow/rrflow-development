@@ -180,8 +180,9 @@ pub use installation::{
 pub use instance::RrdEngine;
 pub use instance_registry::{
     InstanceRegistration, InstanceRegistry, InstanceRegistryEntry, InstanceRegistryListing,
-    InstanceStatus, UnreadableInstanceEntry, DEFAULT_INSTANCE_REGISTRY_LOCK_WAIT_MS,
-    INSTANCE_REGISTRY_ENVIRONMENT, INSTANCE_REGISTRY_LOCK_WAIT_ENVIRONMENT,
+    InstanceStatus, NamespaceListing, PlacedProject, PlacedProjectStatus, UnreadableInstanceEntry,
+    DEFAULT_INSTANCE_REGISTRY_LOCK_WAIT_MS, INSTANCE_REGISTRY_ENVIRONMENT,
+    INSTANCE_REGISTRY_LOCK_WAIT_ENVIRONMENT,
 };
 pub use invocation::{
     AuthorizedInvocation, Invocation, InvocationCompletion, InvocationCredential, RrdOperation,

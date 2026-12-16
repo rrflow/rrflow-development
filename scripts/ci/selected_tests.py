@@ -30,6 +30,7 @@ LIFECYCLE_CASES = frozenset({
     "instances::one_serve_process_serves_two_named_projects_and_stops_each_alone",
     "instances::a_proposed_project_is_attached_to_a_running_process_only_once_approved",
     "instances::a_process_that_serves_one_unnamed_project_takes_no_attachment",
+    "instances::a_namespace_is_created_listed_served_and_dropped_only_when_empty",
     "instances::install_and_serve_succeed_and_say_why_when_the_registry_cannot_be_written",
     "instances::a_held_registry_lock_never_hangs_install_serve_stop_or_the_listing",
     "instances::concurrent_installs_register_every_instance_in_one_registry",

@@ -191,6 +191,10 @@ fn one_serve_process_serves_two_named_projects_and_stops_each_alone() {
         );
     }
 
+    for name in ["lab", "archive"] {
+        let (output, _) = namespace(registry, &["create", name], &mut captured);
+        assert_success(&output, "create a namespace");
+    }
     let (mut served, address) = RunningEngine::start_named(
         &[("lab::alpha", &alpha.project), ("lab::beta", &beta.project)],
         &mut captured,
@@ -343,6 +347,7 @@ fn one_serve_process_serves_two_named_projects_and_stops_each_alone() {
 
     // It can join the same process again, under another name.
     let (output, proposed) = attach(
+        registry,
         &[
             "propose",
             "--project",
@@ -358,6 +363,7 @@ fn one_serve_process_serves_two_named_projects_and_stops_each_alone() {
     );
     assert_success(&output, "propose beta again");
     let (output, attached) = attach(
+        registry,
         &[
             "approve",
             "--project",
@@ -397,8 +403,8 @@ fn one_serve_process_serves_two_named_projects_and_stops_each_alone() {
     }
 }
 
-fn attach(args: &[&str], captured: &mut Vec<u8>) -> (Output, serde_json::Value) {
-    let mut all = vec!["--json", "attach"];
+fn attach(registry: &str, args: &[&str], captured: &mut Vec<u8>) -> (Output, serde_json::Value) {
+    let mut all = vec!["--json", "--instance-registry", registry, "attach"];
     all.extend_from_slice(args);
     let output = invoke(&all);
     capture_output(&output, captured);
@@ -431,6 +437,7 @@ fn a_proposed_project_is_attached_to_a_running_process_only_once_approved() {
 
     // A proposal needs a target that is an installed project, and a name.
     let (output, _) = attach(
+        registry,
         &[
             "propose",
             "--project",
@@ -446,6 +453,10 @@ fn a_proposed_project_is_attached_to_a_running_process_only_once_approved() {
     );
     assert!(!output.status.success(), "a malformed name is refused");
 
+    for name in ["lab", "archive"] {
+        let (output, _) = namespace(registry, &["create", name], &mut captured);
+        assert_success(&output, "create a namespace");
+    }
     let (mut served, address) = RunningEngine::start_named(
         &[("lab::alpha", &alpha.project)],
         &mut captured,
@@ -456,6 +467,7 @@ fn a_proposed_project_is_attached_to_a_running_process_only_once_approved() {
 
     // Nothing is waiting, so there is nothing to approve.
     let (output, _) = attach(
+        registry,
         &[
             "approve",
             "--project",
@@ -472,6 +484,7 @@ fn a_proposed_project_is_attached_to_a_running_process_only_once_approved() {
 
     // An AI proposes. The proposal is recorded and nothing is attached.
     let (output, proposed) = attach(
+        registry,
         &[
             "propose",
             "--project",
@@ -499,7 +512,11 @@ fn a_proposed_project_is_attached_to_a_running_process_only_once_approved() {
     );
     let digest = proposed["proposal_sha256"].as_str().unwrap().to_owned();
     assert_eq!(digest.len(), 64);
-    let (output, status) = attach(&["status", "--project", beta.project_arg()], &mut captured);
+    let (output, status) = attach(
+        registry,
+        &["status", "--project", beta.project_arg()],
+        &mut captured,
+    );
     assert_success(&output, "show the waiting proposal");
     assert_eq!(status["proposal_sha256"], digest.as_str());
     // The serving process looks several times in this second and must not act.
@@ -509,6 +526,7 @@ fn a_proposed_project_is_attached_to_a_running_process_only_once_approved() {
 
     // An approval of something other than the waiting proposal is refused.
     let (output, _) = attach(
+        registry,
         &[
             "approve",
             "--project",
@@ -526,6 +544,7 @@ fn a_proposed_project_is_attached_to_a_running_process_only_once_approved() {
 
     // The operator approves the proposal read, and the process attaches it.
     let (output, report) = attach(
+        registry,
         &[
             "approve",
             "--project",
@@ -565,7 +584,11 @@ fn a_proposed_project_is_attached_to_a_running_process_only_once_approved() {
         );
     }
     // The proposal and its approval have done their work.
-    let (_, status) = attach(&["status", "--project", beta.project_arg()], &mut captured);
+    let (_, status) = attach(
+        registry,
+        &["status", "--project", beta.project_arg()],
+        &mut captured,
+    );
     assert_eq!(status["status"], "none");
     assert!(!beta.project.join(".rrflow/attach-request.json").exists());
     assert!(!alpha.project.join(".rrflow/attach-pointer.json").exists());
@@ -573,6 +596,7 @@ fn a_proposed_project_is_attached_to_a_running_process_only_once_approved() {
     // A name the process already serves is refused, with the reason, and the
     // refused project is not served. A rejected proposal is removed.
     let (output, proposed) = attach(
+        registry,
         &[
             "propose",
             "--project",
@@ -589,6 +613,7 @@ fn a_proposed_project_is_attached_to_a_running_process_only_once_approved() {
     assert_success(&output, "propose a name already served");
     let taken = proposed["proposal_sha256"].as_str().unwrap().to_owned();
     let (output, report) = attach(
+        registry,
         &[
             "approve",
             "--project",
@@ -604,12 +629,13 @@ fn a_proposed_project_is_attached_to_a_running_process_only_once_approved() {
         report["reason"]
             .as_str()
             .unwrap()
-            .contains("already served"),
+            .contains("lab::beta is already the project at"),
         "{report}"
     );
     assert_eq!(served_record(&gamma), None);
     assert!(!alpha.project.join(".rrflow/attach-pointer.json").exists());
     let (output, rejected) = attach(
+        registry,
         &[
             "reject",
             "--project",
@@ -621,7 +647,11 @@ fn a_proposed_project_is_attached_to_a_running_process_only_once_approved() {
     );
     assert_success(&output, "reject the refused proposal");
     assert_eq!(rejected["status"], "rejected");
-    let (_, status) = attach(&["status", "--project", gamma.project_arg()], &mut captured);
+    let (_, status) = attach(
+        registry,
+        &["status", "--project", gamma.project_arg()],
+        &mut captured,
+    );
     assert_eq!(status["status"], "none");
 
     // Asked for every project, one stop ends the process with them all.
@@ -656,7 +686,10 @@ fn a_process_that_serves_one_unnamed_project_takes_no_attachment() {
     let (mut served, _) = RunningEngine::start_with(&alpha.project, &mut captured, |command| {
         command.env("RRFLOW_INSTANCE_REGISTRY", registry);
     });
+    let (output, _) = namespace(registry, &["create", "lab"], &mut captured);
+    assert_success(&output, "create a namespace");
     let (output, proposed) = attach(
+        registry,
         &[
             "propose",
             "--project",
@@ -673,6 +706,7 @@ fn a_process_that_serves_one_unnamed_project_takes_no_attachment() {
     assert_success(&output, "propose");
     let digest = proposed["proposal_sha256"].as_str().unwrap();
     let (output, _) = attach(
+        registry,
         &[
             "approve",
             "--project",
@@ -1251,4 +1285,164 @@ fn concurrent_installs_register_every_instance_in_one_registry() {
         INSTALLERS + 1,
         "one entry for each instance and the lock, and no file left pending: {names:?}"
     );
+}
+
+fn namespace(registry: &str, args: &[&str], captured: &mut Vec<u8>) -> (Output, serde_json::Value) {
+    let mut all = vec!["--json", "--instance-registry", registry, "namespace"];
+    all.extend_from_slice(args);
+    let output = invoke(&all);
+    capture_output(&output, captured);
+    let report = serde_json::from_slice(&output.stdout).unwrap_or(serde_json::Value::Null);
+    (output, report)
+}
+
+/// A namespace exists because the operator created it. Projects are kept in
+/// it, served under it, and moved out of it before it can be dropped.
+#[test]
+fn a_namespace_is_created_listed_served_and_dropped_only_when_empty() {
+    let root = tempfile::tempdir().unwrap();
+    let registry_path = root.path().join("state").join("instances");
+    let registry = registry_path.to_str().unwrap();
+    let mut captured = Vec::new();
+    let alpha = plan_project(root.path(), "alpha");
+    let beta = plan_project(root.path(), "beta");
+    for installed in [&alpha, &beta] {
+        let applied = apply(installed, registry, false);
+        capture_output(&applied, &mut captured);
+        assert_success(&applied, "install apply");
+    }
+    let mut run = |args: &[&str]| {
+        let (output, report) = namespace(registry, args, &mut captured);
+        let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+        (output.status.success(), report, stderr)
+    };
+    let listed = |report: &serde_json::Value| -> Vec<(String, Vec<String>)> {
+        report["namespaces"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|namespace| {
+                let projects = namespace["projects"].as_array().unwrap();
+                (
+                    namespace["name"].as_str().unwrap().to_owned(),
+                    projects
+                        .iter()
+                        .map(|project| project["served_as"].as_str().unwrap().to_owned())
+                        .collect(),
+                )
+            })
+            .collect()
+    };
+
+    // Nothing exists until it is created, and listing creates nothing.
+    assert_eq!(listed(&run(&["list"]).1), []);
+    let place = |project: &Installed, name: &str| -> [String; 5] {
+        ["place", "--project", project.project_arg(), "--as", name].map(str::to_owned)
+    };
+    let (done, _, why) = run(&place(&alpha, "work::alpha").each_ref().map(String::as_str));
+    assert!(
+        !done && why.contains("namespace work does not exist"),
+        "{why}"
+    );
+    let refused = invoke(&[
+        "--instance-registry",
+        registry,
+        "serve",
+        "--project",
+        &format!("work::alpha={}", alpha.project_arg()),
+        "--bind",
+        "127.0.0.1:0",
+    ]);
+    assert!(
+        !refused.status.success(),
+        "an unknown namespace is not served"
+    );
+    assert!(String::from_utf8_lossy(&refused.stderr).contains("namespace work does not exist"));
+    assert_eq!(
+        RrdEngine::read_serving_record(&alpha.project).unwrap(),
+        None
+    );
+
+    for name in ["work", "home"] {
+        assert!(run(&["create", name]).0);
+    }
+    assert!(run(&["create", "work"]).2.contains("already exists"));
+    assert!(!run(&["create", "Not A Name"]).0);
+    // Empty namespaces are kept and listed, in name order.
+    assert_eq!(
+        listed(&run(&["list"]).1),
+        [("home".into(), vec![]), ("work".into(), vec![])]
+    );
+
+    // Serving a project keeps it where it is served.
+    let mut engine_output = Vec::new();
+    let (mut served, address) = RunningEngine::start_named(
+        &[("work::alpha", &alpha.project)],
+        &mut engine_output,
+        |command| {
+            command.env("RRFLOW_INSTANCE_REGISTRY", registry);
+        },
+    );
+    assert!(run(&place(&beta, "work::beta").each_ref().map(String::as_str)).0);
+    let (_, report, _) = run(&["list"]);
+    assert_eq!(
+        listed(&report),
+        [
+            ("home".into(), vec![]),
+            (
+                "work".into(),
+                vec!["work::alpha".into(), "work::beta".into()]
+            )
+        ]
+    );
+    let projects = &report["namespaces"][1]["projects"];
+    assert_eq!(projects[0]["endpoint"], format!("http://{address}"));
+    assert_eq!(projects[0]["process_id"], served.child.id());
+    assert_eq!(projects[1]["endpoint"], serde_json::Value::Null);
+
+    // A name is one project's, a served project does not move, and a
+    // namespace that holds a project is not dropped.
+    let (done, _, why) = run(&place(&beta, "work::alpha").each_ref().map(String::as_str));
+    assert!(!done && why.contains("already the project at"), "{why}");
+    let (done, _, why) = run(&place(&alpha, "home::alpha").each_ref().map(String::as_str));
+    assert!(
+        !done && why.contains("being served as work::alpha"),
+        "{why}"
+    );
+    let (done, _, why) = run(&["drop", "work"]);
+    assert!(!done && why.contains("holds work::alpha"), "{why}");
+
+    let mut stopped = Vec::new();
+    let (output, _) = stop(alpha.project_arg(), &[], &mut stopped);
+    assert_success(&output, "stop the served project");
+    served.finish_stopped(&mut stopped);
+
+    // Stopped, it moves; a project whose folder is gone can still be released.
+    assert!(run(&place(&alpha, "home::alpha").each_ref().map(String::as_str)).0);
+    let gone = canonical(&beta.project);
+    std::fs::remove_dir_all(&beta.project).unwrap();
+    let (_, report, _) = run(&["list"]);
+    assert_eq!(
+        report["namespaces"][1]["projects"][0]["project_present"],
+        false
+    );
+    let (done, report, _) = run(&["release", "--project", &gone]);
+    assert!(done);
+    assert_eq!(report["served_as"], "work::beta");
+    assert!(run(&["drop", "work"]).0);
+    assert!(run(&["drop", "work"]).2.contains("does not exist"));
+    assert_eq!(
+        listed(&run(&["list"]).1),
+        [("home".into(), vec!["home::alpha".into()])]
+    );
+    // Nothing of the project went with the namespace it left.
+    assert!(alpha.project.join(".rrflow/config.toml").is_file());
+
+    // The record is authority: one that is damaged is an error, not an empty
+    // list, and it is not written over.
+    let record = registry_path.join(".namespaces.json");
+    std::fs::write(&record, "{").unwrap();
+    assert!(run(&["list"]).2.contains("malformed"));
+    assert!(!run(&["create", "other"]).0);
+    assert_eq!(std::fs::read_to_string(&record).unwrap(), "{");
 }

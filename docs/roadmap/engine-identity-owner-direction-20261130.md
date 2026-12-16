@@ -829,7 +829,39 @@ When the next subject, the rest of rrflowQL, was named, the owner wrote:
 | "HAVING THE MAIN SYSTEM RUNNING" | Connectome started one engine for each project | One engine serves them; projects join and leave it while it runs, which needed a stop that ends one project alone |
 | "SO I CAN HAVE DIFFERENT INSTANCES" | Read by the session, not said by the owner: an instance is one project's engine data, and a person may also want a separate process | Each project is its own instance in the shared engine, and one can be given an engine process of its own |
 
+### The owner's direction of 2026-12-16: rewrite the inherited code in whole blocks, commit finished work, no UI regression
+
+Asked who administers namespaces, the owner answered that it "SHOULD BE WELL … ESTABLISHED ALREADY". It was: the hierarchy on 2026-12-03 and 2026-12-04, and the local operator acting through files with no new credential on 2026-12-10. The question should not have been put. Then:
+
+> REWRITE EXISTING IF NECESSARY GET THE […] SURREAL CODE IN CONNECTOME PROPERLY […] AUTHORED SO CONNECTOME CAN DRIVE IT AS NATIVE RRFLOW
+
+> STOP […] COMMITTING CODE UNTIL YOU ACTUALLY […] HAVE IT […] DONE
+
+> STOP […] REGRESSING MY […] UI
+
+> I DO NOT WANT IT RUSHED I WANT IT RIGHT
+
+| The owner's words | What it settles |
+|---|---|
+| "REWRITE EXISTING IF NECESSARY" | An inherited screen is replaced whole, with its behavior kept and its defects fixed, and not extended |
+| "STOP COMMITTING CODE UNTIL YOU ACTUALLY HAVE IT DONE" | A block is committed, pushed and sent through CI once, when it works in the real application. This replaces, for work in progress, the 2026-11-16 rule that nothing is held outside a branch with an open pull request; the work stays on a named branch and is never stashed |
+| "STOP REGRESSING MY UI" | A rewritten screen is looked at in the running application before it is called done |
+
+Later the same day, after the first rewritten block:
+
+> get this built get this moving forward and stop wasting my time with half implemented features properly get this code finished to commit and stop opening new PRs until you ensure all previous are properly merged.  Then resume getting rrflow natively supporting all the remaining code in connectome and ensuring my that UI is properly back to its colors and qualityt which then needed to properly be split into taxonomy for clear UI that is tab navigated, or properly tooltips or popup modals but what you have right now is kind of useless
+
+> I would absolutely consider this a regression from the surrealDB
+
+| The owner's words | What it settles |
+|---|---|
+| "stop opening new PRs until you ensure all previous are properly merged" | One pull request is open at a time across both repositories; the next is opened after the last has merged |
+| "back to its colors and quality" and "a regression from the surrealDB" | The inherited client is the bar for Connectome's layout, density and colour. A rewritten screen is compared with the capture of the original (`connectome/tests/visual/baseline/inherited`), not only with the version before it |
+| "split into taxonomy for clear UI that is tab navigated, or properly tooltips or popup modals" | Views are grouped by subject and reached by tabs; explanation goes into tooltips and dialogs, not into paragraphs on the page |
+
 ## Records changed with this record
+
+- Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
 
 - Thirty-second change, 2026-12-15: one main engine with projects in namespaces comes before the next subject of the conversion plan. [Server](../reference/protocol/server.md), the [installed lifecycle](../reference/deployment/installed-lifecycle.md) and [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md) say that one project is stopped alone.
 - Thirty-first change, 2026-12-13: a subject is built whole and the next one started before a gate run is waited on. The [rrflowQL component page](../reference/components/rrflowql.md), the [query reference](../reference/query/multi-model.md), the [capability coverage record](../reference/components/capability-coverage.json) and the [conversion plan](connectome-conversion-engine-packages-engineering-plan.md) record what rrflowQL now takes; [POAM-104](../poam/rrflow-1.0-alpha/poam-104.md) records what it still does not.

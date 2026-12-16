@@ -62,6 +62,19 @@ pub(super) fn serve(
             .collect()
     };
     ServedProjectArgument::check(&arguments)?;
+    // A named project is served only in a namespace that exists, and is kept
+    // there from now on.
+    if arguments
+        .iter()
+        .any(|argument| argument.served_as.is_some())
+    {
+        let namespaces = resolve_registry(instance_registry)?;
+        for argument in &arguments {
+            if let Some(name) = &argument.served_as {
+                namespaces.place_project(&argument.path, name)?;
+            }
+        }
+    }
     let executable = distribution_executable_path(test_distribution_executable)?;
     // Everything that can fail without an engine is done before a serving
     // record exists, so that failure leaves none behind.

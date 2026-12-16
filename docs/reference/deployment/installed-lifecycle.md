@@ -67,6 +67,11 @@ rrflow attach propose --project <root> --to <served-root> --as <namespace>::<pro
 rrflow attach status  --project <root>
 rrflow attach approve --project <root> --expect <sha256> [--wait-ms <ms>] [--poll-interval-ms <ms>]
 rrflow attach reject  --project <root> --expect <sha256>
+rrflow namespace list
+rrflow namespace create  <namespace>
+rrflow namespace drop    <namespace>
+rrflow namespace place   --project <root> --as <namespace>::<project>
+rrflow namespace release --project <root>
 rrflow instances
 rrflow ready          --project <root> [--served-as <namespace>::<project>] [endpoint options]
 rrflow verify         --project <root> --level quick|full
@@ -988,6 +993,20 @@ Connectome can find them.
   read, or one whose lock is held or absent, is still listed;
   `read_without_lock` then gives the reason. A registry directory that cannot
   be read at all is an error with exit code 1.
+- **Namespaces.** The registry directory also holds one private file,
+  `.namespaces.json`: the namespaces the operator created and the project kept
+  in each. `rrflow namespace` reads and changes it under the registry's lock,
+  so whoever may write that directory administers the namespaces, with no
+  credential and nothing over the network. A namespace exists, with or without
+  projects, because it was created. `rrflow serve` with a name and
+  `rrflow attach approve` refuse a namespace that does not exist, and keep the
+  project under the name they serve it as. A name is one project's. A project
+  is not moved or released while its serving record is published, and a
+  namespace that holds a project is not dropped. Dropping and releasing touch
+  no project file, and a project whose folder is gone can still be released by
+  its path. Unlike the entries this file is authority: when it cannot be read,
+  every operation on it fails and nothing is written over it. The internal
+  `rrd-server` executable does not read it.
 - **Not yet covered.** Nothing removes an entry. `rrflow uninstall`
   ([D-11](../../roadmap/rrflow-1.0/gate-d.md)) owns removing the entry with
   the rest of an installation. An instance the local process driver starts is
