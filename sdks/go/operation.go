@@ -193,7 +193,8 @@ func makeContext(options RequestOptions, endpoint Endpoint) (*requestEnvelopeCon
 }
 
 func defaultResource(instance string, parameters map[string]string) ([]ResourceSegment, error) {
-	segments := make([]ResourceSegment, 0, 2)
+	// The instance comes first: a grant covers the paths that begin with it.
+	segments := []ResourceSegment{{Kind: "instance", ID: instance}}
 	if engram := parameters["engram"]; engram != "" {
 		identifier, err := canonical(engram, "engram")
 		if err != nil {
@@ -201,7 +202,7 @@ func defaultResource(instance string, parameters map[string]string) ([]ResourceS
 		}
 		segments = append(segments, ResourceSegment{Kind: "engram", ID: identifier})
 	}
-	return append(segments, ResourceSegment{Kind: "instance", ID: instance}), nil
+	return segments, nil
 }
 
 func validateResource(segments []ResourceSegment) ([]ResourceSegment, error) {

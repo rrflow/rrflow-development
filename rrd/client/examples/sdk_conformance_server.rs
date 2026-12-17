@@ -243,12 +243,6 @@ fn seed_security(
             corpus.identity.instance.as_str(),
         )?],
     };
-    let engram_resource = ResourcePath {
-        segments: vec![ResourceId::new(
-            ResourceKind::Engram,
-            corpus.identity.engram.as_str(),
-        )?],
-    };
     let actions = [
         SecurityAction::SessionCreate,
         SecurityAction::SessionRenew,
@@ -269,7 +263,7 @@ fn seed_security(
         SecurityAction::BackupList,
         SecurityAction::EngramRead,
     ];
-    let mut grants = actions
+    let grants = actions
         .into_iter()
         .map(|action| ResourceGrant {
             action,
@@ -277,11 +271,6 @@ fn seed_security(
             data_policy: None,
         })
         .collect::<Vec<_>>();
-    grants.push(ResourceGrant {
-        action: SecurityAction::EngramRead,
-        resource_prefix: engram_resource,
-        data_policy: None,
-    });
     let principal = Principal {
         id: corpus.identity.principal.clone(),
         kind: PrincipalKind::Service,
