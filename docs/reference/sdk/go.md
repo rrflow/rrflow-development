@@ -113,7 +113,7 @@ The current `endpoints_gen.go` contains:
   `7efde511a5ba3b1cad630d2c63c473a966fb871182c8bd3a5fb85c3673924a11`.
 
 That audit describes an earlier projection. The current generated OpenAPI
-SHA-256 is `32122856e5b9a162f71ec05bbd6e5a15c8a7b53d14e3db3225a6cf2927ad39fa`.
+SHA-256 is `46e1823299e095d2ae0791702381cf7eab5bfeb08578c4a9a090fa67fa15a74c`.
 
 It does not generate request/result/error types, path-parameter sets, security
 actions, exact success statuses, media types, causal identity rules,

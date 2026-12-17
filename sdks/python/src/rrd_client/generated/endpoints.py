@@ -1,9 +1,9 @@
 # Generated from rrd-contract; do not edit.
-# OpenAPI SHA-256: 32122856e5b9a162f71ec05bbd6e5a15c8a7b53d14e3db3225a6cf2927ad39fa
+# OpenAPI SHA-256: 46e1823299e095d2ae0791702381cf7eab5bfeb08578c4a9a090fa67fa15a74c
 from typing import Final, Literal, TypedDict
 
 ENDPOINT_OPENAPI_DOCUMENT_SHA256: Final[str] = (
-    "32122856e5b9a162f71ec05bbd6e5a15c8a7b53d14e3db3225a6cf2927ad39fa"
+    "46e1823299e095d2ae0791702381cf7eab5bfeb08578c4a9a090fa67fa15a74c"
 )
 
 OperationId = Literal[
@@ -48,6 +48,7 @@ OperationId = Literal[
     "function-catalogue-read",
     "function-catalogue-replace",
     "function-execute",
+    "function-lineage-read",
     "function-runtime-read",
     "health-live",
     "health-ready",
@@ -359,6 +360,12 @@ ENDPOINTS: Final[dict[OperationId, Endpoint]] = {
         "method": "POST",
         "mutation": True,
         "path": "/v1/functions/execute",
+    },
+    "function-lineage-read": {
+        "authentication": "session_bearer",
+        "method": "POST",
+        "mutation": False,
+        "path": "/v1/functions/lineage/read",
     },
     "function-runtime-read": {
         "authentication": "session_bearer",

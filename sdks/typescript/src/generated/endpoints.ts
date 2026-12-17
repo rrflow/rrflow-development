@@ -1,6 +1,6 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: 32122856e5b9a162f71ec05bbd6e5a15c8a7b53d14e3db3225a6cf2927ad39fa
-export const ENDPOINT_OPENAPI_DOCUMENT_SHA256 = "32122856e5b9a162f71ec05bbd6e5a15c8a7b53d14e3db3225a6cf2927ad39fa" as const;
+// OpenAPI SHA-256: 46e1823299e095d2ae0791702381cf7eab5bfeb08578c4a9a090fa67fa15a74c
+export const ENDPOINT_OPENAPI_DOCUMENT_SHA256 = "46e1823299e095d2ae0791702381cf7eab5bfeb08578c4a9a090fa67fa15a74c" as const;
 
 export const endpoints = {
   "access-apply": {
@@ -254,6 +254,12 @@ export const endpoints = {
     "path": "/v1/functions/execute",
     "authentication": "session_bearer",
     "mutation": true
+  },
+  "function-lineage-read": {
+    "method": "POST",
+    "path": "/v1/functions/lineage/read",
+    "authentication": "session_bearer",
+    "mutation": false
   },
   "function-runtime-read": {
     "method": "POST",

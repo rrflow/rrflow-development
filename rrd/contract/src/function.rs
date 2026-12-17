@@ -9,11 +9,13 @@ use std::collections::{BTreeMap, BTreeSet};
 mod binding;
 mod catalogue;
 mod definition;
+mod lineage;
 mod validation;
 
 pub use binding::*;
 pub use catalogue::*;
 pub use definition::*;
+pub use lineage::*;
 pub use validation::*;
 
 #[cfg(test)]

@@ -147,14 +147,14 @@ pub use flight::{
 pub use function::{
     validate_function_value, ExecuteFunction, FunctionArtifact, FunctionArtifactMediaType,
     FunctionCapability, FunctionCatalogue, FunctionDefinition, FunctionExecutionResult,
-    FunctionInvocationProposal, FunctionInvocationReceipt, FunctionLimits, FunctionRuntime,
-    FunctionRuntimeCatalogue, FunctionRuntimeDescriptor, FunctionRuntimeKind, FunctionValueSchema,
-    FunctionValueShape, ListFunctionCatalogue, ListFunctionRuntimes, ReplaceFunctionCatalogue,
+    FunctionInvocationProposal, FunctionInvocationReceipt, FunctionLimits, FunctionLineage,
+    FunctionLineageHead, FunctionRuntime, FunctionRuntimeCatalogue, FunctionRuntimeDescriptor,
+    FunctionRuntimeKind, FunctionValueSchema, FunctionValueShape, ListFunctionCatalogue,
+    ListFunctionRuntimes, ReadFunctionLineage, ReplaceFunctionCatalogue,
     TransactionFunctionBinding, TransactionFunctionEffect, TransactionMutationKind, WebAssemblyAbi,
     FUNCTION_CONTRACT_VERSION, MAX_FUNCTIONS_PER_CATALOGUE, MAX_FUNCTION_CATALOGUE_ENCODED_BYTES,
     MAX_FUNCTION_DESCRIPTION_BYTES, MAX_FUNCTION_INPUT_BYTES, MAX_FUNCTION_JSON_SAFE_INTEGER,
     MAX_FUNCTION_OUTPUT_BYTES, MAX_FUNCTION_SOURCE_BYTES, MAX_FUNCTION_WASM_BYTES,
-    MAX_TRANSACTION_FUNCTION_BINDINGS_PER_CATALOGUE,
 };
 pub use inference::{
     EmbedAndSearchVectors, EmbedAndSearchVectorsResult, EmbeddingBackendSnapshot,

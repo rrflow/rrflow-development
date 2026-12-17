@@ -326,3 +326,35 @@ fn a_description_is_part_of_the_definition_and_bounded() {
         assert!(with(refused).validate().is_err(), "{refused:?}");
     }
 }
+
+#[test]
+fn a_lineage_read_names_something_and_is_answered_for_nothing_else() {
+    let id = |name: &str| CanonicalId::new(name).unwrap();
+    let request = ReadFunctionLineage {
+        functions: BTreeSet::from([id("double")]),
+        transaction_bindings: BTreeSet::new(),
+    };
+    request.validate().unwrap();
+    let nothing = ReadFunctionLineage {
+        functions: BTreeSet::new(),
+        transaction_bindings: BTreeSet::new(),
+    };
+    assert!(nothing.validate().is_err());
+
+    let answer = |name: &str, revision, sha256: String| FunctionLineage {
+        catalogue_revision: 3,
+        functions: BTreeMap::from([(id(name), FunctionLineageHead { revision, sha256 })]),
+        transaction_bindings: BTreeMap::new(),
+    };
+    let digest = sha256(b"a definition");
+    answer("double", 1, digest.clone())
+        .validate(&request)
+        .unwrap();
+    for refused in [
+        answer("other", 1, digest.clone()),
+        answer("double", 0, digest),
+        answer("double", 1, "not a digest".into()),
+    ] {
+        assert!(refused.validate(&request).is_err(), "{refused:?}");
+    }
+}

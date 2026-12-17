@@ -8,6 +8,7 @@
 mod catalogue;
 mod execution;
 mod javascript;
+mod lineage;
 mod query_call;
 pub(in crate::engine) mod runtime_profile;
 mod transaction_binding;

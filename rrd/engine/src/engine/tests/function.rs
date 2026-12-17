@@ -4,9 +4,10 @@ use base64::Engine as _;
 use rrd_contract::{
     DataReference, DataSchema, ExecuteFunction, FunctionArtifact, FunctionArtifactMediaType,
     FunctionCapability, FunctionCatalogue, FunctionDefinition, FunctionInvocationReceipt,
-    FunctionLimits, FunctionRuntime, FunctionRuntimeKind, FunctionValueSchema, FunctionValueShape,
-    QueryValue, ReadDataSnapshot, ReplaceFunctionCatalogue, TransactionFunctionBinding,
-    TransactionFunctionEffect, TransactionMutationKind, WebAssemblyAbi, FUNCTION_CONTRACT_VERSION,
+    FunctionLimits, FunctionLineageHead, FunctionRuntime, FunctionRuntimeKind, FunctionValueSchema,
+    FunctionValueShape, QueryValue, ReadDataSnapshot, ReadFunctionLineage,
+    ReplaceFunctionCatalogue, TransactionFunctionBinding, TransactionFunctionEffect,
+    TransactionMutationKind, WebAssemblyAbi, FUNCTION_CONTRACT_VERSION,
     MAX_FUNCTION_CATALOGUE_ENCODED_BYTES, MAX_FUNCTION_DESCRIPTION_BYTES, MAX_FUNCTION_WASM_BYTES,
 };
 use rrflow_core::{DataTransaction, ScopeId};

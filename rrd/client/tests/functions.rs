@@ -2,14 +2,15 @@
 //! Uses only this test's temporary installed engram; nothing outside it is called.
 
 use rrd_client::operations::{
-    FunctionCatalogueRead, FunctionCatalogueReplace, FunctionExecute, FunctionRuntimeRead,
+    FunctionCatalogueRead, FunctionCatalogueReplace, FunctionExecute, FunctionLineageRead,
+    FunctionRuntimeRead,
 };
 use rrd_client::{ClientConfig, Error, RequestOptions, RrdClient, Session};
 use rrd_contract::{
     CanonicalId, CreateSession, ErrorCode, ExecuteFunction, FunctionCatalogue,
     InstallationManagedPathKind, InstallationTargetKind, ListFunctionCatalogue,
-    ListFunctionRuntimes, QueryValue, ReplaceFunctionCatalogue, ResourceId, ResourceKind,
-    ResourcePath, SessionLimits,
+    ListFunctionRuntimes, QueryValue, ReadFunctionLineage, ReplaceFunctionCatalogue, ResourceId,
+    ResourceKind, ResourcePath, SessionLimits,
 };
 use rrd_engine::RrdEngine;
 use rrd_server::RrdHttpServer;
@@ -202,7 +203,7 @@ async fn a_function_is_published_read_and_run_through_the_public_operations() {
         let _ = receiver.await;
     }));
 
-    // The catalogue lists the three operations, so a client can find them.
+    // The catalogue lists the operations, so a client can find them.
     let catalogue = client.endpoint_catalogue().await.unwrap();
     for (operation, path) in [
         ("function-catalogue-read", "/v1/functions/catalogue/read"),
@@ -211,6 +212,7 @@ async fn a_function_is_published_read_and_run_through_the_public_operations() {
             "/v1/functions/catalogue/replace",
         ),
         ("function-execute", "/v1/functions/execute"),
+        ("function-lineage-read", "/v1/functions/lineage/read"),
         ("function-runtime-read", "/v1/functions/runtimes/read"),
     ] {
         let endpoint = catalogue
@@ -352,6 +354,40 @@ async fn a_function_is_published_read_and_run_through_the_public_operations() {
             .await
             .unwrap_err(),
         ErrorCode::Conflict,
+    );
+
+    // Where the next revision of a name begins is read with the catalogue's
+    // own permission.
+    let lineage = ReadFunctionLineage {
+        functions: [
+            fixture.execute.function_id.clone(),
+            CanonicalId::new("no-such-function").unwrap(),
+        ]
+        .into(),
+        transaction_bindings: Default::default(),
+    };
+    let heads = client
+        .call_operation::<FunctionLineageRead>(&reader, lineage.clone(), read_options("lineage"))
+        .await
+        .unwrap();
+    let stored = &fixture.catalogue.functions[&fixture.execute.function_id];
+    assert_eq!(heads.catalogue_revision, fixture.catalogue.revision);
+    assert_eq!(
+        heads.functions.len(),
+        1,
+        "a name that never was is left out"
+    );
+    let head = &heads.functions[&fixture.execute.function_id];
+    assert_eq!(
+        (head.revision, &head.sha256),
+        (stored.revision, &stored.sha256())
+    );
+    assert_code(
+        client
+            .call_operation::<FunctionLineageRead>(&denied, lineage, read_options("no-lineage"))
+            .await
+            .unwrap_err(),
+        ErrorCode::PermissionDenied,
     );
 
     // A reader may not run it; the owner runs it and gets the fixture's output.

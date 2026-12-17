@@ -247,6 +247,19 @@ impl ValidatedOperation for crate::operations::AccessRead {
     }
 }
 
+impl ValidatedOperation for crate::operations::FunctionLineageRead {
+    fn validate_request(request: &Self::Request) -> rrd_contract::Result<()> {
+        request.validate()
+    }
+
+    fn validate_response(
+        request: &Self::Request,
+        response: &Self::Response,
+    ) -> rrd_contract::Result<()> {
+        response.validate(request)
+    }
+}
+
 impl ValidatedOperation for crate::operations::FunctionRuntimeRead {
     fn validate_request(_: &Self::Request) -> rrd_contract::Result<()> {
         Ok(())
