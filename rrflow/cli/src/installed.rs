@@ -30,6 +30,7 @@ const MAX_INSTALLATION_PLAN_BYTES: u64 = 8 * 1024 * 1024;
 type BoxError = Box<dyn Error>;
 mod attaching;
 mod configuration;
+mod deleting;
 mod endpoint_credentials;
 mod instances;
 mod namespaces;
@@ -142,6 +143,7 @@ pub fn execute(
             test_distribution_executable.as_deref(),
             json,
         ),
+        Command::Delete { action } => deleting::delete(action, json, instance_registry),
         Command::Restore { action } => restore(action, json),
         Command::Repair { action } => repair(action),
     }
@@ -639,21 +641,24 @@ fn read_installation_plan(path: &Path) -> Result<InstallationPreview, BoxError> 
     Ok(preview)
 }
 
-fn read_publication_plan(path: &Path) -> Result<RestorePublicationPlan, BoxError> {
+/// The bytes of a plan file a person was given.
+fn read_plan_file(path: &Path) -> Result<Vec<u8>, BoxError> {
     let metadata = std::fs::symlink_metadata(path)?;
     if metadata.file_type().is_symlink()
         || !metadata.is_file()
         || metadata.len() > MAX_INSTALLATION_PLAN_BYTES
     {
-        return Err(
-            "restore publication plan must be a bounded regular file, not a symlink".into(),
-        );
+        return Err("a plan must be a bounded regular file, not a symlink".into());
     }
     let mut bytes = Vec::with_capacity(metadata.len() as usize);
     std::fs::File::open(path)?
         .take(MAX_INSTALLATION_PLAN_BYTES + 1)
         .read_to_end(&mut bytes)?;
-    let plan: RestorePublicationPlan = serde_json::from_slice(&bytes)?;
+    Ok(bytes)
+}
+
+fn read_publication_plan(path: &Path) -> Result<RestorePublicationPlan, BoxError> {
+    let plan: RestorePublicationPlan = serde_json::from_slice(&read_plan_file(path)?)?;
     plan.validate()?;
     Ok(plan)
 }

@@ -28,11 +28,12 @@ pub struct AttachPolicy {
 }
 
 /// One record this process has published.
-struct Published {
-    registration: Arc<ServingRegistration>,
-    /// Set once this project alone was asked to stop: the task that closes
-    /// its engine and then its record.
-    stopping: Option<tokio::task::JoinHandle<Result<bool, ServiceError>>>,
+enum Published {
+    Serving(Arc<ServingRegistration>),
+    /// This project alone was asked to stop: the task that closes its engine
+    /// and then its record. The record itself is the task's, so once it ends
+    /// this process holds nothing of the project, not even its folder.
+    Stopping(tokio::task::JoinHandle<Result<bool, ServiceError>>),
 }
 
 /// The records this process has published, in the order it took the projects.
@@ -44,8 +45,10 @@ fn held(registrations: &Registrations) -> Vec<Arc<ServingRegistration>> {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .iter()
-        .filter(|published| published.stopping.is_none())
-        .map(|published| Arc::clone(&published.registration))
+        .filter_map(|published| match published {
+            Published::Serving(registration) => Some(Arc::clone(registration)),
+            Published::Stopping(_) => None,
+        })
         .collect()
 }
 
@@ -149,13 +152,7 @@ pub async fn serve_published_projects(
 ) -> PublishedProjectsEnd {
     let stop_requested = Arc::new(AtomicBool::new(false));
     let registrations: Registrations = Arc::new(Mutex::new(
-        registrations
-            .into_iter()
-            .map(|registration| Published {
-                registration,
-                stopping: None,
-            })
-            .collect(),
+        registrations.into_iter().map(Published::Serving).collect(),
     ));
     let attacher = server.attacher();
     let attaching = attach.map(|policy| Attaching {
@@ -180,14 +177,14 @@ pub async fn serve_published_projects(
     );
     let mut closed = Vec::with_capacity(published.len());
     for project in published {
-        closed.push(match project.stopping {
+        closed.push(match project {
             // A project stopped on its own closes its record itself.
-            Some(stopping) => stopping.await.unwrap_or_else(|error| {
+            Published::Stopping(stopping) => stopping.await.unwrap_or_else(|error| {
                 Err(ServiceError::Storage(format!(
                     "stopping the project did not finish: {error}"
                 )))
             }),
-            None => project.registration.close(),
+            Published::Serving(registration) => registration.close(),
         });
     }
     PublishedProjectsEnd {
@@ -228,11 +225,10 @@ fn stop_one(
     let mut registrations = registrations
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some(published) = registrations
-        .iter_mut()
-        .find(|published| Arc::ptr_eq(&published.registration, registration))
-    {
-        published.stopping = Some(task);
+    if let Some(published) = registrations.iter_mut().find(|published| {
+        matches!(published, Published::Serving(serving) if Arc::ptr_eq(serving, registration))
+    }) {
+        *published = Published::Stopping(task);
     }
 }
 
@@ -349,10 +345,7 @@ async fn take_attachment(
             registrations
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .push(Published {
-                    registration: Arc::new(attached),
-                    stopping: None,
-                });
+                .push(Published::Serving(Arc::new(attached)));
             let acknowledged = candidate.accept().is_ok();
             tracing::info!(
                 target: "rrd_server::attach",

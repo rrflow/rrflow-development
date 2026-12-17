@@ -172,9 +172,10 @@ pub use error::{Result, ServiceError, ServiceErrorKind};
 pub use installation::{
     attunement_proposal_schema, load_attunement_proposal, load_engram_configuration,
     AttunementProposal, AttunementProposalStep, DefaultAttunementPhase, DefaultInstallProfile,
-    InstallationPlanningOptions, InstallationPreview, InstallationVerificationCheck,
-    InstallationVerificationReport, InstallationVerificationStatus, InstalledEngramRecord,
-    NestedRepositoryDiscovery, ProjectLocator, ATTUNEMENT_PROPOSAL_FORMAT_VERSION,
+    DeletedKind, DeletedPath, InstallationPlanningOptions, InstallationPreview,
+    InstallationVerificationCheck, InstallationVerificationReport, InstallationVerificationStatus,
+    InstalledEngramRecord, KeptPath, NestedRepositoryDiscovery, ProjectDeletionPlan,
+    ProjectDeletionReceipt, ProjectLocator, ATTUNEMENT_PROPOSAL_FORMAT_VERSION,
     INSTALLATION_PREVIEW_FORMAT_VERSION,
 };
 pub use instance::RrdEngine;

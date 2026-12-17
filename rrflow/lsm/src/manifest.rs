@@ -1,4 +1,5 @@
 mod open;
+pub use open::is_database_held;
 mod publish;
 mod read;
 mod records;

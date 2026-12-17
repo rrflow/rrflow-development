@@ -151,6 +151,12 @@ pub enum Command {
         #[command(subcommand)]
         action: RepairAction,
     },
+    /// Delete a stopped project's data for good: read the plan, then apply it
+    /// by its digest and the project's whole name.
+    Delete {
+        #[command(subcommand)]
+        action: DeleteAction,
+    },
     /// Preview or apply the publication of a verified restore while the engram is stopped.
     Restore {
         #[command(subcommand)]
@@ -207,6 +213,31 @@ pub enum RestoreAction {
         /// Debug-test surrogate for the distribution executable.
         #[arg(long = "test-distribution-executable", hide = true)]
         test_distribution_executable: Option<std::path::PathBuf>,
+    },
+}
+
+#[derive(Subcommand, Debug, Clone)]
+pub enum DeleteAction {
+    /// Say exactly what would be deleted and what would stay. Changes nothing.
+    Plan {
+        #[arg(long, default_value = ".")]
+        project: std::path::PathBuf,
+        /// Delete this project's backups too. Without it they stay.
+        #[arg(long)]
+        with_backups: bool,
+    },
+    /// Delete exactly what the plan names. It cannot be taken back.
+    Apply {
+        #[arg(long, default_value = ".")]
+        project: std::path::PathBuf,
+        #[arg(long)]
+        plan: std::path::PathBuf,
+        /// The plan's `plan_sha256`.
+        #[arg(long)]
+        expect: String,
+        /// The project's whole name, as the plan gives it.
+        #[arg(long)]
+        name: String,
     },
 }
 

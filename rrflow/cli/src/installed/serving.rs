@@ -8,6 +8,9 @@
 use super::*;
 use rrd_server::ServedProjectArgument;
 
+/// What makes a folder an installed project.
+const LOCATOR: &str = ".rrflow/config.toml";
+
 /// One project this process serves.
 #[derive(Debug, Serialize)]
 pub(super) struct ServedProject {
@@ -214,9 +217,11 @@ pub(super) fn serve(
         }
         // Ends on an interrupt or on a stop request addressed to any one of
         // the records, and closes every record either way.
+        // They are the server's from here: one it stops alone is let go, with
+        // the project's folder, while the others are still served.
         let served = runtime.block_on(rrd_server::serve_published_projects(
             server,
-            registrations.clone(),
+            std::mem::take(&mut registrations),
             stop_poll_interval,
             interrupt,
             Some(rrd_server::AttachPolicy {
@@ -244,7 +249,9 @@ pub(super) fn serve(
     // delays what a stop request is waiting for. The closing server has no
     // answer on stdout, so a registry it could not update is a warning line.
     for ((project, recorded), closed) in opened.iter().zip(&registry_recorded).zip(&closed) {
-        if *recorded {
+        // One that was stopped alone may have been deleted since.
+        let installed = project.path.join(LOCATOR).exists();
+        if *recorded && installed {
             let closing = update_registry(instance_registry, "serve.closed", |registry| {
                 registry.record_installed(&project.path)
             });

@@ -1,4 +1,5 @@
 mod apply;
+mod deletion;
 mod open;
 mod planning;
 mod profile;
@@ -6,6 +7,9 @@ mod records;
 mod storage;
 mod validation;
 
+pub use deletion::{
+    DeletedKind, DeletedPath, KeptPath, ProjectDeletionPlan, ProjectDeletionReceipt,
+};
 pub use profile::*;
 pub use records::*;
 pub(super) use storage::*;

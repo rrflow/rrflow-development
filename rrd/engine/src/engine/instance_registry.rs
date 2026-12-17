@@ -341,6 +341,28 @@ impl InstanceRegistry {
             .collect())
     }
 
+    /// Removes the entry of one project, when there is one.
+    fn remove_entry(&self, project_root: &str, instance_id: &CanonicalId) -> Result<()> {
+        let Some(directory) = self.open(false)? else {
+            return Ok(());
+        };
+        let Some(_lock) = RegistryLock::acquire(
+            open_lock_file(&directory, true)?,
+            LockMode::Exclusive,
+            self.lock_wait,
+        )?
+        else {
+            return Err(self.busy());
+        };
+        match directory
+            .join(entry_name(project_root, instance_id))
+            .remove_file()
+        {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(storage(error)),
+            _ => Ok(()),
+        }
+    }
+
     fn busy(&self) -> ServiceError {
         ServiceError::StorageConflict(format!(
             "the instance registry is busy: its lock was not released within {} ms (--instance-registry-lock-wait-ms or {INSTANCE_REGISTRY_LOCK_WAIT_ENVIRONMENT} sets the wait)",
@@ -522,13 +544,17 @@ impl RegistryLock {
 /// An entry is named by its instance and by a digest of its project root, so
 /// two folders that share one identity keep one entry each.
 fn entry_file_name(entry: &InstanceRegistryEntry) -> String {
+    entry_name(&entry.project_root, &entry.instance_id)
+}
+
+fn entry_name(project_root: &str, instance_id: &CanonicalId) -> String {
     // A canonical id is lowercase ASCII, digits, '-', '_' and '.', and never
     // starts with '.', so the name cannot collide with the lock or a pending
     // file. Its bound and the digest keep the name within one path component.
     format!(
         "{}.{}{ENTRY_SUFFIX}",
-        entry.instance_id,
-        digest::sha256_hex(entry.project_root.as_bytes())
+        instance_id,
+        digest::sha256_hex(project_root.as_bytes())
     )
 }
 

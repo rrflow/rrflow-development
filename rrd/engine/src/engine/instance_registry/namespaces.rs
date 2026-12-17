@@ -196,6 +196,43 @@ impl InstanceRegistry {
         })
     }
 
+    /// The name a project is kept under, or its folder's when it is in no
+    /// namespace: what a person types to delete it.
+    pub fn project_name(&self, project: &Path) -> Result<String> {
+        let root = canonical_root(project)?;
+        let kept = match self.open(false)? {
+            None => NamespaceRecord::default(),
+            Some(directory) => read_record(&directory)?,
+        };
+        if let Some(placed) = kept
+            .projects
+            .iter()
+            .find(|entry| entry.project_root == root)
+        {
+            return Ok(placed.address.to_string());
+        }
+        Path::new(&root)
+            .file_name()
+            .and_then(|name| name.to_str())
+            .map(str::to_owned)
+            .ok_or_else(|| ServiceError::Contract("the project folder has no name".into()))
+    }
+
+    /// Forgets a deleted project: its place in a namespace and its entry. One
+    /// that was forgotten already is no error.
+    pub fn forget_project(&self, project_root: &str, instance_id: &CanonicalId) -> Result<()> {
+        if self.open(false)?.is_none() {
+            return Ok(());
+        }
+        self.change_namespaces(|record| {
+            record.projects.retain(|placed| {
+                placed.project_root != project_root || placed.instance_id != *instance_id
+            });
+            Ok(())
+        })?;
+        self.remove_entry(project_root, instance_id)
+    }
+
     /// Every namespace, empty ones included, with its projects and what each
     /// project records now.
     pub fn namespaces(&self) -> Result<Vec<NamespaceListing>> {

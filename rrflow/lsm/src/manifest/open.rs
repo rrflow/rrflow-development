@@ -2,6 +2,36 @@
 
 use super::*;
 
+/// `ERROR_SHARING_VIOLATION`.
+const SHARING_VIOLATION: i32 = 32;
+
+/// Whether a process has this database open now. Asking changes nothing: the
+/// lock is taken and let go, and one that is absent is held by nobody.
+pub fn is_database_held(root: &AnchoredPath) -> Result<bool> {
+    let path = root.join(MANIFEST_LOCK_FILE);
+    let failed = |error| {
+        Error::io(
+            "asking for the manifest lock",
+            path.diagnostic_path(),
+            error,
+        )
+    };
+    let lock = match OpenOptions::new().read(true).write(true).open(&path) {
+        Ok(lock) => lock,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        // Windows may refuse to open a file another process holds at all.
+        Err(error) if cfg!(windows) && error.raw_os_error() == Some(SHARING_VIOLATION) => {
+            return Ok(true);
+        }
+        Err(error) => return Err(failed(error)),
+    };
+    match lock.try_lock() {
+        Ok(()) => lock.unlock().map(|()| false).map_err(failed),
+        Err(std::fs::TryLockError::WouldBlock) => Ok(true),
+        Err(std::fs::TryLockError::Error(error)) => Err(failed(error)),
+    }
+}
+
 impl ManifestStore {
     /// Creates the manifest namespace and its exclusive writer lease. The
     /// caller must have already established an empty database root.

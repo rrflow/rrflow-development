@@ -93,6 +93,7 @@ mod function;
 mod index_foundation;
 mod installation;
 mod project_configuration;
+mod project_deletion;
 
 mod installation_bootstrap;
 mod installation_concurrency;
