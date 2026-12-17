@@ -121,14 +121,14 @@ internal sealed class OperationBinding
         IReadOnlyDictionary<string, string> parameters,
         string instance)
     {
-        List<ResourceSegment> result = new();
+        // The instance comes first: a grant covers the paths that begin with it.
+        List<ResourceSegment> result = new() { new ResourceSegment("instance", instance) };
         if (parameters.TryGetValue("engram", out string? engram))
         {
             result.Add(new ResourceSegment(
                 "engram",
                 EndpointResolver.CanonicalIdentifier(engram, "engram")));
         }
-        result.Add(new ResourceSegment("instance", instance));
         return result;
     }
 

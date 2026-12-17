@@ -88,10 +88,10 @@ export function defaultResource(
   instance: string,
   parameters: Readonly<Record<string, string>> | undefined,
 ): ResourceSegment[] {
-  const segments: ResourceSegment[] = [];
+  // The instance comes first: a grant covers the paths that begin with it.
+  const segments: ResourceSegment[] = [{ kind: "instance", id: instance }];
   if (parameters?.engram)
     segments.push({ kind: "engram", id: canonicalId(parameters.engram, "engram") });
-  segments.push({ kind: "instance", id: instance });
   return segments;
 }
 

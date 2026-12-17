@@ -54,11 +54,12 @@ impl RrdClient {
         request: ReadEngram,
         options: RequestOptions,
     ) -> Result<EngramSnapshot> {
+        // The instance comes first: a grant covers the paths that begin with it.
         let resource = ResourcePath {
             segments: vec![
-                ResourceId::new(ResourceKind::Engram, engram.as_str().to_owned())
-                    .map_err(contract)?,
                 ResourceId::new(ResourceKind::Instance, self.instance.as_str().to_owned())
+                    .map_err(contract)?,
+                ResourceId::new(ResourceKind::Engram, engram.as_str().to_owned())
                     .map_err(contract)?,
             ],
         };

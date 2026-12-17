@@ -70,10 +70,10 @@ def request_context(options: RequestOptions, mutation: bool) -> dict[str, Any]:
 
 
 def default_resource(instance: str, parameters: Mapping[str, str]) -> tuple[ResourceSegment, ...]:
-    segments = []
+    # The instance comes first: a grant covers the paths that begin with it.
+    segments = [ResourceSegment("instance", instance)]
     if engram := parameters.get("engram"):
         segments.append(ResourceSegment("engram", canonical_id(engram, "engram")))
-    segments.append(ResourceSegment("instance", instance))
     return tuple(segments)
 
 

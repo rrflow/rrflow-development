@@ -98,12 +98,13 @@ final class OperationBinding {
     }
 
     private List<ResourceSegment> defaultResource(Map<String, String> parameters) {
+        // The instance comes first: a grant covers the paths that begin with it.
         List<ResourceSegment> result = new ArrayList<>();
+        result.add(new ResourceSegment("instance", instance));
         String engram = parameters.get("engram");
         if (engram != null) {
             result.add(new ResourceSegment("engram", canonical(engram, "engram")));
         }
-        result.add(new ResourceSegment("instance", instance));
         return result;
     }
 

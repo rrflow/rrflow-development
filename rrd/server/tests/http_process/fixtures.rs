@@ -131,3 +131,55 @@ pub(super) fn extend_installed_schema_for_deployment_corpus(root: &Path, scope: 
         })
         .unwrap();
 }
+
+/// Turns access control on with one principal, who holds `actions` on the
+/// instance itself, the way an installation grants its operator.
+pub(super) fn grant_on_the_instance(
+    storage: &RrflowKvStore,
+    principal: &str,
+    api_key: &[u8],
+    actions: &[SecurityAction],
+) {
+    let instance = CanonicalId::new("socket-test").unwrap();
+    let resource_prefix = rrd_contract::ResourcePath {
+        segments: vec![rrd_contract::ResourceId::new(
+            rrd_contract::ResourceKind::Instance,
+            instance.as_str(),
+        )
+        .unwrap()],
+    };
+    let principal = Principal {
+        id: CanonicalId::new(principal).unwrap(),
+        kind: PrincipalKind::User,
+        credential_sha256: rrflow_core::digest::sha256_hex(api_key),
+        credential_revision: 1,
+        not_before_unix_ms: 1,
+        expires_at_unix_ms: u64::MAX,
+        disabled: false,
+        role_ids: Default::default(),
+        grants: actions
+            .iter()
+            .map(|action| ResourceGrant {
+                action: *action,
+                resource_prefix: resource_prefix.clone(),
+                data_policy: None,
+            })
+            .collect(),
+    };
+    SecurityRepository::new(storage, instance)
+        .initialize(
+            SecurityState {
+                format_version: SECURITY_FORMAT,
+                revision: 1,
+                principals: BTreeMap::from([(principal.id.clone(), principal)]),
+                roles: BTreeMap::new(),
+                identity_bindings: BTreeMap::new(),
+                jwt_issuers: BTreeMap::new(),
+            },
+            1,
+            "bootstrap",
+            "request-bootstrap",
+            "operation-bootstrap",
+        )
+        .unwrap();
+}

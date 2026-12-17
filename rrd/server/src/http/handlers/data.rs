@@ -73,16 +73,19 @@ impl AppState {
                 let engram = CanonicalId::new(engram).map_err(|error| {
                     ApiError::new(ErrorCode::InvalidArgument, error.to_string(), false)
                 })?;
-                let resource_engram = envelope
-                    .resource
-                    .segments
-                    .iter()
-                    .find(|segment| segment.kind == ResourceKind::Engram)
-                    .map(|segment| &segment.id);
-                if resource_engram != Some(&engram) {
+                // One address, in the order grants are compared: the instance,
+                // which admission already matched, then the engram under it.
+                let targeted = matches!(
+                    envelope.resource.segments.as_slice(),
+                    [instance, target]
+                        if instance.kind == ResourceKind::Instance
+                            && target.kind == ResourceKind::Engram
+                            && target.id == engram
+                );
+                if !targeted {
                     return Err(ApiError::new(
                         ErrorCode::FailedPrecondition,
-                        "request resource does not target the path engram",
+                        "request resource is not the path engram under this instance",
                         false,
                     ));
                 }

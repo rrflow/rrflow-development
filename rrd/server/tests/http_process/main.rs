@@ -99,52 +99,16 @@ fn authenticated_storage_diagnostic_trace_correlates_store_without_secrets() {
     let temporary = tempfile::tempdir().unwrap();
     let root = temporary.path().join("instance");
     let engine = RrflowKvStore::open(&root).unwrap();
-    let instance = CanonicalId::new("socket-test").unwrap();
-    let resource = rrd_contract::ResourcePath {
-        segments: vec![rrd_contract::ResourceId::new(
-            rrd_contract::ResourceKind::Instance,
-            "socket-test",
-        )
-        .unwrap()],
-    };
-    let principal = Principal {
-        id: CanonicalId::new("trace-client").unwrap(),
-        kind: PrincipalKind::User,
-        credential_sha256: rrflow_core::digest::sha256_hex(b"trace-test-api-key"),
-        credential_revision: 1,
-        not_before_unix_ms: 1,
-        expires_at_unix_ms: u64::MAX,
-        disabled: false,
-        role_ids: Default::default(),
-        grants: [
+    grant_on_the_instance(
+        &engine,
+        "trace-client",
+        b"trace-test-api-key",
+        &[
             SecurityAction::SessionCreate,
             SecurityAction::DiagnosticsRead,
             SecurityAction::TransactionBegin,
-        ]
-        .into_iter()
-        .map(|action| ResourceGrant {
-            action,
-            resource_prefix: resource.clone(),
-            data_policy: None,
-        })
-        .collect(),
-    };
-    SecurityRepository::new(&engine, instance)
-        .initialize(
-            SecurityState {
-                format_version: SECURITY_FORMAT,
-                revision: 1,
-                principals: BTreeMap::from([(principal.id.clone(), principal)]),
-                roles: BTreeMap::new(),
-                identity_bindings: BTreeMap::new(),
-                jwt_issuers: BTreeMap::new(),
-            },
-            1,
-            "bootstrap",
-            "request-bootstrap",
-            "operation-bootstrap",
-        )
-        .unwrap();
+        ],
+    );
     drop(engine);
     let server = start(&root);
     let create = envelope(

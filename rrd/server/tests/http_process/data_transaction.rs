@@ -843,6 +843,14 @@ pub(super) fn authenticated_engram_read_returns_the_public_snapshot_only() {
                 },
             })
             .unwrap();
+        // What an installation grants its operator: the instance, and nothing
+        // that names an engram.
+        grant_on_the_instance(
+            &engine,
+            "engram-reader",
+            b"engram-reader-key",
+            &[SecurityAction::SessionCreate, SecurityAction::EngramRead],
+        );
     }
     let server = start(&root);
     let create = envelope(
@@ -856,15 +864,21 @@ pub(super) fn authenticated_engram_read_returns_the_public_snapshot_only() {
         Some("engram-session"),
         None,
     );
-    let (status, created) = post(&server, "/v1/sessions", &create, None);
-    assert_eq!(status, 200);
+    let (status, created) = post_with_api_key(
+        &server,
+        "/v1/sessions",
+        &create,
+        "engram-reader",
+        "engram-reader-key",
+    );
+    assert_eq!(status, 200, "{created}");
     let session_id = payload(&created)["session_id"].as_str().unwrap();
     let token = payload(&created)["token"].as_str().unwrap();
 
     let mut read = envelope(json!({}), None, None);
     read["resource"]["segments"] = json!([
-        {"kind": "engram", "id": "engram-a"},
-        {"kind": "instance", "id": "socket-test"}
+        {"kind": "instance", "id": "socket-test"},
+        {"kind": "engram", "id": "engram-a"}
     ]);
     let (status, denied) = post(&server, "/v1/engrams/engram-a/read", &read, None);
     assert_eq!(status, 401);
@@ -892,4 +906,51 @@ pub(super) fn authenticated_engram_read_returns_the_public_snapshot_only() {
     );
     assert_eq!(status, 412);
     assert_eq!(mismatch["outcome"]["error"]["code"], "failed_precondition");
+
+    // A grant on the instance does not reach an address that begins elsewhere.
+    read["resource"]["segments"]
+        .as_array_mut()
+        .unwrap()
+        .reverse();
+    let (status, reversed) = post(
+        &server,
+        "/v1/engrams/engram-a/read",
+        &read,
+        Some((session_id, token)),
+    );
+    assert_eq!(status, 403);
+    assert_eq!(reversed["outcome"]["error"]["code"], "permission_denied");
+}
+
+#[test]
+pub(super) fn an_engram_has_one_address_also_without_access_control() {
+    let (_temporary, _root, server) = start_root();
+    let create = envelope(
+        json!({
+            "limits": {
+                "idle_timeout_ms": 60_000,
+                "absolute_timeout_ms": 300_000,
+                "max_open_transactions": 2,
+            }
+        }),
+        Some("engram-address-session"),
+        None,
+    );
+    let (status, created) = post(&server, "/v1/sessions", &create, None);
+    assert_eq!(status, 200, "{created}");
+    let session_id = payload(&created)["session_id"].as_str().unwrap();
+    let token = payload(&created)["token"].as_str().unwrap();
+    let mut read = envelope(json!({}), None, None);
+    read["resource"]["segments"] = json!([
+        {"kind": "engram", "id": "engram-a"},
+        {"kind": "instance", "id": "socket-test"}
+    ]);
+    let (status, refused) = post(
+        &server,
+        "/v1/engrams/engram-a/read",
+        &read,
+        Some((session_id, token)),
+    );
+    assert_eq!(status, 412, "{refused}");
+    assert_eq!(refused["outcome"]["error"]["code"], "failed_precondition");
 }
