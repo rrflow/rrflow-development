@@ -1228,11 +1228,11 @@ wrote about it. It is the one lifecycle step that cannot be taken back.
 |---|---|
 | Target | The project's locator names its one active root, its instance and its credential. The plan names each path of those that is there, with its files and bytes, and nothing outside `.rrflow` but an interrupted installation's own intent file. A folder without a locator is refused. |
 | Retention | What a person wrote stays: notes in the project map, instructions that are not byte for byte what RRFlow wrote, and everything in `.rrflow` that RRFlow does not know. Each is named in the plan with the reason. A `.rrflow` that was there before RRFlow stays, and so does the empty installation lease. |
-| Backups | They stay, and the plan says so, unless `--with-backups` is given. |
+| Backups | Their files stay, and the plan says so, unless `--with-backups` is given. No command restores them into another project yet: see Recovery. |
 | Hold | RRFlow has no record that forbids deleting a project. What holds one back is a process that has its database open: both the plan and the deletion are refused until it is stopped. |
 | Authorization | The operator's filesystem, as for `rrflow namespace`: whoever may write the project's private folder. Applying needs the plan's digest and the project's whole name typed: the `NAMESPACE::PROJECT` it is kept under, or its folder's name. No operation does it over the network. |
 | Change | The plan is bound to the path, length, time and identity of every file it names. A project that was used since has another, and the old plan is refused. |
-| Recovery | None, but from a backup. A deletion that was interrupted is finished, not undone: the plan is kept in `.rrflow/deletion.json` and the locator is taken aside before the first byte goes, so the project cannot be opened half deleted. `rrflow delete plan` then gives back the same plan, and applying it goes on. |
+| Recovery | None. A kept backup is not one yet: a backup is found under the identity of the project it was made from, a new installation in the folder has another, and `rrflow restore apply` requires the active project's own installed record. [POAM-098](../../poam/rrflow-1.0-alpha/poam-098.md) keeps that gap. A deletion that was interrupted is finished, not undone: the plan is kept in `.rrflow/deletion.json` and the locator is taken aside before the first byte goes, so the project cannot be opened half deleted. `rrflow delete plan` then gives back the same plan, and applying it goes on. |
 
 A damaged database does not prevent it: the plan is made from the locator and
 the files. The instructions RRFlow wrote cannot be proven without the database,

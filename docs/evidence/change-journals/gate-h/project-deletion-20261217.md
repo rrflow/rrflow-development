@@ -46,6 +46,7 @@ The [contract](../../../reference/deployment/installed-lifecycle.md#deleting-a-p
 
 ## Not proven, and not built
 
+- Restoring a deleted project from a backup that was kept. The first version of the contract said it could be done. Reading `backup.rs` and `restore_publication/` showed that nothing does it, and the contract now says so.
 - A link inside the engine's own folders stops the deletion; that is tested on Unix only.
 - A power loss was not simulated: the interruption test makes each state an interruption can leave and finishes from it.
 - The bytes are unlinked, not overwritten. A disk tool may still find them.
