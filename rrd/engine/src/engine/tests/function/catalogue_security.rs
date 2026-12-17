@@ -84,6 +84,47 @@ pub(super) fn catalogue_identity_lineage_cannot_reset_after_an_inactive_membersh
         2
     );
 
+    // What it takes is readable, so a client can use the names again.
+    let asked = |names: &[&str]| {
+        names
+            .iter()
+            .map(|name| CanonicalId::new(*name).unwrap())
+            .collect::<BTreeSet<_>>()
+    };
+    let lineage = engine
+        .function_lineage(
+            &lease.session_id,
+            &lease.token,
+            &ReadFunctionLineage {
+                functions: asked(&["lineage-policy", "never-written"]),
+                transaction_bindings: asked(&["lineage-binding"]),
+            },
+            1_202,
+            "request-lineage-read",
+            "operation-lineage-read",
+        )
+        .unwrap();
+    assert_eq!(lineage.catalogue_revision, 2);
+    let head = |sha256: &String| FunctionLineageHead {
+        revision: 1,
+        sha256: sha256.clone(),
+    };
+    assert_eq!(
+        lineage.functions.into_iter().collect::<Vec<_>>(),
+        [(
+            CanonicalId::new("lineage-policy").unwrap(),
+            head(&original_definition_sha256)
+        )],
+        "a name that never was is left out"
+    );
+    assert_eq!(
+        lineage
+            .transaction_bindings
+            .into_values()
+            .collect::<Vec<_>>(),
+        [head(&original_binding_sha256)]
+    );
+
     let mut successor = javascript("lineage-policy", "() => false");
     successor.revision = 2;
     successor.predecessor_sha256 = Some(original_definition_sha256);

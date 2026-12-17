@@ -17,6 +17,13 @@ operations! {
         FunctionCatalogueWrite,
         ReplaceFunctionCatalogue => FunctionCatalogue,
         KeyedMutation;
+    FunctionLineageRead = "function-lineage-read",
+        Post "/v1/functions/lineage/read",
+        SessionBearer,
+        false,
+        FunctionCatalogueRead,
+        ReadFunctionLineage => FunctionLineage,
+        Read;
     FunctionRuntimeRead = "function-runtime-read",
         Post "/v1/functions/runtimes/read",
         SessionBearer,

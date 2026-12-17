@@ -1,4 +1,4 @@
-// OpenAPI SHA-256: 32122856e5b9a162f71ec05bbd6e5a15c8a7b53d14e3db3225a6cf2927ad39fa
+// OpenAPI SHA-256: 46e1823299e095d2ae0791702381cf7eab5bfeb08578c4a9a090fa67fa15a74c
 export interface paths {
     "/v1/access/apply": {
         parameters: {
@@ -834,6 +834,26 @@ export interface paths {
          * @description Runs function_id from the current catalogue on input in its sandbox, within the function's own limits, and returns a sealed receipt: the catalogue revision and digests of the definition, artifact, input and output, the output value, and the fuel and interrupts used. The input and output are checked against the function's schemas. A repeat of the same request returns the stored receipt without running again; the same identifiers with another input are refused. Requires FunctionExecute and an idempotency key.
          */
         post: operations["function-execute"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/functions/lineage/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read the last revision of functions and bindings, removed ones too
+         * @description Returns, for each function and transaction binding named, the revision and digest of its last definition, at the current catalogue revision. A name that was removed is accepted again only as the revision after that one, carrying that digest as predecessor_sha256; a name that never was is left out of the answer and begins at revision one. Requires FunctionCatalogueRead.
+         */
+        post: operations["function-lineage-read"];
         delete?: never;
         options?: never;
         head?: never;
@@ -37333,6 +37353,180 @@ export interface operations {
                                      *     labels are separate data and may use arbitrary Unicode.
                                      */
                                     runtime_profile: string;
+                                };
+                            };
+                            /** @constant */
+                            status: "ok";
+                        } | {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_argument" | "not_found" | "already_exists" | "conflict" | "failed_precondition" | "unauthenticated" | "permission_denied" | "resource_exhausted" | "deadline_exceeded" | "cancelled" | "unavailable" | "corruption" | "unsupported_version" | "internal";
+                                details?: {
+                                    [key: string]: string;
+                                };
+                                message: string;
+                                retryable: boolean;
+                            };
+                            /** @constant */
+                            status: "error";
+                        };
+                        protocol: string;
+                        /** Format: uint16 */
+                        protocol_version: number;
+                        request_id: string;
+                    };
+                };
+            };
+        };
+    };
+    "function-lineage-read": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-RRD-Session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    context: {
+                        /** Format: uint64 */
+                        deadline_unix_ms?: number | null;
+                        idempotency_key?: string | null;
+                        operation_id: string;
+                        request_id: string;
+                    };
+                    /**
+                     * @description Asks where the next revision of each name begins.
+                     *
+                     *     A name that was removed from the catalogue keeps its history: the engine
+                     *     accepts it again only as the revision after its last one. The catalogue no
+                     *     longer says which that was, so a client reads it here before it writes one.
+                     */
+                    payload: {
+                        functions?: string[];
+                        transaction_bindings?: string[];
+                    };
+                    protocol: string;
+                    /** Format: uint16 */
+                    protocol_version: number;
+                    /**
+                     * @description A fully explicit hierarchical identity. No field is inferred from process
+                     *     cwd, connection state, or a human label.
+                     */
+                    resource: {
+                        segments: {
+                            /**
+                             * @description A canonical public identifier component.
+                             *
+                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                             *     labels are separate data and may use arbitrary Unicode.
+                             */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "organization" | "engram" | "project" | "instance" | "tenant" | "namespace" | "database" | "table" | "collection" | "record" | "point" | "relation" | "alias" | "cluster" | "node" | "shard" | "replica" | "segment" | "transaction" | "snapshot" | "backup" | "operation";
+                        }[];
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Typed RRD response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation_id: string;
+                        outcome: {
+                            /**
+                             * @description The last revision of every name asked for. A name that never was is absent,
+                             *     and begins at revision one.
+                             */
+                            payload: {
+                                /**
+                                 * Format: uint64
+                                 * @description The catalogue revision this was read at. A replacement that names it as
+                                 *     `expected_revision` cannot meet another history.
+                                 */
+                                catalogue_revision: number;
+                                functions: {
+                                    [key: string]: {
+                                        /** Format: uint64 */
+                                        revision: number;
+                                        /** @description The digest a successor carries as its `predecessor_sha256`. */
+                                        sha256: string;
+                                    };
+                                };
+                                transaction_bindings: {
+                                    [key: string]: {
+                                        /** Format: uint64 */
+                                        revision: number;
+                                        /** @description The digest a successor carries as its `predecessor_sha256`. */
+                                        sha256: string;
+                                    };
+                                };
+                            };
+                            /** @constant */
+                            status: "ok";
+                        } | {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_argument" | "not_found" | "already_exists" | "conflict" | "failed_precondition" | "unauthenticated" | "permission_denied" | "resource_exhausted" | "deadline_exceeded" | "cancelled" | "unavailable" | "corruption" | "unsupported_version" | "internal";
+                                details?: {
+                                    [key: string]: string;
+                                };
+                                message: string;
+                                retryable: boolean;
+                            };
+                            /** @constant */
+                            status: "error";
+                        };
+                        protocol: string;
+                        /** Format: uint16 */
+                        protocol_version: number;
+                        request_id: string;
+                    };
+                };
+            };
+            /** @description Typed RRD error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation_id: string;
+                        outcome: {
+                            /**
+                             * @description The last revision of every name asked for. A name that never was is absent,
+                             *     and begins at revision one.
+                             */
+                            payload: {
+                                /**
+                                 * Format: uint64
+                                 * @description The catalogue revision this was read at. A replacement that names it as
+                                 *     `expected_revision` cannot meet another history.
+                                 */
+                                catalogue_revision: number;
+                                functions: {
+                                    [key: string]: {
+                                        /** Format: uint64 */
+                                        revision: number;
+                                        /** @description The digest a successor carries as its `predecessor_sha256`. */
+                                        sha256: string;
+                                    };
+                                };
+                                transaction_bindings: {
+                                    [key: string]: {
+                                        /** Format: uint64 */
+                                        revision: number;
+                                        /** @description The digest a successor carries as its `predecessor_sha256`. */
+                                        sha256: string;
+                                    };
                                 };
                             };
                             /** @constant */

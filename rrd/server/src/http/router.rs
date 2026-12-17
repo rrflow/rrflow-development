@@ -93,6 +93,7 @@ http_dispatch_catalogue! {
         RrdOperation::FunctionCatalogueWrite
     ),
     FunctionExecute => ("function-execute", RrdOperation::FunctionExecute),
+    FunctionLineageRead => ("function-lineage-read", RrdOperation::FunctionCatalogueRead),
     FunctionRuntimeRead => ("function-runtime-read", RrdOperation::FunctionCatalogueRead),
     HealthLive => ("health-live", RrdOperation::ServiceInspect),
     HealthReady => ("health-ready", RrdOperation::ServiceInspect),
@@ -310,6 +311,9 @@ impl AppState {
                 self.replace_function_catalogue(&headers, &body, now)
             }
             Some(HttpDispatch::FunctionExecute) => self.execute_function(&headers, &body, now),
+            Some(HttpDispatch::FunctionLineageRead) => {
+                self.read_function_lineage(&headers, &body, now)
+            }
             Some(HttpDispatch::FunctionRuntimeRead) => {
                 self.read_function_runtimes(&headers, &body, now)
             }

@@ -166,56 +166,6 @@ impl RrdEngine {
             .ok_or(ServiceError::FunctionCatalogueRevisionNotFound)?;
         decode_catalogue_snapshot(Some(&snapshot))
     }
-
-    fn validate_definition_lineage(
-        &self,
-        current: &FunctionCatalogue,
-        replacement: &FunctionCatalogue,
-    ) -> Result<()> {
-        for (id, next) in &replacement.functions {
-            let previous = match current.functions.get(id) {
-                Some(previous) => Some(previous.clone()),
-                None => self.latest_function_definition(id, current.revision)?,
-            };
-            validate_function_definition_successor(id, previous.as_ref(), next)?;
-        }
-        for (id, next) in &replacement.transaction_bindings {
-            let previous = match current.transaction_bindings.get(id) {
-                Some(previous) => Some(previous.clone()),
-                None => self.latest_transaction_binding(id, current.revision)?,
-            };
-            validate_transaction_binding_successor(id, previous.as_ref(), next)?;
-        }
-        Ok(())
-    }
-
-    fn latest_function_definition(
-        &self,
-        function_id: &CanonicalId,
-        through_revision: u64,
-    ) -> Result<Option<FunctionDefinition>> {
-        for revision in (1..=through_revision).rev() {
-            let catalogue = self.load_function_catalogue_revision(revision)?;
-            if let Some(definition) = catalogue.functions.get(function_id) {
-                return Ok(Some(definition.clone()));
-            }
-        }
-        Ok(None)
-    }
-
-    fn latest_transaction_binding(
-        &self,
-        binding_id: &CanonicalId,
-        through_revision: u64,
-    ) -> Result<Option<TransactionFunctionBinding>> {
-        for revision in (1..=through_revision).rev() {
-            let catalogue = self.load_function_catalogue_revision(revision)?;
-            if let Some(binding) = catalogue.transaction_bindings.get(binding_id) {
-                return Ok(Some(binding.clone()));
-            }
-        }
-        Ok(None)
-    }
 }
 
 fn encode_publication(
@@ -412,52 +362,6 @@ fn decode_catalogue_snapshot(
         ));
     }
     Ok(catalogue)
-}
-
-fn validate_function_definition_successor(
-    id: &CanonicalId,
-    previous: Option<&FunctionDefinition>,
-    next: &FunctionDefinition,
-) -> Result<()> {
-    match previous {
-        Some(previous) if previous == next => Ok(()),
-        Some(previous)
-            if previous.revision.checked_add(1) == Some(next.revision)
-                && next.predecessor_sha256.as_deref() == Some(previous.sha256().as_str()) =>
-        {
-            Ok(())
-        }
-        Some(_) => Err(ServiceError::Contract(format!(
-            "function definition {id} does not extend its latest immutable revision"
-        ))),
-        None if next.revision == 1 && next.predecessor_sha256.is_none() => Ok(()),
-        None => Err(ServiceError::Contract(format!(
-            "new function definition {id} must begin at revision one"
-        ))),
-    }
-}
-
-fn validate_transaction_binding_successor(
-    id: &CanonicalId,
-    previous: Option<&TransactionFunctionBinding>,
-    next: &TransactionFunctionBinding,
-) -> Result<()> {
-    match previous {
-        Some(previous) if previous == next => Ok(()),
-        Some(previous)
-            if previous.revision.checked_add(1) == Some(next.revision)
-                && next.predecessor_sha256.as_deref() == Some(previous.sha256().as_str()) =>
-        {
-            Ok(())
-        }
-        Some(_) => Err(ServiceError::Contract(format!(
-            "transaction function binding {id} does not extend its latest immutable revision"
-        ))),
-        None if next.revision == 1 && next.predecessor_sha256.is_none() => Ok(()),
-        None => Err(ServiceError::Contract(format!(
-            "new transaction function binding {id} must begin at revision one"
-        ))),
-    }
 }
 
 fn map_function_store_error(error: rrflow_kv::Error) -> ServiceError {

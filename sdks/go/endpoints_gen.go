@@ -2,9 +2,9 @@
 
 package rrd
 
-// OpenAPI SHA-256: 32122856e5b9a162f71ec05bbd6e5a15c8a7b53d14e3db3225a6cf2927ad39fa
+// OpenAPI SHA-256: 46e1823299e095d2ae0791702381cf7eab5bfeb08578c4a9a090fa67fa15a74c
 
-const EndpointOpenAPIDocumentSHA256 = "32122856e5b9a162f71ec05bbd6e5a15c8a7b53d14e3db3225a6cf2927ad39fa"
+const EndpointOpenAPIDocumentSHA256 = "46e1823299e095d2ae0791702381cf7eab5bfeb08578c4a9a090fa67fa15a74c"
 
 type OperationID string
 
@@ -50,6 +50,7 @@ const (
 	OperationFunctionCatalogueRead        OperationID = "function-catalogue-read"
 	OperationFunctionCatalogueReplace     OperationID = "function-catalogue-replace"
 	OperationFunctionExecute              OperationID = "function-execute"
+	OperationFunctionLineageRead          OperationID = "function-lineage-read"
 	OperationFunctionRuntimeRead          OperationID = "function-runtime-read"
 	OperationHealthLive                   OperationID = "health-live"
 	OperationHealthReady                  OperationID = "health-ready"
@@ -149,6 +150,7 @@ var endpoints = map[OperationID]Endpoint{
 	OperationFunctionCatalogueRead:        {Method: "POST", Path: "/v1/functions/catalogue/read", Authentication: "session_bearer", Mutation: false},
 	OperationFunctionCatalogueReplace:     {Method: "POST", Path: "/v1/functions/catalogue/replace", Authentication: "session_bearer", Mutation: true},
 	OperationFunctionExecute:              {Method: "POST", Path: "/v1/functions/execute", Authentication: "session_bearer", Mutation: true},
+	OperationFunctionLineageRead:          {Method: "POST", Path: "/v1/functions/lineage/read", Authentication: "session_bearer", Mutation: false},
 	OperationFunctionRuntimeRead:          {Method: "POST", Path: "/v1/functions/runtimes/read", Authentication: "session_bearer", Mutation: false},
 	OperationHealthLive:                   {Method: "GET", Path: "/v1/health/live", Authentication: "public", Mutation: false},
 	OperationHealthReady:                  {Method: "GET", Path: "/v1/health/ready", Authentication: "public", Mutation: false},
