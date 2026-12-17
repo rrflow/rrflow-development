@@ -59,6 +59,7 @@ fn golden_contract() -> GoldenFunctionContract {
         function_id: canonical_id("validate-record"),
         revision: 1,
         predecessor_sha256: None,
+        description: None,
         runtime: FunctionRuntime::JavaScriptEs2020 {
             artifact_sha256: artifact_sha256.clone(),
             runtime_profile: canonical_id("javascript-es2020-json-v1"),

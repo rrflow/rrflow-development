@@ -21,6 +21,8 @@ pub const MAX_FUNCTION_CATALOGUE_ARTIFACT_BYTES: usize = 3 * 1024 * 1024;
 /// public bound leaves room for immutable-record envelopes and escaped
 /// canonical definition/binding JSON without exposing the WAL format here.
 pub const MAX_FUNCTION_CATALOGUE_ENCODED_BYTES: usize = 4 * 1024 * 1024;
+/// Maximum UTF-8 bytes of the words that say what a function is for.
+pub const MAX_FUNCTION_DESCRIPTION_BYTES: usize = 1_024;
 pub const MAX_FUNCTION_INPUT_BYTES: usize = 256 * 1024;
 pub const MAX_FUNCTION_OUTPUT_BYTES: usize = 256 * 1024;
 pub const MAX_FUNCTION_VALUE_DEPTH: usize = 64;
@@ -301,6 +303,10 @@ pub struct FunctionDefinition {
     pub revision: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub predecessor_sha256: Option<String>,
+    /// What the function is for, in a person's words. It is part of the
+    /// definition: changing it is a new revision. Absent when nobody wrote any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
     pub runtime: FunctionRuntime,
     pub input_schema: FunctionValueSchema,
     pub input_schema_sha256: String,
@@ -318,6 +324,9 @@ impl FunctionDefinition {
             self.predecessor_sha256.as_deref(),
             "function definition",
         )?;
+        if let Some(description) = &self.description {
+            validate_description(description)?;
+        }
         self.runtime.validate()?;
         self.input_schema.validate()?;
         self.output_schema.validate()?;

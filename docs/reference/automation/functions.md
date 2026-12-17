@@ -91,6 +91,8 @@ An accepted definition binds at least:
 - implementation kind, exact built-in registry entry or artifact identity,
   content digest, media type, byte length, runtime profile, ABI, and engine
   runtime build digest;
+- optionally, a description in a person's words: at most 1,024 bytes, not
+  blank, part of the definition digest, so changing it is a new revision;
 - closed input and output schema identities/digests, canonical encoding,
   maximum nesting/items/bytes, and numeric domain;
 - compilation, elapsed-time, instruction/interrupt/fuel, heap, stack, linear

@@ -33,6 +33,7 @@ fn javascript(id: &str, source: &str) -> (FunctionArtifact, FunctionDefinition) 
         function_id: CanonicalId::new(id).unwrap(),
         revision: 1,
         predecessor_sha256: None,
+        description: None,
         runtime: FunctionRuntime::JavaScriptEs2020 {
             artifact_sha256: content_sha256,
             runtime_profile: CanonicalId::new("javascript-es2020-json-v1").unwrap(),
@@ -68,6 +69,7 @@ fn maximum_webassembly(id: &str, marker: u32) -> (FunctionArtifact, FunctionDefi
         function_id: CanonicalId::new(id).unwrap(),
         revision: 1,
         predecessor_sha256: None,
+        description: None,
         runtime: FunctionRuntime::WebAssemblyV1 {
             artifact_sha256: content_sha256,
             runtime_profile: CanonicalId::new("webassembly-json-v1").unwrap(),
@@ -293,4 +295,34 @@ fn function_values_fail_closed_on_depth_and_item_amplification() {
         MAX_FUNCTION_VALUE_ITEMS
     ]))
     .is_err());
+}
+
+#[test]
+fn a_description_is_part_of_the_definition_and_bounded() {
+    let (_, plain) = javascript("described", "(input) => input");
+    let encoded = serde_json::to_value(&plain).unwrap();
+    assert!(encoded.get("description").is_none(), "absent, not null");
+
+    let with = |description: &str| FunctionDefinition {
+        description: Some(description.into()),
+        ..plain.clone()
+    };
+    let described = with("Doubles a score.\nUsed by the ranking.");
+    described.validate().unwrap();
+    assert_ne!(described.sha256(), plain.sha256());
+    let read: FunctionDefinition =
+        serde_json::from_str(&serde_json::to_string(&described).unwrap()).unwrap();
+    assert_eq!(read, described);
+
+    with(&"a".repeat(MAX_FUNCTION_DESCRIPTION_BYTES))
+        .validate()
+        .unwrap();
+    for refused in [
+        "",
+        " \n ",
+        "bell\u{7}",
+        &"a".repeat(MAX_FUNCTION_DESCRIPTION_BYTES + 1),
+    ] {
+        assert!(with(refused).validate().is_err(), "{refused:?}");
+    }
 }

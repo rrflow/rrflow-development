@@ -227,6 +227,8 @@ The ledger then had 351 rows. Blocked on the engine: 71, of which this plan's fi
 
 **2026-12-17, package P1, the engine's part.** A stopped project's data is deleted by a plan, its digest and its whole name ([journal](../evidence/change-journals/gate-h/project-deletion-20261217.md)). It is the operator's command `rrflow delete`, beside `rrflow namespace`, and not an operation over the network as section 5.5 proposed: the owner settled on 2026-12-10 that the operator's filesystem is the authority for adding and removing projects, and a project that is running cannot be deleted through its own session. Listing and creating were done on 2026-12-16. Connectome's part follows the engine pin.
 
+**2026-12-17, packages P2, F1 and F2.** P2, scratch projects, needed nothing more of the engine than P1: Connectome owns the folder and the engine deletes the project. F1's engine part is done ([journal](../evidence/change-journals/gate-h/function-description-20261217.md)). F2 needs no engine part: `function-catalogue-replace` already carries transaction bindings, each with the kind it is narrowed to, so it is Connectome work alone.
+
 ## 10. What this plan does not cover
 
 - **The 58 partial rows.** Each names a missing part. Some are interface only and some need the engine; they have not been sorted. That is the next pass over the ledger.

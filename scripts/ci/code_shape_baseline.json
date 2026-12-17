@@ -6,7 +6,7 @@
   "harness": 1500
  },
  "oversize": {
-  "rrd/contract/src/lib.rs": 321
+  "rrd/contract/src/lib.rs": 320
  },
  "patterns": {
   "boxed_error": {
@@ -49,8 +49,8 @@
    "rrd/engine": 1,
    "rrd/server": 1,
    "rrflow/cli": 1,
-   "rrflow/kv": 1,
    "rrflow/engram": 2,
+   "rrflow/kv": 1,
    "rrflow/security": 1
   },
   "string_error": {
