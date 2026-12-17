@@ -34,6 +34,22 @@ pub(super) const SERVING_RECORD_RELATIVE_PATH: &str = ".rrflow/serving.json";
 const SERVING_RECORD_PENDING: &str = ".rrflow/.serving.pending";
 const STOP_REQUEST_RELATIVE_PATH: &str = ".rrflow/stop-request.json";
 const STOP_REQUEST_PENDING: &str = ".rrflow/.stop-request.pending";
+/// Every file serving writes into a project. They say what a process does
+/// now and hold nothing of a person's.
+pub(super) const SERVING_STATE_FILES: [&str; 12] = [
+    SERVING_RECORD_RELATIVE_PATH,
+    SERVING_RECORD_PENDING,
+    STOP_REQUEST_RELATIVE_PATH,
+    STOP_REQUEST_PENDING,
+    attachment::PROPOSAL_PATH,
+    attachment::PROPOSAL_PENDING,
+    attachment::REQUEST_PATH,
+    attachment::REQUEST_PENDING,
+    attachment::REFUSAL_PATH,
+    attachment::REFUSAL_PENDING,
+    attachment::POINTER_PATH,
+    attachment::POINTER_PENDING,
+];
 const SERVING_RECORD_FORMAT: u16 = 1;
 const STOP_REQUEST_FORMAT: u16 = 1;
 const MAX_SERVING_RECORD_BYTES: u64 = 4 * 1024;

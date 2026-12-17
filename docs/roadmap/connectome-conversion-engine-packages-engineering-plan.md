@@ -223,7 +223,9 @@ So these are not known and are settled in the named package's change brief:
 | 9 | Measurements and logs | 2 blocked, 1 partial | `rrflow/observability`; `rrd/contract/src/diagnostic/`; the catalogue file that holds `diagnostics-read`; Connectome `src/features/diagnostics/` | M1: a bounded read of the engine's own measurements over a time window (processor, memory, connections, requests). M2: a bounded, paged read of the engine's process log by severity and time |
 | 10 | Models | 3 missing on both sides | `rrflow/inference` (`registry`, `model`); `rrd/contract/src/inference.rs`; Connectome under `functions` | N1: the embedding model catalogue read through a public operation, and a model's detail. Bringing a model of one's own is not planned until the owner asks for it |
 
-The ledger now has 351 rows. Blocked on the engine: 71, of which this plan's first eight groups hold 69 and group 9 holds 2. Group 9 goes after package 9 in the order of section 7, and group 10 after it.
+The ledger then had 351 rows. Blocked on the engine: 71, of which this plan's first eight groups hold 69 and group 9 holds 2. Group 9 goes after package 9 in the order of section 7, and group 10 after it.
+
+**2026-12-17, package P1, the engine's part.** A stopped project's data is deleted by a plan, its digest and its whole name ([journal](../evidence/change-journals/gate-h/project-deletion-20261217.md)). It is the operator's command `rrflow delete`, beside `rrflow namespace`, and not an operation over the network as section 5.5 proposed: the owner settled on 2026-12-10 that the operator's filesystem is the authority for adding and removing projects, and a project that is running cannot be deleted through its own session. Listing and creating were done on 2026-12-16. Connectome's part follows the engine pin.
 
 ## 10. What this plan does not cover
 

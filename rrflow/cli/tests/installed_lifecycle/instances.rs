@@ -2,15 +2,15 @@
 
 use super::*;
 
-struct Installed {
-    project: PathBuf,
-    instance_id: String,
+pub(super) struct Installed {
+    pub(super) project: PathBuf,
+    pub(super) instance_id: String,
     plan_file: PathBuf,
     plan_sha256: String,
 }
 
 impl Installed {
-    fn project_arg(&self) -> &str {
+    pub(super) fn project_arg(&self) -> &str {
         self.project.to_str().unwrap()
     }
 
@@ -32,7 +32,7 @@ impl Installed {
 }
 
 /// Plans an installation of a new project below `root` without applying it.
-fn plan_project(root: &Path, name: &str) -> Installed {
+pub(super) fn plan_project(root: &Path, name: &str) -> Installed {
     let project = root.join(name);
     std::fs::create_dir(&project).unwrap();
     std::fs::write(project.join("README.md"), format!("{name}\n")).unwrap();
@@ -67,7 +67,7 @@ fn plan_project(root: &Path, name: &str) -> Installed {
     }
 }
 
-fn apply(installed: &Installed, registry: &str, json: bool) -> Output {
+pub(super) fn apply(installed: &Installed, registry: &str, json: bool) -> Output {
     let mut args = Vec::new();
     if json {
         args.push("--json");
@@ -79,7 +79,7 @@ fn apply(installed: &Installed, registry: &str, json: bool) -> Output {
 
 /// Proves that a server accepts connections and answers HTTP, without the
 /// authenticated discovery `rrflow ready` runs.
-fn answers_http(address: &str) -> bool {
+pub(super) fn answers_http(address: &str) -> bool {
     let mut stream = TcpStream::connect(address).expect("connect to the served address");
     stream
         .set_read_timeout(Some(Duration::from_secs(30)))
@@ -117,14 +117,18 @@ fn canonical(project: &Path) -> String {
         .to_owned()
 }
 
-fn listed(registry: &str, captured: &mut Vec<u8>) -> serde_json::Value {
+pub(super) fn listed(registry: &str, captured: &mut Vec<u8>) -> serde_json::Value {
     let output = invoke(&["--json", "--instance-registry", registry, "instances"]);
     capture_output(&output, captured);
     assert_success(&output, "list instances");
     serde_json::from_slice(&output.stdout).unwrap()
 }
 
-fn stop(project: &str, extra: &[&str], captured: &mut Vec<u8>) -> (Output, serde_json::Value) {
+pub(super) fn stop(
+    project: &str,
+    extra: &[&str],
+    captured: &mut Vec<u8>,
+) -> (Output, serde_json::Value) {
     let mut args = vec!["--json", "stop", "--project", project];
     args.extend_from_slice(extra);
     let output = invoke(&args);
@@ -1287,7 +1291,11 @@ fn concurrent_installs_register_every_instance_in_one_registry() {
     );
 }
 
-fn namespace(registry: &str, args: &[&str], captured: &mut Vec<u8>) -> (Output, serde_json::Value) {
+pub(super) fn namespace(
+    registry: &str,
+    args: &[&str],
+    captured: &mut Vec<u8>,
+) -> (Output, serde_json::Value) {
     let mut all = vec!["--json", "--instance-registry", registry, "namespace"];
     all.extend_from_slice(args);
     let output = invoke(&all);

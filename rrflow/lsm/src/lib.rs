@@ -63,7 +63,8 @@ pub use inspection::{DatabaseInspection, InspectionFile, ReadOnlyDatabase};
 pub use io::{SegmentIoMode, SegmentIoPolicy, SegmentIoStats, DEFAULT_SEGMENT_IO_REQUEST_BYTES};
 pub use maintenance_limits::{CompactionLimits, MaintenanceResource};
 pub use manifest::{
-    Checkpoint, CurrentPointer, Manifest, ManifestStore, SegmentDescriptor, MANIFEST_FORMAT_VERSION,
+    is_database_held, Checkpoint, CurrentPointer, Manifest, ManifestStore, SegmentDescriptor,
+    MANIFEST_FORMAT_VERSION,
 };
 pub use memtable::{Memtable, MemtableProfile, VersionedValue};
 pub use mutable::{MutableLimits, MutableResource};

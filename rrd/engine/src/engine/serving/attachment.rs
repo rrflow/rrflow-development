@@ -18,14 +18,14 @@
 
 use super::*;
 
-const PROPOSAL_PATH: &str = ".rrflow/attach-proposal.json";
-const PROPOSAL_PENDING: &str = ".rrflow/.attach-proposal.pending";
-const REQUEST_PATH: &str = ".rrflow/attach-request.json";
-const REQUEST_PENDING: &str = ".rrflow/.attach-request.pending";
-const REFUSAL_PATH: &str = ".rrflow/attach-refusal.json";
-const REFUSAL_PENDING: &str = ".rrflow/.attach-refusal.pending";
-const POINTER_PATH: &str = ".rrflow/attach-pointer.json";
-const POINTER_PENDING: &str = ".rrflow/.attach-pointer.pending";
+pub(super) const PROPOSAL_PATH: &str = ".rrflow/attach-proposal.json";
+pub(super) const PROPOSAL_PENDING: &str = ".rrflow/.attach-proposal.pending";
+pub(super) const REQUEST_PATH: &str = ".rrflow/attach-request.json";
+pub(super) const REQUEST_PENDING: &str = ".rrflow/.attach-request.pending";
+pub(super) const REFUSAL_PATH: &str = ".rrflow/attach-refusal.json";
+pub(super) const REFUSAL_PENDING: &str = ".rrflow/.attach-refusal.pending";
+pub(super) const POINTER_PATH: &str = ".rrflow/attach-pointer.json";
+pub(super) const POINTER_PENDING: &str = ".rrflow/.attach-pointer.pending";
 const ATTACHMENT_FORMAT: u16 = 1;
 const MAX_PROPOSER_BYTES: usize = 128;
 const MAX_REASON_BYTES: usize = 1024;

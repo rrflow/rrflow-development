@@ -107,6 +107,14 @@ fn owner_notes(map: &str) -> Option<&str> {
     (!notes.trim().is_empty()).then_some(notes)
 }
 
+/// Whether a person wrote into the map's notes.
+pub(super) fn has_owner_notes(path: &AnchoredPath) -> Result<bool> {
+    Ok(read_existing(path)?
+        .as_deref()
+        .and_then(owner_notes)
+        .is_some_and(|notes| notes != DEFAULT_NOTES))
+}
+
 #[derive(Default)]
 struct Totals {
     files: u64,

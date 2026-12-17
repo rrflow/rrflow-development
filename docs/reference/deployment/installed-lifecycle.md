@@ -80,6 +80,8 @@ rrflow repair apply   --project <root> --plan <file> --expect <sha256>
 rrflow backup create|list|verify ...
 rrflow restore plan|apply ...
 rrflow salvage        --project <root> --output <absent-path>
+rrflow delete plan    --project <root> [--with-backups]
+rrflow delete apply   --project <root> --plan <file> --expect <sha256> --name <whole name>
 rrflow uninstall plan --project <root>
 rrflow uninstall apply --project <root> --plan <file> --expect <sha256>
 rrflow query ...
@@ -170,7 +172,7 @@ RETAINED -> APPLYING
 `RETAINED` has no active service, credential, provider binding, or project-file
 integration. Its locator permits only authenticated status, verify, backup,
 restore, and an exact reinstallation plan over the retained engram. Because
-the alpha has no purge operation, uninstall never claims that retained bytes
+uninstall is not deletion, it never claims that retained bytes
 are `ABSENT`.
 
 Attunement's own seven-state job machine remains nested beneath the installed
@@ -1007,9 +1009,9 @@ Connectome can find them.
   its path. Unlike the entries this file is authority: when it cannot be read,
   every operation on it fails and nothing is written over it. The internal
   `rrd-server` executable does not read it.
-- **Not yet covered.** Nothing removes an entry. `rrflow uninstall`
-  ([D-11](../../roadmap/rrflow-1.0/gate-d.md)) owns removing the entry with
-  the rest of an installation. An instance the local process driver starts is
+- **Not yet covered.** Only [deleting a project](#deleting-a-project) removes
+  an entry. `rrflow uninstall` ([D-11](../../roadmap/rrflow-1.0/gate-d.md))
+  owns removing it when the data stays. An instance the local process driver starts is
   registered only when its deployment names a registry, because the driver
   starts it with an empty environment
   ([POAM-088](../../poam/rrflow-1.0-alpha/poam-088.md)).
@@ -1214,9 +1216,28 @@ reinstallation can find the bytes without treating them as active. Project
 source, application databases, provider state, mesh state, generator output,
 and harness state are never deleted.
 
-Data purge is not an uninstall default and is outside the alpha command until a
-separate destructive-operation contract proves target resolution, retention,
-backup, hold, authorization, and recoverability rules.
+Deleting data is never an uninstall default. It is a command of its own, under
+the contract below. `rrflow uninstall` is not built.
+
+### Deleting a project
+
+`rrflow delete` ends a project for good: its data, its keys and what RRFlow
+wrote about it. It is the one lifecycle step that cannot be taken back.
+
+| Rule | What holds |
+|---|---|
+| Target | The project's locator names its one active root, its instance and its credential. The plan names each path of those that is there, with its files and bytes, and nothing outside `.rrflow` but an interrupted installation's own intent file. A folder without a locator is refused. |
+| Retention | What a person wrote stays: notes in the project map, instructions that are not byte for byte what RRFlow wrote, and everything in `.rrflow` that RRFlow does not know. Each is named in the plan with the reason. A `.rrflow` that was there before RRFlow stays, and so does the empty installation lease. |
+| Backups | They stay, and the plan says so, unless `--with-backups` is given. |
+| Hold | RRFlow has no record that forbids deleting a project. What holds one back is a process that has its database open: both the plan and the deletion are refused until it is stopped. |
+| Authorization | The operator's filesystem, as for `rrflow namespace`: whoever may write the project's private folder. Applying needs the plan's digest and the project's whole name typed: the `NAMESPACE::PROJECT` it is kept under, or its folder's name. No operation does it over the network. |
+| Change | The plan is bound to the path, length, time and identity of every file it names. A project that was used since has another, and the old plan is refused. |
+| Recovery | None, but from a backup. A deletion that was interrupted is finished, not undone: the plan is kept in `.rrflow/deletion.json` and the locator is taken aside before the first byte goes, so the project cannot be opened half deleted. `rrflow delete plan` then gives back the same plan, and applying it goes on. |
+
+A damaged database does not prevent it: the plan is made from the locator and
+the files. The instructions RRFlow wrote cannot be proven without the database,
+so they stay then. Afterwards the project leaves its namespace and the instance
+registry; the folder can hold a new project.
 
 ## Trace, resource, and debugging evidence
 

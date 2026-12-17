@@ -652,3 +652,43 @@ fn source_leaf_records_dangling_loop_and_socket_without_following_or_opening_con
     assert!(anchor.join("socket").open_read().is_err());
     drop(socket);
 }
+
+#[test]
+fn a_tree_is_removed_whole_and_a_directory_only_when_it_is_empty() {
+    let fixture = tempfile::tempdir().unwrap();
+    let anchor = AnchoredPath::open_root(fixture.path()).unwrap();
+    let nested = fixture.path().join("tree").join("a").join("b");
+    std::fs::create_dir_all(&nested).unwrap();
+    std::fs::write(nested.join("file"), b"data").unwrap();
+    std::fs::write(fixture.path().join("beside"), b"kept").unwrap();
+    assert!(anchor.join("tree").remove_dir().is_err());
+    assert!(nested.join("file").is_file());
+    anchor.join("tree").remove_tree().unwrap();
+    assert!(!fixture.path().join("tree").exists());
+    assert_eq!(
+        std::fs::read(fixture.path().join("beside")).unwrap(),
+        b"kept"
+    );
+    assert!(anchor.join("beside").remove_dir().is_err());
+    assert_eq!(
+        anchor.join("tree").remove_tree().unwrap_err().kind(),
+        std::io::ErrorKind::NotFound
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn a_link_in_a_tree_stops_its_removal_and_is_never_followed() {
+    let fixture = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    std::fs::write(outside.path().join("theirs"), b"kept").unwrap();
+    let tree = fixture.path().join("tree");
+    std::fs::create_dir(&tree).unwrap();
+    std::os::unix::fs::symlink(outside.path(), tree.join("linked")).unwrap();
+    let anchor = AnchoredPath::open_root(fixture.path()).unwrap();
+    assert!(anchor.join("tree").remove_tree().is_err());
+    assert_eq!(
+        std::fs::read(outside.path().join("theirs")).unwrap(),
+        b"kept"
+    );
+}

@@ -36,6 +36,9 @@ struct Root {
 
 /// A relative name whose authority is an open root, not its displayed path.
 /// Deliberately does not implement `AsRef<Path>` or dereference to `Path`.
+/// No tree RRFlow writes is nested deeper.
+const MAX_TREE_DEPTH: usize = 32;
+
 #[derive(Clone, Debug)]
 pub struct AnchoredPath {
     root: Arc<Root>,
@@ -437,6 +440,44 @@ impl AnchoredPath {
         self.parent()
             .ok_or_else(invalid_path)?
             .sync_directory_handle(&parent)
+    }
+
+    /// Removes this directory when it is empty, never a link to one.
+    pub fn remove_dir(&self) -> io::Result<()> {
+        let (parent, name, _ancestors) = self.parent_handle()?;
+        #[cfg(test)]
+        let ticket = Ticket::begin(Kind::Remove, self.diagnostic_path())?;
+        cap::remove_dir(&parent, Path::new(&name))?;
+        #[cfg(test)]
+        ticket.removed()?;
+        self.parent()
+            .ok_or_else(invalid_path)?
+            .sync_directory_handle(&parent)
+    }
+
+    /// Removes this directory with everything in it. An entry that is neither
+    /// a file nor a directory, such as a link, stops it there: nothing the
+    /// owner of the tree did not write is followed or removed.
+    pub fn remove_tree(&self) -> io::Result<()> {
+        self.remove_contents(MAX_TREE_DEPTH)?;
+        self.remove_dir()
+    }
+
+    fn remove_contents(&self, depth: usize) -> io::Result<()> {
+        if depth == 0 {
+            return Err(invalid_path());
+        }
+        for entry in self.read_dir()? {
+            if entry.metadata()?.is_dir() {
+                entry.remove_contents(depth - 1)?;
+                entry.remove_dir()?;
+                continue;
+            }
+            // One sync of the directory, when it goes, covers all of its files.
+            let (parent, name, _ancestors) = entry.parent_handle()?;
+            cap::remove_file(&parent, Path::new(&name))?;
+        }
+        Ok(())
     }
 
     pub fn rename_new_to(&self, target: &Self) -> io::Result<()> {

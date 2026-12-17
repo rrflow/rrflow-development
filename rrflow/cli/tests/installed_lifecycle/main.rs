@@ -134,6 +134,7 @@ fn binary() -> PathBuf {
 }
 
 mod commands;
+mod deletion;
 mod engrams_and_history;
 mod instances;
 mod lifecycle;

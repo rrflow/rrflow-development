@@ -101,7 +101,7 @@ pub use rrflow_core::{
     DataTransaction, DataTransactionView, ReadStamp, RetentionPin, RetentionPinId,
     RuntimeChangePage, RuntimeCommitOutcome, SnapshotHandle, SnapshotId,
 };
-pub use rrflow_lsm::filesystem;
+pub use rrflow_lsm::{filesystem, is_database_held};
 /// The physical write-batch payload ceiling every commit must fit; see
 /// [`RuntimeRepository::measure_commit_with_control`].
 pub const PHYSICAL_BATCH_PAYLOAD_BYTES: usize = rrflow_lsm::WAL_MAX_PAYLOAD_BYTES;
