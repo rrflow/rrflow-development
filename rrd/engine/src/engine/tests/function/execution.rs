@@ -344,10 +344,10 @@ pub(super) fn largest_admitted_public_catalogue_fits_one_physical_batch_and_reop
     let mut packaged = Vec::new();
     let (accepted, rejected) = loop {
         let index = packaged.len();
-        packaged.push(maximum_webassembly(
-            &format!("maximum-wasm-{index:02}"),
-            index as u32,
-        ));
+        let mut function = maximum_webassembly(&format!("maximum-wasm-{index:02}"), index as u32);
+        // The longest one there can be, of characters that are escaped.
+        function.definition.description = Some("\"".repeat(MAX_FUNCTION_DESCRIPTION_BYTES));
+        packaged.push(function);
         let candidate = catalogue(1, packaged.clone(), Vec::new());
         match candidate.validate() {
             Ok(()) => continue,

@@ -156,3 +156,23 @@ pub(super) fn sha256(bytes: &[u8]) -> String {
     }
     output
 }
+
+/// Words a person wrote: some, not only blanks, within the bound, and with no
+/// control character but the ones that lay text out.
+pub(super) fn validate_description(description: &str) -> Result<()> {
+    if description.trim().is_empty() {
+        return invalid("function description is blank; leave it out instead");
+    }
+    if description.len() > MAX_FUNCTION_DESCRIPTION_BYTES {
+        return invalid(format!(
+            "function description exceeds {MAX_FUNCTION_DESCRIPTION_BYTES} bytes"
+        ));
+    }
+    if description
+        .chars()
+        .any(|character| character.is_control() && !matches!(character, '\n' | '\t'))
+    {
+        return invalid("function description holds a control character");
+    }
+    Ok(())
+}

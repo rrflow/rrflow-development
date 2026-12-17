@@ -7,7 +7,7 @@ use rrd_contract::{
     FunctionLimits, FunctionRuntime, FunctionRuntimeKind, FunctionValueSchema, FunctionValueShape,
     QueryValue, ReadDataSnapshot, ReplaceFunctionCatalogue, TransactionFunctionBinding,
     TransactionFunctionEffect, TransactionMutationKind, WebAssemblyAbi, FUNCTION_CONTRACT_VERSION,
-    MAX_FUNCTION_CATALOGUE_ENCODED_BYTES, MAX_FUNCTION_WASM_BYTES,
+    MAX_FUNCTION_CATALOGUE_ENCODED_BYTES, MAX_FUNCTION_DESCRIPTION_BYTES, MAX_FUNCTION_WASM_BYTES,
 };
 use rrflow_core::{DataTransaction, ScopeId};
 use rrflow_kv::Repositories;
@@ -68,6 +68,7 @@ fn javascript(id: &str, source: &str) -> PackagedFunction {
         function_id: CanonicalId::new(id).unwrap(),
         revision: 1,
         predecessor_sha256: None,
+        description: None,
         runtime: FunctionRuntime::JavaScriptEs2020 {
             artifact_sha256,
             runtime_profile: super::super::function::runtime_profile::runtime_profile(
@@ -105,6 +106,7 @@ fn webassembly(id: &str, wat: &str) -> PackagedFunction {
         function_id: CanonicalId::new(id).unwrap(),
         revision: 1,
         predecessor_sha256: None,
+        description: None,
         runtime: FunctionRuntime::WebAssemblyV1 {
             artifact_sha256,
             runtime_profile: super::super::function::runtime_profile::runtime_profile(
@@ -145,6 +147,7 @@ fn maximum_webassembly(id: &str, marker: u32) -> PackagedFunction {
         function_id: CanonicalId::new(id).unwrap(),
         revision: 1,
         predecessor_sha256: None,
+        description: None,
         runtime: FunctionRuntime::WebAssemblyV1 {
             artifact_sha256,
             runtime_profile: super::super::function::runtime_profile::runtime_profile(

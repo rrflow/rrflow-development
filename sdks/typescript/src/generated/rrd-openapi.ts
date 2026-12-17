@@ -1,4 +1,4 @@
-// OpenAPI SHA-256: db9ec467fc65994c56979bc98f7c18ab99f0a6a86764ecafd520cc7eecc8c9cc
+// OpenAPI SHA-256: 32122856e5b9a162f71ec05bbd6e5a15c8a7b53d14e3db3225a6cf2927ad39fa
 export interface paths {
     "/v1/access/apply": {
         parameters: {
@@ -35564,6 +35564,11 @@ export interface operations {
                                     [key: string]: {
                                         capabilities?: "emit_event"[];
                                         /**
+                                         * @description What the function is for, in a person's words. It is part of the
+                                         *     definition: changing it is a new revision. Absent when nobody wrote any.
+                                         */
+                                        description?: string | null;
+                                        /**
                                          * @description A canonical public identifier component.
                                          *
                                          *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
@@ -35833,6 +35838,11 @@ export interface operations {
                                 functions: {
                                     [key: string]: {
                                         capabilities?: "emit_event"[];
+                                        /**
+                                         * @description What the function is for, in a person's words. It is part of the
+                                         *     definition: changing it is a new revision. Absent when nobody wrote any.
+                                         */
+                                        description?: string | null;
                                         /**
                                          * @description A canonical public identifier component.
                                          *
@@ -36117,6 +36127,11 @@ export interface operations {
                                 [key: string]: {
                                     capabilities?: "emit_event"[];
                                     /**
+                                     * @description What the function is for, in a person's words. It is part of the
+                                     *     definition: changing it is a new revision. Absent when nobody wrote any.
+                                     */
+                                    description?: string | null;
+                                    /**
                                      * @description A canonical public identifier component.
                                      *
                                      *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
@@ -36392,6 +36407,11 @@ export interface operations {
                                     [key: string]: {
                                         capabilities?: "emit_event"[];
                                         /**
+                                         * @description What the function is for, in a person's words. It is part of the
+                                         *     definition: changing it is a new revision. Absent when nobody wrote any.
+                                         */
+                                        description?: string | null;
+                                        /**
                                          * @description A canonical public identifier component.
                                          *
                                          *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
@@ -36661,6 +36681,11 @@ export interface operations {
                                 functions: {
                                     [key: string]: {
                                         capabilities?: "emit_event"[];
+                                        /**
+                                         * @description What the function is for, in a person's words. It is part of the
+                                         *     definition: changing it is a new revision. Absent when nobody wrote any.
+                                         */
+                                        description?: string | null;
                                         /**
                                          * @description A canonical public identifier component.
                                          *
