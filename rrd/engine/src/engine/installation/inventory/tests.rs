@@ -22,6 +22,7 @@ fn selected_source_read_binds_inventory_identity_and_charges_budget() {
             root: "root".into(),
         },
         None,
+        &SourceDigests::default(),
         &|| Ok(()),
     )
     .unwrap();
@@ -284,7 +285,7 @@ fn project_precondition_binds_version_three_policy_git_inputs_and_eligible_sourc
     let (profile, _) = DefaultInstallProfile::load("default").unwrap();
     assert_eq!(
         project_inventory_sha256(root.path(), &profile).unwrap(),
-        "edb4ae9b577c16fc70140c5e5f046d2e57700bbda5aa62bc13cbbae16935f475"
+        "a90583517eae93cdc749fe7d52069c31eeb8848a4a4e912d9331f64340f5e1c1"
     );
 }
 
@@ -766,4 +767,39 @@ fn expired_budget_performs_no_content_read() {
         Err(ServiceError::DeadlineExceeded)
     ));
     assert_eq!(reader.consumed, 0);
+}
+
+/// A second look at a project reads only the files that changed, and answers
+/// what a look that reads everything answers.
+#[test]
+fn a_served_project_is_read_again_only_where_it_changed() {
+    let root = tempfile::tempdir().unwrap();
+    let file = |name: &str| root.path().join(name);
+    std::fs::write(file("kept.rs"), b"fn kept() {}\n").unwrap();
+    std::fs::write(file("edited.rs"), b"fn before() {}\n").unwrap();
+    std::fs::write(file("gone.rs"), b"fn gone() {}\n").unwrap();
+    let project = AnchoredPath::open_root(root.path()).unwrap();
+    let (profile, _) = DefaultInstallProfile::load("default").unwrap();
+    let digests = SourceDigests::default();
+    let observed = |name: &str| match project.join(name).source_leaf().unwrap() {
+        SourceLeaf::Ordinary(observation) => observation,
+        other => panic!("{other:?}"),
+    };
+    let whole = || project_inventory_sha256(root.path(), &profile).unwrap();
+    let served = || served_project_sha256(&project, &profile, &digests).unwrap();
+
+    // A file written just now may change again within one tick of the clock.
+    assert_eq!(served(), whole());
+    assert_eq!(digests.get("kept.rs", &observed("kept.rs")), None);
+    std::thread::sleep(Duration::from_millis(2_100));
+    assert_eq!(served(), whole());
+    let kept = digests.get("kept.rs", &observed("kept.rs")).unwrap();
+    assert_eq!(kept, rrflow_core::digest::sha256_hex(b"fn kept() {}\n"));
+
+    // The same size, so only its identity on disk says that it changed.
+    std::fs::write(file("edited.rs"), b"fn after_() {}\n").unwrap();
+    std::fs::remove_file(file("gone.rs")).unwrap();
+    assert_eq!(digests.get("edited.rs", &observed("edited.rs")), None);
+    assert_eq!(served(), whole());
+    assert_eq!(digests.get("kept.rs", &observed("kept.rs")), Some(kept));
 }

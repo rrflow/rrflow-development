@@ -154,6 +154,7 @@ pub(super) fn execute(
         &profile,
         source_scope,
         prior.as_ref(),
+        &engine.source_digests,
         &check,
     )?;
     if precondition != work.plan.source_sha256 {
@@ -180,7 +181,8 @@ pub(super) fn execute(
             .transaction_admission_bytes,
     )?;
     let recheck_source = || {
-        if project_inventory_sha256(root, &profile)? != work.plan.source_sha256 {
+        if served_project_sha256(root, &profile, &engine.source_digests)? != work.plan.source_sha256
+        {
             return Err(ServiceError::AttunementSourceChanged);
         }
         Ok(())

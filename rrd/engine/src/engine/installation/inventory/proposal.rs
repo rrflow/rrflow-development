@@ -1,5 +1,5 @@
 //! Read-only Inventory preparation through the same installation source walk.
-//! No stored outcome, source mutation, model call or metadata reuse is admitted here.
+//! No stored outcome, source mutation or model call is admitted here.
 use super::*;
 use rrflow_attunement::inventory::{
     Builder, EntryKind, FileObservation, Limits, Proposal, Revisions, SourceScope,
@@ -10,9 +10,18 @@ pub(in crate::engine) fn prepare_project_inventory(
     profile: &DefaultInstallProfile,
     scope: SourceScope,
     prior: Option<&Proposal>,
+    digests: &SourceDigests,
     check: &dyn Fn() -> Result<()>,
 ) -> Result<(String, Proposal)> {
-    let (precondition, proposal) = scan_project(root, profile, None, Some((scope, prior)), check)?;
+    let (precondition, proposal) = scan_project(
+        root,
+        profile,
+        None,
+        Some((scope, prior)),
+        Some(digests),
+        check,
+    )
+    .map_err(changed_under_scan)?;
     let proposal =
         proposal.ok_or_else(|| ServiceError::Storage("Inventory proposal missing".into()))?;
     if !proposal.is_complete() {
@@ -93,6 +102,7 @@ pub(super) fn ingest_file(
     builder: &mut Builder<'_>,
     relative: &str,
     entry: &WalkEntry,
+    unchanged: bool,
     budget: &WorkBudget<'_>,
 ) -> Result<String> {
     let Some(SourceLeaf::Ordinary(observation)) = &entry.observed else {
@@ -145,8 +155,9 @@ pub(super) fn ingest_file(
             }
         }
     });
-    // The prior is used for changes, never as implicit native reuse authority.
-    let result = builder.file_fallible(relative, facts, chunks, false);
+    // The prior alone is no authority for reuse. `unchanged` is: this process
+    // read the file itself and it is still exactly the one it read.
+    let result = builder.file_fallible(relative, facts, chunks, unchanged);
     if let Some(error) = failure {
         return Err(error);
     }

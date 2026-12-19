@@ -13,13 +13,15 @@ mod installed;
 use clap::Parser;
 use command::Cli;
 
-/// Traces are opt-in and always use stderr so stdout remains the product's
-/// answer/protocol channel. JSON traces are selected independently of command
+/// What a person has to know of, when nobody asked for a trace: that a served
+/// project could not be kept up with its files.
+const UNASKED: &str = "off,rrd_server::attunement_follow=warn";
+
+/// Traces always use stderr so stdout remains the product's answer/protocol
+/// channel. Beyond `UNASKED` they are opt-in with `RRFLOW_TRACE`. JSON traces are selected independently of command
 /// output with `RRFLOW_TRACE_FORMAT=json`.
 fn install_tracing() {
-    let Ok(filter) = std::env::var("RRFLOW_TRACE") else {
-        return;
-    };
+    let filter = std::env::var("RRFLOW_TRACE").unwrap_or_else(|_| UNASKED.to_owned());
     let builder = tracing_subscriber::fmt()
         .with_env_filter(tracing_subscriber::EnvFilter::new(filter))
         .with_writer(std::io::stderr);

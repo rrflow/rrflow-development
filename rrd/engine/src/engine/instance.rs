@@ -86,6 +86,9 @@ pub struct RrdEngine {
     /// The admitted project root of an installed engram. Retaining this
     /// capability does not authorize reads or establish a source snapshot.
     pub(crate) installed_project_root: Option<AnchoredPath>,
+    /// What the served project's files held, so that asking whether they
+    /// changed reads only those that did. Not durable state.
+    pub(in crate::engine) source_digests: super::installation::SourceDigests,
     pub(in crate::engine) installed_engram_root: Option<super::engram_layout::EngramFilesystem>,
     /// The managed persistent container `.rrflow/rrd` of an installed engram.
     /// Backups and restore staging roots live beside its storage roots; it is
@@ -280,6 +283,7 @@ impl RrdEngine {
             installed_engram: None,
             installed_deployment: None,
             installed_project_root: None,
+            source_digests: Default::default(),
             installed_engram_root: None,
             installed_storage_container: None,
             objects: ObjectStoreBox::new(objects),
@@ -330,6 +334,7 @@ impl RrdEngine {
             installed_engram: None,
             installed_deployment: None,
             installed_project_root: None,
+            source_digests: Default::default(),
             installed_engram_root: None,
             installed_storage_container: None,
             objects: ObjectStoreBox::new(MemoryObjectStore::new()),

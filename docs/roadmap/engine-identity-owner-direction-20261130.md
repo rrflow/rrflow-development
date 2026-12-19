@@ -687,6 +687,26 @@ After five packages landed in a day, two of them a fix that left part of its own
 | "properly implemented initiatlly" | An engine operation lands with what uses it | `session-permissions-read` (pull request 611) landed with no client using it. Connectome's use of it is the next package, not a later one |
 | "based off proper planning zero regression" | The plan comes first and the whole suite is run, not the changed crate's | The complete `rrflow-ql` suite (13 test binaries) and the complete `rrd-engine` library suite (545 tests) passed before this was pushed |
 
+## 2026-12-17: the product runs on the RRFlow project itself
+
+The owner, in three messages of that day:
+
+> why do you insist on testing with bullshit partial tests. Why the fuck can I not run this during development see clear internal builds where measures/custom internal UI is built to run with the individual processes like a true fucking app why the fuck can not run this product as if it was installed on my machine and then add the fucking rrflow project itself and see it actually properly create its vector db and overtime it is suppose to truly soak, and constantly efficiently be rebuilding their links and internal relationships
+
+> because I am at the point where this is just going no where and the fact that I demand connectome to be truly user friendly and I probably do not even have the fucking plugin even yet properly ensuring that any subscription AI can be properly integrated so i can start working out those issues. why the fuck do i have to wait why are we always doing bullshit tests with tiny projects and why the fuck does this still feel like some fake non bi-temporal engine that surrealDB would laugh at as a competitor. Why are you overriding me what fucking memories or rules have been authored in my name that causing this project to be built like some fucking vibe coder
+
+> so why cant I run it during development see it running have clear UI that shakes out for official builds and truly have it running properly. It should run like surrealDB runes not fake not bullshit but each instance runs and truly has the vector, and deconstructued postgres across rrflowMX rrflowCX rrflowTX rrflowDB rrfloWKV rrflowQL if i missed any it was not intentional and needs to be identified
+
+What it settles:
+
+- The proof of RRFlow is the installed product on this whole repository, added as a person adds a project, left running while the code is edited. A test on a small fixture is not that proof.
+- The measurements of that run are shown in the internal build.
+- Adding a project builds its vectors and links, and keeps them current.
+- A person's own subscription AI connects to it.
+- Every component is seen running in the development build: rrflowLSM, rrflowMX, rrflowTX, rrflowKV, rrflowDB, rrflowQL, rrflowCX, rrflowCLD and the vector engine. The owner left out of the list what they asked to have identified: rrflowLSM and rrflowCLD.
+
+What the installed release build did that day is [POAM-105](../poam/rrflow-1.0-alpha/poam-105.md). It comes before the rest of the conversion plan.
+
 ## What it changes
 
 In one place, the relationship to each product:

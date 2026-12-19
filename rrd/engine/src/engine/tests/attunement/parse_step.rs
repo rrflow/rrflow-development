@@ -890,3 +890,110 @@ fn a_followed_project_is_attuned_and_relearned_by_the_engine() {
     assert_eq!(after_edit["beta.rs"], before_edit["beta.rs"]);
     assert_ne!(after_edit["alpha.rs"], before_edit["alpha.rs"]);
 }
+
+/// Edits come in bursts and may begin at any moment of a pass. Whichever it is, the project is
+/// learned as it is now without anyone stepping in, and what did not change is
+/// not parsed twice for it.
+#[test]
+fn edits_at_any_moment_of_a_pass_are_learned() {
+    use std::cell::Cell;
+    /// Readings in a row that each edit the file.
+    const BURST: u32 = 12;
+    /// Moves with real time, and edits the project from its `edit_at`-th reading on.
+    struct Editing {
+        started: std::time::Instant,
+        skipped_ms: Cell<u64>,
+        readings: Cell<u32>,
+        edit_at: u32,
+        file: std::path::PathBuf,
+    }
+    impl crate::engine::clock::ClockSource for Editing {
+        fn observe(
+            &self,
+        ) -> std::result::Result<
+            crate::ClockObservation,
+            crate::engine::clock::ClockObservationFailure,
+        > {
+            self.readings.set(self.readings.get() + 1);
+            let edit = self.readings.get().wrapping_sub(self.edit_at);
+            if edit < BURST {
+                let name = if edit == BURST - 1 { "gamma" } else { "draft" };
+                let source = format!("fn {name}() {{ /* {edit} */ }}\n");
+                std::fs::write(&self.file, source).unwrap();
+            }
+            let at =
+                BASE + 10_000 + self.skipped_ms.get() + self.started.elapsed().as_millis() as u64;
+            crate::engine::clock::FixedClock::at(at).observe()
+        }
+    }
+
+    let directory = tempfile::tempdir().unwrap();
+    let configuration = directory.path().join("follow.toml");
+    std::fs::write(
+        &configuration,
+        format!(
+            "{}\n[attunement_follow]\ninterval_ms = 1000\n",
+            include_str!("../../../../assets/install/default-engram-configuration-v3.toml")
+        ),
+    )
+    .unwrap();
+    for edit_at in 1.. {
+        let (installed, engine, _session) = Installed::with_configuration(
+            InstallationTargetKind::ExistingProject,
+            None,
+            |root| {
+                std::fs::write(root.join("alpha.rs"), b"fn alpha() {}\n").unwrap();
+                std::fs::write(root.join("beta.rs"), b"fn beta() {}\n").unwrap();
+            },
+            Some(&configuration),
+        );
+        let clock = Editing {
+            started: std::time::Instant::now(),
+            skipped_ms: Cell::new(0),
+            readings: Cell::new(0),
+            edit_at,
+            file: installed.root.path().join("alpha.rs"),
+        };
+        let mut fingerprint = None;
+        let mut outcomes = Vec::new();
+        let first_pass = loop {
+            let tick = engine
+                .follow_attunement_with_clock(&clock, fingerprint.as_deref())
+                .unwrap_or_else(|error| panic!("edit at reading {edit_at}: {error}"));
+            outcomes.push(tick.outcome);
+            if outcomes.len() == 1 {
+                fingerprint = tick.fingerprint;
+                if clock.readings.get() < edit_at + BURST {
+                    break false;
+                }
+                continue;
+            }
+            if tick.fingerprint.is_some() {
+                break true;
+            }
+            assert!(
+                outcomes.len() < 4,
+                "edit at reading {edit_at} is never learned: {outcomes:?}"
+            );
+            // Past any lease this pass may have left behind.
+            clock.skipped_ms.set(clock.skipped_ms.get() + 61_000);
+        };
+        if !first_pass {
+            assert!(edit_at > 10, "the edits never reached the pass");
+            break;
+        }
+        let at =
+            BASE + 10_000 + clock.skipped_ms.get() + clock.started.elapsed().as_millis() as u64;
+        let session = installed.session(&engine, "edit-reader", at);
+        let names = symbols(&engine, &session, at)
+            .into_iter()
+            .filter(|(_, role)| role == "definition")
+            .map(|(name, _)| name)
+            .collect::<BTreeSet<_>>();
+        assert_eq!(
+            names,
+            BTreeSet::from(["beta".to_owned(), "gamma".to_owned()]),
+            "edit at reading {edit_at}: {outcomes:?}"
+        );
+    }
+}

@@ -268,5 +268,6 @@ pub(in super::super) fn project_inventory_sha256_excluding(
     profile: &DefaultInstallProfile,
     excluded_relative: Option<&Path>,
 ) -> Result<String> {
-    scan_project(project, profile, excluded_relative, None, &|| Ok(())).map(|(digest, _)| digest)
+    scan_project(project, profile, excluded_relative, None, None, &|| Ok(()))
+        .map(|(digest, _)| digest)
 }

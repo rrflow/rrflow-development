@@ -116,7 +116,8 @@ use inventory::project_inventory_sha256_excluding;
 
 pub(super) use inventory::{
     prepare_project_inventory, project_entries, project_inventory_sha256,
-    read_admitted_inventory_file, validate_selected_inventory_path, ProjectEntry,
+    read_admitted_inventory_file, served_project_sha256, validate_selected_inventory_path,
+    ProjectEntry, SourceDigests,
 };
 
 #[allow(unused_imports)] // Parse admission consumes this when its worker is wired.

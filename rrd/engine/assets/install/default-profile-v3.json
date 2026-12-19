@@ -74,7 +74,7 @@
       "file_bytes": 8388608,
       "content_bytes": 1073741824,
       "output_bytes": 134217728,
-      "elapsed_ms": 30000,
+      "elapsed_ms": 600000,
       "open_files": 32,
       "workers": 1,
       "attempts": 1,

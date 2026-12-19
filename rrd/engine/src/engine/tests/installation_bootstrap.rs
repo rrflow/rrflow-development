@@ -396,11 +396,11 @@ fn linked_bootstrap_bytes_are_platform_stable_and_unknown_profiles_have_no_effec
     for (profile, sha256) in [
         (
             "default",
-            "421a2a51a2c534f49d11a2922aabd49a3bb53d1ec8313fbedb9f3d73d8abaaf4",
+            "8ea4b29cd1fad6cd633a0223183c8029ee9832db0f703278c5dbf22726f1dd7a",
         ),
         (
             "clyffy",
-            "8dbe9cec0b06555ba1bc352401144bc4430b7cb8cb752657b861c47650a4a773",
+            "1ded847d52731c209955a97e2917a45d52fc31a277081dd5c2695c0e469824db",
         ),
     ] {
         let project = tempfile::tempdir().unwrap();

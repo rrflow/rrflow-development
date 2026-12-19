@@ -9,8 +9,8 @@ mod replan;
 
 use super::installation::{
     attunement_job_key, attunement_plan_key, canonical_prefixed, engram_configuration_key,
-    project_inventory_sha256, validate_parse_policies, DefaultInstallProfile,
-    InstalledEngramRecord, INSTALLED_RECORD_KEY,
+    served_project_sha256, validate_parse_policies, DefaultInstallProfile, InstalledEngramRecord,
+    INSTALLED_RECORD_KEY,
 };
 
 use super::*;
