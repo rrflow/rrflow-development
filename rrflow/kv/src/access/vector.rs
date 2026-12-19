@@ -199,9 +199,10 @@ pub(crate) fn encode_vector_source_effects(
     reader: &(impl super::runtime_state::AccessRead + ?Sized),
     plan: &mut SemanticCommitPlan,
     commit: &RuntimeCommit,
+    commit_id: &str,
     starting_cursor: u64,
 ) -> Result<()> {
-    let transitions = vector_transitions(reader, commit, starting_cursor)?;
+    let transitions = vector_transitions(reader, commit, commit_id, starting_cursor)?;
     for (reference, transition) in transitions {
         let before_source = transition
             .before
@@ -229,6 +230,7 @@ pub(crate) fn encode_vector_source_effects(
                 put_delta(
                     plan,
                     commit,
+                    commit_id,
                     &reference,
                     transition.source_cursor,
                     transition.commit_ordinal,
@@ -242,6 +244,7 @@ pub(crate) fn encode_vector_source_effects(
                     put_delta(
                         plan,
                         commit,
+                        commit_id,
                         &reference,
                         transition.source_cursor,
                         transition.commit_ordinal,
@@ -254,6 +257,7 @@ pub(crate) fn encode_vector_source_effects(
                     put_delta(
                         plan,
                         commit,
+                        commit_id,
                         &reference,
                         transition.source_cursor,
                         transition.commit_ordinal,
@@ -271,6 +275,7 @@ pub(crate) fn encode_vector_source_effects(
 fn vector_transitions(
     reader: &(impl super::runtime_state::AccessRead + ?Sized),
     commit: &RuntimeCommit,
+    commit_id: &str,
     starting_cursor: u64,
 ) -> Result<BTreeMap<RuntimeRef, VectorTransition>> {
     let mut transitions = BTreeMap::new();
@@ -313,7 +318,7 @@ fn vector_transitions(
         transition.after = vector.map(|vector| RuntimeVectorHead {
             vector,
             source_cursor,
-            commit_id: commit.digest(),
+            commit_id: commit_id.to_owned(),
             commit_ordinal: ordinal,
         });
         transition.source_cursor = source_cursor;
@@ -326,6 +331,7 @@ fn vector_transitions(
 fn put_delta(
     plan: &mut SemanticCommitPlan,
     commit: &RuntimeCommit,
+    commit_id: &str,
     reference: &RuntimeRef,
     source_cursor: u64,
     commit_ordinal: u64,
@@ -338,7 +344,7 @@ fn put_delta(
         scope: commit.scope.clone(),
         source,
         source_cursor,
-        commit_id: commit.digest(),
+        commit_id: commit_id.to_owned(),
         commit_ordinal,
         reference: reference.clone(),
         before,

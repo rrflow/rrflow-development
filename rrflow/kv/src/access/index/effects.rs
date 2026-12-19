@@ -129,6 +129,9 @@ pub(crate) fn encode_record_index_effects(
     reader: &(impl super::super::runtime_state::AccessRead + ?Sized),
     plan: &mut SemanticCommitPlan,
     commit: &RuntimeCommit,
+    // The commit's digest covers every mutation: computed once by the caller,
+    // never once a row.
+    commit_id: &str,
     schema: &RuntimeSchemaRegistry,
     catalogue_revision: u64,
     starting_cursor: u64,
@@ -410,7 +413,7 @@ pub(crate) fn encode_record_index_effects(
                 schema_revision: schema.revision,
                 catalogue_revision,
                 source_cursor: transition.source_cursor,
-                commit_id: commit.digest(),
+                commit_id: commit_id.to_owned(),
                 commit_ordinal: transition.commit_ordinal,
                 record: (*reference).clone(),
                 before,
