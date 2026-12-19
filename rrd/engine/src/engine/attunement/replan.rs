@@ -121,7 +121,7 @@ impl RrdEngine {
             .installed_project_root
             .as_ref()
             .ok_or(ServiceError::ProjectBindingMismatch)?;
-        project_inventory_sha256(root, &profile)
+        served_project_sha256(root, &profile, &self.source_digests)
     }
 
     pub(super) fn attunement_replan_generation(&self, job: &AttunementJob) -> Result<u64> {

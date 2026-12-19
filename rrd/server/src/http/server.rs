@@ -487,8 +487,19 @@ impl ProjectUpkeep {
                                 .follow_attunement(fingerprint.as_deref())
                             {
                                 Ok(tick) => {
-                                    if !matches!(tick.outcome, rrd_engine::FollowOutcome::Unchanged)
+                                    if let rrd_engine::FollowOutcome::Waiting { job_id, state } =
+                                        &tick.outcome
                                     {
+                                        tracing::warn!(
+                                            target: "rrd_server::attunement_follow",
+                                            %job_id,
+                                            ?state,
+                                            "the project's files are not being learned: the job waits"
+                                        );
+                                    } else if !matches!(
+                                        tick.outcome,
+                                        rrd_engine::FollowOutcome::Unchanged
+                                    ) {
                                         tracing::info!(
                                             target: "rrd_server::attunement_follow",
                                             outcome = ?tick.outcome,

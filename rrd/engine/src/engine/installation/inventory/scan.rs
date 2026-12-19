@@ -10,6 +10,7 @@ pub(super) fn scan_project(
         rrflow_attunement::inventory::SourceScope,
         Option<&rrflow_attunement::inventory::Proposal>,
     )>,
+    digests: Option<&SourceDigests>,
     check: &dyn Fn() -> Result<()>,
 ) -> Result<(String, Option<rrflow_attunement::inventory::Proposal>)> {
     let policy = profile.inventory_policy.compile()?;
@@ -42,6 +43,7 @@ pub(super) fn scan_project(
     aggregate.update(policy.sha256.as_bytes());
     aggregate.update(git.identity()?.as_bytes());
     let mut total = 0u64;
+    let mut met = std::collections::HashSet::new();
     for entry in &entries {
         let path = &entry.path;
         budget.check()?;
@@ -103,17 +105,33 @@ pub(super) fn scan_project(
             {
                 return Err(ServiceError::ProjectBindingMismatch);
             }
-            let digest = if let Some(builder) = &mut builder {
-                proposal::ingest_file(builder, &relative, entry, &budget)?
-            } else {
-                hash_inventory_file(path, &metadata, &budget)?
+            let Some(SourceLeaf::Ordinary(observation)) = &entry.observed else {
+                return Err(ServiceError::ProjectBindingMismatch);
             };
+            let known = digests.and_then(|digests| digests.get(&relative, observation));
+            let read_at = std::time::SystemTime::now();
+            let digest = match (&mut builder, &known) {
+                (Some(builder), _) => {
+                    proposal::ingest_file(builder, &relative, entry, known.is_some(), &budget)?
+                }
+                (None, Some(digest)) => digest.clone(),
+                (None, None) => hash_inventory_file(path, &metadata, &budget)?,
+            };
+            if let Some(digests) = digests {
+                if known.is_none() {
+                    digests.remember(&relative, observation, &digest, read_at);
+                }
+                met.insert(relative.clone());
+            }
             aggregate.update(digest.as_bytes());
         } else if let Some(builder) = &mut builder {
             proposal::ingest_leaf(builder, &relative, entry)?;
         }
     }
     revalidate_observations(project, &root_observation, &entries, &git, &budget)?;
+    if let Some(digests) = digests {
+        digests.retain(&met);
+    }
     let proposed = builder
         .map(|builder| builder.finish(true).map_err(storage_error))
         .transpose()?;

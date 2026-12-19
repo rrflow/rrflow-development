@@ -10,6 +10,11 @@
 //! carries its receipt, its audit entry and its lease exactly as a client's
 //! would. A job another driver holds, or one that needs an operator, is left
 //! alone.
+//!
+//! A project is edited while it is learned. The step that meets an edit refuses
+//! to mix two sources; the follower then replaces the job by its successor over
+//! the files as they are now, in the same pass. What was parsed is addressed by
+//! content, so only the edited files are parsed again.
 
 use super::*;
 use crate::engine::clock::{observe_required, ClockSource, HostSystemClock};
@@ -22,8 +27,9 @@ const MAX_FOLLOW_STEPS: u64 = 10_000;
 /// Times the follower repeats one Step a concurrent commit refused.
 const MAX_STEP_CONFLICTS: u32 = 8;
 /// Jobs the follower drives in one call: the pending one, then successors
-/// until the newest plan matches what the evidence derives.
-const MAX_FOLLOW_ROUNDS: usize = 4;
+/// until the newest plan matches what the evidence derives. Each edit that
+/// lands while a job runs takes one more.
+const MAX_FOLLOW_ROUNDS: usize = 16;
 
 /// What one call to [`RrdEngine::follow_attunement`] did.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -134,35 +140,37 @@ impl Follower<'_> {
         self.step_to_end(job)
     }
 
-    /// Recovers a running job whose lease expired, which an earlier pass that
-    /// failed mid-job leaves behind, resumes it from its last checkpoint
-    /// under a new lease and steps it to the end.
-    fn recover(&mut self, job: AttunementJob) -> Result<FollowOutcome> {
-        let paused = self.control(AttunementCommand::RecoverExpired {
-            job_id: job.id.clone(),
-            expected_revision: job.revision,
-        })?;
-        let (_, _, plan) = self.engine.load_attunement(&paused.id)?;
-        let resume_from_phase = paused
-            .current_phase
-            .ok_or_else(|| contract("a recovered job has no phase to resume"))?;
-        let requested_at_unix_ms = self.now()?;
-        let resumed = self.control(AttunementCommand::Resume {
-            request: rrd_contract::ResumeAttunement {
-                contract_version: ATTUNEMENT_CONTRACT_VERSION,
-                job_id: paused.id.clone(),
-                plan_sha256: plan.plan_sha256.clone(),
-                expected_job_revision: paused.revision,
-                last_checkpoint_sha256: paused
-                    .checkpoints
-                    .last()
-                    .map(|checkpoint| checkpoint.checkpoint_sha256.clone()),
-                resume_from_phase,
-                requested_at_unix_ms,
-            },
-            lease_ms: FOLLOW_LEASE_MS,
-        })?;
-        self.step_to_end(resumed)
+    /// Replaces `job` by its successor over the project's files as they are
+    /// now, and returns the successor, pending.
+    fn supersede(&mut self, job: &AttunementJob) -> Result<AttunementJob> {
+        let preview = self.preview(job)?;
+        self.accept(&preview)
+    }
+
+    fn preview(&mut self, job: &AttunementJob) -> Result<AttunementReplanPreview> {
+        let context = self.context(false)?;
+        self.engine.preview_attunement_replan(
+            &self.session,
+            &self.token,
+            &job.id,
+            job.revision,
+            self.now()?,
+            context.request_id.as_str(),
+            context.operation_id.as_str(),
+        )
+    }
+
+    fn accept(&mut self, preview: &AttunementReplanPreview) -> Result<AttunementJob> {
+        let context = self.context(true)?;
+        let accepted = self.engine.accept_attunement_replan(
+            &self.session,
+            &self.token,
+            preview,
+            &preview.proposal_sha256,
+            &context,
+            self.now()?,
+        )?;
+        Ok(accepted.successor.job)
     }
 
     fn step_to_end(&mut self, mut job: AttunementJob) -> Result<FollowOutcome> {
@@ -268,33 +276,34 @@ impl RrdEngine {
         // the evidence derives: a fresh install is inventoried and parsed in
         // one pass, and an edit is relearned in one pass.
         let mut outcome = FollowOutcome::Unchanged;
+        // The job an edit took from this pass. Nobody else steps it, so it is
+        // replaced at once and not waited for.
+        let mut interrupted = None;
         for _ in 0..MAX_FOLLOW_ROUNDS {
             let Some(newest) = follower.newest()? else {
                 break;
             };
             let (_, job, plan) = self.load_attunement(&newest.job_id)?;
-            match job.state {
-                AttunementJobState::Pending => {
-                    outcome = follower.drive(job)?;
-                }
-                AttunementJobState::Running
-                    if job.lease.as_ref().is_some_and(|lease| {
-                        lease.expires_at_unix_ms <= follower.now().unwrap_or(0)
-                    }) =>
+            let job_id = job.id.clone();
+            // A running job whose lease expired was left by a pass that failed
+            // or a process that ended. Its successor keeps what it parsed. It
+            // is never paused for this: a paused job is one a person paused.
+            let abandoned = job.state == AttunementJobState::Running
+                && job
+                    .lease
+                    .as_ref()
+                    .is_some_and(|lease| lease.expires_at_unix_ms <= follower.now().unwrap_or(0));
+            let driven = match job.state {
+                AttunementJobState::Pending | AttunementJobState::Running
+                    if abandoned || interrupted.as_ref() == Some(&job.id) =>
                 {
-                    outcome = follower.recover(job)?;
+                    follower
+                        .supersede(&job)
+                        .and_then(|successor| follower.drive(successor))
                 }
+                AttunementJobState::Pending => follower.drive(job),
                 AttunementJobState::Succeeded => {
-                    let context = follower.context(false)?;
-                    let preview = self.preview_attunement_replan(
-                        &follower.session,
-                        &follower.token,
-                        &job.id,
-                        job.revision,
-                        follower.now()?,
-                        context.request_id.as_str(),
-                        context.operation_id.as_str(),
-                    )?;
+                    let preview = follower.preview(&job)?;
                     let phases = |plan: &AttunementPlan| {
                         plan.phases
                             .iter()
@@ -309,16 +318,9 @@ impl RrdEngine {
                         }
                         break;
                     }
-                    let context = follower.context(true)?;
-                    let accepted = self.accept_attunement_replan(
-                        &follower.session,
-                        &follower.token,
-                        &preview,
-                        &preview.proposal_sha256,
-                        &context,
-                        follower.now()?,
-                    )?;
-                    outcome = follower.drive(accepted.successor.job)?;
+                    follower
+                        .accept(&preview)
+                        .and_then(|successor| follower.drive(successor))
                 }
                 state => {
                     outcome = FollowOutcome::Waiting {
@@ -327,7 +329,20 @@ impl RrdEngine {
                     };
                     break;
                 }
-            }
+            };
+            outcome = match driven {
+                Ok(outcome) => outcome,
+                // The project was edited under the job, or under its
+                // replacement. The next round starts from the files as they
+                // are then.
+                Err(ServiceError::AttunementSourceChanged) => {
+                    let newest = follower.newest()?.map(|job| (job.job_id, job.state));
+                    let (job_id, state) = newest.unwrap_or((job_id, AttunementJobState::Running));
+                    interrupted = Some(job_id.clone());
+                    FollowOutcome::Waiting { job_id, state }
+                }
+                Err(error) => return Err(error),
+            };
         }
         // Only a settled pass remembers the fingerprint; after waiting on a
         // job, or one that did not succeed, the next pass looks again even if
