@@ -1,9 +1,15 @@
-//! Admission of document writes whose begin snapshot precedes publication.
+//! Admission of writes whose begin snapshot precedes publication.
+//!
+//! A commit that names an older cursor is admitted when nothing it writes was
+//! written after its read: first committer wins on each identity, and writers
+//! of different identities do not disturb each other. References, schema rules
+//! and constraints are validated afterwards against the head, in the same
+//! physical transaction, so integrity never depends on the older read.
 
 use super::*;
 use rrflow_core::RuntimeLogicalModel;
 
-pub(super) fn validate_document_writes(
+pub(super) fn validate_writes_behind_head(
     reader: &(impl AccessRead + ?Sized),
     commit: &RuntimeCommit,
     head_cursor: u64,
@@ -26,13 +32,54 @@ pub(super) fn validate_document_writes(
         return Err(conflict());
     }
 
-    let mut sources = BTreeSet::new();
+    // The identities this commit writes. An event is an appended fact with no
+    // identity to overwrite; a claim's identity is its subject and predicate.
+    // A schema replaces the registry this writer read: it is admitted because
+    // the check below refuses it when another writer replaced the registry
+    // first, and everything written since still met the registry it replaces,
+    // exactly as what was written before the read did. An object needs the
+    // head itself.
+    let mut claims = BTreeSet::new();
+    let mut targets = Vec::<RuntimeVersionedSource>::new();
+    let mut write = |model: RuntimeLogicalModel, reference: &RuntimeRef| {
+        // All record-like table models share the record identity range.
+        let model = if model.is_record_like() {
+            RuntimeLogicalModel::Document
+        } else {
+            model
+        };
+        let source = RuntimeVersionedSource::Identity {
+            model,
+            reference: reference.clone(),
+        };
+        if !targets.contains(&source) {
+            targets.push(source);
+        }
+    };
     for mutation in &commit.mutations {
         match mutation {
-            RuntimeMutation::Record { record } if record.valid_to.is_none() => {
-                sources.insert(record.reference.clone());
+            RuntimeMutation::Record { record } => {
+                write(RuntimeLogicalModel::Document, &record.reference)
             }
-            _ => return Err(conflict()),
+            RuntimeMutation::Relation { relation } => {
+                write(RuntimeLogicalModel::GraphRelation, &relation.reference)
+            }
+            RuntimeMutation::Vector { vector } => {
+                write(RuntimeLogicalModel::Vector, &vector.reference)
+            }
+            RuntimeMutation::SeriesSample { sample } => {
+                write(RuntimeLogicalModel::TimeSeries, &sample.reference)
+            }
+            RuntimeMutation::Geo { geo } => write(RuntimeLogicalModel::Geo, &geo.reference),
+            RuntimeMutation::Retire { retirement } => {
+                write(retirement.model, &retirement.reference)
+            }
+            RuntimeMutation::Claim { claim } => {
+                claims.insert((claim.predicate.clone(), claim.subject.clone()));
+            }
+            RuntimeMutation::Event { .. } => {}
+            RuntimeMutation::Schema { .. } => {}
+            RuntimeMutation::Object { .. } => return Err(conflict()),
         }
     }
     let head = read_stamp_with(reader, &commit.scope)?;
@@ -46,15 +93,23 @@ pub(super) fn validate_document_writes(
     if archived_audit.is_some() {
         super::super::runtime_state::validate_archived_read(reader, read)?;
     }
-    // All record-like table models share the record identity version range,
-    // including tombstones. Compare commit coordinates across all valid times.
-    let targets = sources
-        .into_iter()
-        .map(|reference| RuntimeVersionedSource::Identity {
-            model: RuntimeLogicalModel::Document,
-            reference,
-        })
-        .collect::<Vec<_>>();
+    for (predicate, subject) in &claims {
+        let prefix = keyspaces::runtime_claim_subject_prefix(&commit.scope, predicate, subject);
+        for (_, bytes) in super::super::runtime_state::scan_space(
+            reader,
+            keyspaces::RUNTIME_CLAIM_VERSIONS,
+            &prefix,
+        )? {
+            let change: RuntimeChange = serde_json::from_slice(&bytes)?;
+            if change.cursor > read.commit_cursor {
+                return Err(conflict());
+            }
+        }
+    }
+    // Compare commit coordinates across all valid times, tombstones included.
+    if targets.is_empty() {
+        return Ok(());
+    }
     let versions = read_versioned(
         reader,
         &head,

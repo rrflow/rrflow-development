@@ -87,7 +87,7 @@ pub(crate) fn prepare_semantic_commit(
     let commit_id = commit.digest();
     let start = read_sequence(reader, &keyspaces::runtime_cursor_key())?;
     if start != commit.expected_cursor {
-        conflicts::validate_document_writes(
+        conflicts::validate_writes_behind_head(
             reader,
             commit,
             start,
@@ -101,10 +101,23 @@ pub(crate) fn prepare_semantic_commit(
     let effective_schema = validate_schema_and_objects(reader, commit)?;
     validate_references(reader, commit)?;
     let relation_read = read_stamp_with(reader, &commit.scope)?;
+    // Relation integrity is judged against everything known at the head. A
+    // commit admitted from an older read is placed after the head for this,
+    // so an endpoint removed since its read is seen as removed.
+    let at_head;
+    let integrity_commit = if start == commit.expected_cursor {
+        commit
+    } else {
+        at_head = RuntimeCommit {
+            expected_cursor: start,
+            ..commit.clone()
+        };
+        &at_head
+    };
     let (unresolved, _) = super::super::relation_actions(
         reader,
         &relation_read,
-        commit,
+        integrity_commit,
         RuntimeReadBudget::relation_integrity(start, commit.mutations.len())?,
     )?;
     if !unresolved.is_empty() {

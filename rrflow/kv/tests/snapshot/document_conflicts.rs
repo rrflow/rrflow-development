@@ -47,17 +47,15 @@ fn later_knowledge_conflicts_on_the_same_identity_across_valid_times_and_retirem
             actual: 5
         })
     ));
+    // An event is an appended fact: it overwrites nothing, so it is admitted.
     let event = DataTransaction::new(before.clone(), pulse(&scope, before.commit_cursor)).unwrap();
-    assert!(matches!(
-        runtime.commit_data_transaction(&event),
-        Err(Error::RuntimeConflict {
-            expected: 3,
-            actual: 5
-        })
-    ));
+    assert_eq!(
+        runtime.commit_data_transaction(&event).unwrap().last_cursor,
+        6
+    );
 
     let before_retirement = runtime.read_stamp(&scope).unwrap();
-    let mut retire = item(&scope, 5, "left");
+    let mut retire = item(&scope, 6, "left");
     retire.mutations = vec![RuntimeMutation::Retire {
         retirement: RuntimeRetirement {
             model: RuntimeLogicalModel::Relational,
@@ -69,8 +67,8 @@ fn later_knowledge_conflicts_on_the_same_identity_across_valid_times_and_retirem
     assert!(matches!(
         runtime.commit_data_transaction(&put(&before_retirement, "left", 130, None)),
         Err(Error::RuntimeConflict {
-            expected: 5,
-            actual: 6
+            expected: 6,
+            actual: 7
         })
     ));
 }
@@ -153,4 +151,199 @@ fn disjoint_documents_require_the_original_schema_and_catalogue() {
         })
     ));
     assert_eq!(runtime.cursor().unwrap(), 3);
+}
+
+fn link(read: &ReadStamp, id: &str, from: &str, to: &str) -> DataTransaction {
+    let mut commit = item(&read.scope, read.commit_cursor, "unused");
+    commit.mutations = vec![RuntimeMutation::Relation {
+        relation: rrflow_core::RuntimeRelation {
+            reference: RuntimeRef::new("link", id).unwrap(),
+            from: RuntimeRef::new("item", from).unwrap(),
+            to: RuntimeRef::new("item", to).unwrap(),
+            valid_from: 102,
+            valid_to: None,
+            properties: RuntimeProperties::new(),
+        },
+    }];
+    DataTransaction::new(read.clone(), commit).unwrap()
+}
+
+fn retire(read: &ReadStamp, model: RuntimeLogicalModel, kind: &str, id: &str) -> DataTransaction {
+    let mut commit = item(&read.scope, read.commit_cursor, "unused");
+    commit.mutations = vec![RuntimeMutation::Retire {
+        retirement: RuntimeRetirement {
+            model,
+            reference: RuntimeRef::new(kind, id).unwrap(),
+            effective_at: 120,
+        },
+    }];
+    DataTransaction::new(read.clone(), commit).unwrap()
+}
+
+fn linked_scope(runtime: &rrflow_kv::RuntimeRepository<'_>, name: &str) -> ScopeId {
+    let scope = ScopeId::new(name).unwrap();
+    let mut setup = bootstrap(&scope, 0);
+    let RuntimeMutation::Schema { registry } = &mut setup.mutations[0] else {
+        unreachable!("bootstrap is a schema fixture")
+    };
+    registry
+        .define_relation_table(
+            RuntimeType::new("link").unwrap(),
+            rrflow_core::RuntimeRelationSchema {
+                from: std::collections::BTreeSet::from([RuntimeType::new("item").unwrap()]),
+                to: std::collections::BTreeSet::from([RuntimeType::new("item").unwrap()]),
+                ..rrflow_core::RuntimeRelationSchema::default()
+            },
+        )
+        .unwrap();
+    runtime.commit(&setup).unwrap();
+    for (cursor, id) in ["a", "b", "c"].into_iter().enumerate() {
+        runtime
+            .commit(&item(&scope, cursor as u64 + 1, id))
+            .unwrap();
+    }
+    scope
+}
+
+/// A writer that read before other writers published is admitted for every
+/// kind of write that touches nothing they wrote: a relation, a removal, an
+/// event and a claim, not only a document.
+#[test]
+fn writers_of_different_things_do_not_conflict_whatever_they_write() {
+    let store = RrflowMxStore::new();
+    let runtime = store.runtime();
+    let scope = linked_scope(&runtime, "instance:disjoint-writers");
+    let before = runtime.read_stamp(&scope).unwrap();
+    // Another writer keeps publishing, as indexing does.
+    runtime.commit(&item(&scope, 4, "indexed-one")).unwrap();
+    runtime.commit(&item(&scope, 5, "indexed-two")).unwrap();
+
+    runtime
+        .commit_data_transaction(&link(&before, "a-b", "a", "b"))
+        .unwrap();
+    runtime
+        .commit_data_transaction(&retire(
+            &before,
+            RuntimeLogicalModel::Relational,
+            "item",
+            "c",
+        ))
+        .unwrap();
+    let mut claim = item(&scope, before.commit_cursor, "unused");
+    claim.mutations = vec![RuntimeMutation::Claim {
+        claim: rrflow_core::Claim::new(
+            rrflow_core::Subject::new("a").unwrap(),
+            rrflow_core::Predicate::new("status").unwrap(),
+            "decided",
+            100,
+            100,
+            rrflow_core::Producer {
+                actor: "agent:snapshot-test".into(),
+                on_behalf_of: None,
+                session: None,
+            },
+        ),
+    }];
+    runtime
+        .commit_data_transaction(&DataTransaction::new(before.clone(), claim.clone()).unwrap())
+        .unwrap();
+    assert_eq!(runtime.cursor().unwrap(), 9);
+    // A second claim about the same subject and predicate, from the same read,
+    // would replace what the first one says without having seen it.
+    let RuntimeMutation::Claim { claim: second } = &mut claim.mutations[0] else {
+        unreachable!("claim is a claim fixture")
+    };
+    second.object = "undecided".into();
+    assert!(matches!(
+        runtime.commit_data_transaction(&DataTransaction::new(before.clone(), claim).unwrap()),
+        Err(Error::RuntimeConflict {
+            expected: 4,
+            actual: 9
+        })
+    ));
+}
+
+/// The first writer of one thing wins whatever its kind, and a write that
+/// replaces what every writer depends on still needs the head.
+#[test]
+fn the_second_writer_of_one_thing_conflicts_whatever_it_writes() {
+    let store = RrflowMxStore::new();
+    let runtime = store.runtime();
+    let scope = linked_scope(&runtime, "instance:same-thing-writers");
+    let before = runtime.read_stamp(&scope).unwrap();
+
+    runtime
+        .commit_data_transaction(&link(&before, "a-b", "a", "b"))
+        .unwrap();
+    // The same relation, from the same read, pointing elsewhere.
+    assert!(matches!(
+        runtime.commit_data_transaction(&link(&before, "a-b", "a", "c")),
+        Err(Error::RuntimeConflict {
+            expected: 4,
+            actual: 5
+        })
+    ));
+    // A removal of something written after the read.
+    assert!(matches!(
+        runtime.commit_data_transaction(&retire(
+            &before,
+            RuntimeLogicalModel::GraphRelation,
+            "link",
+            "a-b"
+        )),
+        Err(Error::RuntimeConflict { .. })
+    ));
+    // A document another writer removed after the read.
+    runtime
+        .commit_data_transaction(&retire(
+            &before,
+            RuntimeLogicalModel::Relational,
+            "item",
+            "c",
+        ))
+        .unwrap();
+    assert!(matches!(
+        runtime.commit_data_transaction(&put(&before, "c", 130, None)),
+        Err(Error::RuntimeConflict { .. })
+    ));
+    // A relation to it is refused at the head, where it no longer exists.
+    let mut late = link(&before, "b-c", "b", "c");
+    let RuntimeMutation::Relation { relation } = &mut late.commit.mutations[0] else {
+        unreachable!("link is a relation fixture")
+    };
+    relation.valid_from = 130;
+    let refused = runtime.commit_data_transaction(&late);
+    assert!(
+        matches!(&refused, Err(Error::DanglingRuntimeReference(reason)) if reason.contains("unavailable endpoint item/c")),
+        "{refused:?}"
+    );
+    // A table is added from the older read: nobody replaced the schema since.
+    let current = runtime.schema(&scope).unwrap().unwrap();
+    let grown = |name: &str| {
+        let mut registry = current.clone();
+        registry.revision = current.revision + 1;
+        registry.migration = format!("add {name}");
+        registry
+            .define_record_table(
+                RuntimeType::new(name).unwrap(),
+                RuntimeLogicalModel::Relational,
+                rrflow_core::RuntimeRecordSchema::default(),
+            )
+            .unwrap();
+        let mut commit = item(&scope, before.commit_cursor, "unused");
+        commit.mutations = vec![RuntimeMutation::Schema { registry }];
+        DataTransaction::new(before.clone(), commit).unwrap()
+    };
+    runtime.commit_data_transaction(&grown("note")).unwrap();
+    // A second replacement from the same read lost to the first.
+    assert!(matches!(
+        runtime.commit_data_transaction(&grown("memo")),
+        Err(Error::RuntimeConflict { .. })
+    ));
+    // And a writer that read before the tables changed validates again.
+    assert!(matches!(
+        runtime.commit_data_transaction(&put(&before, "a", 140, None)),
+        Err(Error::RuntimeConflict { .. })
+    ));
+    assert_eq!(runtime.cursor().unwrap(), 7);
 }
