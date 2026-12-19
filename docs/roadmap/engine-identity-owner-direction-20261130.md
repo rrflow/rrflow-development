@@ -757,6 +757,13 @@ vectors come from was asked of the owner, who answered the same day:
 So for now the engine stores, indexes and searches vectors a client supplies;
 it does not run or choose an embedding model.
 
+Later the same day, shown the faults the run found on this repository (writes
+refused or slow while indexing, a preview that cannot be answered, a vector
+index that reads every vector; [POAM-105](../poam/rrflow-1.0-alpha/poam-105.md)
+items 11 to 18):
+
+> you need to resolve these issues as the entire purpose of an engine like this is to suppose massive projects of this calibur
+
 ## Where SurrealDB and Qdrant still appear
 
 Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e114` with this record's changes, Connectome at `c39d8888`.

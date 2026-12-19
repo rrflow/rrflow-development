@@ -255,12 +255,13 @@ pub(crate) fn prepare_semantic_commit(
             reader,
             &mut plan,
             commit,
+            &commit_id,
             schema,
             catalogue_revision,
             start,
         )?;
     }
-    super::super::encode_vector_source_effects(reader, &mut plan, commit, start)?;
+    super::super::encode_vector_source_effects(reader, &mut plan, commit, &commit_id, start)?;
     if let Some((instance, receipts)) = function_receipts {
         super::super::encode_function_invocation_receipts(
             reader, &mut plan, instance, &commit_id, receipts,

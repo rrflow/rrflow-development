@@ -79,8 +79,13 @@ Found, each open under this item:
     Python client has no function for it.
 16. The engine indexes no relationships between the project's own records and
     writes no vectors for them; only what a client writes exists.
-17. A commit made while the project is indexed takes 9 to 13 seconds, and
-    2,000 vectors took 97 seconds against 1 second on a quiet engine. One
-    commit publishes at a time and an indexing commit is large.
+17. **Reduced 2026-12-19** ([journal](../../evidence/change-journals/gate-d/commit-digest-once-20261219.md)).
+    A commit made while the project was indexed took 9 to 13 seconds, and
+    2,000 vectors took 97 seconds. Index upkeep recomputed the digest of the
+    whole commit for every indexed row. Computed once, a commit during
+    indexing takes 1 to 2.4 seconds, the vectors 21 seconds, and the whole
+    repository is indexed in about 200 seconds. **Still open:** an indexing
+    step holds the engine's one writer slot while it parses, which is the
+    remaining 1 to 2 seconds, and each step sizes its batch by a trial write.
 18. Context assembly returned a recorded claim in one run and not in the
     next, with the same question. Not investigated.
