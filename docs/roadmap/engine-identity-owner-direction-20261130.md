@@ -764,6 +764,49 @@ items 11 to 18):
 
 > you need to resolve these issues as the entire purpose of an engine like this is to suppose massive projects of this calibur
 
+## 2026-12-19: the checklist the owner asked for
+
+The owner, the same day:
+
+> Look i need you to truly stop fucking me around that means a true checklist that demonstrates this moving towards being a deconstructed postgres database optimized for AI that means we not only have the vectorDB but my rrflowLSM rrflowKV rrflowCX rrflowCX rrflowDB the part that maybe is different from surreal is that we are not just a vectorDB we want to be smmart and have memories, and all of that organized and properly stored then we can have all of our agents.md be true warp points not just local relative file url pathways but just take the AI to that specific boundary in the DB.  Documents get stored as self-describing records that are optimized but similar to a JSON object grouped inside our tables, databases, and namespaces documents then should connect via direct record links or graph edges (RELATE) [...]  DEFINE BUCKET (backed by memory, local disk, or S3-compatible object storage) and are queried and permissioned directly inside rrfowQL rrflowMX - activated with memory uses lock free concurrent adaptive tree with MVCC to keep working datasets purely in RAM single node disk rrflowKV rrflowKV://path native RUST LSM tree engine built in versioning rrflowDS separetes stateless compute nodes from object storage S3/azure blobs/GCS/ multi node clusters rrflowCX - knowledge paths i.e you are migrating from surrealDB or have pinecone nexus, qdrant, you can conect these and extend your reasoning/RAG capabilities and reach while still having it perform in a faster manner having rotation soaks and our relationship links constantly improving their internal relationships as neurons while not reducing hardware life
+
+### Read against the source and the running engine, 2026-12-19
+
+`main` at the merge of #626. "Ran" means seen that day on the release build serving a clone of this repository; "in source" means read in the code and not run that day.
+
+| What the owner named | State | Evidence |
+|---|---|---|
+| Documents as self-describing typed records in tables | Ran | notes written and read back; every value carries its type |
+| Namespaces holding projects | In source | `namespace::project`, [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md); a database level between namespace and table does not exist |
+| Graph edges between records | Ran | a relation table, a relation, a join over it; endpoints checked over time |
+| `RELATE`, or any write, as an rrflowQL statement | **Absent** | rrflowQL reads and defines tables; writes go through the transaction operations |
+| A direct record link as a value in a document | **Absent** | the value types are null, bool, integer, unsigned, decimal, string, digest, list, map |
+| Time: valid time and known cursor | Ran | an older valid time and an older cursor answered with the old value |
+| Transactions | Ran | commit, abort; writers of different things do not conflict (#625). Snapshot isolation; write skew is not prevented; preview fails on a project this size |
+| BM25 | Ran | about 10 ms over the repository's chunks |
+| Vector store, HNSW, TurboQuant | Ran, **does not scale** | 1,824 client vectors; HNSW returns the exact results; every search reads every vector and about five proof keys for each (11,053 keys, 57 ms, the same as exact) |
+| Vectors for the project's own content | **Absent** | the engine embeds nothing; the owner decided that day they are supplied from outside |
+| Memories | Partly ran | a claim is stored and came back through `context-assemble` in one run and not in the next |
+| Documents as authoritative material and chat turns as experiential, with different trust | **Absent** | no source kind or trust class on a record or claim; a claim carries a producer label, a confidence, a tier and a promotion state |
+| Text broken into entities and typed facts (attributes, relations, actions) | **Absent** | attunement parses source code into symbols, spans and chunks; `entity_link` is a named phase with no executor |
+| Reconciliation: a new fact supersedes the old one and closes its valid time | **In source, not automatic** | a claim has `supersedes` and `valid_to`, and `rrflow/core/src/claim.rs` builds the retirement and its successor; nothing in the engine calls it when a claim arrives. Three times are kept: valid time, the claim's transaction time and the commit cursor |
+| Synchronising with the commercial version | **Absent** | no operation or protocol between two engines outside the cluster crate's transfer contracts |
+| `AGENTS.md` warp points that resolve in the database | **In source, not reachable** | `MemoryWarp` (`rrflow://<instance>/data/<kind>/<id>`) and `RrdEngine::resolve_memory_warp` exist; only a test calls it, no public operation serves it, and no document in this repository is stored as a record it could point to |
+| `DEFINE BUCKET` | **Absent as a statement** | object stores exist for local disk (`rrflow/kv/src/object/`) and S3-compatible storage (`rrflow/kv/src/s3/`); the S3 one is used by nothing in the engine, the command line or the cluster crate; no memory backend; no statement, query or permission over a bucket in rrflowQL |
+| rrflowMX: lock-free concurrent adaptive tree with MVCC | **Not that** | `rrflow/mx/src/store.rs` is one `Mutex` over a `BTreeMap` of versions, 272 lines, used by tests |
+| rrflowKV on rrflowLSM, versioned, single node | Ran | it is the store under everything above; no `rrflowkv://path` address exists |
+| rrflowDS: stateless compute over object storage, many nodes | **Absent** | no crate or name. `rrflow/cx` holds cluster contracts, a simulator and an optional Raft adapter that the default engine does not serve through |
+| rrflowCX: knowledge paths to other stores | **Named otherwise** | `rrflow/cx` is the cluster crate. `rrflow/knowledge` is an optional adapter to one external store kind (pgvector); nothing connects to the others the owner names |
+| Links that keep improving, rotation soaks | **Absent** | no step builds links between the project's records ([POAM-105](../poam/rrflow-1.0-alpha/poam-105.md) items 1 and 16) |
+| rrflowCLD | In source | written by cold history; not read by queries |
+| Working as PostgreSQL | **Absent** | Gate H, H-08; no listener |
+
+The rows on trust classes, typed facts, reconciliation and synchronising answer the owner's next message, which listed those three points (the list reads as pasted; the question is the owner's):
+
+> is any of this not properly captured or real with rrflowTX for being a true bi temporal reasoning engine that is finally turnkey available and built to syncronize with my commercially made available verison that lets you synchronize as i am a true surrealDB competitor
+
+Two names disagree with the source and are asked of the owner, not chosen: the owner calls the knowledge paths rrflowCX and the clustered storage rrflowDS; the source calls the cluster crate `rrflow/cx`, has no rrflowDS, and calls the external adapter `rrflow/knowledge`.
+
 ## Where SurrealDB and Qdrant still appear
 
 Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e114` with this record's changes, Connectome at `c39d8888`.
