@@ -739,6 +739,24 @@ In one place, the relationship to each product:
 | "a semantic router modular that is properly imported and used, as for the classifier, the ability to implement a system one controller" | LFG (classifier) and SWAG (System One router) are external integrations | The 98% routing target of 2026-11-17 has no labelled set; the classifier measured 54.5% |
 | "toggle for our internal build to enable dev tools" | No `dev` feature; the CLI's feature list has none | Not built |
 
+## 2026-12-19: running RRFlow means the database, running
+
+The owner, after an agent downloaded an embedding model and began wiring a
+local model runtime into the engine:
+
+> there is no reason to be building the local memory engine like this
+
+> what are you doing right now?  Activating SWAG the system one controller?  Why?  I asked to run rrflow that means a deconstructed postgres like database that has documents, relationships, time transactions, they can be all activated HNSW, turboquant, BM25, all of this gets properly enabled for a search or query from the project that gets its data points stored in our custom vectorDB, and then we have the notes/memory, etc that can can be captured. [...] I am expecting something even remotely close/similar to surrealDB, the onyl difference is i have gone a step further to have it tailored so yes later clyffy can extend SWAG, and then LFG is suppose to be our suggestions to press tab and hit enter once a chat has been initalized for that session
+
+Earlier the same day the owner wrote "you need to fucking build the embedding
+model". The two statements are both recorded; which source the project's
+vectors come from was asked of the owner, who answered the same day:
+
+> supplied outside the engine for now
+
+So for now the engine stores, indexes and searches vectors a client supplies;
+it does not run or choose an embedding model.
+
 ## Where SurrealDB and Qdrant still appear
 
 Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e114` with this record's changes, Connectome at `c39d8888`.

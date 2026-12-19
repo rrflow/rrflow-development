@@ -136,6 +136,22 @@ pub(crate) fn runtime_claim_version_key(
     )
 }
 
+/// Every version of the claims one subject holds under one predicate.
+pub(crate) fn runtime_claim_subject_prefix(
+    scope: &ScopeId,
+    predicate: &Predicate,
+    subject: &rrflow_core::Subject,
+) -> Vec<u8> {
+    encode(
+        RUNTIME_CLAIM_VERSIONS,
+        &[
+            KeyPart::Text(scope.as_str()),
+            KeyPart::Text(predicate.as_str()),
+            KeyPart::Text(subject.as_str()),
+        ],
+    )
+}
+
 pub(crate) fn runtime_claim_predicate_prefix(scope: &ScopeId, predicate: &Predicate) -> Vec<u8> {
     encode(
         RUNTIME_CLAIM_VERSIONS,

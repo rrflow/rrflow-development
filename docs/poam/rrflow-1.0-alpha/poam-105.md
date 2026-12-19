@@ -45,3 +45,42 @@ The installed release build, with this repository added from Connectome and no o
 2. files are edited, added and removed for hours meanwhile; each change is searchable afterwards and the old content is still readable at its time;
 3. a failed step says so in Connectome and is tried again;
 4. a subscription AI client, connected by the installed plugin, answers a question about the code from it.
+
+## Capability run on the rrflow clone, 2026-12-19
+
+Merged engine `dd811a34`, release build, the whole rrflow repository indexed
+(1,595 files), driven through the public API by a Python client. Vectors were
+made outside the engine and written in, as the owner decided that day.
+
+Worked: declaring tables, documents, a relation and a join over it, reads at an
+older valid time and an older known cursor, abort, BM25 over the project's
+chunks (about 10 ms), 2,000 client-supplied vectors, exact vector search, HNSW
+search (the same ten results as exact), a TurboQuant build at 4 bits (8 times
+smaller) and its activation, `NEAREST` in rrflowQL, and a claim returned by
+context assembly.
+
+Found, each open under this item:
+
+11. **Closed 2026-12-19** ([journal](../../evidence/change-journals/gate-h/writers-of-different-things-20261219.md)).
+    A client could not write a relation, vector, claim, removal or table
+    while the project was being indexed: only a plain document was checked by
+    its own identity, and every other write needed the head. Eight attempts in
+    a row were refused over about 150 seconds. Each kind is now checked by
+    what it writes; on the same clone, during indexing, none was refused.
+12. `transaction-preview` of one record cannot be answered on this project:
+    refused at 100,000 keys, and at 900,000 keys the response is larger than
+    the client accepts.
+13. A vector search reads every vector in the collection whether it is exact
+    or goes through HNSW: about 9,800 keys for 2,000 vectors, 51 ms against
+    61 ms. The index does not yet make search cheaper as the collection grows.
+14. After TurboQuant is activated the search result does not say whether the
+    codes were used; the reported access path and loaded bytes are unchanged.
+15. A client that is not Rust has to reproduce the commit digest by hand; the
+    Python client has no function for it.
+16. The engine indexes no relationships between the project's own records and
+    writes no vectors for them; only what a client writes exists.
+17. A commit made while the project is indexed takes 9 to 13 seconds, and
+    2,000 vectors took 97 seconds against 1 second on a quiet engine. One
+    commit publishes at a time and an indexing commit is large.
+18. Context assembly returned a recorded claim in one run and not in the
+    next, with the same question. Not investigated.

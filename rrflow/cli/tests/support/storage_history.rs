@@ -33,7 +33,7 @@ fn client(address: &str, instance: CanonicalId) -> RrdClient {
 }
 
 fn request(name: &str, at: u64) -> CommitTransaction {
-    let mutations = (0..2)
+    let mut mutations = (0..2)
         .map(|index| TransactionMutation::AssertClaim {
             subject: CanonicalId::new(format!("history-{name}-{index}")).unwrap(),
             predicate: CanonicalId::new("history").unwrap(),
@@ -44,6 +44,19 @@ fn request(name: &str, at: u64) -> CommitTransaction {
             confidence: None,
         })
         .collect::<Vec<_>>();
+    // `c` is the stale writer. A commit from an older read is refused only for
+    // what another writer wrote since, so it also claims what `b` claims.
+    if name == "c" {
+        mutations.push(TransactionMutation::AssertClaim {
+            subject: CanonicalId::new("history-b-0").unwrap(),
+            predicate: CanonicalId::new("history").unwrap(),
+            object: "requested-c-over-b".into(),
+            valid_from: at,
+            tx_time: at,
+            producer: CanonicalId::new("history-oracle").unwrap(),
+            confidence: None,
+        });
+    }
     CommitTransaction {
         operation_sha256: transaction_operation_sha256(&mutations),
         mutations,
