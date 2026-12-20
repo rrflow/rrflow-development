@@ -89,3 +89,9 @@ Found, each open under this item:
     remaining 1 to 2 seconds, and each step sizes its batch by a trial write.
 18. Context assembly returned a recorded claim in one run and not in the
     next, with the same question. Not investigated.
+19. The engine's signal catalogue defines 22 metric instruments and 53 trace
+    operations. No instrument is recorded anywhere, and the served engine's
+    request paths record no trace: the `runtime_trace` table held 6 events
+    after indexing this repository. The storage state and what each request
+    read are real and readable. Planned in the
+    [measurement view plan](../../roadmap/engine-measurement-view-engineering-plan.md).

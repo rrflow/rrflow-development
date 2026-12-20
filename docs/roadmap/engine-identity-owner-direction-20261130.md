@@ -836,6 +836,12 @@ Asked the same day which component rrflowCX is, since the table of 2026-11-26 gi
 
 Done in the same pull request: `rrflow/cx` (the cluster) is `rrflow/ds`, package `rrflow-ds`; `rrflow/cx-operator` is `rrflow/ds-operator`; `rrflow/knowledge` is `rrflow/cx`, package `rrflow-cx`. The [framework](../architecture/code-structure-and-conventions.md) table, `architecture.toml` and the component pages say so. The earlier section's note that the two names were asked of the owner is answered here.
 
+On the measurements, the same day:
+
+> then take this serious and get our internal UI for measurements properly planned out all of that work on planning out our structure, the signals
+
+Planned in the [measurement view plan](engine-measurement-view-engineering-plan.md): what the engine defines, records and can report today, the view's structure by component, and the engine and Connectome packages in order.
+
 ## Where SurrealDB and Qdrant still appear
 
 Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e114` with this record's changes, Connectome at `c39d8888`.
