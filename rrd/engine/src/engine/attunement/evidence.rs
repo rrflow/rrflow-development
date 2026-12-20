@@ -42,7 +42,7 @@ pub(super) fn attunement_evidence(
     let installed = engine.attunement_installed_record()?;
     let (profile, profile_sha256) =
         DefaultInstallProfile::load(installed.installation.profile_id.as_str())?;
-    if profile_sha256 != installed.installation.profile_sha256 {
+    if profile_sha256 != engine.bound_profile_sha256(&installed)? {
         return Err(ServiceError::ProjectBindingMismatch);
     }
     let limits = &profile.inventory_policy.limits;

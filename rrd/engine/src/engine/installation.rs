@@ -5,6 +5,7 @@ mod planning;
 mod profile;
 mod records;
 mod storage;
+mod upgrade;
 mod validation;
 
 pub use deletion::{
@@ -13,6 +14,8 @@ pub use deletion::{
 pub use profile::*;
 pub use records::*;
 pub(super) use storage::*;
+pub(in crate::engine) use upgrade::{Accepted, BINDING_KEY};
+pub use upgrade::{ExecutableBinding, UpgradePlan, UpgradeReceipt};
 use validation::*;
 
 #[cfg(test)]

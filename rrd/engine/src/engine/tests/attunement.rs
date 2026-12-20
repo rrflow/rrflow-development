@@ -37,6 +37,7 @@ mod observation_delivery;
 // Parse needs a native supervisor for its worker (Windows and Linux).
 #[cfg(any(windows, target_os = "linux"))]
 mod parse_step;
+mod upgrade;
 
 mod startup_binding;
 

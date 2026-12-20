@@ -22,16 +22,22 @@ impl RrdEngine {
         executable: &Path,
         clock: &dyn ClockSource,
     ) -> Result<Self> {
-        let preflight =
-            Self::with_installed_binding(project, executable, clock, "install.open.preflight", Ok)?;
+        let preflight = Self::with_installed_binding(
+            project,
+            executable,
+            clock,
+            "install.open.preflight",
+            BindingCheck::Current,
+            Ok,
+        )?;
         require_accepted(&preflight.clock)?;
         let (project, locator, locator_bytes) = read_locator_anchored(project)?;
         let (_, profile_sha256) = DefaultInstallProfile::load(locator.profile_id.as_str())?;
-        if sha256_file(executable)? != locator.executable_sha256
-            || profile_sha256 != locator.profile_sha256
-        {
-            return Err(ServiceError::ProjectBindingMismatch);
-        }
+        // What the preflight accepted is what is opened: the executable is
+        // read again, and must still be the one the installation accepts.
+        preflight
+            .accepted
+            .require(&sha256_file(executable)?, &profile_sha256)?;
         let token_path = safe_join(&project, &locator.token_key)?;
         let storage_root = safe_join(&project, &locator.storage_root)?;
         let token_key = read_token_key(&token_path)
@@ -172,40 +178,47 @@ impl RrdEngine {
         clock: &dyn ClockSource,
         boundary: &'static str,
     ) -> Result<InstallationVerificationReport> {
-        Self::with_installed_binding(project, executable, clock, boundary, |mut binding| {
-            let project_inventory_sha256 =
-                project_inventory_sha256(project.project(), &binding.profile)?;
-            let attunement_source_current =
-                project_inventory_sha256 == binding.source_precondition_sha256;
-            // Preserve the public report's evidence order and actual digest.
-            binding.checks.insert(
-                3,
-                InstallationVerificationCheck {
-                    id: CanonicalId::new("project-inventory")
-                        .map_err(|error| ServiceError::Contract(error.to_string()))?,
-                    passed: true,
-                    evidence_sha256: project_inventory_sha256.clone(),
-                },
-            );
-            Ok(InstallationVerificationReport {
-                status: if binding.clock.passed() {
-                    InstallationVerificationStatus::Passed
-                } else {
-                    InstallationVerificationStatus::Failed
-                },
-                product_version: binding.locator.product_version,
-                instance_id: binding.locator.identity.instance_id,
-                plan_sha256: binding.locator.plan_sha256,
-                project_inventory_sha256,
-                attunement_source_current,
-                runtime_manifest_sha256: binding.runtime_manifest_sha256,
-                runtime_cursor: binding.physical.runtime_cursor,
-                control_journal_sequence: binding.physical.control_journal_sequence,
-                clock: binding.clock,
-                physical: binding.physical,
-                checks: binding.checks,
-            })
-        })
+        Self::with_installed_binding(
+            project,
+            executable,
+            clock,
+            boundary,
+            BindingCheck::Current,
+            |mut binding| {
+                let project_inventory_sha256 =
+                    project_inventory_sha256(project.project(), &binding.profile)?;
+                let attunement_source_current =
+                    project_inventory_sha256 == binding.source_precondition_sha256;
+                // Preserve the public report's evidence order and actual digest.
+                binding.checks.insert(
+                    3,
+                    InstallationVerificationCheck {
+                        id: CanonicalId::new("project-inventory")
+                            .map_err(|error| ServiceError::Contract(error.to_string()))?,
+                        passed: true,
+                        evidence_sha256: project_inventory_sha256.clone(),
+                    },
+                );
+                Ok(InstallationVerificationReport {
+                    status: if binding.clock.passed() {
+                        InstallationVerificationStatus::Passed
+                    } else {
+                        InstallationVerificationStatus::Failed
+                    },
+                    product_version: binding.locator.product_version,
+                    instance_id: binding.locator.identity.instance_id,
+                    plan_sha256: binding.locator.plan_sha256,
+                    project_inventory_sha256,
+                    attunement_source_current,
+                    runtime_manifest_sha256: binding.runtime_manifest_sha256,
+                    runtime_cursor: binding.physical.runtime_cursor,
+                    control_journal_sequence: binding.physical.control_journal_sequence,
+                    clock: binding.clock,
+                    physical: binding.physical,
+                    checks: binding.checks,
+                })
+            },
+        )
     }
 
     pub(super) fn with_installed_binding<T>(
@@ -213,18 +226,15 @@ impl RrdEngine {
         executable: &Path,
         clock: &dyn ClockSource,
         boundary: &'static str,
+        check: BindingCheck,
         finish: impl FnOnce(InstalledBindingInspection) -> Result<T>,
     ) -> Result<T> {
         let (project, locator, locator_bytes) = read_locator_anchored(project)?;
 
+        // Which executable and profile are accepted is known once the store
+        // is read: an upgrade is recorded there. Nothing is written before.
         let executable_sha256 = sha256_file(executable)?;
-        if executable_sha256 != locator.executable_sha256 {
-            return Err(ServiceError::ProjectBindingMismatch);
-        }
         let (profile, profile_sha256) = DefaultInstallProfile::load(locator.profile_id.as_str())?;
-        if profile_sha256 != locator.profile_sha256 {
-            return Err(ServiceError::ProjectBindingMismatch);
-        }
         let token_key = read_token_key(&safe_join(&project, &locator.token_key)?)
             .map_err(|error| ServiceError::Storage(error.to_string()))?;
         let credential = read_api_key_document(&safe_join(&project, &locator.operator_credential)?)
@@ -239,6 +249,17 @@ impl RrdEngine {
             decode_control(&inspector, INSTALLED_RECORD_KEY, "installed engram record")?;
         installed.validate()?;
         require_locator_record_match(&locator, &installed)?;
+        let binding = match inspector.control_record(BINDING_KEY)? {
+            Some(bytes) => Some(decode_json::<ExecutableBinding>(
+                &bytes,
+                "executable binding",
+            )?),
+            None => None,
+        };
+        let accepted = Accepted::of(&locator, binding.as_ref())?;
+        if check == BindingCheck::Current {
+            accepted.require(&executable_sha256, &profile_sha256)?;
+        }
         validate_plan_ancestors(&project, &installed.installation, false, false)?;
         if let Some(proof) = &installed
             .installation
@@ -257,7 +278,14 @@ impl RrdEngine {
         if installed.installation.bootstrap
             != bootstrap::build(&profile, &layout, &installed.installation.managed_paths)?
         {
-            return Err(ServiceError::ProjectBindingMismatch);
+            return Err(match check {
+                BindingCheck::Current => ServiceError::ProjectBindingMismatch,
+                // An upgrade moves no data, so it needs an executable that
+                // initialises storage and bootstraps a project the same way.
+                BindingCheck::Upgrade => ServiceError::Contract(
+                    "this executable initialises storage or bootstraps a project differently from the one that installed this project; it cannot be bound without a migration".into(),
+                ),
+            });
         }
         let configuration: EngramConfiguration = decode_control(
             &inspector,
@@ -346,8 +374,8 @@ impl RrdEngine {
         let runtime_manifest_sha256 = runtime_manifest_from_inspection(&inspector, &locator)?;
         let evidence = [
             ("locator", digest::sha256_hex(&locator_bytes)),
-            ("profile", profile_sha256),
-            ("executable", executable_sha256),
+            ("profile", profile_sha256.clone()),
+            ("executable", executable_sha256.clone()),
             ("physical", json_sha256(&inspector.inspection())?),
             ("installed-record", installed.record_sha256.clone()),
             ("configuration", configuration.configuration_sha256.clone()),
@@ -378,6 +406,9 @@ impl RrdEngine {
         // inspection work; opening releases it before acquiring the writer.
         finish(InstalledBindingInspection {
             profile,
+            accepted,
+            executable_sha256,
+            profile_sha256,
             locator,
             source_precondition_sha256: installed.installation.project_precondition_sha256,
             runtime_manifest_sha256,

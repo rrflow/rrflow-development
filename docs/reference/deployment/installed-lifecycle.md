@@ -303,9 +303,10 @@ are rejected. Attunement plans, jobs and commands use their independent version
 state and commands are rejected. Installation results retain version 1. Installation previews now carry an
 explicit preview-format version 1 and reject unversioned or unknown preview
 formats. Product version remains `1.0.0`. No migration for earlier attunement
-state or preview files is provided. This is not a binary-upgrade or engram-
-migration facility: retain the executable that created an existing pre-alpha
-engram until its qualified upgrade path exists.
+state or preview files is provided. An installation is carried to a later
+executable by [`rrflow upgrade`](#upgrading-a-project-to-a-later-executable),
+which moves no data; a build that lays storage out differently still needs a
+migration, and none exists.
 `rrflow --json version` advertises `installation_plan_contract_version` so
 clients can check the installation boundary without treating the frozen
 product version as a capability signal.
@@ -1349,3 +1350,36 @@ matrix above on empty and existing projects, with no manual source-tree command
 or hidden companion service. That proves an operable product spine; it does not
 by itself complete native graph/BM25/vector, streamed DataFusion, reasoning,
 attunement, automation, Connectome, or the full RRFlow 1.0 objective.
+
+## Upgrading a project to a later executable
+
+An installation accepts one executable: the one that installed it. After
+RRFlow is updated, `rrflow upgrade` binds a stopped project to the executable
+that runs the command. Its data, its credential and everything it holds stay as
+they are.
+
+```text
+rrflow upgrade plan  --project <path>                       > upgrade.json
+rrflow upgrade apply --project <path> --plan upgrade.json --expect <plan_sha256>
+```
+
+- **The plan changes nothing.** It names the executable and install profile
+  the project accepts now and the ones it would accept, by digest.
+- **Applying needs the plan's digest**, is refused while a process has the
+  project open, and is refused when the project changed since the plan.
+- **No data moves.** The upgrade is refused unless this executable initialises
+  storage and bootstraps a project exactly as the installing one did. A build
+  that does not needs a migration, which does not exist.
+- **What is written.** One binding, in the store under
+  `server/state/install/executable-binding` with its place in the control
+  journal, and a copy at `.rrflow/binding.json` for a repair or a restore that
+  runs without opening the store. The installation's plan, locator and
+  credential are not rewritten. Each binding names the one it replaced.
+- **Interrupted.** Applying the same plan again finishes it.
+- **After it**, a build that knows bindings refuses the executable the project
+  left. A build from before 2026-12-20 knows nothing of bindings and still
+  opens a project it installed: keep it off a project that was upgraded.
+
+Seen on a clone of this repository on 2026-12-20: installed and indexed by one
+build (1,595 files, with recorded host sessions), refused by the next, upgraded,
+and served by it with the same files, sessions and prompt flight.

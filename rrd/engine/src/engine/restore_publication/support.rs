@@ -47,15 +47,17 @@ pub(super) fn relative(project: &EngramFilesystem, path: &AnchoredPath) -> Resul
         .map(|segments| segments.join("/"))
 }
 
+/// Whether `executable` is the one this installation accepts: the one that
+/// installed it, or the one its last upgrade bound. Read without the store.
 pub(in super::super) fn require_distribution_binding(
+    project: &EngramFilesystem,
     locator: &ProjectLocator,
     executable: &Path,
 ) -> Result<String> {
     let (_, profile_sha256) = DefaultInstallProfile::load(locator.profile_id.as_str())?;
     let executable_sha256 = sha256_file(executable)?;
-    if executable_sha256 != locator.executable_sha256 || profile_sha256 != locator.profile_sha256 {
-        return Err(ServiceError::ProjectBindingMismatch);
-    }
+    crate::engine::installation::Accepted::without_store(project, locator)?
+        .require(&executable_sha256, &profile_sha256)?;
     Ok(executable_sha256)
 }
 

@@ -20,7 +20,7 @@ impl RrdEngine {
             ));
         }
         let (project, locator, locator_bytes) = read_locator(project)?;
-        let executable_sha256 = require_distribution_binding(&locator, executable)?;
+        let executable_sha256 = require_distribution_binding(&project, &locator, executable)?;
         let paths = publication_paths(&project, &locator, restore_id)?;
         let storage_root_id = storage_root_id(&locator)?;
         if paths.intent.metadata().is_ok() {

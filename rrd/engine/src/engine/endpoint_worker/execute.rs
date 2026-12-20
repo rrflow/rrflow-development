@@ -95,7 +95,7 @@ impl RrdEngine {
         let (profile, profile_sha256) = super::super::installation::DefaultInstallProfile::load(
             installed.installation.profile_id.as_str(),
         )?;
-        if profile_sha256 != installed.installation.profile_sha256
+        if profile_sha256 != self.bound_profile_sha256(&installed)?
             || profile_sha256 != source.profile_sha256
             || installed.installation.target.instance_id != self.instance
             || installed.installation.target.project_id != source.project_id
@@ -142,7 +142,7 @@ impl RrdEngine {
         let (profile, profile_sha256) = super::super::installation::DefaultInstallProfile::load(
             installed.installation.profile_id.as_str(),
         )?;
-        if profile_sha256 != installed.installation.profile_sha256
+        if profile_sha256 != self.bound_profile_sha256(&installed)?
             || installed.installation.target.instance_id != self.instance
         {
             return Err(ServiceError::ProjectBindingMismatch);

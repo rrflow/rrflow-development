@@ -235,7 +235,7 @@ impl RrdEngine {
         let installed = self.attunement_installed_record()?;
         let (profile, digest) =
             DefaultInstallProfile::load(installed.installation.profile_id.as_str())?;
-        if digest != installed.installation.profile_sha256 {
+        if digest != self.bound_profile_sha256(&installed)? {
             return Err(ServiceError::ProjectBindingMismatch);
         }
         let fingerprint = crate::engine::installation::project_change_fingerprint(root, &profile)?;

@@ -122,7 +122,9 @@ impl BoundRepair {
     fn open(project: &Path, executable: &Path) -> Result<Self> {
         let (project, locator, locator_bytes) = read_locator(project)?;
         let executable_sha256 = sha256_file(executable)?;
-        if executable_sha256 != locator.executable_sha256 {
+        if executable_sha256
+            != super::installation::Accepted::without_store(&project, &locator)?.executable_sha256
+        {
             return Err(ServiceError::ProjectBindingMismatch);
         }
         let root = safe_join(&project, &locator.storage_root)?;

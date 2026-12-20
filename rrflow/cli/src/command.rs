@@ -174,6 +174,13 @@ pub enum Command {
         #[command(subcommand)]
         action: DeleteAction,
     },
+    /// After RRFlow is updated, let a stopped project go on with this
+    /// executable: read the plan, then apply it by its digest. Its data and
+    /// everything it holds stay as they are.
+    Upgrade {
+        #[command(subcommand)]
+        action: UpgradeAction,
+    },
     /// Preview or apply the publication of a verified restore while the engram is stopped.
     Restore {
         #[command(subcommand)]
@@ -255,6 +262,32 @@ pub enum DeleteAction {
         /// The project's whole name, as the plan gives it.
         #[arg(long)]
         name: String,
+    },
+}
+
+#[derive(Subcommand, Debug, Clone)]
+pub enum UpgradeAction {
+    /// Say which executable the project accepts now and which it would
+    /// accept. Changes nothing.
+    Plan {
+        #[arg(long, default_value = ".")]
+        project: std::path::PathBuf,
+        /// Debug-test surrogate for the distribution executable.
+        #[arg(long, hide = true)]
+        test_distribution_executable: Option<std::path::PathBuf>,
+    },
+    /// Bind the project to this executable, exactly as the plan says.
+    Apply {
+        #[arg(long, default_value = ".")]
+        project: std::path::PathBuf,
+        #[arg(long)]
+        plan: std::path::PathBuf,
+        /// The plan's `plan_sha256`.
+        #[arg(long)]
+        expect: String,
+        /// Debug-test surrogate for the distribution executable.
+        #[arg(long, hide = true)]
+        test_distribution_executable: Option<std::path::PathBuf>,
     },
 }
 

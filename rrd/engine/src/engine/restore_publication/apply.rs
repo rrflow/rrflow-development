@@ -67,7 +67,7 @@ impl RrdEngine {
             ));
         }
         let (project, locator, locator_bytes) = read_locator(project)?;
-        let executable_sha256 = require_distribution_binding(&locator, executable)?;
+        let executable_sha256 = require_distribution_binding(&project, &locator, executable)?;
         if executable_sha256 != plan.executable_sha256
             || locator.identity != plan.target
             || locator.product_version != plan.product_version

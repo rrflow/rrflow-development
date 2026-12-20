@@ -28,7 +28,7 @@ pub(in crate::engine) fn load_parse_inventory(
     let installed = engine.attunement_installed_record()?;
     let (profile, digest) =
         DefaultInstallProfile::load(installed.installation.profile_id.as_str())?;
-    if digest != installed.installation.profile_sha256 {
+    if digest != engine.bound_profile_sha256(&installed)? {
         return Err(ServiceError::ProjectBindingMismatch);
     }
     records::load_for_parse(
@@ -122,7 +122,7 @@ pub(super) fn execute(
     let installed = engine.attunement_installed_record()?;
     let (profile, profile_sha256) =
         DefaultInstallProfile::load(installed.installation.profile_id.as_str())?;
-    if profile_sha256 != installed.installation.profile_sha256 {
+    if profile_sha256 != engine.bound_profile_sha256(&installed)? {
         return Err(ServiceError::ProjectBindingMismatch);
     }
     let root = engine

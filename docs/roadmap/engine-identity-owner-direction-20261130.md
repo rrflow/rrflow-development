@@ -871,6 +871,19 @@ What this states, kept apart from what was built that day:
 | Agents that reason into their own store and are folded into one clean session | absent. Tasks, worker runs and flights are recorded; no store of an agent's own and no fold |
 | Agent patterns the operator extends; a project's `.agents` and `.ai` folders absorbed | absent. Skills are Gate I, I-05; nothing reads those folders |
 
+After the session package merged, on what RRFlow is being built toward:
+
+> get this done, look i think the confusion was this should be getting built where we can gleam from turso and absorb and truly have RRFLOW as a unique tailored DB that is built for a dev/team but we have it so workers have their own local rrflow so they can write and then properly collapse together
+
+So Turso joins the products RRFlow learns from: its capabilities are studied and authored in RRFlow's own terms, and none of its code, dependencies or names enters the engine, as with SurrealDB, Qdrant and PostgreSQL in the sections above. What is stated here that no record held before: each worker has a local RRFlow of its own that it writes to, and what the workers wrote is collapsed together into one. On 2026-12-20 that stands as follows.
+
+| Stated | Where it stands |
+|---|---|
+| A database tailored for a developer or a team | one engine serving projects by namespace on one machine; no team |
+| Each worker with a local RRFlow of its own | an installation is one project in one folder; a second installation is a second, unrelated project. Nothing creates a store for a worker |
+| Writing locally, then collapsing together | absent. A logical archive can be exported from one store and restored only into a new, empty one; nothing merges two stores' histories. The one-writer rule per record (first committer wins) exists inside one store, not across two |
+| Carrying a project to a later build of the engine | built this day as `rrflow upgrade` |
+
 ## Where SurrealDB and Qdrant still appear
 
 Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e114` with this record's changes, Connectome at `c39d8888`.
