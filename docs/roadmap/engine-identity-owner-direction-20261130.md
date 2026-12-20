@@ -805,7 +805,30 @@ The rows on trust classes, typed facts, reconciliation and synchronising answer 
 
 > is any of this not properly captured or real with rrflowTX for being a true bi temporal reasoning engine that is finally turnkey available and built to syncronize with my commercially made available verison that lets you synchronize as i am a true surrealDB competitor
 
+Then, on connectors and on how a query is meant to run:
+
+> do we not have any other code that represents our third party connectors per platform industry practices for RAG/crawling for AI to get read only access and again this is the stuff that we want to be optimizing [...] it was essential that all of these elements where dynamically per every query activated based on the context, where turboquant or the prompt gets an instant pathway because of our clear internal pathways and structure that is dynamically formed because of enhanced custom machine code bringing LSM, KV, documents, and one ACID transaction dynamically triggers what is necessary to complete we have multiple agents swarm and collapse dynamically and form concise answers based on the template that is applied
+
+Read the same day. `context-assemble`, asked two questions on the clone, planned five stages for each and gave its reason for each: seed skipped (no anchors given), text selected (BM25), meaning skipped ("no visible vector source matched an installed deterministic local text embedding backend", although 1,824 client vectors with an HNSW index and active TurboQuant codes were in the store), graph selected, fusion selected; 650 to 740 ms. So the choice of paths per query exists, and the vector path with HNSW and TurboQuant is not one it can choose for vectors a client supplied. Connectors to other stores: one optional adapter, for pgvector, in `rrflow/knowledge`; two observation transports (OTLP logs, ACP stream); nothing that crawls. Agents that swarm and collapse onto a template: tasks, worker executions and prompt flights are recorded; a search of the source by name found nothing that starts several agents or merges their answers; the task and flight code was not read in full.
+
 Two names disagree with the source and are asked of the owner, not chosen: the owner calls the knowledge paths rrflowCX and the clustered storage rrflowDS; the source calls the cluster crate `rrflow/cx`, has no rrflowDS, and calls the external adapter `rrflow/knowledge`.
+
+## 2026-12-20: the existing boundaries, aligned and built
+
+The owner:
+
+> GET MY EXISTING BOUNDARIES ALIGNED AND FILES AND FOLDERS NESTED TAXONOMY ALIGNED  AND TRULY BUILT
+
+The boundaries and the layout are the ones the owner already approved: the component table and section 1.3 of the [framework](../architecture/code-structure-and-conventions.md), with its order of work in section 4. Read on 2026-12-20, packages 1 to 5 of that order are merged and 6 to 10 are not:
+
+| Package of the framework's order | State on 2026-12-20 |
+|---|---|
+| 6. Crates cut to what the table allows | one dependency is left: `rrflow/cx` uses `rrflow/lsm` directly for its own Raft log |
+| 7. `rrflow/db` is what remains | not started: there is no `rrflow/db`; the semantic commit, repositories and snapshots it owns are in `rrflow/kv` |
+| 8. `rrflow/core` reorganized | not started |
+| 9. `rrd/engine`: a folder for each component, tests out of `src`, deep files, config names | not started: six files too deep, eight modules not named `config`, 21 `#[path]` uses |
+| 10. The rules a machine does not enforce | not started |
+| Layout rule "no `mod.rs`" | met on 2026-12-20: the ten files were renamed in one pass |
 
 ## Where SurrealDB and Qdrant still appear
 

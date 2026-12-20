@@ -1260,7 +1260,7 @@ PLANNED_PATHS: dict[str, tuple[str, ...]] = {
         "E-04",
     ),
     "rrflow/kv/tests/direct_read_paths.rs": ("C-04",),
-    "rrflow/kv/src/access/mod.rs": ("C-03", "C-04"),
+    "rrflow/kv/src/access.rs": ("C-03", "C-04"),
     "rrflow/kv/src/access/runtime_state.rs": ("C-03", "C-04"),
     "rrflow/kv/src/access/semantic_commit.rs": ("C-03",),
     "rrflow/kv/src/access/record.rs": ("C-04",),
@@ -1302,7 +1302,7 @@ PLANNED_PATHS: dict[str, tuple[str, ...]] = {
         "D-05",
         "KB-06",
     ),
-    "rrd/engine/src/engine/function/mod.rs": (
+    "rrd/engine/src/engine/function.rs": (
         "A-07",
         "C-03",
         "H-04",
