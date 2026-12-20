@@ -21,7 +21,7 @@ The transaction contract: what it means to read one snapshot, stage writes, and 
 |---|---|---|
 | Owns | timestamps, read stamps, commit, conflicts | the contract a store's transaction meets, a staged write set, and the transaction over rrflowMX |
 | May use | rrflowLSM, rrflowMX | `rrflow-lsm` and `rrflow-mx` |
-| Used by | rrflowKV, rrflowCX, rrflowQL, rrflowDB | `rrflow-db` and `rrflow-ql` |
+| Used by | rrflowKV, rrflowDS, rrflowQL, rrflowDB | `rrflow-db` and `rrflow-ql` |
 
 Three things the table gives rrflowTX are elsewhere or absent:
 

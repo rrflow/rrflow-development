@@ -54,7 +54,7 @@ The owner's rrflowDB identity requires PostgreSQL compatibility. The new
 [core-profile contract](../../reference/protocol/postgresql.md) defines the
 first compatibility matrix and [H-08](../../roadmap/rrflow-1.0/gate-h.md#h-08-postgresql-compatibility-packages)
 defines bounded implementation packages. Neither is implementation evidence.
-The inspected server exposes RRD HTTP/WebSocket; `rrflow-knowledge`
+The inspected server exposes RRD HTTP/WebSocket; `rrflow-cx`
 contains an outbound PostgreSQL adapter. The native value/schema model and
 snapshot transaction port still need SQL type, relational constraint,
 statement-snapshot, savepoint and concurrency semantics. Wire/client conformance,

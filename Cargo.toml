@@ -13,13 +13,13 @@ members = [
     "rrflow/cld",
     "rrflow/kv",
     "rrflow/vector",
-    "rrflow/knowledge",
+    "rrflow/cx",
     "rrflow/observability",
     "rrflow/inference",
     "rrflow/attunement",
     "rrflow/edge",
-    "rrflow/cx",
-    "rrflow/cx-operator",
+    "rrflow/ds",
+    "rrflow/ds-operator",
     "rrflow/lsm",
     "rrflow/mx",
     "rrflow/tx",
@@ -52,7 +52,7 @@ publish = false
 # member that wants the full engine names `default`.
 rrflow-attunement = { path = "rrflow/attunement" }
 rrd-client = { path = "rrd/client" }
-rrflow-cx = { path = "rrflow/cx" }
+rrflow-ds = { path = "rrflow/ds" }
 rrd-contract = { path = "rrd/contract" }
 rrd-engine = { path = "rrd/engine", default-features = false }
 rrflow-engram = { path = "rrflow/engram" }
@@ -61,7 +61,7 @@ rrflow-lsm = { path = "rrflow/lsm" }
 rrflow-mx = { path = "rrflow/mx" }
 rrflow-tx = { path = "rrflow/tx" }
 rrflow-observability = { path = "rrflow/observability" }
-rrflow-knowledge = { path = "rrflow/knowledge" }
+rrflow-cx = { path = "rrflow/cx" }
 rrflow-ql = { path = "rrflow/ql" }
 rrflow-security = { path = "rrflow/security" }
 rrd-server = { path = "rrd/server" }

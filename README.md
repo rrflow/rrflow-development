@@ -4,7 +4,7 @@ RRFlow is a dynamic, bi-temporal reasoning engine: one reasoning-data engine
 for AI governance, reasoning, recall, and bounded context assembly. Every fact
 it holds carries the time it was true and the time it was known, and every
 query names both. RRD is its embedded and daemon runtime; rrflowDB,
-rrflowQL, rrflowKV, rrflowTX, rrflowLSM, rrflowCLD, rrflowMX, rrflowCX,
+rrflowQL, rrflowKV, rrflowTX, rrflowLSM, rrflowCLD, rrflowMX, rrflowCX, rrflowDS,
 Arrow/DataFusion, graph, lexical, vector, inference, and client capabilities
 remain parts of that one system. [The components running as one engine](docs/reference/components/one-engine.md)
 follows one query and one write through them.
@@ -254,7 +254,7 @@ definition; this portal does not reproduce those bodies.
 
 | Invariant | Owning section |
 |---|---|
-| Canonical names for RRFlow, RRD, `RrdEngine`, rrflowDB, rrflowQL, rrflowKV, rrflowTX, rrflowLSM, rrflowCLD, rrflowMX, rrflowCX, Arrow/DataFusion, vectors, inference, RRO, RROFLOW, LFG, SWAG, Governance, workspace, and Connectome | [Canonical component terminology](docs/architecture/system-overview.md#canonical-component-terminology) |
+| Canonical names for RRFlow, RRD, `RrdEngine`, rrflowDB, rrflowQL, rrflowKV, rrflowTX, rrflowLSM, rrflowCLD, rrflowMX, rrflowCX, rrflowDS, Arrow/DataFusion, vectors, inference, RRO, RROFLOW, LFG, SWAG, Governance, workspace, and Connectome | [Canonical component terminology](docs/architecture/system-overview.md#canonical-component-terminology) |
 | One project ↔ one engram/rrflowDB ↔ one RRD instance; an account may own many engrams and a workspace groups engrams above the engine; deployment form, storage profile, endpoint presentation, security, and physical placement remain distinct | [Locked alpha topology](docs/architecture/instance-topology.md#locked-alpha-topology) and [deployment profiles](docs/reference/deployment/modes.md#independent-profile-coordinates) |
 | One semantic, security, transaction, mutation, and context authority | [ADR-0001 decision](docs/decisions/0001-single-engine-authority.md#decision) |
 | Adaptive exploration and model reasoning; closed contracts at durable state, external effect, replay, and evidence boundaries | [ADR-0002 decision](docs/decisions/0002-adaptive-reasoning-governed-effects.md#decision) |
@@ -356,7 +356,7 @@ the remaining [POAM-028](docs/poam/rrflow-1.0-alpha/poam-028.md) closure work. E
 rrflowMX/rrflowKV, rrflowKV reopen, and physical-counter evidence passes for
 the direct reads. C-05 is complete
 for the single-node alpha composition: retired physical readers are absent;
-`rrflow-lsm` is used only by the components the owner's table of 2026-11-26 lets use it (`rrflow-tx` and `rrflow-kv`), and by `rrflow-cx` behind a feature, which `architecture.toml` records as pending removal; schemas require
+`rrflow-lsm` is used only by the components the owner's table of 2026-11-26 lets use it (`rrflow-tx` and `rrflow-kv`), and by `rrflow-ds` behind a feature, which `architecture.toml` records as pending removal; schemas require
 one explicit logical table map; and every persisted vector requires its
 canonical collection plus named-vector address. The generic vector artifact
 catalogue now admits only exact/compact and HNSW projections. Scalar, product,

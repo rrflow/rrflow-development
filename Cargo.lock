@@ -5752,9 +5752,9 @@ dependencies = [
  "rrflow-cld",
  "rrflow-core",
  "rrflow-cx",
+ "rrflow-ds",
  "rrflow-engram",
  "rrflow-inference",
- "rrflow-knowledge",
  "rrflow-kv",
  "rrflow-mx",
  "rrflow-observability",
@@ -5894,6 +5894,20 @@ dependencies = [
 name = "rrflow-cx"
 version = "1.0.0"
 dependencies = [
+ "native-tls",
+ "postgres",
+ "postgres-native-tls",
+ "rrflow-core",
+ "rrflow-vector",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "rrflow-ds"
+version = "1.0.0"
+dependencies = [
  "openraft",
  "rcgen",
  "rrflow-core",
@@ -5910,7 +5924,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "rrflow-cx-operator"
+name = "rrflow-ds-operator"
 version = "1.0.0"
 dependencies = [
  "futures",
@@ -5965,20 +5979,6 @@ dependencies = [
  "serde",
  "serde_json",
  "ureq",
-]
-
-[[package]]
-name = "rrflow-knowledge"
-version = "1.0.0"
-dependencies = [
- "native-tls",
- "postgres",
- "postgres-native-tls",
- "rrflow-core",
- "rrflow-vector",
- "serde",
- "serde_json",
- "tempfile",
 ]
 
 [[package]]

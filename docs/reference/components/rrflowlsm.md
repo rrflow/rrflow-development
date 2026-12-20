@@ -19,7 +19,7 @@ Hot disk persistence: the log-structured store every durable byte passes through
 |---|---|---|
 | Owns | hot disk persistence | the write-ahead log, the memtable, immutable segments, manifests, compaction, recovery |
 | May use | none, besides `rrflow-core` | `rrflow-core` only, for SHA-256 digests |
-| Used by | rrflowTX, rrflowKV, rrflowDB | `rrflow-tx` and `rrflow-db`. `rrflow-cx` also reaches it through an optional feature, which `architecture.toml` records as pending removal |
+| Used by | rrflowTX, rrflowKV, rrflowDB | `rrflow-tx` and `rrflow-db`. `rrflow-ds` also reaches it through an optional feature, which `architecture.toml` records as pending removal |
 
 The crate does not yet follow the framework's shape in three places: its settings are in `database/options.rs`, not `config.rs`; five modules use `#[path]`; and `lib.rs` holds two functions and a test module.
 

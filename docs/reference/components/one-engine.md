@@ -31,7 +31,7 @@ rrflowLSM       write-ahead log, memtable, segments (disk)
 rrflowMX        the same contract in memory (tests only)
 
 rrflowCLD       written by a background task; read by one operation; no query reads it
-rrflowCX        contracts and a simulator; no request passes through it
+rrflowDS        contracts and a simulator; no request passes through it
 ```
 
 ## One query
@@ -51,7 +51,7 @@ rrflowCX        contracts and a simulator; no request passes through it
 | 9 | rrflowQL | The rows become one Arrow table; the DataFusion library filters, sorts, pages and counts | `rrflow/ql/src/execute/run.rs`, `fusion.rs` |
 | 10 | daemon | The answer carries the rows, the plan's digest and the evidence of what was read | `rrd/engine/src/engine/query.rs` |
 
-Not on this path: rrflowCLD, rrflowCX, vector search and rrflowMX.
+Not on this path: rrflowCLD, rrflowDS, vector search and rrflowMX.
 
 ## One committed write
 
@@ -72,7 +72,7 @@ So one commit keeps the data, its graph, its text index, its vector versions and
 
 Not in the commit: HNSW and TurboQuant indexes, which are built by their own operations and catch up by reading what changed since they were built.
 
-Not on this path: rrflowCLD, rrflowCX, rrflowQL (except a transaction program, which calls the same begin and commit) and rrflowMX.
+Not on this path: rrflowCLD, rrflowDS, rrflowQL (except a transaction program, which calls the same begin and commit) and rrflowMX.
 
 ## The other paths
 
@@ -100,7 +100,7 @@ Not on this path: rrflowCLD, rrflowCX, rrflowQL (except a transaction program, w
 | rrflowCLD is the cold tier | A copy of the log that no query reads. It has a format of its own; the installed engine still writes Parquet | [rrflowCLD](rrflowcld.md) |
 | rrflowMX is in-memory working state | The daemon never runs on it; tests do | [rrflowMX](rrflowmx.md) |
 | rrflowTX owns timestamps and read stamps | The read stamp is issued by rrflowDB, and the client supplies transaction time | [rrflowTX](rrflowtx.md) |
-| rrflowCX is the cluster | No request passes through it | [rrflowCX](rrflowcx.md) |
+| rrflowDS is the cluster | No request passes through it | [rrflowDS](rrflowds.md) |
 | rrflowQL reaches the vector index | Vector search is its own operation | [rrflowQL](rrflowql.md), [vector search](vector-search.md) |
 
 Two costs of the present path, read from the code and not measured:

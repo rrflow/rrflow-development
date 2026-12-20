@@ -1,7 +1,7 @@
 use rrd_contract::CanonicalId;
 use rrd_engine::RrdEngine;
 use rrflow_core::digest;
-use rrflow_cx::{
+use rrflow_ds::{
     plan_distributed_authority, ClusterId, DistributedAuthorityCatalogue, LogicalTableId,
     LogicalTablePolicy, NodeId, PlacementNode, PlacementNodeState, PlacementPolicy,
     ReadConsistency, RegionId, ReplicaHealth, ReplicaObservation, ReplicaRole, ShardId,
@@ -91,7 +91,7 @@ fn metadata_commit_and_consistency_routes_share_one_engine_authority() {
         assert_eq!(command.shard, ShardId(0));
         assert!(matches!(
             command.operation,
-            rrflow_cx::RrdRaftOperation::RuntimeCommit { .. }
+            rrflow_ds::RrdRaftOperation::RuntimeCommit { .. }
         ));
     }
     drop(engine);

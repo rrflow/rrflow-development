@@ -13,7 +13,7 @@
       "operation": "interrupted-reopen inventory snapshot record oracle"
     },
     {
-      "path": "rrflow/cx/src/artifact_transfer/session.rs",
+      "path": "rrflow/ds/src/artifact_transfer/session.rs",
       "kind": "causal_log_page",
       "count": 1,
       "operation": "bounded cluster artifact-transfer replay"
@@ -247,13 +247,13 @@
       "operation": "vector artifact publication and named-source trace link oracles"
     },
     {
-      "path": "rrflow/cx/tests/openraft_process.rs",
+      "path": "rrflow/ds/tests/openraft_process.rs",
       "kind": "unstamped_causal_log_page",
       "count": 1,
       "operation": "OpenRaft process replication oracle"
     },
     {
-      "path": "rrflow/cx/tests/openraft_storage.rs",
+      "path": "rrflow/ds/tests/openraft_storage.rs",
       "kind": "unstamped_causal_log_page",
       "count": 1,
       "operation": "OpenRaft storage transfer oracle"

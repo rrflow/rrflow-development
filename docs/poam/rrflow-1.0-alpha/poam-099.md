@@ -11,7 +11,7 @@ priority or closure status.
 
 Observed on 2026-12-04. `rrd/engine/tests/direct_read_source_closure.rs` (removed on 2026-12-04, see the progress note) walked every Rust file under `rrflow/`, `rrd/` and `lab/` and fails when a read of the runtime log or a snapshot reducer appears that is not on its list. It is a test of `rrd-engine`, so it runs only when the engine lane tests `rrd-engine`.
 
-The lane selector (`scripts/ci/select_ci_lanes.py`) tests the crates a change touches and only compiles the crates that depend on them. A change to `rrflow-db`, `rrflow-ql`, `rrflow-vector`, `rrflow-core`, `rrflow-cx`, `rrd-server` or a Lab crate therefore passes its gate without the test that reads its files. `PINNED_BY` exists for this kind of dependency and lists only `rrd-contract`.
+The lane selector (`scripts/ci/select_ci_lanes.py`) tests the crates a change touches and only compiles the crates that depend on them. A change to `rrflow-db`, `rrflow-ql`, `rrflow-vector`, `rrflow-core`, `rrflow-ds`, `rrd-server` or a Lab crate therefore passes its gate without the test that reads its files. `PINNED_BY` exists for this kind of dependency and lists only `rrd-contract`.
 
 Pull request #553 added a log read in `rrflow/db/tests/project_address.rs`, passed, merged, and left `main` failing the test. The next candidate that touched `rrd-engine` (#555) found it. No `Main is red` alarm opened, because the push run on `main` selected the same lanes.
 

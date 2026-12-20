@@ -1,5 +1,5 @@
 use super::*;
-use rrflow_cx::{
+use rrflow_ds::{
     ClusterId, DistributedAuthorityCatalogue, LogicalTableId, NodeId, ReadConsistency,
     ReplicaObservation, RouteEvidence, ShardId, ShardReadStamp, METADATA_SHARD_ID,
 };
@@ -22,8 +22,8 @@ impl PreparedDistributedAuthority {
         request_id: impl Into<String>,
         placement_epoch: u64,
         expected_commit_index: Option<u64>,
-    ) -> Result<rrflow_cx::RrdRaftCommand> {
-        rrflow_cx::RrdRaftCommand::runtime_commit(
+    ) -> Result<rrflow_ds::RrdRaftCommand> {
+        rrflow_ds::RrdRaftCommand::runtime_commit(
             request_id,
             self.metadata_shard,
             placement_epoch,
@@ -181,6 +181,6 @@ fn validate_key_budget(max_storage_keys: usize) -> Result<()> {
     Ok(())
 }
 
-fn cluster_error(error: rrflow_cx::ClusterError) -> ServiceError {
+fn cluster_error(error: rrflow_ds::ClusterError) -> ServiceError {
     ServiceError::Runtime(error.to_string())
 }

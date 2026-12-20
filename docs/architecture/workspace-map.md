@@ -38,10 +38,10 @@ folder directly under the crate's `src/`.
     - `rrflow/ql` (rrflow-ql): rrflowQL syntax, catalog binding, deterministic planning, and execution.
       - uses: `rrflow-arrow`, `rrflow-core`, `rrflow-kv`, `rrflow-tx`
       - subjects: `bm25`, `catalog`, `error`, `execute/`, `fusion/`, `graphql/`, `index/`, `live`, `physical/`, `pipeline/`, `plan/`, `rank`, `schema/`, `syntax/`
-    - `rrflow/cx` (rrflow-cx): Canonical Multi-AZ contracts and deterministic failure simulation for RRD.
+    - `rrflow/ds` (rrflow-ds): Canonical Multi-AZ contracts and deterministic failure simulation for RRD.
       - uses: `rrflow-core`, `rrflow-kv`, `rrflow-lsm`
       - subjects: `artifact_trace`, `artifact_transfer/`, `authority/`, `bin/`, `contract/`, `node_runtime/`, `openraft_adapter/`, `sim`, `telemetry`, `transport/`
-    - `rrflow/cx-operator` (rrflow-cx-operator): Kubernetes CRD and reconciliation controller for secured RRD instances.
+    - `rrflow/ds-operator` (rrflow-ds-operator): Kubernetes CRD and reconciliation controller for secured RRD instances.
       - uses: `rrd-contract`, `rrflow-core`
       - subjects: `bin/`, `controller`, `resources`, `spec`, `validation`
     - `rrflow/inference` (rrflow-inference): Provider-neutral model admission and provenance-bound embedding jobs for RRFlow.
@@ -59,7 +59,7 @@ folder directly under the crate's `src/`.
     - `rrflow/observability` (rrflow-observability): Stateless bounded observation transport beneath the RRFlow engine.
       - uses: `rrd-contract`, `rrflow-core`
       - subjects: `export`, `references`
-    - `rrflow/knowledge` (rrflow-knowledge): Project-scoped external operator-knowledge contracts and adapter port for RRD.
+    - `rrflow/cx` (rrflow-cx): Project-scoped external operator-knowledge contracts and adapter port for RRD.
       - uses: `rrflow-core`, `rrflow-vector`
       - subjects: `model`, `pgvector_plan`, `pgvector_postgres/`, `search`, `sync`, `tests`
     - `rrflow/cli` (rrflow-cli): RRFlow installed reasoning and recall engine command-line product surface.
@@ -75,7 +75,7 @@ folder directly under the crate's `src/`.
       - uses: nothing
       - subjects: `access/`, `attunement/`, `audit`, `backup`, `bin/`, `capability_surface`, `catalogue/`, `changefeed`, `cold_history`, `commit`, `conformance`, `data`, `deployment/`, `diagnostic/`, `endpoint_binding`, `endpoint_configuration`, `endpoint_generation`, `endpoint_policy`, `endpoint_proposal`, `endpoint_selection`, `endpoint_worker`, `engram_authority`, `envelope`, `error`, `flight`, `function/`, `generated/`, `health`, `identity`, `inference`, `knowledge`, `knowledge_tree/`, `memory_context`, `memory_engram`, `model_manifest`, `observation_delivery`, `observation_source`, `openapi`, `operation_reference`, `platform`, `points`, `protocol`, `query`, `query_export`, `read`, `reasoning_budget`, `reasoning_tree`, `restore_publication`, `retrieval`, `router/`, `scoped_configuration/`, `sdk_conformance`, `session`, `storage_cursor`, `task`, `task_assessment`, `transaction`, `validation`, `vector`, `vector_search`, `websocket/`
     - `rrd/engine` (rrd-engine): RRFlow composition root and authoritative embedded RRD engine API.
-      - uses: `rrd-contract`, `rrflow-attunement`, `rrflow-cld`, `rrflow-core`, `rrflow-cx`, `rrflow-kv`, `rrflow-engram`, `rrflow-inference`, `rrflow-knowledge`, `rrflow-observability`, `rrflow-ql`, `rrflow-security`, `rrflow-tx`, `rrflow-vector`
+      - uses: `rrd-contract`, `rrflow-attunement`, `rrflow-cld`, `rrflow-core`, `rrflow-ds`, `rrflow-kv`, `rrflow-engram`, `rrflow-inference`, `rrflow-cx`, `rrflow-observability`, `rrflow-ql`, `rrflow-security`, `rrflow-tx`, `rrflow-vector`
       - subjects: `capabilities`, `edge`, `engine/`, `operator`, `project_router/`, `runtime/`
     - `rrd/server` (rrd-server): RRD loopback server lifecycle and persistent session/transaction coordinator.
       - uses: `rrd-contract`, `rrd-engine`
@@ -146,14 +146,14 @@ flowchart BT
   rrflow_ql --> rrflow_core
   rrflow_ql --> rrflow_kv
   rrflow_ql --> rrflow_tx
-  rrflow_cx[rrflow-cx]
-  rrflow_cx --> rrflow_core
-  rrflow_cx --> rrflow_kv
-  rrflow_cx --> rrflow_lsm
+  rrflow_ds[rrflow-ds]
+  rrflow_ds --> rrflow_core
+  rrflow_ds --> rrflow_kv
+  rrflow_ds --> rrflow_lsm
   rrd_contract[rrd-contract]
-  rrflow_cx_operator[rrflow-cx-operator]
-  rrflow_cx_operator --> rrd_contract
-  rrflow_cx_operator --> rrflow_core
+  rrflow_ds_operator[rrflow-ds-operator]
+  rrflow_ds_operator --> rrd_contract
+  rrflow_ds_operator --> rrflow_core
   rrflow_inference[rrflow-inference]
   rrflow_inference --> rrd_contract
   rrflow_inference --> rrflow_core
@@ -170,19 +170,19 @@ flowchart BT
   rrflow_observability[rrflow-observability]
   rrflow_observability --> rrd_contract
   rrflow_observability --> rrflow_core
-  rrflow_knowledge[rrflow-knowledge]
-  rrflow_knowledge --> rrflow_core
-  rrflow_knowledge --> rrflow_vector
+  rrflow_cx[rrflow-cx]
+  rrflow_cx --> rrflow_core
+  rrflow_cx --> rrflow_vector
   rrd_engine[rrd-engine]
   rrd_engine --> rrd_contract
   rrd_engine --> rrflow_attunement
   rrd_engine --> rrflow_cld
   rrd_engine --> rrflow_core
-  rrd_engine --> rrflow_cx
+  rrd_engine --> rrflow_ds
   rrd_engine --> rrflow_kv
   rrd_engine --> rrflow_engram
   rrd_engine --> rrflow_inference
-  rrd_engine --> rrflow_knowledge
+  rrd_engine --> rrflow_cx
   rrd_engine --> rrflow_observability
   rrd_engine --> rrflow_ql
   rrd_engine --> rrflow_security

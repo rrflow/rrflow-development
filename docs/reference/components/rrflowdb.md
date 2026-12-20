@@ -22,7 +22,7 @@ The database: where a commit of records, relations, claims, vectors and the rest
 |---|---|---|
 | Owns | the multimodal coordinator | the semantic commit, the repositories, the key grammar and keyspaces, snapshots, backup and archive, and rrflowKV itself |
 | May use | all the other components | `rrflow-core`, `rrflow-lsm`, `rrflow-mx`, `rrflow-tx` only |
-| Used by | the daemon | `rrd-engine`, and also rrflowQL, vector search, rrflowCX, the engram and security crates |
+| Used by | the daemon | `rrd-engine`, and also rrflowQL, vector search, rrflowDS, the engram and security crates |
 
 **The layering is upside down against the table.** rrflowDB is meant to sit on top and use everything. Today it sits near the bottom and five crates that should be beneath it depend on it. `architecture.toml` records those as six dependencies pending removal. It also still holds the code that is to become rrflowKV.
 

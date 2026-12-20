@@ -1,87 +1,54 @@
 # rrflowCX
 
-**Status:** active component reference; describes `main` at `5f6188257` on 2026-12-03 and claims no release evidence
+**Status:** active component reference; describes `main` on 2026-12-20 and claims no release evidence
 **Coordinate:** `rrflow://rrflow-instance/data/reference/components/rrflowcx`
 **Owner:** what rrflowCX is, what it owns, what is built and how it is proven; the [framework](../../architecture/code-structure-and-conventions.md) owns its place and the [roadmap](../../roadmap/rrflow-1.0.md) and [POA&M](../../poam/rrflow-1.0-alpha.md) own status
 
 ## What it is
 
-The cluster: how more than one node holds the same data and agrees on it.
+Knowledge paths: how a project reaches knowledge held in another store, read-only, and keeps what it took current.
 
-- **Crate:** `rrflow/cx`, package `rrflow-cx`.
-- **The crate's own words:** "Protocol-first cluster contracts for RRD. It freezes the placement, consistency, snapshot-vector, routing, transfer, and transaction-scope contracts and supplies a deterministic failure simulator. […] production Multi-AZ capability remains denied until independent-host hardware fault and automatic workload-identity evidence pass the invariants." (`src/lib.rs`)
-- **The owner, 2026-11-25:** "CX is connections distrubuted services so we can scale have it on our cloud hosted solution that we offer free and paid tiers for eventually".
-- **The owner's table, 2026-11-26:** "Distributed cluster transport, consensus, node routing, shard replication, and wire serialization", depending on rrflowKV and rrflowTX.
-
-**A clustered server is not available.** The [cluster contract](../distributed/cluster-contract.md) says so in its status: "`clustered_server` is unavailable and the current implementation does not conform".
+- **Crate:** `rrflow/cx`, package `rrflow-cx` (the crate was `rrflow/knowledge` until 2026-12-20).
+- **The crate's own words:** "Project-scoped external operator knowledge. RRD owns policy, evidence, and freshness decisions. An adapter owns its external transaction and returns bounded identities plus plan evidence. No type in this crate claims a transaction spanning RRD and the external system."
+- **The owner, 2026-12-19:** "rrflowCX - knowledge paths i.e you are migrating from surrealDB or have pinecone nexus, qdrant, you can conect these and extend your reasoning/RAG capabilities and reach while still having it perform in a faster manner".
+- **The owner, 2026-12-20:** "rename to DS and then create the knowledgepaths as CX". Until that day the name rrflowCX meant the cluster, which is now [rrflowDS](rrflowds.md).
 
 ## What it owns and may use
 
-| | Framework, 1.2 | In the code |
+| | The owner's direction | The code today |
 |---|---|---|
-| Owns | cluster transport, consensus, replication | the contracts, a failure simulator, and, behind features, a consensus adapter, a transport and a node runner |
-| May use | rrflowKV, rrflowTX | `rrflow-core`, and optionally `rrflow-db` and `rrflow-lsm`. Both are recorded as pending removal. It uses neither rrflowTX nor a rrflowKV crate |
-| Used by | rrflowQL, rrflowDB | `rrd-engine`, for placement and routing types and for artifact transfer |
+| Owns | paths to other stores, used to extend reasoning and retrieval | the model of an external knowledge source, its synchronisation plan and its search plan |
+| May use | not stated | `rrflow-core`, `rrflow-vector` |
+| Used by | the engine, for a query that needs it | `rrd-engine`, as an optional dependency (`rrd/engine/src/runtime/operator_knowledge.rs`) |
 
 ## Public surface
 
-| Purpose | Names | Feature |
-|---|---|---|
-| Contracts | `ClusterId`, `NodeId`, `ShardId`, `PlacementPolicy`, `ShardPlacement`, `ReadConsistency`, `WriteConsistency`, `SnapshotVector`, `TransactionScope`, `RouteEvidence`, `ReshardPlan` | always |
-| Simulation | `SimCluster`, `SimFault`, `SimEvidence` | always |
-| Who holds what | `DistributedAuthorityCatalogue`, `plan_distributed_authority` | always |
-| Moving artifacts between nodes | `prepare_artifact_transfer`, `transfer_artifacts`, `ArtifactTransferReceiver` | `object-transfer` |
-| Consensus | `RrdRaftStore`, `RrdRaftLogStore`, `RrdRaftStateMachine`, `RrdRaftCommand` | `openraft-adapter` |
-| Transport and a node | `RrdTransportGate`, `build_rrd_tls_configs`, `RrdTlsReloader`, `RrdNodeConfig` | `openraft-transport` |
+The source model (`model.rs`), synchronisation (`sync.rs`), search over a source (`search.rs`), and, behind the `pgvector-postgres` feature, one adapter with its plan and catalogue (`pgvector_postgres/`, `pgvector_plan.rs`).
 
-## What is built
+## How a read passes through it
 
-| Part | State |
-|---|---|
-| Contracts: placement by epoch across zones, snapshot vectors, routes, reshard cutover. A write across shards is denied | built |
-| Simulator: one term, quorum for each shard; faults are partition, delay, duplicate, reorder, crash, clock skew and disk loss. Its own words: "Election and reconfiguration are intentionally out of scope" | built |
-| Authority: deterministic hash sharding and placement, kept as one record | built |
-| Consensus adapter: the OpenRaft library, with Raft history kept apart and canonical state applied as one log frame in rrflowLSM | built, behind a feature |
-| Transport: mutual TLS 1.3, one request a connection, identity bound to the certificate | built, behind a feature |
-| Node runner: one process for each node, driven by lines of JSON; its own words are "current cluster characterization, not a canonical lifecycle" | built, behind a feature |
-| A clustered server a user can run | not built |
+Not written from a run: nothing was run through this crate on 2026-12-20. The engine's context assembly, run on a clone of this repository on 2026-12-19, chose among seed, text, vector and graph stages and has no stage that reads an external source.
 
 ## Settings
 
-| Setting | Default |
-|---|---|
-| Heartbeat; election timeout | 250 ms; 1,000 to 2,000 ms |
-| Transport frame; requests in flight; timeouts | 16 MiB; 256; 30 s, 30 s and 5 s |
-| Admission | 256 at once, 64 for one identity, 4,096 a second |
-| Artifact transfer | 64 sessions, 64 GiB reserved, 1 MiB chunks |
-| Three-zone policy | 3 voters, one a zone |
-
-There is no crate-level `config.rs`; the transport's values are in `transport/config.rs`.
+None of its own.
 
 ## What it is compared with
 
-Nothing measured. The owner's words of 2026-11-25 compare it by name only ("think of this as surrealDS"), and the kernel contract's cloud tier is described as comparable to other hosted databases.
+The connectors a retrieval product ships for other stores.
 
 ## How it is proven
 
-- **Always:** eleven contract tests; four simulation tests; a model check of quorum across single disk losses and partitions; three authority tests.
-- **`object-transfer`:** nine artifact-transfer tests.
-- **`openraft-adapter`:** the library's own storage conformance suite, election and failover, snapshots, membership.
-- **`openraft-transport`:** mutual TLS and identity confusion; a cluster of separate processes.
-- **CI:** a candidate that touches the crate runs the default-feature tests only. The consensus, transport and process tests run only in the full matrix, on dispatch.
+Its own tests: `tests.rs`, `tests/golden.rs`, `tests/sync.rs`, and with the feature `tests/pgvector_golden.rs`; `tests/pgvector_live.rs` needs a live database. Candidate CI builds and tests the feature in its own job.
 
 ## Not built
 
-| Gap | Owner |
-|---|---|
-| A clustered server; distributed authority ([POAM-023](../../poam/rrflow-1.0-alpha/poam-023.md)); "a distributed availability gate is not yet scheduled" | not scheduled |
-| The failover test sometimes elects no leader in time ([POAM-086](../../poam/rrflow-1.0-alpha/poam-086.md)) | Gate C |
-| Election and reconfiguration in the simulator | not assigned |
-| The dependencies on `rrflow-db` and `rrflow-lsm` removed, and rrflowKV and rrflowTX used in their place | framework, section 4, package 6 |
-| A hosted offering with free and paid tiers | kernel contract, K15 |
+- A path to any store but one kind (pgvector over PostgreSQL), and that one is not in the default build.
+- Any connector the owner named. A third-party system is described by a definition file with a connector, never by source that names it (owner, 2026-12-10).
+- Crawling, or any read of a source that is not a store.
+- A stage of context assembly that chooses an external path for a query.
+- The "rotation soaks" and the improving of links the owner describes.
 
 ## Read for this page
 
-Read: `lib.rs`, the manifest, the identity and timing contract, part of the simulator, the head of every source file, the constants, test names, and lines 308 to 377 of the cluster contract.
-
-Not read: every module body except the two named, and all test bodies. Nothing was built or run.
+`rrflow/cx/src/lib.rs` (the head), `rrflow/cx/Cargo.toml`, the folder listing, and `rrd/engine/Cargo.toml`. The modules were not read in full.

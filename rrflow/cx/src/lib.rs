@@ -1,40 +1,35 @@
-//! Protocol-first cluster contracts for RRD.
+//! Project-scoped external operator knowledge.
 //!
-//! It freezes the placement, consistency, snapshot-vector, routing, transfer,
-//! and transaction-scope contracts and supplies a deterministic failure
-//! simulator. The optional `openraft-adapter` feature adds a real consensus
-//! engine, atomic canonical runtime application, and RRD-native durable store,
-//! including authenticated runtime-bearing snapshot transfer across physically
-//! separate local-Raft and canonical-state domains. The further opt-in
-//! `openraft-transport` feature adds identity-bound TLS 1.3 RPCs, complete-state
-//! credential reload/revocation, and a process-isolated node runner, but
-//! production Multi-AZ capability remains denied until independent-host
-//! hardware fault and automatic workload-identity evidence pass the invariants.
+//! RRD owns policy, evidence, and freshness decisions. An adapter owns its
+//! external transaction and returns bounded identities plus plan evidence. No
+//! type in this crate claims a transaction spanning RRD and the external
+//! system.
 
-mod artifact_trace;
-#[cfg(feature = "object-transfer")]
-mod artifact_transfer;
-mod authority;
-mod contract;
-#[cfg(feature = "openraft-transport")]
-mod node_runtime;
-#[cfg(feature = "openraft-adapter")]
-mod openraft_adapter;
-mod sim;
-mod telemetry;
-#[cfg(feature = "openraft-transport")]
-mod transport;
+use rrflow_core::{
+    digest, Error, ProjectionFamily, ProjectionStamp, ProjectionState, ProjectionWork, Result,
+    ScopeId,
+};
+use rrflow_vector::{EmbeddingModelBinding, ScoreMetric, SearchMode, SearchRequest, VectorRuntime};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
 
-pub use artifact_trace::*;
-#[cfg(feature = "object-transfer")]
-pub use artifact_transfer::*;
-pub use authority::*;
-pub use contract::*;
-#[cfg(feature = "openraft-transport")]
-pub use node_runtime::*;
-#[cfg(feature = "openraft-adapter")]
-pub use openraft_adapter::*;
-pub use sim::*;
-pub use telemetry::*;
-#[cfg(feature = "openraft-transport")]
-pub use transport::*;
+#[cfg(feature = "pgvector-postgres")]
+mod pgvector_postgres;
+#[cfg(feature = "pgvector-postgres")]
+pub use pgvector_postgres::{
+    PgvectorDeletePayload, PgvectorDeployment, PgvectorLiveAdapter, PgvectorSyncPayload,
+    PGVECTOR_LIVE_IMPLEMENTATION_VERSION,
+};
+
+mod model;
+mod pgvector_plan;
+mod search;
+mod sync;
+
+pub use model::*;
+pub use pgvector_plan::*;
+pub use search::*;
+pub use sync::*;
+
+#[cfg(test)]
+mod tests;

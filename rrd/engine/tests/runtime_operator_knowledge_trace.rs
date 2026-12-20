@@ -7,7 +7,7 @@ use rrflow_core::{
     RuntimeVector, ScopeId, VectorCollectionAddress, VectorNormalization, VectorValue,
     DATA_RUNTIME_CONTRACT_VERSION,
 };
-use rrflow_knowledge::{
+use rrflow_cx::{
     OperatorAccessPath, OperatorAdapterDescriptor, OperatorKnowledgeBinding,
     OperatorSearchControls, OperatorSearchRequest, OperatorSourceRevision, OperatorSyncWork,
     ReferenceOperatorAdapter, ReferenceOperatorWriter, OPERATOR_KNOWLEDGE_CONTRACT_VERSION,
@@ -161,7 +161,7 @@ fn descriptor() -> OperatorAdapterDescriptor {
         adapter: "pgvector".into(),
         implementation_digest: "77".repeat(32),
         max_dimensions: 2_000,
-        vector_kinds: BTreeSet::from([rrflow_knowledge::OperatorVectorKind::Dense]),
+        vector_kinds: BTreeSet::from([rrflow_cx::OperatorVectorKind::Dense]),
         search_capabilities: std::collections::BTreeMap::from([(
             OperatorAccessPath::Exact,
             BTreeSet::from([ScoreMetric::Dot]),
