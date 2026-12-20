@@ -19,7 +19,7 @@ The key-value store: ordered byte keys with versions, under transactions.
 |---|---|---|
 | Owns | key-value routing across memory, hot and cold | the durable store over rrflowLSM, and the key grammar. It routes nothing: it is the hot tier only |
 | May use | rrflowTX, rrflowLSM, rrflowCLD, rrflowMX | `rrflow-lsm` and `rrflow-tx`. It does not use rrflowCLD. rrflowMX is a separate store chosen in its place, not a tier beneath it |
-| Used by | rrflowCX, rrflowQL, rrflowDB | rrflowQL, rrflowCX, vector search, the engram and security crates, and `rrd-engine` |
+| Used by | rrflowDS, rrflowQL, rrflowDB | rrflowQL, rrflowDS, vector search, the engram and security crates, and `rrd-engine` |
 
 It is its own crate, but the store still shares the crate with `access`, `control` and the repositories, which depend on it and it on them.
 

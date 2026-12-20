@@ -830,6 +830,12 @@ The boundaries and the layout are the ones the owner already approved: the compo
 | 10. The rules a machine does not enforce | not started |
 | Layout rule "no `mod.rs`" | met on 2026-12-20: the ten files were renamed in one pass |
 
+Asked the same day which component rrflowCX is, since the table of 2026-11-26 gives that name to the cluster and the statement of 2026-12-19 gives it to the knowledge paths, the owner answered:
+
+> you are right rename to DS and then create the knowledgepaths as CX
+
+Done in the same pull request: `rrflow/cx` (the cluster) is `rrflow/ds`, package `rrflow-ds`; `rrflow/cx-operator` is `rrflow/ds-operator`; `rrflow/knowledge` is `rrflow/cx`, package `rrflow-cx`. The [framework](../architecture/code-structure-and-conventions.md) table, `architecture.toml` and the component pages say so. The earlier section's note that the two names were asked of the owner is answered here.
+
 ## Where SurrealDB and Qdrant still appear
 
 Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e114` with this record's changes, Connectome at `c39d8888`.

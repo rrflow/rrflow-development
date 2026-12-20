@@ -6,7 +6,7 @@ use rrflow_core::{
     digest, Millis, RuntimeProperties, RuntimeValue, TraceBoundary, TraceDataClass, TraceLink,
     TraceOutcome,
 };
-use rrflow_knowledge::{
+use rrflow_cx::{
     execute_operator_search, execute_operator_sync as apply_operator_sync, IterativeScanMode,
     OperatorAccessPath, OperatorKnowledgeAdapter, OperatorKnowledgeBinding,
     OperatorKnowledgeWriter, OperatorSearchRequest, OperatorSearchResult, OperatorSyncOperation,

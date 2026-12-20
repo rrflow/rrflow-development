@@ -15,7 +15,7 @@ default = ["full"]
 cld-vortex = ["full", "rrflow-cld/cld-vortex"]
 cld-parquet = ["full", "rrflow-cld/cld-parquet"]
 crash-test = ["full", "rrflow-kv/crash-test"]
-cluster-transfer = ["full", "rrflow-cx/openraft-adapter"]
+cluster-transfer = ["full", "rrflow-ds/openraft-adapter"]
 edge = [
     "dep:rrflow-inference",
     "dep:rrflow-vector",
@@ -27,10 +27,10 @@ full = [
     "rrflow-inference/endpoint-chat",
     "dep:rrflow-attunement",
     "dep:base64",
-    "dep:rrflow-cx",
+    "dep:rrflow-ds",
     "dep:rrd-contract",
     "dep:rrflow-engram",
-    "dep:rrflow-knowledge",
+    "dep:rrflow-cx",
     "dep:rrflow-observability",
     "dep:rrflow-ql",
     "dep:rrflow-cld",
@@ -60,9 +60,9 @@ rrflow-ql = { workspace = true, optional = true }
 rrflow-kv = { workspace = true, optional = true }
 rrflow-vector = { workspace = true, optional = true }
 rrflow-inference = { workspace = true, optional = true }
-rrflow-knowledge = { workspace = true, optional = true }
+rrflow-cx = { workspace = true, optional = true }
 rrflow-observability = { workspace = true, optional = true }
-rrflow-cx = { workspace = true, features = ["object-transfer"], optional = true }
+rrflow-ds = { workspace = true, features = ["object-transfer"], optional = true }
 base64 = { version = "0.22", optional = true }
 serde = { workspace = true, optional = true }
 serde_json = { workspace = true, optional = true }

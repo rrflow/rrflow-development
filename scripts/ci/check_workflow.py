@@ -722,7 +722,7 @@ def verify_optional_features(optional: str, pgvector: str) -> int:
     routed = set(re.findall(r"(?m)^\s+- ([a-z][a-z0-9-]*)\s*$", package_lines))
     expected = optional_feature_packages()
     require(
-        routed | {"rrflow-knowledge"} == expected,
+        routed | {"rrflow-cx"} == expected,
         f"optional-feature coverage mismatch: expected={sorted(expected)} routed={sorted(routed)}",
     )
     # The served primary's diagnostic feature cannot join its ordinary suites,
@@ -743,7 +743,7 @@ def verify_optional_features(optional: str, pgvector: str) -> int:
     )
     require(
         "RRFLOW_PGVECTOR_TEST_URL" in pgvector
-        and "cargo test -p rrflow-knowledge --all-targets --all-features --locked"
+        and "cargo test -p rrflow-cx --all-targets --all-features --locked"
         in pgvector,
         "PostgreSQL operator knowledge must retain its real pgvector qualification",
     )

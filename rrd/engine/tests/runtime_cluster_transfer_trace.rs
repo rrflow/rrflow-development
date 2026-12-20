@@ -3,7 +3,7 @@ use rrflow_core::{
     DataTransaction, RuntimeCommit, RuntimeLogicalModel, RuntimeMutation, RuntimeSchemaRegistry,
     RuntimeTableSchema, RuntimeType, RuntimeValue, ScopeId,
 };
-use rrflow_cx::{
+use rrflow_ds::{
     prepare_artifact_transfer, transfer_artifacts, ArtifactObjectProgress,
     ArtifactTransferObservation, NodeId, ReplicaTransferPlan, ShardId, ShardReadStamp,
     CLUSTER_CONTRACT_VERSION,
@@ -83,7 +83,7 @@ fn exercise<E: StorageEngine>(
     engine: E,
     source_path: &std::path::Path,
     target_path: &std::path::Path,
-) -> (rrflow_cx::ArtifactTransferReceipt, Vec<TraceView>) {
+) -> (rrflow_ds::ArtifactTransferReceipt, Vec<TraceView>) {
     let source = LocalObjectStore::open(source_path).unwrap();
     let data = DataRuntime::new(engine, source);
     let object = data

@@ -30,7 +30,7 @@ A crate sits exactly one folder below its group and is named for it. `architectu
 
 ### 1.2 Components and what each may use
 
-The owner's table of 2026-11-26. `rrflow-core` (shared types) may be used by all of them.
+The owner's table of 2026-11-26, with the owner's renaming of 2026-12-20: the cluster row was rrflowCX and is rrflowDS, and rrflowCX is the knowledge paths. `rrflow-core` (shared types) may be used by all of them.
 
 | Component | Crate | Owns | May use |
 |---|---|---|---|
@@ -39,7 +39,8 @@ The owner's table of 2026-11-26. `rrflow-core` (shared types) may be used by all
 | rrflowMX | `rrflow/mx` | in-memory working state | none |
 | rrflowTX | `rrflow/tx` | timestamps, read stamps, commit, conflicts | lsm, mx |
 | rrflowKV | `rrflow/kv` (not built) | key-value routing across memory, hot and cold | tx, lsm, cld, mx |
-| rrflowCX | `rrflow/cx` | cluster transport, consensus, replication | kv, tx |
+| rrflowDS | `rrflow/ds` | cluster transport, consensus, replication; compute nodes over object storage | kv, tx |
+| rrflowCX | `rrflow/cx` | knowledge paths to other stores | not stated by the owner; the code uses core and vector search |
 | rrflowQL | `rrflow/ql` | lexer, parser, planner, execution | kv, tx, mx |
 | rrflowDB | `rrflow/db` | the multimodal coordinator | all of the above |
 
@@ -51,7 +52,8 @@ In the owner's words ([owner direction](../roadmap/engine-structure-owner-direct
 
 - rrflowKV: "A low-level, versioned, embedded, ACID-compliant, key-value database for Rust" (2026-11-25).
 - rrflowTX: "TT transaction time" (2026-11-25); "as fast as fast as fast as possible […] hudnreds thousands of questios", with "default rulings we can over[ride]" that the devtools tune (2026-11-28). Its `config.rs` holds those defaults.
-- rrflowCX: "connections distrubuted services so we can scale", for a hosted offering with free and paid tiers (2026-11-25).
+- rrflowDS, then named rrflowCX: "connections distrubuted services so we can scale", for a hosted offering with free and paid tiers (2026-11-25). "rrflowDS separetes stateless compute nodes from object storage S3/azure blobs/GCS/ multi node clusters" (2026-12-19).
+- rrflowCX: "knowledge paths i.e you are migrating from surrealDB or have pinecone nexus, qdrant, you can conect these and extend your reasoning/RAG capabilities and reach" (2026-12-19); "rename to DS and then create the knowledgepaths as CX" (2026-12-20).
 - rrflowMX: two owner statements disagree, "a memory and knowledge layer for AI agents" (2026-11-25) and the table above (2026-11-26); "our vectorDB MX" (2026-11-30) may be a third, or a list of two parts ([owner direction](../roadmap/engine-identity-owner-direction-20261130.md)). `rrflow/mx` follows the table until the owner rules (section 5).
 
 ### 1.3 Inside every crate
@@ -199,7 +201,7 @@ One package, one branch, one pull request. A package is complete when nothing of
 | 3 | This framework | this pull request |
 | 4 | `rrflow-tx`: the transaction contract, its write set, `Durability` and the transaction over rrflowMX, with its own `error.rs` | this pull request. Not yet in it: read stamps, semantic commit planning, the engine's transaction admission, and a `config.rs` (isolation and the conflict rule are fixed today) |
 | 5 | `rrflow-kv` out of `rrflow-db` | the whole crate moved to `rrflow/kv` as `rrflow-kv` in the pull request for this branch; rrflowQL, rrflowCX, vector search, the engram and security crates now use `rrflow-kv` and none uses `rrflow-db`. Not yet: `rrflow-db` returns as the commit coordinator (package 7), and the semantic commit, repositories and snapshots it owns still live in `rrflow-kv` |
-| 6 | `rrflow-ql`, `rrflow-cx`, `rrflow-vector`, `rrflow-engram`, `rrflow-security` cut to what the table allows; `pending` is empty | |
+| 6 | `rrflow-ql`, `rrflow-ds`, `rrflow-vector`, `rrflow-engram`, `rrflow-security` cut to what the table allows; `pending` is empty | |
 | 7 | `rrflow-db` is what remains | |
 | 8 | `rrflow-core` reorganized: a module stays only while two crates use it | |
 | 9 | `rrd-engine`: one folder per component it composes; tests out of `src`; the six deep files and eight config modules fixed | |

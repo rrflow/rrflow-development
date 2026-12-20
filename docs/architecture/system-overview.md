@@ -26,7 +26,8 @@ RRFlow — AI governance, reasoning, recall, and context platform
 ├── rrflowDB — multi-model database: catalogue, records and tier placement
 ├── rrflowQL — multimodal query plans and bounded DataFusion execution
 │   └── one read stamp → rrflowDB scan and pushdown traits
-├── rrflowCX — optional connections and distributed services for hosted scale
+├── rrflowDS — optional cluster and distributed services for hosted scale
+├── rrflowCX — knowledge paths to other stores
 ├── rrflowKV — embedded, versioned, ACID key-value database beneath them
 │   ├── rrflowTX — transaction time, read stamps, commit and conflicts
 │   ├── rrflowLSM — hot disk: WAL, mutable frontier and recoverable versions
@@ -75,7 +76,8 @@ record links/references versus edges, and current protocol gaps.
 | **rrflowCLD** | Immutable columnar history with source coverage, bounded point reads and projected scans. rrflowDB selects the tier through rrflowKV. The target `ColdStorageBackend` supports Vortex as the primary candidate and Parquet as the archival/reference backend. Both must pass the same acceptance workload before selecting a default. | Generation publication and authenticated readback use the `rrflow-cld` storage crate. Receipts select the reader. Parquet is bundled and Vortex requires its build feature. A combined hot/cold QL scan remains open. [Storage gap](../poam/rrflow-1.0-alpha/poam-090.md) · [S9 lifecycle](../roadmap/kernel-contract.md#39-s9-memory-tiers-and-consolidation) |
 | **rrflowMX** | The memory and knowledge layer for AI agents (owner, 2026-11-24). It runs on the same engine as rrflowDB and stores persistent knowledge graphs, provenance and temporal facts there. It shares rrflowDB's document, graph, vector, full-text, time-series, geospatial and relational capabilities and is managed through clients such as Connectome. It was never folded into rrflowKV. | No crate or module carries this boundary. Its behavior is spread over `rrd-engine` (`engine/knowledge.rs`, `engine/memory_engram.rs`, `engine/context/`), `rrflow-db` (`repository/`, `access/proof_nodes.rs`, `access/semantic_commit/`) and `rrd-engram`. Time-series and geospatial capability have not been verified in code. The type named `RrflowMxStore` is the volatile storage profile below, not this layer. **Open conflict:** the owner's component table of 2026-11-26 defines rrflowMX as "In-memory working state, volatile buffers, vector/BM25 memory indexes", a leaf crate, and `rrflow/mx` was built to that table. The owner settles which meaning holds ([owner direction of 2026-11-29](../roadmap/engine-structure-owner-direction-20261129.md), conflict 1). |
 | **volatile storage profile** | The non-durable implementation of the semantic storage port, used for conformance and volatile execution. Records written before 2026-11-24 call this rrflowMX, and so does the owner's component table of 2026-11-26 (see the open conflict under rrflowMX). | `RrflowMxStore` in [`rrflow/mx`](../../rrflow/mx/src/store.rs) (crate `rrflow-mx`, since 2026-11-28), a process-local versioned map behind a mutex. The transaction over it is `MxTransaction` in [`rrflow/tx`](../../rrflow/tx/src/mx.rs) since 2026-11-30. |
-| **rrflowCX** | Connections and distributed services (owner, 2026-11-24): the optional layer that lets RRFlow scale onto the hosted offering with free and paid tiers. It is never required for local readiness and follows the internal Connectome build and developer tools in order. | [`rrflow/cx`](../../rrflow/cx/src/lib.rs) (contracts, a failure simulator and, behind features, consensus and transport) and `rrflow/cx-operator` (the Kubernetes operator, no consumer yet). `RrdEngine` composes it behind a feature and no request passes through it. [Component page](../reference/components/rrflowcx.md) |
+| **rrflowCX** | Knowledge paths to other stores (owner, 2026-12-19 and 2026-12-20). | [`rrflow/cx`](../reference/components/rrflowcx.md) |
+| **rrflowDS** | The cluster and distributed services, named rrflowCX until the owner renamed it on 2026-12-20. Connections and distributed services (owner, 2026-11-24): the optional layer that lets RRFlow scale onto the hosted offering with free and paid tiers. It is never required for local readiness and follows the internal Connectome build and developer tools in order. | [`rrflow/ds`](../../rrflow/ds/src/lib.rs) (contracts, a failure simulator and, behind features, consensus and transport) and `rrflow/ds-operator` (the Kubernetes operator, no consumer yet). `RrdEngine` composes it behind a feature and no request passes through it. [Component page](../reference/components/rrflowcx.md) |
 | **RRFlow temporal graph** | Typed records and relations resolved from the canonical log at one runtime read stamp and valid-time coordinate; never a separate graph database. | Kernel graph values, persistence adjacency, native query operators, and `RrdEngine` authorization. |
 | **RRFlow memory** | Durable temporal claims, records, relations, schemas, vectors, and evidence owned by the same engine; never a separate memory store. rrflowMX is the layer that presents it to agents, on the same engine and storage as rrflowDB. | rrflowDB semantic data composed through `RrdEngine`. |
 | **RRO** | Reason Ready Object: one persisted, versioned unit of knowledge the engine reasons over, such as a record, relation, claim, vector, or reasoning node, read at one stamp with its evidence. The abbreviation names no component, role, or provisioning path. | Kernel values in `rrflow-core`; persistence through `rrflow-db`; no type carries this name. |
@@ -110,7 +112,7 @@ record links/references versus edges, and current protocol gaps.
 
 Product documentation uses the exact spellings **RRFlow**, **RRD**,
 **`RrdEngine`**, **rrflowDB**, **rrflowKV**, **rrflowLSM**, **rrflowCLD**,
-**rrflowMX**, **rrflowCX**, **rrflowTX**, **rrflowQL**, **RRO**, **RROFLOW**, **LFG**, and **SWAG**.
+**rrflowMX**, **rrflowCX**, **rrflowDS**, **rrflowTX**, **rrflowQL**, **RRO**, **RROFLOW**, **LFG**, and **SWAG**.
 A component's Rust package is `rrflow-<name>`; the `rrd-` prefix is kept only by the daemon's crates (`rrd-engine`, `rrd-server`, `rrd-client`, `rrd-contract`)
 ([alignment plan](code-structure-and-conventions.md#4-order-of-work)).
 
@@ -161,7 +163,7 @@ behind its owning adapter.
 
 The repository owner restated four components on 2026-11-24, and this record
 now carries those meanings: rrflowKV is a standalone embedded key-value
-database, rrflowMX is the agent memory and knowledge layer, rrflowCX is the
+database, rrflowMX is the agent memory and knowledge layer, rrflowCX (rrflowDS since 2026-12-20) is the
 connections and distributed-services layer, and rrflowDB remains the
 multi-model database. The owner also ruled that no new code is written until
 the existing code is aligned to this map without regression. The owner lifted

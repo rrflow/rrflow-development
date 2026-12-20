@@ -85,7 +85,7 @@ In the OD records, only the quoted owner words are canon. The narrative around t
   - `rrflow-kv` does not exist. It is a module at `rrflow/db/src/rrflow_kv/` (`TOML:103-104`).
   - `rrflow-db` does not compose CLD, QL or CX.
 - Origin: the manifest `e89e9700c` (Fable 5.2, #521) recorded these edges as `pending` instead of fixing them.
-- (c) gaps the AI filled: `rrflow-core` and `rrflow-arrow` exist, though the table names no shared-types crate (`TOML:81,87`); `rrflow-vector` and `rrflow-knowledge` are outside the eight crates (`TOML:109-112,157-159`).
+- (c) gaps the AI filled: `rrflow-core` and `rrflow-arrow` exist, though the table names no shared-types crate (`TOML:81,87`); `rrflow-vector` and `rrflow-cx` are outside the eight crates (`TOML:109-112,157-159`).
 
 ### ARC-4 Component logic lives in its component: (b)
 - Canon: `OD-ES:27` "boundaries/domains to actually reflect rrflowDB rrflowKV rrflowTX rrflowCX rrflowQL rrflowMX".
@@ -278,16 +278,16 @@ In the OD records, only the quoted owner words are canon. The narrative around t
 - `docs/roadmap/agent-branches-time-travel-filtered-vectors-engineering-plan.md:18` "the engine does no authentication" among the rules binding every increment (`ec9ce6481`, 2026-12-05, Claude Opus 5.5, #565).
 - None quotes the owner. `README.md:103,118,265` and `SPEC.md:94`, which have RRFlow authenticate, agree with the owner and stay.
 
-### 3.8 Cluster (rrflowCX)
+### 3.8 Cluster (rrflowDS, named rrflowCX until 2026-12-20)
 
 **ENG-33 CX uses KV and TX: (b)**
-- Code: `rrflow/cx/Cargo.toml:22-23` (optional `rrflow-lsm` and `rrflow-db`).
+- Code: `rrflow/ds/Cargo.toml:22-23` (optional `rrflow-lsm` and `rrflow-db`).
 
 **ENG-34 Consensus through third-party `openraft`: (c)**
-- Code: `rrflow/cx/Cargo.toml:27`.
+- Code: `rrflow/ds/Cargo.toml:27`.
 
 **ENG-35 A Kubernetes operator filed under CX: (c)**
-- Code: `rrflow/cx-operator/src/lib.rs:1-5`.
+- Code: `rrflow/ds-operator/src/lib.rs:1-5`.
 
 ### 3.9 Services around the engine
 
@@ -306,7 +306,7 @@ In the OD records, only the quoted owner words are canon. The narrative around t
 - An edge binary at `rrflow/edge/src/main.rs`.
 
 **ENG-39 No PostgreSQL code or dependency enters: (c)**
-- Code: `rrflow/knowledge/Cargo.toml:11,19-20` has an optional `postgres` client.
+- Code: `rrflow/cx/Cargo.toml:11,19-20` has an optional `postgres` client.
 
 ### 3.10 Connectome boundary
 

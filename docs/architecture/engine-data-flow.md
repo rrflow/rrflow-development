@@ -33,7 +33,7 @@ names describe cooperating layers, not independent products or stores:
 | rrflowLSM | Hot disk persistence: WAL, sequence allocation, MVCC snapshots, mutable memtable, immutable segments, manifests, flush, compaction, and recovery. |
 | rrflowCLD | Cold columnar history behind one backend trait. A background task writes it from the runtime log; no query reads it yet. |
 | rrflowMX | Non-durable physical profile implementing the same semantic storage port for volatile and conformance execution. |
-| rrflowCX | Cluster contracts, consensus and transport. No request passes through it; a clustered server is not available. |
+| rrflowDS | Cluster contracts, consensus and transport. No request passes through it; a clustered server is not available. |
 | rrflowQL | Query language and planning boundary selecting native fast operators or the analytical path. |
 | Arrow substrate | Shared columnar buffer model used by eligible immutable segment pages and streamed analytical batches. |
 | DataFusion | Bounded vectorized execution over stamped Arrow batches; it does not authorize or commit RRFlow state. |

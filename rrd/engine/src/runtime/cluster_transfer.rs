@@ -4,7 +4,7 @@ use super::{DurableTraceSpan, TraceIdentity};
 use rrflow_core::{
     Millis, RuntimeProperties, RuntimeValue, TraceBoundary, TraceDataClass, TraceLink, TraceOutcome,
 };
-use rrflow_cx::{
+use rrflow_ds::{
     artifact_transfer_trace_event, transfer_artifacts, ArtifactTransferManifest,
     ArtifactTransferObservation, ArtifactTransferObserver, ArtifactTransferReceipt, ClusterError,
 };
@@ -35,7 +35,7 @@ where
         Ok(Self { store, actor })
     }
 
-    pub fn observe_sync(&self, observation: ArtifactTransferObservation) -> rrflow_cx::Result<()> {
+    pub fn observe_sync(&self, observation: ArtifactTransferObservation) -> rrflow_ds::Result<()> {
         record_artifact_transfer_observation(self.store.as_ref(), &self.actor, observation)
     }
 }
@@ -47,7 +47,7 @@ where
     fn observe(
         &self,
         observation: ArtifactTransferObservation,
-    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = rrflow_cx::Result<()>> + Send + '_>>
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = rrflow_ds::Result<()>> + Send + '_>>
     {
         let result = self.observe_sync(observation);
         Box::pin(std::future::ready(result))
@@ -58,7 +58,7 @@ pub fn record_artifact_transfer_observation<E: StorageEngine>(
     store: &E,
     actor: &str,
     observation: ArtifactTransferObservation,
-) -> rrflow_cx::Result<()> {
+) -> rrflow_ds::Result<()> {
     let event = artifact_transfer_trace_event(&observation)?;
     super::record_runtime_trace(store, &observation.scope, actor, event)
         .map(|_| ())

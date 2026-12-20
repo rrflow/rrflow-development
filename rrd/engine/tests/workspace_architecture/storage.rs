@@ -72,7 +72,7 @@ pub(super) fn pre_canonical_startup_authorities_are_absent_from_product_tree() {
         metadata.in_crate("rrd-server", "src"),
         metadata.in_crate("rrd-client", "examples"),
         metadata.in_crate("rrflow-engram", "src/commands"),
-        metadata.in_crate("rrflow-cx-operator", "src"),
+        metadata.in_crate("rrflow-ds-operator", "src"),
     ] {
         for forbidden in [
             "InstanceManifest",
@@ -128,10 +128,10 @@ pub(super) fn pre_canonical_startup_authorities_are_absent_from_product_tree() {
 
     // The renderer is the crate root plus its spec, resources and validation modules.
     let kubernetes = read_sources(&[
-        metadata.in_crate("rrflow-cx-operator", "src/lib.rs"),
-        metadata.in_crate("rrflow-cx-operator", "src/spec.rs"),
-        metadata.in_crate("rrflow-cx-operator", "src/resources.rs"),
-        metadata.in_crate("rrflow-cx-operator", "src/validation.rs"),
+        metadata.in_crate("rrflow-ds-operator", "src/lib.rs"),
+        metadata.in_crate("rrflow-ds-operator", "src/spec.rs"),
+        metadata.in_crate("rrflow-ds-operator", "src/resources.rs"),
+        metadata.in_crate("rrflow-ds-operator", "src/validation.rs"),
     ]);
     assert!(
         kubernetes.contains("install")
@@ -176,7 +176,7 @@ pub(super) fn alpha_storage_closure_has_one_required_physical_dependency_and_cur
     assert_eq!(
         lsm_edges,
         vec![
-            ("rrflow-cx", "normal", true),
+            ("rrflow-ds", "normal", true),
             ("rrflow-kv", "normal", false),
             ("rrflow-tx", "normal", false),
         ],
@@ -198,18 +198,18 @@ pub(super) fn alpha_storage_closure_has_one_required_physical_dependency_and_cur
     let engine_cluster = metadata
         .dependency_inputs
         .iter()
-        .find(|dependency| dependency.owner == "rrd-engine" && dependency.name == "rrflow-cx")
+        .find(|dependency| dependency.owner == "rrd-engine" && dependency.name == "rrflow-ds")
         .expect("rrd-engine must declare its cluster contract dependency");
     assert_eq!(
         engine_cluster.features,
         names(&["object-transfer"]),
         "the alpha engine may consume only cluster transfer contracts; consensus features remain unavailable"
     );
-    let cluster = &metadata.packages["rrflow-cx"];
+    let cluster = &metadata.packages["rrflow-ds"];
     assert_eq!(
         cluster.features.get("default"),
         Some(&BTreeSet::new()),
-        "rrflow-cx must not activate an implementation by default"
+        "rrflow-ds must not activate an implementation by default"
     );
     let engine = &metadata.packages["rrd-engine"];
     assert_eq!(

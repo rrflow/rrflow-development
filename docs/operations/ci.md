@@ -781,7 +781,7 @@ and credentials on host networking, so the CI test URL works unchanged:
 podman compose -f .devcontainer/compose.yaml --profile pgvector up -d pgvector
 RRFLOW_PGVECTOR_TEST_URL='postgresql://rrflow_test:rrflow_test_password@127.0.0.1:5432/rrd_operator_knowledge_test?sslmode=disable' \
   RRFLOW_PGVECTOR_TEST_DISPOSABLE=1 \
-  cargo test -p rrflow-knowledge --all-targets --all-features --locked
+  cargo test -p rrflow-cx --all-targets --all-features --locked
 ```
 
 Toolchain downloads are development build inputs, like the CI setup actions;

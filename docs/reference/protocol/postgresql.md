@@ -47,7 +47,7 @@ all required profile cases pass against a real installed binary.
 | `rrflow/tx/src/transaction.rs` | Snapshot-isolated byte transaction and write-conflict detection | PostgreSQL statement snapshots, read/write overlay, savepoints, abort state, locks and constraint concurrency |
 | `rrd-engine/src/engine/transaction.rs` | Authorized leases, prepared mutations, idempotency and receipts | SQL session/transaction lifecycle mapped into that authority |
 | `rrd-server/src/http/` | RRD HTTP and WebSocket | Bounded PostgreSQL listener, authentication, wire state machine and codecs |
-| `rrflow-knowledge/src/pgvector_postgres.rs` | Outbound client to an external PostgreSQL/pgvector instance | No inbound PostgreSQL server capability is supplied by this adapter |
+| `rrflow-cx/src/pgvector_postgres.rs` | Outbound client to an external PostgreSQL/pgvector instance | No inbound PostgreSQL server capability is supplied by this adapter |
 
 The inspected workspace manifests and lockfile contain no Turso/libSQL/SQLite
 database dependency. This does not prove deployed projects contain no such
