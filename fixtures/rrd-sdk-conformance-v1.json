@@ -328,7 +328,7 @@
   },
   "engram": {},
   "expected": {
-    "endpoint_count": 97,
+    "endpoint_count": 98,
     "query_identity": "record:document:sdk-conformance",
     "vector_reference": "embedding:sdk-conformance-title",
     "quantized_access_path": "turboquant",

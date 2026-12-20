@@ -76,6 +76,7 @@ http_dispatch_catalogue! {
     DiagnosticsStorageCursor => ("diagnostics-storage-cursor", RrdOperation::DiagnosticsRead),
     DiagnosticsStorageRead => ("diagnostics-storage-read", RrdOperation::DiagnosticsRead),
     FlightLaunch => ("flight-launch", RrdOperation::FlightLaunch),
+    HostEventSubmit => ("host-event-submit", RrdOperation::HostEventSubmit),
     FlightList => ("flight-list", RrdOperation::FlightRead),
     FlightRead => ("flight-read", RrdOperation::FlightRead),
     EndpointCatalogue => ("endpoint-catalogue", RrdOperation::ServiceInspect),
@@ -402,6 +403,7 @@ impl AppState {
                 self.read_storage_diagnostics(&headers, &body, now)
             }
             Some(HttpDispatch::FlightLaunch) => self.launch_prompt_flight(&headers, &body, now),
+            Some(HttpDispatch::HostEventSubmit) => self.submit_host_event(&headers, &body, now),
             Some(HttpDispatch::FlightList) => self.list_prompt_flights(&headers, &body, now),
             Some(HttpDispatch::FlightRead) => self.read_prompt_flight(&headers, &body, now),
             Some(HttpDispatch::TaskOpen) => self.open_task(&headers, &body, now),

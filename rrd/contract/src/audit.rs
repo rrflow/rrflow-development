@@ -54,6 +54,7 @@ pub enum SecurityAction {
     DiagnosticsRead,
     FlightLaunch,
     FlightRead,
+    HostEventSubmit,
     TaskWrite,
     TaskRead,
     SecurityAdmin,
@@ -74,7 +75,7 @@ pub enum SecurityAction {
 impl SecurityAction {
     /// Canonical policy-action catalogue. Installation profiles and other
     /// projections consume this list instead of maintaining parallel copies.
-    pub const ALL: [Self; 60] = [
+    pub const ALL: [Self; 61] = [
         Self::ServiceInspect,
         Self::UnknownRequest,
         Self::SessionCreate,
@@ -120,6 +121,7 @@ impl SecurityAction {
         Self::DiagnosticsRead,
         Self::FlightLaunch,
         Self::FlightRead,
+        Self::HostEventSubmit,
         Self::TaskWrite,
         Self::TaskRead,
         Self::SecurityAdmin,

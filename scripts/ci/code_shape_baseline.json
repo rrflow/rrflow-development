@@ -6,7 +6,7 @@
   "harness": 1500
  },
  "oversize": {
-  "rrd/contract/src/lib.rs": 320
+  "rrd/contract/src/lib.rs": 311
  },
  "patterns": {
   "boxed_error": {

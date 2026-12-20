@@ -1,6 +1,6 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: 46e1823299e095d2ae0791702381cf7eab5bfeb08578c4a9a090fa67fa15a74c
-export const ENDPOINT_OPENAPI_DOCUMENT_SHA256 = "46e1823299e095d2ae0791702381cf7eab5bfeb08578c4a9a090fa67fa15a74c" as const;
+// OpenAPI SHA-256: c93f070013c13890fbad0909283cb878e09af916509b3f1b271e7524d7619629
+export const ENDPOINT_OPENAPI_DOCUMENT_SHA256 = "c93f070013c13890fbad0909283cb878e09af916509b3f1b271e7524d7619629" as const;
 
 export const endpoints = {
   "access-apply": {
@@ -278,6 +278,12 @@ export const endpoints = {
     "path": "/v1/health/ready",
     "authentication": "public",
     "mutation": false
+  },
+  "host-event-submit": {
+    "method": "POST",
+    "path": "/v1/host-events",
+    "authentication": "session_bearer",
+    "mutation": true
   },
   "knowledge-tree-list": {
     "method": "POST",

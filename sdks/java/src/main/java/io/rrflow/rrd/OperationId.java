@@ -1,5 +1,5 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: 46e1823299e095d2ae0791702381cf7eab5bfeb08578c4a9a090fa67fa15a74c
+// OpenAPI SHA-256: c93f070013c13890fbad0909283cb878e09af916509b3f1b271e7524d7619629
 package io.rrflow.rrd;
 
 public enum OperationId {
@@ -48,6 +48,7 @@ public enum OperationId {
     FUNCTION_RUNTIME_READ("function-runtime-read", "POST", "/v1/functions/runtimes/read", Authentication.SESSION_BEARER, false),
     HEALTH_LIVE("health-live", "GET", "/v1/health/live", Authentication.PUBLIC, false),
     HEALTH_READY("health-ready", "GET", "/v1/health/ready", Authentication.PUBLIC, false),
+    HOST_EVENT_SUBMIT("host-event-submit", "POST", "/v1/host-events", Authentication.SESSION_BEARER, true),
     KNOWLEDGE_TREE_LIST("knowledge-tree-list", "POST", "/v1/knowledge/trees/list", Authentication.SESSION_BEARER, false),
     KNOWLEDGE_TREE_REPLACE("knowledge-tree-replace", "POST", "/v1/knowledge/trees/replace", Authentication.SESSION_BEARER, true),
     OBSERVATION_DELIVER("observation-deliver", "POST", "/v1/observations/deliver", Authentication.SESSION_BEARER, true),
@@ -101,7 +102,7 @@ public enum OperationId {
     VECTOR_QUANTIZATION_RETIRE("vector-quantization-retire", "POST", "/v1/vector/quantizations/retire", Authentication.SESSION_BEARER, true),
     VECTOR_SEARCH("vector-search", "POST", "/v1/vector/search", Authentication.SESSION_BEARER, false);
 
-    static final String OPENAPI_DOCUMENT_SHA256 = "46e1823299e095d2ae0791702381cf7eab5bfeb08578c4a9a090fa67fa15a74c";
+    static final String OPENAPI_DOCUMENT_SHA256 = "c93f070013c13890fbad0909283cb878e09af916509b3f1b271e7524d7619629";
 
     public enum Authentication { PUBLIC, API_KEY, SESSION_BEARER }
 

@@ -317,7 +317,18 @@ pub(super) fn prompt_flight_contract_is_bounded_strict_and_separately_authorized
             Some(rrd_contract::SecurityAction::FlightRead)
         );
     }
-    assert_eq!(rrd_contract::SecurityAction::ALL.len(), 60);
+    let host = catalogue
+        .endpoints
+        .iter()
+        .find(|endpoint| endpoint.operation.as_str() == "host-event-submit")
+        .unwrap();
+    assert_eq!(host.path, "/v1/host-events");
+    assert!(host.mutation);
+    assert_eq!(
+        host.action.fixed_action(),
+        Some(rrd_contract::SecurityAction::HostEventSubmit)
+    );
+    assert_eq!(rrd_contract::SecurityAction::ALL.len(), 61);
 }
 
 pub(super) fn task_record() -> rrd_contract::TaskRecord {

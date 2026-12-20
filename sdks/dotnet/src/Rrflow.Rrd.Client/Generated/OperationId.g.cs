@@ -1,5 +1,5 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: 46e1823299e095d2ae0791702381cf7eab5bfeb08578c4a9a090fa67fa15a74c
+// OpenAPI SHA-256: c93f070013c13890fbad0909283cb878e09af916509b3f1b271e7524d7619629
 namespace Rrflow.Rrd;
 
 public enum OperationId
@@ -49,6 +49,7 @@ public enum OperationId
     FunctionRuntimeRead,
     HealthLive,
     HealthReady,
+    HostEventSubmit,
     KnowledgeTreeList,
     KnowledgeTreeReplace,
     ObservationDeliver,
@@ -119,8 +120,8 @@ public sealed record Endpoint(
 
 public static class EndpointCatalog
 {
-    public const string OpenApiDocumentSha256 = "46e1823299e095d2ae0791702381cf7eab5bfeb08578c4a9a090fa67fa15a74c";
-    public const int Count = 97;
+    public const string OpenApiDocumentSha256 = "c93f070013c13890fbad0909283cb878e09af916509b3f1b271e7524d7619629";
+    public const int Count = 98;
 
     public static Endpoint Get(OperationId operation) => operation switch
     {
@@ -169,6 +170,7 @@ public static class EndpointCatalog
         OperationId.FunctionRuntimeRead => new("function-runtime-read", "POST", "/v1/functions/runtimes/read", Authentication.SessionBearer, false),
         OperationId.HealthLive => new("health-live", "GET", "/v1/health/live", Authentication.Public, false),
         OperationId.HealthReady => new("health-ready", "GET", "/v1/health/ready", Authentication.Public, false),
+        OperationId.HostEventSubmit => new("host-event-submit", "POST", "/v1/host-events", Authentication.SessionBearer, true),
         OperationId.KnowledgeTreeList => new("knowledge-tree-list", "POST", "/v1/knowledge/trees/list", Authentication.SessionBearer, false),
         OperationId.KnowledgeTreeReplace => new("knowledge-tree-replace", "POST", "/v1/knowledge/trees/replace", Authentication.SessionBearer, true),
         OperationId.ObservationDeliver => new("observation-deliver", "POST", "/v1/observations/deliver", Authentication.SessionBearer, true),

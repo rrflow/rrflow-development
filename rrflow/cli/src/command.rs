@@ -136,6 +136,23 @@ pub enum Command {
         #[arg(long, value_name = "NAMESPACE::PROJECT")]
         served_as: Option<String>,
     },
+    /// Report one event of an AI client's session to the engine serving this
+    /// project. A host's hook runs this with the event on standard input; what
+    /// is kept and what is handed back is decided by the operator's settings.
+    HostEvent {
+        #[arg(long, default_value = ".")]
+        project: std::path::PathBuf,
+        /// The host product whose event format standard input carries.
+        #[arg(long, default_value = "claude-code")]
+        host: String,
+        /// Address of the engine. Without it, the endpoint `rrflow serve`
+        /// recorded for this project is used.
+        #[arg(long)]
+        address: Option<std::net::SocketAddr>,
+        /// The name the server serves this project under, when it serves several.
+        #[arg(long, value_name = "NAMESPACE::PROJECT")]
+        served_as: Option<String>,
+    },
     /// Perform bounded, read-only verification of an installed engram.
     Verify {
         #[arg(long, default_value = ".")]
