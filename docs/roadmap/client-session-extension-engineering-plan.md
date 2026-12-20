@@ -1,6 +1,6 @@
 # The engine manages the AI client's sessions: engineering plan for the Claude extension
 
-**Status:** active proposed engineering plan; changes no gate or POA&M status. Work starts when the owner answers [section 7](#7-decisions-the-owner-makes)
+**Status:** active proposed engineering plan; changes no gate or POA&M status. What the first version asked the owner to decide is the operator's to choose in the UI ([section 7](#7-what-the-operator-decides-in-the-ui))
 **Coordinate:** `rrflow://rrflow-instance/data/work-package/client-session-extension`
 **Owner:** the [owner direction of 2026-12-20](engine-identity-owner-direction-20261130.md#2026-12-20-the-existing-boundaries-aligned-and-built); Gate I, I-01, I-04 and I-06 in the [roadmap](rrflow-1.0.md), which keeps status authority; [POAM-105](../poam/rrflow-1.0-alpha/poam-105.md) item 7; the [host hook contract](../reference/agent-bootstrap.md#host-hooks) and ADR-0004, which this plan follows and does not change
 **Verified against:** `main` at the merge of pull request 632 and Connectome at `32028639`, read on 2026-12-20. What the client allows was read from Anthropic's documentation the same day by a delegated reader; [section 8](#8-not-known) lists the fields to confirm at the source before building
@@ -82,12 +82,34 @@ From the documentation, 2026-12-20.
 
 The first installation is this repository, with the installed build, before any other project (owner, 2026-12-17).
 
-## 7. Decisions the owner makes
+## 7. What the operator decides, in the UI
 
-1. **What may be recorded.** Proposed: on the owner's own machine and this repository, prompts and the last assistant message, as content; elsewhere metadata only until a project authorizes more.
-2. **Command or HTTP.** A stub may run `rrflow` or call the loopback engine. Proposed: HTTP, because it starts no process on every prompt; the command form where no engine is serving.
-3. **Whether `.ai/chats/` stays.** Proposed: it stays until X1 has recorded every prompt of a week without loss, then the hook writes only to the engine.
-4. **How much the engine may put into a prompt.** Proposed: a stated byte budget in the configuration, shown beside what was injected.
+The owner, 2026-12-20, on the four decisions the first version of this section asked of them: "Shouldnt we offer UI that gives the operator the capability to make the decision". So none of these is decided once for everyone. Each is a setting the operator of an instance chooses in Connectome, stored in the engine as configuration with its revisions, and shown where its effect is seen.
+
+| Setting | Choices | Default | Where the operator sees and changes it |
+|---|---|---|---|
+| What a session records | nothing; that it happened (metadata); its prompts and replies (content) | metadata | the Sessions view (X6) and the project's settings; each recorded item says under which choice it was kept |
+| What a turn may become | nothing; proposed facts the operator accepts; facts kept without asking | proposed | the Sessions view, beside each proposed fact |
+| How much the engine may add to a prompt | a byte budget, or off | a stated budget | beside what was injected and why |
+| Whether a local copy of prompts is kept as well | on or off | on | the project's settings |
+| How a hook reaches the engine | the loopback engine over HTTP, or the `rrflow` command | HTTP while an engine serves | the extension's page in settings |
+
+What exists for this: the engine's scoped configuration has a user binding and a project configuration with revisions, previewed and applied (`project-configuration-preview`, `project-configuration-apply`, `configuration-effective-read`); Connectome has a settings window with a Serving tab. None of the five settings exists yet. They are part of X1 (the settings the operation obeys) and X6 (where they are chosen).
+
+## 7.1 The same instance, hosted later
+
+The owner, the same message: "eventually I should be able to choose to have a cloud instance [...] and then the user can sync their local instance with the commercial rrflow.ai instance and then see their new dashboard and views and now the ability to offer this to projects etc via the MCP and their auth and later they may create a token".
+
+This plan builds the local half so that the hosted half is the same thing reached differently:
+
+| The owner's step | What exists today | What it needs |
+|---|---|---|
+| A personal instance with tables, rows, columns and memories | tables, documents, relations and claims run ([checklist](engine-identity-owner-direction-20261130.md#2026-12-19-the-checklist-the-owner-asked-for)); memory is partial | X3 |
+| A client reaches it through MCP with its own sign-in | `rrflow-mcp` reaches an embedded project or a loopback engine; the engine has principals, roles, sign-in bindings and credentials that are issued once and rotated | a credential a person creates for a client, in Connectome's access views (X4, X5) |
+| A person creates a token for a project | credentials are rotated by an access change; no view issues one for a named use | the same access views |
+| A hosted instance | none. rrflowDS has contracts and a simulator and serves nothing | the kernel contract's cloud tier (K15) |
+| Local and hosted kept in step | none | K15; not planned here |
+| The dashboard and views on the hosted instance | Connectome connects to any engine it is given an address and a sign-in for | nothing new in the views |
 
 ## 8. Not known
 

@@ -1,6 +1,6 @@
 # The engine's measurements and the internal view that shows them: engineering plan
 
-**Status:** active proposed engineering plan; changes no gate or POA&M status. The order in [section 6](#6-order-of-work) starts when the owner answers [section 8](#8-decisions-the-owner-makes)
+**Status:** active proposed engineering plan; changes no gate or POA&M status. The questions the first version asked of the owner are operator settings in [section 8](#8-what-the-operator-decides-in-the-ui)
 **Coordinate:** `rrflow://rrflow-instance/data/work-package/engine-measurement-view`
 **Owner:** the [owner direction of 2026-12-17 to 2026-12-20](engine-identity-owner-direction-20261130.md#2026-12-20-the-existing-boundaries-aligned-and-built); [POAM-105](../poam/rrflow-1.0-alpha/poam-105.md) (the measurements shown in an internal build, every component seen running); Gate H, H-05 (one causal chain of signals) in the [roadmap](rrflow-1.0.md), which keeps status authority. The [benchmark dashboard design](benchmark-dashboard-engineering-plan.md) is the neighbour for runs of the lab; this plan is for the engine while it serves
 **Verified against:** `main` at the merge of pull request 631 on 2026-12-20, and the release build serving a clone of this repository. Each row of section 2 says whether it was run or read. Connectome was read at `32028639` on 2026-12-20 after the owner sent the first version of this plan back: "you need to read the actual existing connectome code". That version proposed an Engine area that already exists; sections 2.1 and 5 replace it
@@ -78,7 +78,7 @@ The engine does the work and Connectome shows it (owner, 2026-11-03 and 2026-12-
 |---|---|---|---|
 | E1 | A metric registry in the process, and `metrics-read` | The instruments of the catalogue recorded where the boundary already exists: operation count, duration and in-flight at dispatch; writer-slot wait and depth at transaction admission; keys, pages and bytes from the read evidence already computed; process memory and CPU. One operation returns the current values and histograms. No exporter | on the clone, the numbers move while it indexes, and a count of operations equals the requests a script sent |
 | E2 | Commit anatomy and indexing steps | New instruments for the parts of a commit and of an indexing step, added to the catalogue's vocabulary first. Files found, parsed and refused on the job | the parts sum to the commit's wall time within a stated tolerance; the hand measurement of 2026-12-19 is reproduced without temporary code |
-| E3 | The request path is traced | Dispatch opens the `ingress.request`, `engine.operation` and `engine.commit` spans the catalogue names, and the query, vector and context paths the ones they own, at the `detailed` level only. Kept in a bounded ring in memory (decision 1), read by `trace-read`. The five unused `execute_traced_*` functions and their second set of names are replaced, not kept beside it | one request returns one causal chain whose spans are named by the catalogue |
+| E3 | The request path is traced | Dispatch opens the `ingress.request`, `engine.operation` and `engine.commit` spans the catalogue names, and the query, vector and context paths the ones they own, at the `detailed` level only. Kept in a bounded ring in memory, and in the project's log only where the operator chose that (section 8), read by `trace-read`. The five unused `execute_traced_*` functions and their second set of names are replaced, not kept beside it | one request returns one causal chain whose spans are named by the catalogue |
 | E4 | The diagnostic level is real | `off`, `normal`, `detailed`, `profile` decide what E1 to E3 record; the cost of each level is measured on the clone and written down | indexing time at each level |
 | E5 | What the tabs still lack | whether quantized codes served a search; BM25 upkeep counts; rrflowDB's progress records behind an operation | each seen in its tab |
 
@@ -95,7 +95,7 @@ Each extends a view that exists (section 2.1) or adds a route file beside it in 
 | C5 | Commit anatomy: one commit as a bar split into its parts, by index | a route file in `engine/` | E2 | where a write's time goes |
 | C6 | The trace of any request, not only of a prompt flight; and the level switch with what each level costs | `reasoning/traces`, the settings | E3, E4 | one request as its chain of spans |
 
-The area is in every build today. Whether a new view is development-only is decision 3; `isDevelopment` and `isPreview` exist in `src/shell/config/environment.ts` and one view uses them.
+The area is in every build today. Which views are shown is an operator setting (section 8); `isDevelopment` and `isPreview` exist in `src/shell/config/environment.ts` and one view uses them.
 
 ## 6. Order of work
 
@@ -111,11 +111,16 @@ The area is in every build today. Whether a new view is development-only is deci
 - It does not add a benchmark; the [benchmark dashboard](benchmark-dashboard-engineering-plan.md) owns runs of the lab.
 - It does not show a model's reasoning. A flight records what is observable.
 
-## 8. Decisions the owner makes
+## 8. What the operator decides, in the UI
 
-1. **Where a trace lives.** Today a trace event is a commit in the project's own log, so tracing every request would add a write to every read. Proposed: a bounded ring in memory for the internal view, and the durable log only for what is asked to be kept.
-2. **What measuring may cost.** Proposed: the `normal` level stays under one percent of indexing time on this repository, measured in E4, and `detailed` is switched on by hand.
-3. **Which new views the official build keeps.** The existing Engine area is in every build. Proposed: indexing progress and the cost of a request in every build; commit anatomy, traces and the level switch in the development and preview builds until asked for.
+The first version of this section asked the owner three questions. The owner, 2026-12-20: "Shouldnt we offer UI that gives the operator the capability to make the decision". Each is a setting of the instance, chosen in Connectome and stored in the engine's configuration.
+
+| Setting | Choices | Default | Where it is chosen |
+|---|---|---|---|
+| The diagnostic level | off, normal, detailed, profile | normal | the level switch (C6), with what each level was measured to cost on this project |
+| Where a trace is kept | in memory only; also in the project's log | in memory | the same place; keeping traces in the log shows the writes it adds |
+| How often the engine views refresh | an interval | 5 seconds, as today | the settings window |
+| Which measurement views are shown | each view on or off | all on in development and preview builds; the cost of a request and indexing progress on everywhere | the settings window |
 
 ## 9. Not known
 
