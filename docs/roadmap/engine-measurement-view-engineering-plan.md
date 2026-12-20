@@ -3,7 +3,7 @@
 **Status:** active proposed engineering plan; changes no gate or POA&M status. The order in [section 6](#6-order-of-work) starts when the owner answers [section 8](#8-decisions-the-owner-makes)
 **Coordinate:** `rrflow://rrflow-instance/data/work-package/engine-measurement-view`
 **Owner:** the [owner direction of 2026-12-17 to 2026-12-20](engine-identity-owner-direction-20261130.md#2026-12-20-the-existing-boundaries-aligned-and-built); [POAM-105](../poam/rrflow-1.0-alpha/poam-105.md) (the measurements shown in an internal build, every component seen running); Gate H, H-05 (one causal chain of signals) in the [roadmap](rrflow-1.0.md), which keeps status authority. The [benchmark dashboard design](benchmark-dashboard-engineering-plan.md) is the neighbour for runs of the lab; this plan is for the engine while it serves
-**Verified against:** `main` at the merge of pull request 631 on 2026-12-20, and the release build serving a clone of this repository. Each row of section 2 says whether it was run or read
+**Verified against:** `main` at the merge of pull request 631 on 2026-12-20, and the release build serving a clone of this repository. Each row of section 2 says whether it was run or read. Connectome was read at `32028639` on 2026-12-20 after the owner sent the first version of this plan back: "you need to read the actual existing connectome code". That version proposed an Engine area that already exists; sections 2.1 and 5 replace it
 
 ## 1. What the owner asked for
 
@@ -25,13 +25,34 @@ So: one internal view, organised the way the engine is organised, that shows eac
 | Why a path was chosen | context assembly's stages, each selected or skipped with its reason; a vector search's access path and candidate counts | yes, per request | **yes**, in the answer | run |
 | Indexing | job state and next phase | yes | `attunement-job-list`; no count of files done, no time for a step | run |
 | What one commit cost | nothing | no | no. The parts were measured by hand on 2026-12-19 with temporary lines ([journal](../evidence/change-journals/gate-d/commit-digest-once-20261219.md)) | that journal |
-| Connectome | an `engine/storage` view and a `features/diagnostics` folder; `isDevelopment` and `isPreview` exist | | reads `diagnostics-read`, not `diagnostics-storage-read` | read: `connectome/src/rrflow/views.ts` |
+
+### 2.1 What Connectome already shows
+
+Views are route files under `connectome/src/routes/runtime/$id/`; an area is a folder. Read: the route files named, `src/rrflow/views.ts`, `features/runtime/engine/` (whole), the heads and labels of the storage, flights, traces, calls, plan, runs and capabilities views, and the metric groups in `src-tauri/src/rrd/view.rs`.
+
+| Area and view | What it shows | From | Refresh |
+|---|---|---|---|
+| Engine: One engine | rrflowDB, rrflowKV, rrflowQL and rrflowCLD placed on the change cursor each reports; the change between two observations (changes, physical mutations, flushes, compactions) | the storage observation and a small timed rrflowQL read | 5 seconds, and on each change of the live stream |
+| Engine: rrflowLSM | the memtable, segments and maintenance counter groups | the storage observation | 5 seconds |
+| Engine: rrflowKV | write-ahead log, sequences, page cache, segment I/O, admission | the same | 5 seconds |
+| Engine: rrflowCLD | files, rows, bytes, how far it has caught up | the same | 5 seconds |
+| Engine: Storage | the data path as four stages (log, memtable, segments, page cache), each counter's change since the last observation, history, retention and indexes | the same | 5 seconds |
+| Activity: Calls from this window | each request this window sent, how long it took and how it ended | Connectome's own log of its calls | as they happen |
+| Activity: Stream, Audit | committed changes; the audit trail | `changefeed-read`, `changefeed-follow`, `audit-read` | live |
+| Query: Editor | the plan and, by path, the keys a query examined against its budget | the query's own answer | each run |
+| Reasoning: Flights | for one prompt: keys examined against the budget, point reads, range scans, bytes decoded, preparation time, each retrieval decision and the ranked sources | `flight-list`, `flight-read` | on open |
+| Reasoning: Traces | for one prompt, the steps the engine recorded in order | prompt flights | on open |
+| Reasoning: Plan, Runs | indexing jobs and tasks with their state; starting, approving and cancelling a plan | `attunement-*`, `task-*` | on open |
+| Knowledge: Vectors | collections, points, a search; quantization artifacts | `vector-*` | on open |
+| System: Capabilities, Instance, Engines, Connections | what the engine says it can do and how it is reached | `capabilities-read` | on open |
+
+So the Engine area, the storage counters, the cost of a query and of a prompt, and the call log exist. What Connectome cannot show is what the engine does not record (the rest of this section), and three things it could show today and does not: what a vector search read, what one context request decided outside a prompt flight, and how far indexing has got.
 
 **In one sentence:** the vocabulary is written and almost nothing speaks it. What a request cost and why is real and already in every answer; what the engine is doing over time, across requests, is recorded nowhere.
 
 ## 3. The structure: one tab for each component
 
-The view follows the owner's component table, so a number is always found under the part of the engine that owns it. "Have" is readable today; "defined" is in the catalogue and not recorded; "missing" is in neither.
+The Engine area already follows the owner's component table for four parts. The plan extends that area to the others; it does not add a second one. A number is always found under the part of the engine that owns it. "Have" is readable today; "defined" is in the catalogue and not recorded; "missing" is in neither.
 
 | Tab | What it answers | Signals | State |
 |---|---|---|---|
@@ -63,24 +84,26 @@ The engine does the work and Connectome shows it (owner, 2026-11-03 and 2026-12-
 
 ## 5. Connectome packages
 
-| # | Package | Needs | What the owner sees |
-|---|---|---|---|
-| C1 | The Engine area: one tab for each component of section 3, each with a one-line tooltip saying what it is; an empty tab says what is not recorded yet and names the engine package that will fill it | nothing new | the structure, with rrflowLSM and rrflowCLD already live |
-| C2 | The storage tabs on `diagnostics-storage-read`, refreshed on an interval the settings own | nothing new | memtable, log, segments, cache and I/O moving while a project is indexed |
-| C3 | The request inspector: any query, vector search or context request run from Connectome shows what it read by path and why each stage ran or was skipped | nothing new | the cost and the reasons beside the result |
-| C4 | Overview, rrflowTX, rrflowKV and Indexing tabs | E1, E2 | rates, waits and progress over time |
-| C5 | Commit anatomy and the trace of one request | E2, E3 | a commit as a bar split into its parts; a request as its chain of spans |
-| C6 | The level switch | E4 | the level, and what it costs |
+Each extends a view that exists (section 2.1) or adds a route file beside it in the same area.
 
-The area is in the development and preview builds first. A tab moves into the official build when the owner says it belongs there (decision 3).
+| # | Package | Where | Needs | What the owner sees |
+|---|---|---|---|---|
+| C1 | What a vector search read and which path ran, beside its results; what a context request decided, run from Connectome without a prompt flight | `knowledge/vectors`; a view beside `reasoning/flights` | nothing new | the cost and the reasons for the two requests that do not show them today |
+| C2 | The parts of the engine with no view: rrflowTX from the admission counters now, rrflowDB, the text index; rrflowMX, rrflowDS and rrflowCX as views that say nothing serves through them | new route files in `engine/`, on the existing `EngineLayer` | nothing new for rrflowTX; E1, E5 for the rest | every component of the table has a place, and an empty one says why |
+| C3 | Indexing progress on Runs and on the project's home: files found, parsed and refused, and the time of the last step | `reasoning/runs`, the project home | E2 | how far along a project is |
+| C4 | Rates and waits over time on One engine and rrflowTX: operations in flight, by operation; the wait for the writer slot; process memory and CPU | `engine/cursor`, `engine/tx` | E1 | what the engine is doing between observations, not only its counters |
+| C5 | Commit anatomy: one commit as a bar split into its parts, by index | a route file in `engine/` | E2 | where a write's time goes |
+| C6 | The trace of any request, not only of a prompt flight; and the level switch with what each level costs | `reasoning/traces`, the settings | E3, E4 | one request as its chain of spans |
+
+The area is in every build today. Whether a new view is development-only is decision 3; `isDevelopment` and `isPreview` exist in `src/shell/config/environment.ts` and one view uses them.
 
 ## 6. Order of work
 
-1. C1, C2 and C3: no engine change, and they put the real numbers that exist in front of the owner first.
+1. C1 and the rrflowTX view of C2: no engine change.
 2. E1, then C4.
-3. E2, then the first half of C5.
-4. E3 and E4, then the rest of C5 and C6.
-5. E5.
+3. E2, then C3 and C5.
+4. E3 and E4, then C6.
+5. E5, then the rest of C2.
 
 ## 7. What this plan does not do
 
@@ -92,10 +115,10 @@ The area is in the development and preview builds first. A tab moves into the of
 
 1. **Where a trace lives.** Today a trace event is a commit in the project's own log, so tracing every request would add a write to every read. Proposed: a bounded ring in memory for the internal view, and the durable log only for what is asked to be kept.
 2. **What measuring may cost.** Proposed: the `normal` level stays under one percent of indexing time on this repository, measured in E4, and `detailed` is switched on by hand.
-3. **Which tabs the official build keeps.** Proposed: Overview, Indexing and the request inspector; the rest stay internal until asked for.
+3. **Which new views the official build keeps.** The existing Engine area is in every build. Proposed: indexing progress and the cost of a request in every build; commit anatomy, traces and the level switch in the development and preview builds until asked for.
 
 ## 9. Not known
 
 - Whether the 22 instruments are the right ones once they move: none has ever recorded a value.
 - The cost of E1 at the dispatch boundary; it is measured before it is claimed.
-- How Connectome's `engine/storage` view and `features/diagnostics` folder are built today; only their entries in `views.ts` were read.
+- Connectome's `features/diagnostics` (650 lines, a prompt-experiment screen under `routes/diagnostics/$id`), the workbench (616 lines) and the tasks view (1,847 lines) were not read beyond their labels.

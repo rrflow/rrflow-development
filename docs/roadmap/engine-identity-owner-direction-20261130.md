@@ -842,6 +842,12 @@ On the measurements, the same day:
 
 Planned in the [measurement view plan](engine-measurement-view-engineering-plan.md): what the engine defines, records and can report today, the view's structure by component, and the engine and Connectome packages in order.
 
+Shown that plan, the owner sent it back:
+
+> no you need to read the actual existing connectome code.  You also need to consider how you are going to be altering our internal dev practices so we can have an extension for claude code/claude desktop during cowork and allow us to utilize the ability to start having chat sessions manipulated and and managed properly so the user does not have too
+
+The measurement plan's Connectome sections were rewritten from the code, which already has the Engine area the first version proposed. The second sentence is planned in the [client session extension plan](client-session-extension-engineering-plan.md).
+
 ## Where SurrealDB and Qdrant still appear
 
 Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e114` with this record's changes, Connectome at `c39d8888`.
