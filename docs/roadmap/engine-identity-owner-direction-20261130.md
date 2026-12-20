@@ -854,6 +854,23 @@ Asked to decide what a session may record, whether the local prompt folder stays
 
 Both plans now carry those questions as operator settings chosen in Connectome and stored in the engine's configuration, and the session plan says what the hosted steps need.
 
+Told to build the first package of the session plan, with the two defaults proposed for it (prompt text and the last reply kept on the owner's machine for this repository, metadata elsewhere; the local prompt folder kept until the engine has recorded a week without loss), the owner went on:
+
+> get it done [...] and proven that I can truly get an internal build running where we feed it this large ass project to truly prove it can gracefully index, vectordb and start to keep measurements of ensuring we never reduce hardware life by unnecessary rewrites we need that soaking and LD/neurons aspect to be truly bleeding edge practices and have true UI to allow the user to adjust our baseline suggestions for any major action we introduce and it runs on their system such as the eventual ability where rrflow while running and system goes idle it will start to realign its neurons/breadcrumbs to be more efficient for certain aspects now that data shows these lexicon/these terms are heavily used more, rrflowDB is suppose to be optimized for AI right?  So what about understanding that we need to have this worked out maybe with async workers?  Where deployed agents reasoning, write to their own store to catamorphism/fold/collapse into one clean session so we start to have internalized reasoning possible where sub agents either emphemeral and created on the fly or created by us and offered as the pattern/baseline examples for the operator to extend and have specificic projects might have unique one offs and we have this truly smart to have UI, skills, and agents absorbed by that project review .agents .ai folders inside the project folder itself.
+
+What this states, kept apart from what was built that day:
+
+| Stated | Where it stands on 2026-12-20 |
+|---|---|
+| The internal build fed this whole repository, indexing gracefully | ran on 2026-12-19: 1,595 files in about 200 seconds with client writes going on ([POAM-105](../poam/rrflow-1.0-alpha/poam-105.md)) |
+| A vector store for the project | client-supplied vectors only; the engine embeds nothing |
+| Measurements that show rewrites are not wasting the hardware's life | not measured. The store reports bytes written to its log and by flush and compaction; nothing relates them to bytes the user wrote. Belongs to the [measurement plan](engine-measurement-view-engineering-plan.md) as write amplification |
+| Soaking; links that realign while the system is idle, toward the terms used most | absent. No idle detection, no background realignment, no record of which terms are used |
+| A UI where the operator adjusts the engine's baseline for any major action | the two host-session settings built this day are the first; scoped configuration is the mechanism |
+| Async workers | indexing parses in a worker process; nothing else runs in the background |
+| Agents that reason into their own store and are folded into one clean session | absent. Tasks, worker runs and flights are recorded; no store of an agent's own and no fold |
+| Agent patterns the operator extends; a project's `.agents` and `.ai` folders absorbed | absent. Skills are Gate I, I-05; nothing reads those folders |
+
 ## Where SurrealDB and Qdrant still appear
 
 Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e114` with this record's changes, Connectome at `c39d8888`.

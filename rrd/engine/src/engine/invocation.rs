@@ -51,6 +51,7 @@ pub enum RrdOperation {
     DiagnosticsRead,
     FlightLaunch,
     FlightRead,
+    HostEventSubmit,
     TaskWrite,
     TaskRead,
     MemoryContextRead,
@@ -94,6 +95,7 @@ impl RrdOperation {
                 | Self::VectorPayloadIndexEnsure
                 | Self::VectorPayloadIndexDelete
                 | Self::FlightLaunch
+                | Self::HostEventSubmit
                 | Self::TaskWrite
                 | Self::ReasoningWrite
                 | Self::EndpointPropose
@@ -151,6 +153,7 @@ impl RrdOperation {
             Self::DiagnosticsRead => SecurityAction::DiagnosticsRead,
             Self::FlightLaunch => SecurityAction::FlightLaunch,
             Self::FlightRead => SecurityAction::FlightRead,
+            Self::HostEventSubmit => SecurityAction::HostEventSubmit,
             Self::TaskWrite => SecurityAction::TaskWrite,
             Self::TaskRead => SecurityAction::TaskRead,
             Self::MemoryContextRead => SecurityAction::MemoryContextRead,

@@ -35,6 +35,26 @@ impl AppState {
         )
     }
 
+    pub(in crate::http) fn submit_host_event(
+        &self,
+        headers: &HeaderMap,
+        body: &[u8],
+        now: u64,
+    ) -> HttpResponse {
+        self.with_authenticated_envelope::<rrd_contract::SubmitHostEvent, _, _>(
+            headers,
+            body,
+            now,
+            RrdOperation::HostEventSubmit,
+            None,
+            |envelope, session, token| {
+                self.service
+                    .submit_host_event(session, token, &envelope.payload, &envelope.context, now)
+                    .map_err(api_error)
+            },
+        )
+    }
+
     pub(in crate::http) fn list_prompt_flights(
         &self,
         headers: &HeaderMap,

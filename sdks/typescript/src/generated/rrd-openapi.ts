@@ -1,4 +1,4 @@
-// OpenAPI SHA-256: 46e1823299e095d2ae0791702381cf7eab5bfeb08578c4a9a090fa67fa15a74c
+// OpenAPI SHA-256: c93f070013c13890fbad0909283cb878e09af916509b3f1b271e7524d7619629
 export interface paths {
     "/v1/access/apply": {
         parameters: {
@@ -914,6 +914,26 @@ export interface paths {
         get: operations["health-ready"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/host-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record one event of an AI client's session
+         * @description Takes one event a host's hook stub reports for a session: it began, a prompt was submitted, a tool ran, a turn ended, a compaction is coming, or it ended. The operator's host-session settings decide what is kept: nothing, that the event happened with the size and digest of any text, or the text too. A submitted prompt whose text is kept becomes a prompt flight. The answer names what was recorded and how much context the operator allows the engine to add. Hooks hold no logic; a repeated call with the same idempotency key returns the first answer.
+         */
+        post: operations["host-event-submit"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3600,7 +3620,7 @@ export interface operations {
                             role: {
                                 grants: {
                                     /** @enum {string} */
-                                    action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                    action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                     /** @description What a grant narrows a read to: a tenant, rows and fields. */
                                     data_policy?: {
                                         allowed_fields?: string[] | null;
@@ -3764,7 +3784,7 @@ export interface operations {
                                 /** @default [] */
                                 grants?: {
                                     /** @enum {string} */
-                                    action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                    action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                     /** @description What a grant narrows a read to: a tenant, rows and fields. */
                                     data_policy?: {
                                         allowed_fields?: string[] | null;
@@ -4039,7 +4059,7 @@ export interface operations {
                                         expires_at_unix_ms: number;
                                         grants: {
                                             /** @enum {string} */
-                                            action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                            action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                             /** @description What a grant narrows a read to: a tenant, rows and fields. */
                                             data_policy?: {
                                                 allowed_fields?: string[] | null;
@@ -4173,7 +4193,7 @@ export interface operations {
                                     roles: {
                                         grants: {
                                             /** @enum {string} */
-                                            action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                            action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                             /** @description What a grant narrows a read to: a tenant, rows and fields. */
                                             data_policy?: {
                                                 allowed_fields?: string[] | null;
@@ -4404,7 +4424,7 @@ export interface operations {
                                         expires_at_unix_ms: number;
                                         grants: {
                                             /** @enum {string} */
-                                            action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                            action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                             /** @description What a grant narrows a read to: a tenant, rows and fields. */
                                             data_policy?: {
                                                 allowed_fields?: string[] | null;
@@ -4538,7 +4558,7 @@ export interface operations {
                                     roles: {
                                         grants: {
                                             /** @enum {string} */
-                                            action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                            action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                             /** @description What a grant narrows a read to: a tenant, rows and fields. */
                                             data_policy?: {
                                                 allowed_fields?: string[] | null;
@@ -4728,7 +4748,7 @@ export interface operations {
                             role: {
                                 grants: {
                                     /** @enum {string} */
-                                    action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                    action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                     /** @description What a grant narrows a read to: a tenant, rows and fields. */
                                     data_policy?: {
                                         allowed_fields?: string[] | null;
@@ -4892,7 +4912,7 @@ export interface operations {
                                 /** @default [] */
                                 grants?: {
                                     /** @enum {string} */
-                                    action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                    action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                     /** @description What a grant narrows a read to: a tenant, rows and fields. */
                                     data_policy?: {
                                         allowed_fields?: string[] | null;
@@ -5167,7 +5187,7 @@ export interface operations {
                                         expires_at_unix_ms: number;
                                         grants: {
                                             /** @enum {string} */
-                                            action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                            action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                             /** @description What a grant narrows a read to: a tenant, rows and fields. */
                                             data_policy?: {
                                                 allowed_fields?: string[] | null;
@@ -5301,7 +5321,7 @@ export interface operations {
                                     roles: {
                                         grants: {
                                             /** @enum {string} */
-                                            action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                            action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                             /** @description What a grant narrows a read to: a tenant, rows and fields. */
                                             data_policy?: {
                                                 allowed_fields?: string[] | null;
@@ -5532,7 +5552,7 @@ export interface operations {
                                         expires_at_unix_ms: number;
                                         grants: {
                                             /** @enum {string} */
-                                            action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                            action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                             /** @description What a grant narrows a read to: a tenant, rows and fields. */
                                             data_policy?: {
                                                 allowed_fields?: string[] | null;
@@ -5666,7 +5686,7 @@ export interface operations {
                                     roles: {
                                         grants: {
                                             /** @enum {string} */
-                                            action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                            action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                             /** @description What a grant narrows a read to: a tenant, rows and fields. */
                                             data_policy?: {
                                                 allowed_fields?: string[] | null;
@@ -5939,7 +5959,7 @@ export interface operations {
                                     expires_at_unix_ms: number;
                                     grants: {
                                         /** @enum {string} */
-                                        action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                        action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                         /** @description What a grant narrows a read to: a tenant, rows and fields. */
                                         data_policy?: {
                                             allowed_fields?: string[] | null;
@@ -6073,7 +6093,7 @@ export interface operations {
                                 roles: {
                                     grants: {
                                         /** @enum {string} */
-                                        action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                        action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                         /** @description What a grant narrows a read to: a tenant, rows and fields. */
                                         data_policy?: {
                                             allowed_fields?: string[] | null;
@@ -6284,7 +6304,7 @@ export interface operations {
                                     expires_at_unix_ms: number;
                                     grants: {
                                         /** @enum {string} */
-                                        action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                        action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                         /** @description What a grant narrows a read to: a tenant, rows and fields. */
                                         data_policy?: {
                                             allowed_fields?: string[] | null;
@@ -6418,7 +6438,7 @@ export interface operations {
                                 roles: {
                                     grants: {
                                         /** @enum {string} */
-                                        action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                        action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                         /** @description What a grant narrows a read to: a tenant, rows and fields. */
                                         data_policy?: {
                                             allowed_fields?: string[] | null;
@@ -12718,7 +12738,7 @@ export interface operations {
                                 chain_head_sha256?: string | null;
                                 records: {
                                     /** @enum {string} */
-                                    action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                    action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                     /** Format: uint64 */
                                     at_unix_ms: number;
                                     /**
@@ -12808,7 +12828,7 @@ export interface operations {
                                 chain_head_sha256?: string | null;
                                 records: {
                                     /** @enum {string} */
-                                    action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                    action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                     /** Format: uint64 */
                                     at_unix_ms: number;
                                     /**
@@ -13471,6 +13491,22 @@ export interface operations {
                                     scoped: {
                                         /** @default {} */
                                         settings: {
+                                            host_session_context_bytes?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
+                                            host_session_recording?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
                                             query_batch_rows?: {
                                                 /** Format: uint64 */
                                                 maximum?: number | null;
@@ -13939,6 +13975,22 @@ export interface operations {
                                     scoped: {
                                         /** @default {} */
                                         settings: {
+                                            host_session_context_bytes?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
+                                            host_session_recording?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
                                             query_batch_rows?: {
                                                 /** Format: uint64 */
                                                 maximum?: number | null;
@@ -18001,6 +18053,10 @@ export interface operations {
                         /** @default {} */
                         requested?: {
                             /** Format: uint64 */
+                            host_session_context_bytes?: number;
+                            /** Format: uint64 */
+                            host_session_recording?: number;
+                            /** Format: uint64 */
                             query_batch_rows?: number;
                             /** Format: uint64 */
                             query_elapsed_ms?: number;
@@ -18097,6 +18153,22 @@ export interface operations {
                                     applied_plan_sha256: string;
                                     change: {
                                         settings: {
+                                            host_session_context_bytes?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
+                                            host_session_recording?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
                                             query_batch_rows?: {
                                                 /** Format: uint64 */
                                                 maximum?: number | null;
@@ -18217,6 +18289,22 @@ export interface operations {
                                     applied_plan_sha256: string;
                                     change: {
                                         settings: {
+                                            host_session_context_bytes?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
+                                            host_session_recording?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
                                             query_batch_rows?: {
                                                 /** Format: uint64 */
                                                 maximum?: number | null;
@@ -18330,6 +18418,64 @@ export interface operations {
                                 /** Format: uint64 */
                                 valid_at_unix_ms: number;
                                 values: {
+                                    host_session_context_bytes?: {
+                                        /** Format: uint64 */
+                                        installed_ceiling: number;
+                                        /** Format: uint64 */
+                                        maximum: number;
+                                        /** Format: uint64 */
+                                        minimum: number;
+                                        project_rule?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        } | null;
+                                        /** @enum {string} */
+                                        source: "request" | "project_preference" | "user_preference" | "installed_default";
+                                        unit: string;
+                                        user_rule?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        } | null;
+                                        /** Format: uint64 */
+                                        value: number;
+                                    };
+                                    host_session_recording?: {
+                                        /** Format: uint64 */
+                                        installed_ceiling: number;
+                                        /** Format: uint64 */
+                                        maximum: number;
+                                        /** Format: uint64 */
+                                        minimum: number;
+                                        project_rule?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        } | null;
+                                        /** @enum {string} */
+                                        source: "request" | "project_preference" | "user_preference" | "installed_default";
+                                        unit: string;
+                                        user_rule?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        } | null;
+                                        /** Format: uint64 */
+                                        value: number;
+                                    };
                                     query_batch_rows?: {
                                         /** Format: uint64 */
                                         installed_ceiling: number;
@@ -18717,6 +18863,22 @@ export interface operations {
                                     applied_plan_sha256: string;
                                     change: {
                                         settings: {
+                                            host_session_context_bytes?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
+                                            host_session_recording?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
                                             query_batch_rows?: {
                                                 /** Format: uint64 */
                                                 maximum?: number | null;
@@ -18837,6 +18999,22 @@ export interface operations {
                                     applied_plan_sha256: string;
                                     change: {
                                         settings: {
+                                            host_session_context_bytes?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
+                                            host_session_recording?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
                                             query_batch_rows?: {
                                                 /** Format: uint64 */
                                                 maximum?: number | null;
@@ -18950,6 +19128,64 @@ export interface operations {
                                 /** Format: uint64 */
                                 valid_at_unix_ms: number;
                                 values: {
+                                    host_session_context_bytes?: {
+                                        /** Format: uint64 */
+                                        installed_ceiling: number;
+                                        /** Format: uint64 */
+                                        maximum: number;
+                                        /** Format: uint64 */
+                                        minimum: number;
+                                        project_rule?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        } | null;
+                                        /** @enum {string} */
+                                        source: "request" | "project_preference" | "user_preference" | "installed_default";
+                                        unit: string;
+                                        user_rule?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        } | null;
+                                        /** Format: uint64 */
+                                        value: number;
+                                    };
+                                    host_session_recording?: {
+                                        /** Format: uint64 */
+                                        installed_ceiling: number;
+                                        /** Format: uint64 */
+                                        maximum: number;
+                                        /** Format: uint64 */
+                                        minimum: number;
+                                        project_rule?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        } | null;
+                                        /** @enum {string} */
+                                        source: "request" | "project_preference" | "user_preference" | "installed_default";
+                                        unit: string;
+                                        user_rule?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        } | null;
+                                        /** Format: uint64 */
+                                        value: number;
+                                    };
                                     query_batch_rows?: {
                                         /** Format: uint64 */
                                         installed_ceiling: number;
@@ -22888,6 +23124,22 @@ export interface operations {
                         plan: {
                             change: {
                                 settings: {
+                                    host_session_context_bytes?: {
+                                        /** Format: uint64 */
+                                        maximum?: number | null;
+                                        /** Format: uint64 */
+                                        minimum?: number | null;
+                                        /** Format: uint64 */
+                                        preference?: number | null;
+                                    };
+                                    host_session_recording?: {
+                                        /** Format: uint64 */
+                                        maximum?: number | null;
+                                        /** Format: uint64 */
+                                        minimum?: number | null;
+                                        /** Format: uint64 */
+                                        preference?: number | null;
+                                    };
                                     query_batch_rows?: {
                                         /** Format: uint64 */
                                         maximum?: number | null;
@@ -22988,6 +23240,22 @@ export interface operations {
                                     applied_plan_sha256: string;
                                     change: {
                                         settings: {
+                                            host_session_context_bytes?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
+                                            host_session_recording?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
                                             query_batch_rows?: {
                                                 /** Format: uint64 */
                                                 maximum?: number | null;
@@ -23127,6 +23395,22 @@ export interface operations {
                                 };
                                 installed_configuration_sha256: string;
                                 installed_settings: {
+                                    host_session_context_bytes?: {
+                                        /** Format: uint64 */
+                                        maximum?: number | null;
+                                        /** Format: uint64 */
+                                        minimum?: number | null;
+                                        /** Format: uint64 */
+                                        preference?: number | null;
+                                    };
+                                    host_session_recording?: {
+                                        /** Format: uint64 */
+                                        maximum?: number | null;
+                                        /** Format: uint64 */
+                                        minimum?: number | null;
+                                        /** Format: uint64 */
+                                        preference?: number | null;
+                                    };
                                     query_batch_rows?: {
                                         /** Format: uint64 */
                                         maximum?: number | null;
@@ -23244,6 +23528,64 @@ export interface operations {
                                 source_id: string;
                             } | null;
                             values: {
+                                host_session_context_bytes?: {
+                                    /** Format: uint64 */
+                                    installed_ceiling: number;
+                                    /** Format: uint64 */
+                                    maximum: number;
+                                    /** Format: uint64 */
+                                    minimum: number;
+                                    project_rule?: {
+                                        /** Format: uint64 */
+                                        maximum?: number | null;
+                                        /** Format: uint64 */
+                                        minimum?: number | null;
+                                        /** Format: uint64 */
+                                        preference?: number | null;
+                                    } | null;
+                                    /** @enum {string} */
+                                    source: "request" | "project_preference" | "user_preference" | "installed_default";
+                                    unit: string;
+                                    user_rule?: {
+                                        /** Format: uint64 */
+                                        maximum?: number | null;
+                                        /** Format: uint64 */
+                                        minimum?: number | null;
+                                        /** Format: uint64 */
+                                        preference?: number | null;
+                                    } | null;
+                                    /** Format: uint64 */
+                                    value: number;
+                                };
+                                host_session_recording?: {
+                                    /** Format: uint64 */
+                                    installed_ceiling: number;
+                                    /** Format: uint64 */
+                                    maximum: number;
+                                    /** Format: uint64 */
+                                    minimum: number;
+                                    project_rule?: {
+                                        /** Format: uint64 */
+                                        maximum?: number | null;
+                                        /** Format: uint64 */
+                                        minimum?: number | null;
+                                        /** Format: uint64 */
+                                        preference?: number | null;
+                                    } | null;
+                                    /** @enum {string} */
+                                    source: "request" | "project_preference" | "user_preference" | "installed_default";
+                                    unit: string;
+                                    user_rule?: {
+                                        /** Format: uint64 */
+                                        maximum?: number | null;
+                                        /** Format: uint64 */
+                                        minimum?: number | null;
+                                        /** Format: uint64 */
+                                        preference?: number | null;
+                                    } | null;
+                                    /** Format: uint64 */
+                                    value: number;
+                                };
                                 query_batch_rows?: {
                                     /** Format: uint64 */
                                     installed_ceiling: number;
@@ -23605,6 +23947,22 @@ export interface operations {
                                     applied_plan_sha256: string;
                                     change: {
                                         settings: {
+                                            host_session_context_bytes?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
+                                            host_session_recording?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
                                             query_batch_rows?: {
                                                 /** Format: uint64 */
                                                 maximum?: number | null;
@@ -23744,6 +24102,22 @@ export interface operations {
                                 };
                                 installed_configuration_sha256: string;
                                 installed_settings: {
+                                    host_session_context_bytes?: {
+                                        /** Format: uint64 */
+                                        maximum?: number | null;
+                                        /** Format: uint64 */
+                                        minimum?: number | null;
+                                        /** Format: uint64 */
+                                        preference?: number | null;
+                                    };
+                                    host_session_recording?: {
+                                        /** Format: uint64 */
+                                        maximum?: number | null;
+                                        /** Format: uint64 */
+                                        minimum?: number | null;
+                                        /** Format: uint64 */
+                                        preference?: number | null;
+                                    };
                                     query_batch_rows?: {
                                         /** Format: uint64 */
                                         maximum?: number | null;
@@ -23871,6 +24245,22 @@ export interface operations {
                                     applied_plan_sha256: string;
                                     change: {
                                         settings: {
+                                            host_session_context_bytes?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
+                                            host_session_recording?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
                                             query_batch_rows?: {
                                                 /** Format: uint64 */
                                                 maximum?: number | null;
@@ -24010,6 +24400,22 @@ export interface operations {
                                 };
                                 installed_configuration_sha256: string;
                                 installed_settings: {
+                                    host_session_context_bytes?: {
+                                        /** Format: uint64 */
+                                        maximum?: number | null;
+                                        /** Format: uint64 */
+                                        minimum?: number | null;
+                                        /** Format: uint64 */
+                                        preference?: number | null;
+                                    };
+                                    host_session_recording?: {
+                                        /** Format: uint64 */
+                                        maximum?: number | null;
+                                        /** Format: uint64 */
+                                        minimum?: number | null;
+                                        /** Format: uint64 */
+                                        preference?: number | null;
+                                    };
                                     query_batch_rows?: {
                                         /** Format: uint64 */
                                         maximum?: number | null;
@@ -24146,6 +24552,22 @@ export interface operations {
                     payload: {
                         change: {
                             settings: {
+                                host_session_context_bytes?: {
+                                    /** Format: uint64 */
+                                    maximum?: number | null;
+                                    /** Format: uint64 */
+                                    minimum?: number | null;
+                                    /** Format: uint64 */
+                                    preference?: number | null;
+                                };
+                                host_session_recording?: {
+                                    /** Format: uint64 */
+                                    maximum?: number | null;
+                                    /** Format: uint64 */
+                                    minimum?: number | null;
+                                    /** Format: uint64 */
+                                    preference?: number | null;
+                                };
                                 query_batch_rows?: {
                                     /** Format: uint64 */
                                     maximum?: number | null;
@@ -24279,6 +24701,22 @@ export interface operations {
                             payload: {
                                 change: {
                                     settings: {
+                                        host_session_context_bytes?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        };
+                                        host_session_recording?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        };
                                         query_batch_rows?: {
                                             /** Format: uint64 */
                                             maximum?: number | null;
@@ -24379,6 +24817,22 @@ export interface operations {
                                         applied_plan_sha256: string;
                                         change: {
                                             settings: {
+                                                host_session_context_bytes?: {
+                                                    /** Format: uint64 */
+                                                    maximum?: number | null;
+                                                    /** Format: uint64 */
+                                                    minimum?: number | null;
+                                                    /** Format: uint64 */
+                                                    preference?: number | null;
+                                                };
+                                                host_session_recording?: {
+                                                    /** Format: uint64 */
+                                                    maximum?: number | null;
+                                                    /** Format: uint64 */
+                                                    minimum?: number | null;
+                                                    /** Format: uint64 */
+                                                    preference?: number | null;
+                                                };
                                                 query_batch_rows?: {
                                                     /** Format: uint64 */
                                                     maximum?: number | null;
@@ -24518,6 +24972,22 @@ export interface operations {
                                     };
                                     installed_configuration_sha256: string;
                                     installed_settings: {
+                                        host_session_context_bytes?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        };
+                                        host_session_recording?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        };
                                         query_batch_rows?: {
                                             /** Format: uint64 */
                                             maximum?: number | null;
@@ -24635,6 +25105,64 @@ export interface operations {
                                     source_id: string;
                                 } | null;
                                 values: {
+                                    host_session_context_bytes?: {
+                                        /** Format: uint64 */
+                                        installed_ceiling: number;
+                                        /** Format: uint64 */
+                                        maximum: number;
+                                        /** Format: uint64 */
+                                        minimum: number;
+                                        project_rule?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        } | null;
+                                        /** @enum {string} */
+                                        source: "request" | "project_preference" | "user_preference" | "installed_default";
+                                        unit: string;
+                                        user_rule?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        } | null;
+                                        /** Format: uint64 */
+                                        value: number;
+                                    };
+                                    host_session_recording?: {
+                                        /** Format: uint64 */
+                                        installed_ceiling: number;
+                                        /** Format: uint64 */
+                                        maximum: number;
+                                        /** Format: uint64 */
+                                        minimum: number;
+                                        project_rule?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        } | null;
+                                        /** @enum {string} */
+                                        source: "request" | "project_preference" | "user_preference" | "installed_default";
+                                        unit: string;
+                                        user_rule?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        } | null;
+                                        /** Format: uint64 */
+                                        value: number;
+                                    };
                                     query_batch_rows?: {
                                         /** Format: uint64 */
                                         installed_ceiling: number;
@@ -24990,6 +25518,22 @@ export interface operations {
                             payload: {
                                 change: {
                                     settings: {
+                                        host_session_context_bytes?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        };
+                                        host_session_recording?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        };
                                         query_batch_rows?: {
                                             /** Format: uint64 */
                                             maximum?: number | null;
@@ -25090,6 +25634,22 @@ export interface operations {
                                         applied_plan_sha256: string;
                                         change: {
                                             settings: {
+                                                host_session_context_bytes?: {
+                                                    /** Format: uint64 */
+                                                    maximum?: number | null;
+                                                    /** Format: uint64 */
+                                                    minimum?: number | null;
+                                                    /** Format: uint64 */
+                                                    preference?: number | null;
+                                                };
+                                                host_session_recording?: {
+                                                    /** Format: uint64 */
+                                                    maximum?: number | null;
+                                                    /** Format: uint64 */
+                                                    minimum?: number | null;
+                                                    /** Format: uint64 */
+                                                    preference?: number | null;
+                                                };
                                                 query_batch_rows?: {
                                                     /** Format: uint64 */
                                                     maximum?: number | null;
@@ -25229,6 +25789,22 @@ export interface operations {
                                     };
                                     installed_configuration_sha256: string;
                                     installed_settings: {
+                                        host_session_context_bytes?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        };
+                                        host_session_recording?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        };
                                         query_batch_rows?: {
                                             /** Format: uint64 */
                                             maximum?: number | null;
@@ -25346,6 +25922,64 @@ export interface operations {
                                     source_id: string;
                                 } | null;
                                 values: {
+                                    host_session_context_bytes?: {
+                                        /** Format: uint64 */
+                                        installed_ceiling: number;
+                                        /** Format: uint64 */
+                                        maximum: number;
+                                        /** Format: uint64 */
+                                        minimum: number;
+                                        project_rule?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        } | null;
+                                        /** @enum {string} */
+                                        source: "request" | "project_preference" | "user_preference" | "installed_default";
+                                        unit: string;
+                                        user_rule?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        } | null;
+                                        /** Format: uint64 */
+                                        value: number;
+                                    };
+                                    host_session_recording?: {
+                                        /** Format: uint64 */
+                                        installed_ceiling: number;
+                                        /** Format: uint64 */
+                                        maximum: number;
+                                        /** Format: uint64 */
+                                        minimum: number;
+                                        project_rule?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        } | null;
+                                        /** @enum {string} */
+                                        source: "request" | "project_preference" | "user_preference" | "installed_default";
+                                        unit: string;
+                                        user_rule?: {
+                                            /** Format: uint64 */
+                                            maximum?: number | null;
+                                            /** Format: uint64 */
+                                            minimum?: number | null;
+                                            /** Format: uint64 */
+                                            preference?: number | null;
+                                        } | null;
+                                        /** Format: uint64 */
+                                        value: number;
+                                    };
                                     query_batch_rows?: {
                                         /** Format: uint64 */
                                         installed_ceiling: number;
@@ -25750,6 +26384,22 @@ export interface operations {
                                     applied_plan_sha256: string;
                                     change: {
                                         settings: {
+                                            host_session_context_bytes?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
+                                            host_session_recording?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
                                             query_batch_rows?: {
                                                 /** Format: uint64 */
                                                 maximum?: number | null;
@@ -25889,6 +26539,22 @@ export interface operations {
                                 };
                                 installed_configuration_sha256: string;
                                 installed_settings: {
+                                    host_session_context_bytes?: {
+                                        /** Format: uint64 */
+                                        maximum?: number | null;
+                                        /** Format: uint64 */
+                                        minimum?: number | null;
+                                        /** Format: uint64 */
+                                        preference?: number | null;
+                                    };
+                                    host_session_recording?: {
+                                        /** Format: uint64 */
+                                        maximum?: number | null;
+                                        /** Format: uint64 */
+                                        minimum?: number | null;
+                                        /** Format: uint64 */
+                                        preference?: number | null;
+                                    };
                                     query_batch_rows?: {
                                         /** Format: uint64 */
                                         maximum?: number | null;
@@ -26016,6 +26682,22 @@ export interface operations {
                                     applied_plan_sha256: string;
                                     change: {
                                         settings: {
+                                            host_session_context_bytes?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
+                                            host_session_recording?: {
+                                                /** Format: uint64 */
+                                                maximum?: number | null;
+                                                /** Format: uint64 */
+                                                minimum?: number | null;
+                                                /** Format: uint64 */
+                                                preference?: number | null;
+                                            };
                                             query_batch_rows?: {
                                                 /** Format: uint64 */
                                                 maximum?: number | null;
@@ -26155,6 +26837,22 @@ export interface operations {
                                 };
                                 installed_configuration_sha256: string;
                                 installed_settings: {
+                                    host_session_context_bytes?: {
+                                        /** Format: uint64 */
+                                        maximum?: number | null;
+                                        /** Format: uint64 */
+                                        minimum?: number | null;
+                                        /** Format: uint64 */
+                                        preference?: number | null;
+                                    };
+                                    host_session_recording?: {
+                                        /** Format: uint64 */
+                                        maximum?: number | null;
+                                        /** Format: uint64 */
+                                        minimum?: number | null;
+                                        /** Format: uint64 */
+                                        preference?: number | null;
+                                    };
                                     query_batch_rows?: {
                                         /** Format: uint64 */
                                         maximum?: number | null;
@@ -27163,7 +27861,7 @@ export interface operations {
                                     chain_head_sha256?: string | null;
                                     records: {
                                         /** @enum {string} */
-                                        action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                        action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                         /** Format: uint64 */
                                         at_unix_ms: number;
                                         /**
@@ -29625,7 +30323,7 @@ export interface operations {
                                     chain_head_sha256?: string | null;
                                     records: {
                                         /** @enum {string} */
-                                        action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                        action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                         /** Format: uint64 */
                                         at_unix_ms: number;
                                         /**
@@ -37912,6 +38610,254 @@ export interface operations {
             };
         };
     };
+    "host-event-submit": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-RRD-Session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    context: {
+                        /** Format: uint64 */
+                        deadline_unix_ms?: number | null;
+                        idempotency_key?: string | null;
+                        operation_id: string;
+                        request_id: string;
+                    };
+                    /** @description One event of one session of one host, submitted by its hook stub. */
+                    payload: {
+                        /** Format: uint16 */
+                        contract_version: number;
+                        /** @description One thing that happened in a host session. */
+                        event: {
+                            /** @constant */
+                            event: "session_started";
+                            /**
+                             * @description How the host says a session began.
+                             * @enum {string}
+                             */
+                            source: "startup" | "resume" | "clear" | "compact" | "fork";
+                        } | {
+                            /** @constant */
+                            event: "prompt_submitted";
+                            prompt: string;
+                        } | {
+                            /** @constant */
+                            event: "tool_used";
+                            /** @enum {string} */
+                            outcome: "succeeded" | "failed";
+                            tool: string;
+                        } | {
+                            /** @constant */
+                            event: "turn_ended";
+                            last_message?: string | null;
+                        } | {
+                            /** @constant */
+                            event: "compaction_requested";
+                            /** @enum {string} */
+                            trigger: "manual" | "auto";
+                        } | {
+                            /** @constant */
+                            event: "session_ended";
+                            reason: string;
+                        };
+                        /** @description The host product, such as `claude-code`. */
+                        host: string;
+                        /** @description The session's identity as the host states it. */
+                        host_session: string;
+                        scope: string;
+                    };
+                    protocol: string;
+                    /** Format: uint16 */
+                    protocol_version: number;
+                    /**
+                     * @description A fully explicit hierarchical identity. No field is inferred from process
+                     *     cwd, connection state, or a human label.
+                     */
+                    resource: {
+                        segments: {
+                            /**
+                             * @description A canonical public identifier component.
+                             *
+                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                             *     labels are separate data and may use arbitrary Unicode.
+                             */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "organization" | "engram" | "project" | "instance" | "tenant" | "namespace" | "database" | "table" | "collection" | "record" | "point" | "relation" | "alias" | "cluster" | "node" | "shard" | "replica" | "segment" | "transaction" | "snapshot" | "backup" | "operation";
+                        }[];
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Typed RRD response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation_id: string;
+                        outcome: {
+                            /** @description What the engine did with the event, and what applies to the session now. */
+                            payload: {
+                                /** @description Context to add to the session now. Never more than `context_bytes_allowed`. */
+                                additional_context?: string | null;
+                                /**
+                                 * Format: uint64
+                                 * @description How many bytes of context the operator lets the engine add to a prompt.
+                                 */
+                                context_bytes_allowed: number;
+                                /** @description The prompt flight a submitted prompt became, when its text was kept. */
+                                flight_id?: string | null;
+                                idempotent_replay: boolean;
+                                /** @description The event's record, when anything was recorded. */
+                                recorded_event?: {
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    kind: string;
+                                } | null;
+                                /** @description The setting the event was handled under. */
+                                recording: "off" | "metadata" | "content";
+                                /** @description The session's record, when anything was recorded. */
+                                session?: {
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    kind: string;
+                                } | null;
+                            };
+                            /** @constant */
+                            status: "ok";
+                        } | {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_argument" | "not_found" | "already_exists" | "conflict" | "failed_precondition" | "unauthenticated" | "permission_denied" | "resource_exhausted" | "deadline_exceeded" | "cancelled" | "unavailable" | "corruption" | "unsupported_version" | "internal";
+                                details?: {
+                                    [key: string]: string;
+                                };
+                                message: string;
+                                retryable: boolean;
+                            };
+                            /** @constant */
+                            status: "error";
+                        };
+                        protocol: string;
+                        /** Format: uint16 */
+                        protocol_version: number;
+                        request_id: string;
+                    };
+                };
+            };
+            /** @description Typed RRD error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation_id: string;
+                        outcome: {
+                            /** @description What the engine did with the event, and what applies to the session now. */
+                            payload: {
+                                /** @description Context to add to the session now. Never more than `context_bytes_allowed`. */
+                                additional_context?: string | null;
+                                /**
+                                 * Format: uint64
+                                 * @description How many bytes of context the operator lets the engine add to a prompt.
+                                 */
+                                context_bytes_allowed: number;
+                                /** @description The prompt flight a submitted prompt became, when its text was kept. */
+                                flight_id?: string | null;
+                                idempotent_replay: boolean;
+                                /** @description The event's record, when anything was recorded. */
+                                recorded_event?: {
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    kind: string;
+                                } | null;
+                                /** @description The setting the event was handled under. */
+                                recording: "off" | "metadata" | "content";
+                                /** @description The session's record, when anything was recorded. */
+                                session?: {
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    id: string;
+                                    /**
+                                     * @description A canonical public identifier component.
+                                     *
+                                     *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                     *     labels are separate data and may use arbitrary Unicode.
+                                     */
+                                    kind: string;
+                                } | null;
+                            };
+                            /** @constant */
+                            status: "ok";
+                        } | {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_argument" | "not_found" | "already_exists" | "conflict" | "failed_precondition" | "unauthenticated" | "permission_denied" | "resource_exhausted" | "deadline_exceeded" | "cancelled" | "unavailable" | "corruption" | "unsupported_version" | "internal";
+                                details?: {
+                                    [key: string]: string;
+                                };
+                                message: string;
+                                retryable: boolean;
+                            };
+                            /** @constant */
+                            status: "error";
+                        };
+                        protocol: string;
+                        /** Format: uint16 */
+                        protocol_version: number;
+                        request_id: string;
+                    };
+                };
+            };
+        };
+    };
     "knowledge-tree-list": {
         parameters: {
             query?: never;
@@ -43536,7 +44482,7 @@ export interface operations {
                                 endpoints: {
                                     action: {
                                         /** @enum {string} */
-                                        action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                        action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                         /** @constant */
                                         source: "fixed";
                                     };
@@ -43587,7 +44533,7 @@ export interface operations {
                                     /** @enum {string} */
                                     authentication: "public" | "api_key" | "session_bearer";
                                     /** @enum {string} */
-                                    connect_action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                    connect_action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                     description: string;
                                     /**
                                      * @description The reference group an operation belongs to.
@@ -43641,7 +44587,7 @@ export interface operations {
                                 endpoints: {
                                     action: {
                                         /** @enum {string} */
-                                        action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                        action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                         /** @constant */
                                         source: "fixed";
                                     };
@@ -43692,7 +44638,7 @@ export interface operations {
                                     /** @enum {string} */
                                     authentication: "public" | "api_key" | "session_bearer";
                                     /** @enum {string} */
-                                    connect_action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                    connect_action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                     description: string;
                                     /**
                                      * @description The reference group an operation belongs to.
@@ -43873,7 +44819,7 @@ export interface operations {
                                 enforced: boolean;
                                 grants: {
                                     /** @enum {string} */
-                                    action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                    action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                     /** @description What a grant narrows a read to: a tenant, rows and fields. */
                                     data_policy?: {
                                         allowed_fields?: string[] | null;
@@ -44033,7 +44979,7 @@ export interface operations {
                                 enforced: boolean;
                                 grants: {
                                     /** @enum {string} */
-                                    action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
+                                    action: "service_inspect" | "unknown_request" | "session_create" | "session_renew" | "session_close" | "query_execute" | "query_live_poll" | "query_index_ensure" | "query_index_list" | "transaction_begin" | "transaction_preview" | "transaction_commit" | "transaction_abort" | "changefeed_read" | "changefeed_follow" | "web_socket_connect" | "subscription_open" | "subscription_connect" | "subscription_ack" | "subscription_close" | "vector_collection_ensure" | "vector_collection_list" | "vector_collection_delete" | "vector_payload_index_ensure" | "vector_payload_index_list" | "vector_payload_index_delete" | "vector_point_retrieve" | "vector_point_scroll" | "vector_search" | "embedding_model_list" | "embedding_generate" | "embedding_search" | "backup_create" | "backup_list" | "restore_create" | "engram_read" | "engram_admin" | "audit_read" | "audit_export" | "function_catalogue_read" | "function_catalogue_write" | "function_execute" | "diagnostics_read" | "flight_launch" | "flight_read" | "host_event_submit" | "task_write" | "task_read" | "security_admin" | "security_read" | "memory_context_read" | "reasoning_read" | "reasoning_write" | "endpoint_propose" | "worker_execute" | "project_source_read" | "observation_prepare" | "observation_deliver" | "observation_read" | "knowledge_tree_read" | "knowledge_tree_write";
                                     /** @description What a grant narrows a read to: a tenant, rows and fields. */
                                     data_policy?: {
                                         allowed_fields?: string[] | null;

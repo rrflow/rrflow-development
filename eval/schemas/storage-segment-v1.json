@@ -2613,6 +2613,12 @@
           "additionalProperties": false,
           "default": {},
           "properties": {
+            "host_session_context_bytes": {
+              "$ref": "#/$defs/NumericConfiguration"
+            },
+            "host_session_recording": {
+              "$ref": "#/$defs/NumericConfiguration"
+            },
             "query_batch_rows": {
               "$ref": "#/$defs/NumericConfiguration"
             },

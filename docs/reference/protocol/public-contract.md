@@ -83,7 +83,7 @@ version, which remains frozen at `1.0.0` by the
 [version policy](../release/version-policy.md).
 
 The deterministic OpenAPI projection is currently bound to SHA-256
-`46e1823299e095d2ae0791702381cf7eab5bfeb08578c4a9a090fa67fa15a74c`.
+`c93f070013c13890fbad0909283cb878e09af916509b3f1b271e7524d7619629`.
 Changing its bytes requires an explicit protocol/schema review and regeneration
 of every checked-in SDK surface; `scripts/ci/check_generated_surfaces.py`
 verifies the SDK projections, the signal reference, and this citation against

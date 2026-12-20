@@ -58,6 +58,27 @@ impl RrdEngine {
         })
     }
 
+    /// The effective value of each setting named, with nothing requested.
+    pub(in crate::engine) fn effective_settings(
+        &self,
+        settings: &[ConfigurationSetting],
+    ) -> Result<BTreeMap<ConfigurationSetting, rrd_contract::EffectiveConfigurationValue>> {
+        let now = current_time()?;
+        let (_, project_policy) = self.select_project_policy(now, None)?;
+        let (_, user) = load_user(&self.engram_configuration, now, None, now)?;
+        resolve(
+            &self.engram_configuration,
+            user.as_ref(),
+            project_policy
+                .as_ref()
+                .map_or(&self.engram_configuration.scoped.settings, |policy| {
+                    &policy.change.settings
+                }),
+            &BTreeMap::new(),
+            settings.iter().copied(),
+        )
+    }
+
     pub(in crate::engine) fn enforce_scoped_query(
         &self,
         requested: &rrd_contract::QueryBudget,

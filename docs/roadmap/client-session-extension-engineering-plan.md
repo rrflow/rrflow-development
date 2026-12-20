@@ -61,7 +61,7 @@ From the documentation, 2026-12-20.
 
 | # | Package | What it adds | Proof |
 |---|---|---|---|
-| X1 | The host event and its operation (I-01, I-04) | the typed event, `host-event-submit`, authorization, and a host binding record | a scripted session against the engine serving this repository: each event is recorded once, and the answer is bounded |
+| X1 | The host event and its operation (I-01, I-04) | the typed event, `host-event-submit`, authorization, and a host binding record. **Built 2026-12-20** ([journal](../evidence/change-journals/gate-i/host-event-submit-20261220.md)): the operation, the session and event records, and the two settings it obeys. Not in it yet: the host binding record | a scripted session against the engine serving this repository: each event is recorded once, and the answer is bounded. Shown by the engine's tests so far; the run against the installed build is in the journal |
 | X2 | What the engine answers | context at start and on a prompt through the existing context assembly; a title; compaction instructions | the same prompt with and without the answer, and what was injected is readable afterwards |
 | X3 | A turn becomes memory | the turn recorded with its session as source; proposed facts with the session as provenance; the existing `supersede` used when a fact replaces one | a fact stated in one session is in the next session's context, and its predecessor's valid time is closed, not erased |
 | X4 | `rrflow-mcp` grows | tools to read context, to remember, to resolve a coordinate (`rrflow://`) and to read a session; server instructions | each tool called by a client against the served engine |

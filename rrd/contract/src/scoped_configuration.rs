@@ -56,6 +56,11 @@ impl ConfigurationAdmission {
     }
 }
 
+// Variants carry no doc comments: a documented variant changes the generated
+// schema of the settings map from named keys to any key, in every SDK.
+// `HostSessionRecording` is 0 nothing, 1 that an event happened, 2 its text too;
+// with no preference the engine keeps 1. `HostSessionContextBytes` is the most
+// context the engine may add to one prompt of a host session.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
 )]
@@ -72,10 +77,12 @@ pub enum ConfigurationSetting {
     RecallItems,
     RecallOutputBytes,
     RecallStorageKeys,
+    HostSessionRecording,
+    HostSessionContextBytes,
 }
 
 impl ConfigurationSetting {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 13] = [
         Self::QueryStorageKeys,
         Self::QueryRows,
         Self::QueryOutputBytes,
@@ -87,6 +94,8 @@ impl ConfigurationSetting {
         Self::RecallItems,
         Self::RecallOutputBytes,
         Self::RecallStorageKeys,
+        Self::HostSessionRecording,
+        Self::HostSessionContextBytes,
     ];
 
     pub fn unit(self) -> &'static str {
@@ -94,7 +103,9 @@ impl ConfigurationSetting {
             Self::QueryOutputBytes
             | Self::QueryMemoryBytes
             | Self::QuerySpillBytes
-            | Self::RecallOutputBytes => "bytes",
+            | Self::RecallOutputBytes
+            | Self::HostSessionContextBytes => "bytes",
+            Self::HostSessionRecording => "level",
             Self::QueryElapsedMs => "milliseconds",
             Self::RecallGraphDepth => "hops",
             Self::QueryStorageKeys | Self::RecallStorageKeys => "keys",
@@ -105,7 +116,10 @@ impl ConfigurationSetting {
 
     pub fn bounds(self) -> (u64, u64) {
         (
-            u64::from(self != Self::RecallGraphDepth),
+            u64::from(!matches!(
+                self,
+                Self::RecallGraphDepth | Self::HostSessionRecording | Self::HostSessionContextBytes
+            )),
             match self {
                 Self::QueryStorageKeys => MAX_QUERY_STORAGE_KEYS,
                 Self::QueryRows => MAX_QUERY_ROWS,
@@ -118,6 +132,8 @@ impl ConfigurationSetting {
                 Self::RecallItems => MAX_CONTEXT_ITEMS,
                 Self::RecallOutputBytes => MAX_CONTEXT_OUTPUT_BYTES,
                 Self::RecallStorageKeys => MAX_CONTEXT_STORAGE_KEYS,
+                Self::HostSessionRecording => HostSessionRecording::Content.level(),
+                Self::HostSessionContextBytes => MAX_HOST_SESSION_CONTEXT_BYTES,
             },
         )
     }
@@ -135,6 +151,8 @@ impl ConfigurationSetting {
             Self::RecallItems => configuration.recall.max_items,
             Self::RecallOutputBytes => configuration.recall.max_output_bytes,
             Self::RecallStorageKeys => configuration.recall.max_storage_keys,
+            // Not sealed in an installation: the ceiling is the contract's.
+            Self::HostSessionRecording | Self::HostSessionContextBytes => self.bounds().1,
         }
     }
 }

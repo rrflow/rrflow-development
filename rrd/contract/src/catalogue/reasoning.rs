@@ -45,6 +45,13 @@ operations! {
         FlightLaunch,
         LaunchPromptFlight => LaunchPromptFlightResult,
         KeyedMutation;
+    HostEventSubmit = "host-event-submit",
+        Post "/v1/host-events",
+        SessionBearer,
+        true,
+        HostEventSubmit,
+        SubmitHostEvent => HostEventAnswer,
+        KeyedMutation;
     FlightList = "flight-list",
         Post "/v1/flights/list",
         SessionBearer,

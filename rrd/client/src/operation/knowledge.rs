@@ -78,6 +78,28 @@ impl RrdClient {
         Ok(result)
     }
 
+    /// Reports one event of an AI client's session. The engine decides what
+    /// is kept and what context is handed back, by the operator's settings.
+    pub async fn submit_host_event(
+        &self,
+        session: &Session,
+        request: rrd_contract::SubmitHostEvent,
+        options: RequestOptions,
+    ) -> Result<rrd_contract::HostEventAnswer> {
+        let result: rrd_contract::HostEventAnswer = self
+            .session_call(
+                Method::POST,
+                "/v1/host-events",
+                session,
+                request,
+                options,
+                true,
+            )
+            .await?;
+        result.validate().map_err(contract)?;
+        Ok(result)
+    }
+
     pub async fn list_prompt_flights(
         &self,
         session: &Session,

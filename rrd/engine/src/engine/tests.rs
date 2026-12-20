@@ -90,6 +90,7 @@ mod engram_control;
 mod engram_organisation;
 mod flight;
 mod function;
+mod host_session;
 mod index_foundation;
 mod installation;
 mod project_configuration;

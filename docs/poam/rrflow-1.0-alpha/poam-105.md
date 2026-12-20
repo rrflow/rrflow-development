@@ -95,3 +95,19 @@ Found, each open under this item:
     after indexing this repository. The storage state and what each request
     read are real and readable. Planned in the
     [measurement view plan](../../roadmap/engine-measurement-view-engineering-plan.md).
+20. An installed project is bound to the digest of the engine executable that
+    installed it, and no upgrade path exists
+    ([installed lifecycle](../../reference/deployment/installed-lifecycle.md): "This is not a
+    binary-upgrade"). A newer build refuses to serve it ("project binding
+    mismatch"), so every update of the engine means deleting, installing and
+    indexing each project again, and losing what only the engine held: notes,
+    recorded sessions, claims. Found on 2026-12-20 when a new build could not
+    serve the clone the previous build had installed.
+21. **Closed 2026-12-20** ([journal](../../evidence/change-journals/gate-i/host-event-submit-20261220.md)).
+    Recording a prompt flight read the store's state and took the writer slot
+    afterwards, so on a project being indexed it lost the cursor race in all
+    three attempts. The slot is taken before the read.
+22. Context assembled for a prompt ranks a directory entry of the source
+    inventory first and returns the engine's own bookkeeping records among
+    its items. The host-session answer leaves its own bookkeeping out; the
+    ranking is unchanged.

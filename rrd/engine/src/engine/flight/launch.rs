@@ -24,6 +24,27 @@ impl RrdEngine {
         request_id: &str,
         operation_id: &str,
     ) -> Result<LaunchPromptFlightResult> {
+        let mut packet = None;
+        self.launch_flight(
+            (session_id, token, idempotency_key),
+            request,
+            now,
+            (request_id, operation_id),
+            &mut packet,
+        )
+    }
+
+    /// The launch itself. `assembled` receives the context packet a pruned
+    /// flight was given, for a caller that hands that context on; a replayed
+    /// flight assembles nothing and leaves it empty.
+    pub(in crate::engine) fn launch_flight(
+        &self,
+        (session_id, token, idempotency_key): (&CorrelationId, &CorrelationId, &CorrelationId),
+        request: &LaunchPromptFlight,
+        now: u64,
+        (request_id, operation_id): (&str, &str),
+        assembled: &mut Option<rrd_contract::ContextPacket>,
+    ) -> Result<LaunchPromptFlightResult> {
         request
             .validate()
             .map_err(|error| ServiceError::Contract(error.to_string()))?;
@@ -46,6 +67,12 @@ impl RrdEngine {
         let reference = flight_reference(&flight_id)?;
         let started = Instant::now();
 
+        // The writer slot is taken before the state is read. A flight records
+        // its own cursor, so it must commit at the head it read; holding the
+        // slot from the read on keeps a continuous writer from taking it.
+        // The slot also closes the in-process race with a unique-index
+        // installation that may be proving rows in this same table.
+        let mut permit = self.admit_transaction(request, request_id, operation_id)?;
         for _ in 0..MAX_FLIGHT_COMMIT_ATTEMPTS {
             let read = self.storage.runtime().read_stamp(&scope)?;
             let current_schema = self.storage.runtime().schema(&scope)?;
@@ -125,10 +152,12 @@ impl RrdEngine {
                         continue;
                     }
                     events.push(context_assembled_event(now, elapsed(&started), &packet)?);
-                    (
+                    let summary = (
                         Some(context_summary(&assemble, &packet)?),
                         context_uses(&packet)?,
-                    )
+                    );
+                    *assembled = Some(packet);
+                    summary
                 }
             };
             let use_count = u64::try_from(uses.len())
@@ -258,9 +287,12 @@ impl RrdEngine {
             };
             commit.validate().map_err(core_contract)?;
 
-            // The gate closes the in-process race with a unique-index
-            // installation that may be proving rows in this same table.
-            let _transaction_guard = self.admit_transaction(&commit, request_id, operation_id)?;
+            permit.charge(
+                &commit,
+                self.engram_configuration
+                    .storage
+                    .transaction_admission_bytes,
+            )?;
             match self.storage.runtime().commit(&commit) {
                 Ok(outcome) => {
                     if outcome.first_cursor + schema_offset != record_cursor {

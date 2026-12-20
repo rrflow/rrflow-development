@@ -42,6 +42,8 @@ mod observation_delivery;
 pub use observation_delivery::*;
 mod flight;
 mod function;
+mod host_event;
+pub use host_event::*;
 #[path = "generated/signal_catalogue.rs"]
 mod generated_signal_catalogue;
 mod inference;
@@ -132,18 +134,7 @@ pub use endpoint_configuration::{
     PreviewEndpointConfiguration, ReadEndpointConfiguration, ENDPOINT_CONFIGURATION_PREVIEW_TTL_MS,
     ENDPOINT_CONFIGURATION_VERSION, MAX_ENDPOINT_CONFIGURATION_BYTES,
 };
-pub use flight::{
-    prompt_cohort_sha256, LaunchPromptFlight, LaunchPromptFlightResult, ListPromptFlights,
-    PromptFlight, PromptFlightContextMode, PromptFlightContextRequest, PromptFlightContextSummary,
-    PromptFlightEvent, PromptFlightMetrics, PromptFlightPage, PromptFlightProvider,
-    PromptFlightReadResult, PromptFlightRecord, PromptFlightStage, PromptFlightStatus,
-    PromptFlightUse, ReadPromptFlight, MAX_PROMPT_FLIGHT_ACCEPTANCE_MARKER_BYTES,
-    MAX_PROMPT_FLIGHT_EVENTS, MAX_PROMPT_FLIGHT_EVENT_DATA_BYTES,
-    MAX_PROMPT_FLIGHT_EVENT_DETAIL_BYTES, MAX_PROMPT_FLIGHT_EVENT_KIND_BYTES,
-    MAX_PROMPT_FLIGHT_EVENT_LABEL_BYTES, MAX_PROMPT_FLIGHT_PAGE, MAX_PROMPT_FLIGHT_PROMPT_BYTES,
-    MAX_PROMPT_FLIGHT_STORAGE_KEYS, PROMPT_FLIGHT_EVENT_KIND, PROMPT_FLIGHT_FORMAT_VERSION,
-    PROMPT_FLIGHT_KIND, PROMPT_FLIGHT_USE_KIND,
-};
+pub use flight::*;
 pub use function::{
     validate_function_value, ExecuteFunction, FunctionArtifact, FunctionArtifactMediaType,
     FunctionCapability, FunctionCatalogue, FunctionDefinition, FunctionExecutionResult,

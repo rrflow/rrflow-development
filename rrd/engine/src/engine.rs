@@ -115,6 +115,7 @@ mod engram_layout;
 mod error;
 mod flight;
 mod function;
+mod host_session;
 mod inference;
 mod installation;
 mod observation_delivery;

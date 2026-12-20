@@ -2,9 +2,9 @@
 
 package rrd
 
-// OpenAPI SHA-256: 46e1823299e095d2ae0791702381cf7eab5bfeb08578c4a9a090fa67fa15a74c
+// OpenAPI SHA-256: c93f070013c13890fbad0909283cb878e09af916509b3f1b271e7524d7619629
 
-const EndpointOpenAPIDocumentSHA256 = "46e1823299e095d2ae0791702381cf7eab5bfeb08578c4a9a090fa67fa15a74c"
+const EndpointOpenAPIDocumentSHA256 = "c93f070013c13890fbad0909283cb878e09af916509b3f1b271e7524d7619629"
 
 type OperationID string
 
@@ -54,6 +54,7 @@ const (
 	OperationFunctionRuntimeRead          OperationID = "function-runtime-read"
 	OperationHealthLive                   OperationID = "health-live"
 	OperationHealthReady                  OperationID = "health-ready"
+	OperationHostEventSubmit              OperationID = "host-event-submit"
 	OperationKnowledgeTreeList            OperationID = "knowledge-tree-list"
 	OperationKnowledgeTreeReplace         OperationID = "knowledge-tree-replace"
 	OperationObservationDeliver           OperationID = "observation-deliver"
@@ -154,6 +155,7 @@ var endpoints = map[OperationID]Endpoint{
 	OperationFunctionRuntimeRead:          {Method: "POST", Path: "/v1/functions/runtimes/read", Authentication: "session_bearer", Mutation: false},
 	OperationHealthLive:                   {Method: "GET", Path: "/v1/health/live", Authentication: "public", Mutation: false},
 	OperationHealthReady:                  {Method: "GET", Path: "/v1/health/ready", Authentication: "public", Mutation: false},
+	OperationHostEventSubmit:              {Method: "POST", Path: "/v1/host-events", Authentication: "session_bearer", Mutation: true},
 	OperationKnowledgeTreeList:            {Method: "POST", Path: "/v1/knowledge/trees/list", Authentication: "session_bearer", Mutation: false},
 	OperationKnowledgeTreeReplace:         {Method: "POST", Path: "/v1/knowledge/trees/replace", Authentication: "session_bearer", Mutation: true},
 	OperationObservationDeliver:           {Method: "POST", Path: "/v1/observations/deliver", Authentication: "session_bearer", Mutation: true},

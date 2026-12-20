@@ -1,9 +1,9 @@
 # Generated from rrd-contract; do not edit.
-# OpenAPI SHA-256: 46e1823299e095d2ae0791702381cf7eab5bfeb08578c4a9a090fa67fa15a74c
+# OpenAPI SHA-256: c93f070013c13890fbad0909283cb878e09af916509b3f1b271e7524d7619629
 from typing import Final, Literal, TypedDict
 
 ENDPOINT_OPENAPI_DOCUMENT_SHA256: Final[str] = (
-    "46e1823299e095d2ae0791702381cf7eab5bfeb08578c4a9a090fa67fa15a74c"
+    "c93f070013c13890fbad0909283cb878e09af916509b3f1b271e7524d7619629"
 )
 
 OperationId = Literal[
@@ -52,6 +52,7 @@ OperationId = Literal[
     "function-runtime-read",
     "health-live",
     "health-ready",
+    "host-event-submit",
     "knowledge-tree-list",
     "knowledge-tree-replace",
     "observation-deliver",
@@ -384,6 +385,12 @@ ENDPOINTS: Final[dict[OperationId, Endpoint]] = {
         "method": "GET",
         "mutation": False,
         "path": "/v1/health/ready",
+    },
+    "host-event-submit": {
+        "authentication": "session_bearer",
+        "method": "POST",
+        "mutation": True,
+        "path": "/v1/host-events",
     },
     "knowledge-tree-list": {
         "authentication": "session_bearer",

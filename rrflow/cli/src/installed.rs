@@ -32,6 +32,7 @@ mod attaching;
 mod configuration;
 mod deleting;
 mod endpoint_credentials;
+mod host_event;
 mod instances;
 mod namespaces;
 mod serving;
@@ -133,6 +134,12 @@ pub fn execute(
             address,
             served_as,
         } => ready(project, *address, served_as.as_deref(), json),
+        Command::HostEvent {
+            project,
+            host,
+            address,
+            served_as,
+        } => host_event::host_event(project, host, *address, served_as.as_deref()),
         Command::Verify {
             project,
             level,
