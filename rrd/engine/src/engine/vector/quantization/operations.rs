@@ -354,7 +354,7 @@ impl RrdEngine {
                 }
             }
         };
-        let data = rrflow_kv::DataRuntimeRef::new(&self.storage, &self.objects);
+        let data = rrflow_db::DataRuntimeRef::new(&self.storage, &self.objects);
         let publication = match crate::build_traced_quantization_artifact(
             &data,
             ProjectionId::new(request.collection_id.as_str()).map_err(core_vector)?,
@@ -563,7 +563,7 @@ impl RrdEngine {
             }
             QuantizationAdmission::Apply { scope, receipt, .. } => (scope, receipt),
         };
-        let data = rrflow_kv::DataRuntimeRef::new(&self.storage, &self.objects);
+        let data = rrflow_db::DataRuntimeRef::new(&self.storage, &self.objects);
         match crate::transition_traced_quantization_artifact(
             &data,
             &scope,

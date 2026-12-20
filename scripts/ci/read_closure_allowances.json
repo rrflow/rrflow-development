@@ -271,7 +271,7 @@
       "operation": "archive export and restore log-coordinate oracle"
     },
     {
-      "path": "rrflow/kv/tests/logical_archive_resilience.rs",
+      "path": "rrflow/db/tests/logical_archive_resilience.rs",
       "kind": "unstamped_causal_log_page",
       "count": 2,
       "operation": "archive-resilience runtime equality oracle"

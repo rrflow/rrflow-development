@@ -142,6 +142,7 @@ pub(super) fn engine_has_exact_composition() {
             "rrflow-engram",
             "rrflow-security",
             "rrflow-ds",
+            "rrflow-db",
             "rrflow-core",
             "rrflow-inference",
             "rrflow-observability",

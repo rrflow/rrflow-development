@@ -6,10 +6,11 @@ use rrflow_core::{
     RuntimeTableSchema, RuntimeType, RuntimeVector, ScopeId, SeriesValue, Subject,
     VectorCollectionAddress, VectorNormalization, VectorValue,
 };
+use rrflow_db::DataRuntime;
 use rrflow_kv::{
     export_logical_archive, export_logical_archive_with_progress, inspect_logical_archive,
-    restore_logical_archive_to_new_root, restore_logical_archive_to_new_root_with_progress,
-    DataRuntime, Error, LocalObjectStore, LogicalArchiveCheckpoint, Repositories, RrflowKvStore,
+    restore_logical_archive_to_new_root, restore_logical_archive_to_new_root_with_progress, Error,
+    LocalObjectStore, LogicalArchiveCheckpoint, Repositories, RrflowKvStore,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::OpenOptions;

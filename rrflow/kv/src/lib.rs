@@ -17,7 +17,6 @@ pub use rrflow_lsm::crash_test;
 mod archive;
 mod backup;
 mod control;
-mod ds;
 mod engine;
 mod error;
 #[cfg(feature = "fjall-baseline")]
@@ -73,7 +72,6 @@ pub use backup::{
     BACKUP_CATALOGUE_VERSION, CONTROL_RESTORE_PROGRESS_FORMAT, MAX_BACKUP_PRUNE_RECEIPTS,
 };
 pub use control::{ControlJournalEntry, ControlTransition};
-pub use ds::{DataRuntime, DataRuntimeAccess, DataRuntimeRef, DataRuntimeStep};
 pub use engine::{
     PhysicalStoreEvidence, StorageEngine, StorageProfile, LOGICAL_ONLY_EVIDENCE,
     RRFLOW_KV_COUNTER_EVIDENCE,

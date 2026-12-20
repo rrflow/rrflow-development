@@ -36,6 +36,7 @@ full = [
     "dep:rrflow-cld",
     "dep:rrflow-security",
     "dep:rrflow-kv",
+    "dep:rrflow-db",
     "dep:rquickjs",
     "dep:getrandom",
     "dep:libc",
@@ -58,6 +59,7 @@ rrflow-security = { workspace = true, optional = true }
 rrflow-core.workspace = true
 rrflow-ql = { workspace = true, optional = true }
 rrflow-kv = { workspace = true, optional = true }
+rrflow-db = { workspace = true, optional = true }
 rrflow-vector = { workspace = true, optional = true }
 rrflow-inference = { workspace = true, optional = true }
 rrflow-cx = { workspace = true, optional = true }

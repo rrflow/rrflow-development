@@ -121,6 +121,13 @@ name = "rrflow-ds"
 uses = ["rrflow-core", "rrflow-kv", "rrflow-lsm"]
 pending = ["rrflow-lsm"]
 
+# rrflowDB: the coordinator over the stores (owner's table: uses all of the above). Returned as a
+# crate on 2026-12-20 with the one thing that uses only the stores' public surface: a record and
+# the immutable objects it names made visible by one commit. Its tests drive rrflowDS's transfer.
+[[crate]]
+name = "rrflow-db"
+uses = ["rrflow-core", "rrflow-kv"]
+
 # The daemon (RRD): wire contract first, because product crates name its types.
 [[crate]]
 name = "rrd-contract"
@@ -158,7 +165,7 @@ uses = ["rrflow-core", "rrflow-vector"]
 # The engine the daemon runs. Everything above this line is a component it composes.
 [[crate]]
 name = "rrd-engine"
-uses = ["rrd-contract", "rrflow-attunement", "rrflow-cld", "rrflow-core", "rrflow-ds", "rrflow-kv", "rrflow-engram", "rrflow-inference", "rrflow-cx", "rrflow-observability", "rrflow-ql", "rrflow-security", "rrflow-tx", "rrflow-vector"]
+uses = ["rrd-contract", "rrflow-attunement", "rrflow-cld", "rrflow-core", "rrflow-db", "rrflow-ds", "rrflow-kv", "rrflow-engram", "rrflow-inference", "rrflow-cx", "rrflow-observability", "rrflow-ql", "rrflow-security", "rrflow-tx", "rrflow-vector"]
 
 [[crate]]
 name = "rrd-server"

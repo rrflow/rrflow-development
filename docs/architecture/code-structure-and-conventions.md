@@ -38,7 +38,7 @@ The owner's table of 2026-11-26, with the owner's renaming of 2026-12-20: the cl
 | rrflowCLD | `rrflow/cld` | cold and warm columnar storage | none (`rrflow/arrow` for row types) |
 | rrflowMX | `rrflow/mx` | in-memory working state | none |
 | rrflowTX | `rrflow/tx` | timestamps, read stamps, commit, conflicts | lsm, mx |
-| rrflowKV | `rrflow/kv` (not built) | key-value routing across memory, hot and cold | tx, lsm, cld, mx |
+| rrflowKV | `rrflow/kv` | key-value routing across memory, hot and cold (the routing across tiers is not built) | tx, lsm, cld, mx |
 | rrflowDS | `rrflow/ds` | cluster transport, consensus, replication; compute nodes over object storage | kv, tx |
 | rrflowCX | `rrflow/cx` | knowledge paths to other stores | not stated by the owner; the code uses core and vector search |
 | rrflowQL | `rrflow/ql` | lexer, parser, planner, execution | kv, tx, mx |
@@ -202,7 +202,7 @@ One package, one branch, one pull request. A package is complete when nothing of
 | 4 | `rrflow-tx`: the transaction contract, its write set, `Durability` and the transaction over rrflowMX, with its own `error.rs` | this pull request. Not yet in it: read stamps, semantic commit planning, the engine's transaction admission, and a `config.rs` (isolation and the conflict rule are fixed today) |
 | 5 | `rrflow-kv` out of `rrflow-db` | the whole crate moved to `rrflow/kv` as `rrflow-kv` in the pull request for this branch; rrflowQL, rrflowCX, vector search, the engram and security crates now use `rrflow-kv` and none uses `rrflow-db`. Not yet: `rrflow-db` returns as the commit coordinator (package 7), and the semantic commit, repositories and snapshots it owns still live in `rrflow-kv` |
 | 6 | `rrflow-ql`, `rrflow-ds`, `rrflow-vector`, `rrflow-engram`, `rrflow-security` cut to what the table allows; `pending` is empty | |
-| 7 | `rrflow-db` is what remains | |
+| 7 | `rrflow-db` is what remains | begun 2026-12-20: `rrflow/db` exists with the storage coordinator and the tests that drive it. Not yet: the semantic commit, repositories, snapshots, backup and archive, which need the store to offer their private doors publicly first ([rrflowDB](../reference/components/rrflowdb.md)) |
 | 8 | `rrflow-core` reorganized: a module stays only while two crates use it | |
 | 9 | `rrd-engine`: one folder per component it composes; tests out of `src`; the six deep files and eight config modules fixed | |
 | 10 | The rules of section 3 marked "not enforced" for the engine | |

@@ -5752,6 +5752,7 @@ dependencies = [
  "rrflow-cld",
  "rrflow-core",
  "rrflow-cx",
+ "rrflow-db",
  "rrflow-ds",
  "rrflow-engram",
  "rrflow-inference",
@@ -5899,6 +5900,19 @@ dependencies = [
  "postgres-native-tls",
  "rrflow-core",
  "rrflow-vector",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "rrflow-db"
+version = "1.0.0"
+dependencies = [
+ "rrflow-core",
+ "rrflow-ds",
+ "rrflow-kv",
+ "rrflow-mx",
  "serde",
  "serde_json",
  "tempfile",

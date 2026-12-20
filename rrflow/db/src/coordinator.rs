@@ -4,10 +4,10 @@
 //! their references, audit envelope, and projection work become visible in one
 //! engine transaction. Failed commits leave explicit orphans for later GC.
 
-use crate::{Error, ImmutableObjectStore, Repositories, Result, StorageEngine};
 use rrflow_core::{
     DataTransaction, ObjectReference, RuntimeCommitOutcome, RuntimeMutation, RuntimeRef,
 };
+use rrflow_kv::{Error, ImmutableObjectStore, Repositories, Result, StorageEngine};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DataRuntimeStep {
