@@ -1,7 +1,7 @@
 //! Retaining archives, content-addressed files and catalogue entries.
 
 use super::*;
-use crate::Repositories;
+use rrflow_kv::Repositories;
 
 pub(super) fn load_control_archive_for_entry(
     catalogue_root: &AnchoredPath,

@@ -1,7 +1,7 @@
 use super::format::{ArchiveHeader, PrefixInventory};
-use crate::filesystem::AnchoredPath;
-use crate::{Error, Result};
 use rrflow_core::digest;
+use rrflow_kv::filesystem::AnchoredPath;
+use rrflow_kv::{Error, Result};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -212,7 +212,7 @@ where
         ".rrd-archive-receipt-{}-{id}.tmp",
         std::process::id()
     ));
-    crate::filesystem::persist_rename(&temporary, path, &bytes).map_err(receipt_io)
+    rrflow_kv::filesystem::persist_rename(&temporary, path, &bytes).map_err(receipt_io)
 }
 
 pub(super) fn remove_receipt(path: &AnchoredPath) -> Result<()> {

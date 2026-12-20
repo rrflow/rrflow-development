@@ -824,7 +824,7 @@ The boundaries and the layout are the ones the owner already approved: the compo
 | Package of the framework's order | State on 2026-12-20 |
 |---|---|
 | 6. Crates cut to what the table allows | one dependency is left: `rrflow/cx` uses `rrflow/lsm` directly for its own Raft log |
-| 7. `rrflow/db` is what remains | begun 2026-12-20: `rrflow/db` exists and holds the storage coordinator; the semantic commit, repositories, snapshots, backup and archive are still in `rrflow/kv` |
+| 7. `rrflow/db` is what remains | begun 2026-12-20: `rrflow/db` holds the storage coordinator, logical archives and backups; the semantic commit, repositories and read paths are still in `rrflow/kv` |
 | 8. `rrflow/core` reorganized | not started |
 | 9. `rrd/engine`: a folder for each component, tests out of `src`, deep files, config names | not started: six files too deep, eight modules not named `config`, 21 `#[path]` uses |
 | 10. The rules a machine does not enforce | not started |

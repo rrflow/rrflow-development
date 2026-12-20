@@ -23,7 +23,7 @@ pub fn restore_catalogued_backup_with_options(
     backup_id: &str,
     target: &(impl AnchorInput + ?Sized),
     at: u64,
-    options: crate::DatabaseOptions,
+    options: rrflow_kv::DatabaseOptions,
 ) -> Result<LogicalRestoreReport> {
     let catalogue_root = &catalogue_root.anchor().map_err(backup_io)?;
     let target = &target.anchor().map_err(backup_io)?;
@@ -84,7 +84,7 @@ pub fn verify_restored_backup_objects_with_options(
     catalogue_root: &(impl AnchorInput + ?Sized),
     backup_id: &str,
     restored_root: &(impl AnchorInput + ?Sized),
-    options: crate::DatabaseOptions,
+    options: rrflow_kv::DatabaseOptions,
 ) -> Result<()> {
     let catalogue_root = &catalogue_root.anchor().map_err(backup_io)?;
     let restored_root = &restored_root.anchor().map_err(backup_io)?;
@@ -119,29 +119,20 @@ pub fn verify_restored_backup_objects_with_options(
 
 /// Reads the control-journal replay progress a restore left in a root, if any.
 pub fn control_restore_progress(store: &RrflowKvStore) -> Result<Option<ControlRestoreProgress>> {
-    let transaction = store.begin_transaction()?;
-    read_control_restore_progress(&*transaction)
-}
-
-pub(super) fn read_control_restore_progress(
-    transaction: &dyn rrflow_tx::StorageTransaction<crate::Error>,
-) -> Result<Option<ControlRestoreProgress>> {
-    get(
-        transaction,
-        keyspaces::META,
-        &keyspaces::control_restore_progress_key(),
-    )?
-    .map(|bytes| {
-        let progress: ControlRestoreProgress = serde_json::from_slice(&bytes)?;
-        if progress.format_version != CONTROL_RESTORE_PROGRESS_FORMAT {
-            return Err(Error::Archive(format!(
-                "unsupported control restore progress version {}",
-                progress.format_version
-            )));
-        }
-        Ok(progress)
-    })
-    .transpose()
+    store
+        .restore_target()
+        .control_progress()?
+        .map(|bytes| {
+            let progress: ControlRestoreProgress = serde_json::from_slice(&bytes)?;
+            if progress.format_version != CONTROL_RESTORE_PROGRESS_FORMAT {
+                return Err(Error::Archive(format!(
+                    "unsupported control restore progress version {}",
+                    progress.format_version
+                )));
+            }
+            Ok(progress)
+        })
+        .transpose()
 }
 
 /// Replays the archived control-journal entries into the staging root, in
@@ -153,7 +144,7 @@ pub(super) fn restore_control_journal(
     archive: &AnchoredPath,
     expected: &ControlArchiveInventory,
     staging_root: &AnchoredPath,
-    options: crate::DatabaseOptions,
+    options: rrflow_kv::DatabaseOptions,
 ) -> Result<()> {
     let inspected = inspect_control_archive(archive)?;
     if &inspected != expected {

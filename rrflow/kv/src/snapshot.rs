@@ -4,13 +4,15 @@ use crate::{Error, Result, StorageEngine};
 use rrflow_tx::{Durability, StorageTransaction, TransactionCommit, TransactionRollback};
 use std::sync::Mutex;
 
-pub(crate) struct SnapshotStore<'a> {
+/// A read-only view of a store at the moment of capture, for a backup that
+/// must read one consistent state while the store keeps accepting writes.
+pub struct SnapshotStore<'a> {
     transaction: Mutex<Box<dyn StorageTransaction<crate::Error> + 'a>>,
     sequence: u64,
 }
 
 impl<'a> SnapshotStore<'a> {
-    pub(crate) fn capture(source: &'a impl StorageEngine) -> Result<Self> {
+    pub fn capture(source: &'a impl StorageEngine) -> Result<Self> {
         let transaction = source.begin_transaction()?;
         let sequence = transaction.snapshot_sequence();
         Ok(Self {

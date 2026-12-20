@@ -14,8 +14,6 @@ pub use address::{AddressedEngine, StoreAddress};
 #[cfg(feature = "crash-test")]
 #[doc(hidden)]
 pub use rrflow_lsm::crash_test;
-mod archive;
-mod backup;
 mod control;
 mod engine;
 mod error;
@@ -32,9 +30,12 @@ mod object;
 mod outcome;
 mod projection;
 mod repository;
+mod restore;
 pub use hot::{StorageInspectionCursor, StorageInspectionPage};
+pub use restore::{control_journal_key_prefix, RestoreTarget};
 mod s3;
 mod snapshot;
+pub use snapshot::SnapshotStore;
 pub mod value_order;
 pub mod value_pattern;
 mod writer;
@@ -52,26 +53,7 @@ pub use access::{
     INDEX_COMMIT_BINDING_CONTRACT_VERSION, INDEX_SOURCE_DELTA_CONTRACT_VERSION,
     RUNTIME_VERSIONED_READ_CONTRACT_VERSION, VECTOR_SOURCE_DELTA_CONTRACT_VERSION,
 };
-pub use archive::{
-    control_family_covers, control_family_of, export_logical_archive,
-    export_logical_archive_with_progress, inspect_control_archive, inspect_logical_archive,
-    read_control_archive, restore_logical_archive_to_new_root,
-    restore_logical_archive_to_new_root_with, restore_logical_archive_to_new_root_with_options,
-    restore_logical_archive_to_new_root_with_progress, validate_control_families,
-    ControlArchiveInventory, LogicalArchiveCheckpoint, LogicalArchiveInventory,
-    LogicalArchiveOperation, LogicalArchiveProgress, LogicalRestoreReport, CONTROL_ARCHIVE_VERSION,
-    LOGICAL_ARCHIVE_VERSION,
-};
-pub use backup::{
-    control_restore_progress, create_application_backup, create_logical_backup,
-    load_backup_catalogue, prune_backup_catalogue, restore_catalogued_backup,
-    restore_catalogued_backup_with_options, verify_backup_catalogue,
-    verify_restored_backup_objects, verify_restored_backup_objects_with_options, BackupCatalogue,
-    BackupCoverage, BackupEntry, BackupPruneOutcome, BackupPrunePlan, BackupPruneReceipt,
-    CatalogueManifestInventory, ControlRestoreProgress, ObjectPayloadManifestInventory,
-    BACKUP_CATALOGUE_VERSION, CONTROL_RESTORE_PROGRESS_FORMAT, MAX_BACKUP_PRUNE_RECEIPTS,
-};
-pub use control::{ControlJournalEntry, ControlTransition};
+pub use control::{validate_control_key, ControlJournalEntry, ControlTransition};
 pub use engine::{
     PhysicalStoreEvidence, StorageEngine, StorageProfile, LOGICAL_ONLY_EVIDENCE,
     RRFLOW_KV_COUNTER_EVIDENCE,

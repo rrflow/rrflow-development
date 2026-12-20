@@ -1,7 +1,7 @@
 //! Capturing, retaining, validating and restoring catalogue manifests.
 
 use super::*;
-use crate::Repositories;
+use rrflow_kv::Repositories;
 
 #[derive(Default)]
 pub(super) struct CatalogueCapture {
@@ -10,7 +10,7 @@ pub(super) struct CatalogueCapture {
 }
 
 impl CatalogueCapture {
-    pub(super) fn observe(&mut self, entry: crate::ControlJournalEntry) -> Result<()> {
+    pub(super) fn observe(&mut self, entry: rrflow_kv::ControlJournalEntry) -> Result<()> {
         let Some(scope) = catalogue_scope(&entry.key)? else {
             return Ok(());
         };
@@ -233,7 +233,7 @@ pub(super) fn validate_catalogue_manifest(manifest: &CatalogueManifest) -> Resul
 pub(super) fn restore_catalogues(
     manifest: &CatalogueManifest,
     staging_root: &AnchoredPath,
-    options: crate::DatabaseOptions,
+    options: rrflow_kv::DatabaseOptions,
 ) -> Result<()> {
     validate_catalogue_manifest(manifest)?;
     let engine = RrflowKvStore::open_existing_anchored(staging_root, options)?;
@@ -309,7 +309,7 @@ pub(super) fn restore_catalogues(
 pub(super) fn verify_restored_catalogues(
     manifest: &CatalogueManifest,
     restored_root: &AnchoredPath,
-    options: crate::DatabaseOptions,
+    options: rrflow_kv::DatabaseOptions,
 ) -> Result<()> {
     let engine = RrflowKvStore::open_existing_anchored(restored_root, options)?;
     for record in &manifest.records {

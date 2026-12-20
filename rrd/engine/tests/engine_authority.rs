@@ -730,7 +730,7 @@ fn engram_recovery_prune_and_restore_are_one_fenced_engine_workflow() {
             .unwrap();
         }
     }
-    let before = rrflow_kv::verify_backup_catalogue(&catalogue_root).unwrap();
+    let before = rrflow_db::verify_backup_catalogue(&catalogue_root).unwrap();
     assert_eq!(before.backups.len(), 2);
     assert!(
         !state_root.join("backups").exists(),
@@ -768,7 +768,7 @@ fn engram_recovery_prune_and_restore_are_one_fenced_engine_workflow() {
         Some(4_000)
     );
     assert!(pruned.recovery.prune_intents.is_empty());
-    let physical = rrflow_kv::verify_backup_catalogue(&catalogue_root).unwrap();
+    let physical = rrflow_db::verify_backup_catalogue(&catalogue_root).unwrap();
     assert_eq!(physical.backups.len(), 1);
     assert_eq!(physical.backups[0].backup_id, second_id);
     let prune_replay = RrdEngine::prune_engram_backups_store(
@@ -886,7 +886,7 @@ fn engram_recovery_prune_and_restore_are_one_fenced_engine_workflow() {
     assert!(restore_replay.idempotent_replay);
 
     let gap_target = restores_root.join("restore-gap");
-    rrflow_kv::restore_catalogued_backup(&catalogue_root, &second_id, &gap_target, 4_250).unwrap();
+    rrflow_db::restore_catalogued_backup(&catalogue_root, &second_id, &gap_target, 4_250).unwrap();
     let recovered_gap = RrdEngine::restore_engram_backup_store(
         &database,
         canonical("engram-control-instance"),

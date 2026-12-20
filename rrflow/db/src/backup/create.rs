@@ -1,7 +1,7 @@
 //! Creating logical and application-complete backups.
 
 use super::*;
-use crate::Repositories;
+use rrflow_kv::Repositories;
 
 /// Creates or reuses a content-addressed archive and atomically adds its
 /// coverage record to the catalogue.
@@ -110,7 +110,7 @@ pub fn create_application_backup<E: StorageEngine, O: ImmutableObjectStore>(
     created_at: u64,
     control_families: &[String],
 ) -> Result<BackupEntry> {
-    let snapshot = crate::snapshot::SnapshotStore::capture(engine)?;
+    let snapshot = rrflow_kv::SnapshotStore::capture(engine)?;
     let engine = &snapshot;
     let catalogue_root = &catalogue_root.anchor().map_err(backup_io)?;
     validate_label(label)?;

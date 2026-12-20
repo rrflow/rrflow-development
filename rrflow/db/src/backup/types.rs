@@ -1,7 +1,7 @@
 //! Backup catalogue, entry, manifest, prune and restore-progress types and limits.
 
 use super::*;
-use crate::Repositories;
+use rrflow_kv::Repositories;
 
 /// Version 2 adds the control-journal archive: an application-complete backup
 /// carries the engram's control state (installed record, configuration,
@@ -40,13 +40,13 @@ impl ControlJournalPages {
         &mut self,
         engine: &impl StorageEngine,
         after: u64,
-    ) -> Result<Vec<crate::ControlJournalEntry>> {
+    ) -> Result<Vec<rrflow_kv::ControlJournalEntry>> {
         loop {
             match engine.control().journal_since(after, self.limit) {
                 Err(Error::ProjectedReadLimit {
                     resource:
-                        crate::ProjectedReadResource::OutputBufferBytes
-                        | crate::ProjectedReadResource::BatchAllocatedBytes,
+                        rrflow_kv::ProjectedReadResource::OutputBufferBytes
+                        | rrflow_kv::ProjectedReadResource::BatchAllocatedBytes,
                     ..
                 }) if self.limit > 1 => self.limit /= 2,
                 result => return result,

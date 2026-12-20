@@ -213,8 +213,8 @@ fn a_restored_root_carries_the_installed_control_state() {
         .unwrap();
     assert!(backup.backup.application_complete);
     let families = super::super::super::backup::installed_control_families(&engram.instance);
-    rrflow_kv::validate_control_families(&families).unwrap();
-    let catalogue = rrflow_kv::load_backup_catalogue(
+    rrflow_db::validate_control_families(&families).unwrap();
+    let catalogue = rrflow_db::load_backup_catalogue(
         &engram
             .project_path
             .join(".rrflow/rrd/backups")
@@ -223,14 +223,14 @@ fn a_restored_root_carries_the_installed_control_state() {
     .unwrap();
     assert_eq!(
         catalogue.format_version,
-        rrflow_kv::BACKUP_CATALOGUE_VERSION
+        rrflow_db::BACKUP_CATALOGUE_VERSION
     );
     let entry = catalogue
         .backups
         .iter()
         .find(|entry| entry.backup_id == backup.backup.backup_sha256)
         .unwrap();
-    assert_eq!(entry.installed_control, rrflow_kv::BackupCoverage::Included);
+    assert_eq!(entry.installed_control, rrflow_db::BackupCoverage::Included);
     let archive = entry.control_archive.as_ref().unwrap();
     assert_eq!(archive.families, families);
     assert!(
@@ -289,13 +289,13 @@ fn a_restored_root_carries_the_installed_control_state() {
     let source_entries = control_journal(&active)
         .into_iter()
         .filter(|entry| entry.sequence <= archive.source_control_sequence)
-        .filter(|entry| rrflow_kv::control_family_of(&families, &entry.key).is_some())
+        .filter(|entry| rrflow_db::control_family_of(&families, &entry.key).is_some())
         .collect::<Vec<_>>();
     assert_eq!(source_entries.len() as u64, archive.entry_count);
     let restored_entries = control_journal(&restored);
     let replayed = restored_entries
         .iter()
-        .filter(|entry| rrflow_kv::control_family_of(&families, &entry.key).is_some())
+        .filter(|entry| rrflow_db::control_family_of(&families, &entry.key).is_some())
         .collect::<Vec<_>>();
     assert_eq!(replayed.len(), source_entries.len());
     for (restored_entry, source_entry) in replayed.iter().zip(&source_entries) {
@@ -327,7 +327,7 @@ fn a_restored_root_carries_the_installed_control_state() {
     );
     let foreign = restored_entries
         .iter()
-        .filter(|entry| rrflow_kv::control_family_of(&families, &entry.key).is_none())
+        .filter(|entry| rrflow_db::control_family_of(&families, &entry.key).is_none())
         .map(|entry| entry.key.as_str())
         .collect::<Vec<_>>();
     assert!(
@@ -369,7 +369,7 @@ fn a_restored_root_carries_the_installed_control_state() {
             .unwrap(),
         "the restored root has a security authority"
     );
-    let progress = rrflow_kv::control_restore_progress(&restored)
+    let progress = rrflow_db::control_restore_progress(&restored)
         .unwrap()
         .unwrap();
     assert!(progress.complete);

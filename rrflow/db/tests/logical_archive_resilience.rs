@@ -7,11 +7,12 @@ use rrflow_core::{
     VectorCollectionAddress, VectorNormalization, VectorValue,
 };
 use rrflow_db::DataRuntime;
-use rrflow_kv::{
+use rrflow_db::{
     export_logical_archive, export_logical_archive_with_progress, inspect_logical_archive,
-    restore_logical_archive_to_new_root, restore_logical_archive_to_new_root_with_progress, Error,
-    LocalObjectStore, LogicalArchiveCheckpoint, Repositories, RrflowKvStore,
+    restore_logical_archive_to_new_root, restore_logical_archive_to_new_root_with_progress,
+    LogicalArchiveCheckpoint,
 };
+use rrflow_kv::{Error, LocalObjectStore, Repositories, RrflowKvStore};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::OpenOptions;
 use std::io::{Seek, SeekFrom, Write};
@@ -467,7 +468,7 @@ fn all_family_round_trip(configured: bool) {
     let target = root.path().join("restored");
     export_logical_archive(runtime.engine(), &archive).unwrap();
     if configured {
-        rrflow_kv::restore_logical_archive_to_new_root_with_options(
+        rrflow_db::restore_logical_archive_to_new_root_with_options(
             &archive,
             &target,
             100,
@@ -750,7 +751,7 @@ fn configured_restore_rejection_retains_acknowledged_prefix_and_resumes_exactly(
             mutable_limits: limits,
             ..Default::default()
         };
-        let error = rrflow_kv::restore_logical_archive_to_new_root_with_options(
+        let error = rrflow_db::restore_logical_archive_to_new_root_with_options(
             &archive,
             &target,
             100,
@@ -788,7 +789,7 @@ fn configured_restore_rejection_retains_acknowledged_prefix_and_resumes_exactly(
             },
             ..Default::default()
         };
-        let restored = rrflow_kv::restore_logical_archive_to_new_root_with_options(
+        let restored = rrflow_db::restore_logical_archive_to_new_root_with_options(
             &archive,
             &target,
             101,
@@ -848,7 +849,7 @@ fn configured_restore_checks_population_reopen_before_publication() {
         },
         ..Default::default()
     };
-    let error = rrflow_kv::restore_logical_archive_to_new_root_with_options(
+    let error = rrflow_db::restore_logical_archive_to_new_root_with_options(
         &archive,
         &target,
         100,
@@ -864,7 +865,7 @@ fn configured_restore_checks_population_reopen_before_publication() {
         &inventory.archive_sha256[..16]
     ));
     let files = restore_file_bytes(&staging);
-    let error = rrflow_kv::restore_logical_archive_to_new_root_with_options(
+    let error = rrflow_db::restore_logical_archive_to_new_root_with_options(
         &archive,
         &target,
         101,
@@ -883,7 +884,7 @@ fn configured_restore_checks_population_reopen_before_publication() {
         },
         ..Default::default()
     };
-    let report = rrflow_kv::restore_logical_archive_to_new_root_with_options(
+    let report = rrflow_db::restore_logical_archive_to_new_root_with_options(
         &archive,
         &target,
         102,
