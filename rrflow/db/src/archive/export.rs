@@ -7,9 +7,9 @@ use super::receipt::{
     export_paths, load_receipt, remove_export_artifacts, remove_receipt, write_receipt,
     ExportReceipt,
 };
-use crate::filesystem::AnchorInput;
-use crate::{Error, Repositories, Result, StorageEngine};
 use rrflow_core::{AuditEnvelope, Claim, RuntimeChange, RuntimeCommit, RuntimeMutation};
+use rrflow_kv::filesystem::AnchorInput;
+use rrflow_kv::{Error, Repositories, Result, StorageEngine};
 use std::collections::VecDeque;
 
 const PAGE_SIZE: usize = 1_024;
@@ -589,8 +589,8 @@ fn archive_io(error: std::io::Error) -> Error {
 #[cfg(test)]
 mod checkpoint_tests {
     use super::*;
-    use crate::{Repositories, RrflowKvStore};
     use rrflow_core::{Predicate, Producer, ScopeId, Subject};
+    use rrflow_kv::{Repositories, RrflowKvStore};
     use std::path::Path;
 
     fn source(path: &Path, actions: u64, value_bytes: usize) -> RrflowKvStore {

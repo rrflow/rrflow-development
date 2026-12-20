@@ -31,7 +31,7 @@ folder directly under the crate's `src/`.
       - subjects: `error`, `mx/`, `transaction`, `write_set/`
     - `rrflow/kv` (rrflow-kv): rrflowKV: the versioned, embedded, ACID key-value store over rrflowLSM and rrflowMX.
       - uses: `rrflow-core`, `rrflow-lsm`, `rrflow-mx`, `rrflow-tx`
-      - subjects: `access/`, `address/`, `archive/`, `backup/`, `bin/`, `control`, `engine`, `error`, `fjall_baseline`, `footprint`, `gc`, `hot/`, `invocation`, `key_codec/`, `keyspaces/`, `lexical`, `object/`, `outcome`, `projection`, `repository/`, `s3/`, `snapshot`, `value_order`, `value_pattern`, `writer`
+      - subjects: `access/`, `address/`, `bin/`, `control`, `engine`, `error`, `fjall_baseline`, `footprint`, `gc`, `hot/`, `invocation`, `key_codec/`, `keyspaces/`, `lexical`, `object/`, `outcome`, `projection`, `repository/`, `restore`, `s3/`, `snapshot`, `value_order`, `value_pattern`, `writer`
     - `rrflow/vector` (rrflow-vector): Exact vector oracle, immutable projections, HNSW, and search planner for RRD.
       - uses: `rrflow-core`, `rrflow-kv`
       - subjects: `accelerator`, `catalog/`, `collection/`, `compact/`, `contract`, `cost`, `exact`, `filter`, `hnsw/`, `plan`, `qjl`, `quantization`, `quantization_catalog`, `quantized_segment/`, `runtime/`, `segment`, `source`, `turbo_segment/`, `turboquant/`
@@ -42,8 +42,8 @@ folder directly under the crate's `src/`.
       - uses: `rrflow-core`, `rrflow-kv`, `rrflow-lsm`
       - subjects: `artifact_trace`, `artifact_transfer/`, `authority/`, `bin/`, `contract/`, `node_runtime/`, `openraft_adapter/`, `sim`, `telemetry`, `transport/`
     - `rrflow/db` (rrflow-db): rrflowDB: the coordinator over the stores. One commit makes a record and the immutable objects it names visible together.
-      - uses: `rrflow-core`, `rrflow-kv`
-      - subjects: `coordinator`
+      - uses: `rrflow-core`, `rrflow-kv`, `rrflow-tx`
+      - subjects: `archive/`, `backup/`, `coordinator`
     - `rrflow/ds-operator` (rrflow-ds-operator): Kubernetes CRD and reconciliation controller for secured RRD instances.
       - uses: `rrd-contract`, `rrflow-core`
       - subjects: `bin/`, `controller`, `resources`, `spec`, `validation`
@@ -156,6 +156,7 @@ flowchart BT
   rrflow_db[rrflow-db]
   rrflow_db --> rrflow_core
   rrflow_db --> rrflow_kv
+  rrflow_db --> rrflow_tx
   rrd_contract[rrd-contract]
   rrflow_ds_operator[rrflow-ds-operator]
   rrflow_ds_operator --> rrd_contract

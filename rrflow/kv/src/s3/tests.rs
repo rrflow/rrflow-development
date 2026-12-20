@@ -1,6 +1,5 @@
 use super::*;
-use crate::{export_logical_archive, LocalObjectStore};
-use rrflow_mx::RrflowMxStore;
+use crate::LocalObjectStore;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use tempfile::tempdir;
@@ -330,11 +329,18 @@ fn local_and_s3_compatible_adapters_have_identical_content_semantics() {
     );
 }
 
+/// A file streamed from disk, as a logical archive is, takes the same
+/// authenticated, resumable path as an object held in memory. The archive
+/// itself is rrflowDB's; any file's bytes exercise the path.
 #[test]
-fn logical_archive_uses_the_same_authenticated_resumable_object_path() {
+fn a_file_streamed_from_disk_uses_the_same_authenticated_resumable_object_path() {
     let temporary = tempdir().unwrap();
-    let archive = temporary.path().join("empty.rrd-archive");
-    export_logical_archive(&RrflowMxStore::new(), &archive).unwrap();
+    let archive = temporary.path().join("payload.rrd-archive");
+    std::fs::write(
+        &archive,
+        (0..4096u32).flat_map(u32::to_be_bytes).collect::<Vec<u8>>(),
+    )
+    .unwrap();
     let bytes = std::fs::read(&archive).unwrap();
     let sha256 = digest::sha256_hex(&bytes);
     let remote = S3CompatibleObjectStore::new(MemoryS3Client::default(), "s3:archive").unwrap();

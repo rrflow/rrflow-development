@@ -34,6 +34,7 @@ rrflow-ql = { workspace = true }
 tempfile = "3"
 rrflow-core = { workspace = true }
 rrflow-kv = { workspace = true }
+rrflow-db = { workspace = true }
 rrflow-security = { workspace = true }
 rrflow-engram = { workspace = true }
 

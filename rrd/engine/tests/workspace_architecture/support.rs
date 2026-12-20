@@ -435,7 +435,12 @@ pub(super) fn collect_authority_package_tree(
     violations: &mut Vec<PathBuf>,
 ) {
     if directory.join("Cargo.toml").is_file() {
-        if directory.ends_with("rrd/engine") || directory.ends_with("rrflow/kv") {
+        // rrflowDB restores an archive or a backup into a staging root it
+        // opens; that code was rrflowKV's until 2026-12-20.
+        if directory.ends_with("rrd/engine")
+            || directory.ends_with("rrflow/kv")
+            || directory.ends_with("rrflow/db")
+        {
             return;
         }
         let source = directory.join("src");

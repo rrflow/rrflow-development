@@ -16,10 +16,10 @@ use super::format::{
     archive_io, archive_read_error, hex, read_hashed, read_u16_hashed, read_u64_hashed,
     read_u64_raw,
 };
-use crate::control::{validate_control_key, ControlJournalEntry};
-use crate::filesystem::{AnchorInput, AnchoredPath, OpenOptions};
-use crate::{Error, Result};
 use rrflow_core::digest::Sha256;
+use rrflow_kv::filesystem::{AnchorInput, AnchoredPath, OpenOptions};
+use rrflow_kv::{validate_control_key, ControlJournalEntry};
+use rrflow_kv::{Error, Result};
 use serde::{Deserialize, Serialize};
 use std::fs::File;
 use std::io::{Read, Write};
@@ -483,7 +483,7 @@ pub fn read_control_archive(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::control::ControlTransition;
+    use rrflow_kv::ControlTransition;
 
     fn entry(sequence: u64, key: &str, replacement: Option<&[u8]>) -> ControlJournalEntry {
         ControlJournalEntry::committed(

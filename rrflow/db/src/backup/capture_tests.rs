@@ -1,6 +1,6 @@
 use super::*;
-use crate::Repositories;
-use rrflow_tx::{StorageTransaction, TransactionCommit, TransactionRollback};
+use rrflow_kv::Repositories;
+use rrflow_tx::{Durability, StorageTransaction, TransactionCommit, TransactionRollback};
 use std::sync::atomic::AtomicUsize;
 
 struct Counted<'a> {
@@ -8,10 +8,10 @@ struct Counted<'a> {
     journal_rows: AtomicUsize,
 }
 struct CountedRead<'a> {
-    inner: Box<dyn StorageTransaction<crate::Error> + 'a>,
+    inner: Box<dyn StorageTransaction<rrflow_kv::Error> + 'a>,
     rows: &'a AtomicUsize,
 }
-impl StorageTransaction<crate::Error> for CountedRead<'_> {
+impl StorageTransaction<rrflow_kv::Error> for CountedRead<'_> {
     fn snapshot_sequence(&self) -> u64 {
         self.inner.snapshot_sequence()
     }
@@ -20,7 +20,7 @@ impl StorageTransaction<crate::Error> for CountedRead<'_> {
     }
     fn scan(&self, start: &[u8], end: &[u8], limit: usize) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
         let rows = self.inner.scan(start, end, limit)?;
-        let prefix = checked_key(keyspaces::META, &keyspaces::control_journal_prefix())?;
+        let prefix = rrflow_kv::control_journal_key_prefix()?;
         self.rows.fetch_add(
             rows.iter()
                 .filter(|(key, _)| key.starts_with(&prefix))
@@ -66,7 +66,7 @@ impl StorageTransaction<crate::Error> for CountedRead<'_> {
     }
 }
 impl StorageEngine for Counted<'_> {
-    fn begin_transaction(&self) -> Result<Box<dyn StorageTransaction<crate::Error> + '_>> {
+    fn begin_transaction(&self) -> Result<Box<dyn StorageTransaction<rrflow_kv::Error> + '_>> {
         Ok(Box::new(CountedRead {
             inner: self.inner.begin_transaction()?,
             rows: &self.journal_rows,

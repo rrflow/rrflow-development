@@ -1,5 +1,5 @@
 use super::*;
-use crate::Repositories;
+use rrflow_kv::Repositories;
 use std::fs;
 
 #[test]

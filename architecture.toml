@@ -122,11 +122,11 @@ uses = ["rrflow-core", "rrflow-kv", "rrflow-lsm"]
 pending = ["rrflow-lsm"]
 
 # rrflowDB: the coordinator over the stores (owner's table: uses all of the above). Returned as a
-# crate on 2026-12-20 with the one thing that uses only the stores' public surface: a record and
-# the immutable objects it names made visible by one commit. Its tests drive rrflowDS's transfer.
+# crate on 2026-12-20. Holds the storage coordinator (a record and the immutable objects it names
+# made visible by one commit), logical archives and backups. Its tests drive rrflowDS's transfer.
 [[crate]]
 name = "rrflow-db"
-uses = ["rrflow-core", "rrflow-kv"]
+uses = ["rrflow-core", "rrflow-kv", "rrflow-tx"]
 
 # The daemon (RRD): wire contract first, because product crates name its types.
 [[crate]]

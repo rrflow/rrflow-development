@@ -80,7 +80,7 @@ pub(super) fn write_catalogue(root: &AnchoredPath, catalogue: BackupCatalogue) -
     let id = BACKUP_TEMP_ID.fetch_add(1, Ordering::Relaxed);
     let temporary = root.join(format!(".catalogue-{}-{id}.tmp", std::process::id()));
     let path = root.join(CATALOGUE_FILE);
-    crate::filesystem::persist_rename(&temporary, &path, &bytes).map_err(backup_io)
+    rrflow_kv::filesystem::persist_rename(&temporary, &path, &bytes).map_err(backup_io)
 }
 
 pub(super) fn payload_digest(payload: &CataloguePayload) -> Result<String> {

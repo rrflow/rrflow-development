@@ -4,9 +4,9 @@ use super::format::{
     LogicalArchiveProgress, LogicalRestoreReport, PrefixInventory,
 };
 use super::receipt::{load_receipt, remove_receipt, restore_paths, write_receipt, RestoreReceipt};
-use crate::filesystem::{AnchorInput, AnchoredPath};
-use crate::{Error, Repositories, Result, RrflowKvStore, StorageEngine};
 use rrflow_core::{RuntimeCommitOutcome, RuntimeMutation};
+use rrflow_kv::filesystem::{AnchorInput, AnchoredPath};
+use rrflow_kv::{Error, Repositories, Result, RrflowKvStore, StorageEngine};
 
 pub fn restore_logical_archive_to_new_root(
     archive: &(impl AnchorInput + ?Sized),
@@ -46,7 +46,7 @@ pub fn restore_logical_archive_to_new_root_with_progress(
         archive,
         target,
         at,
-        crate::DatabaseOptions::default(),
+        rrflow_kv::DatabaseOptions::default(),
         populate_staging,
         progress,
     )
@@ -59,7 +59,7 @@ pub fn restore_logical_archive_to_new_root_with_options(
     archive: &(impl AnchorInput + ?Sized),
     target: &(impl AnchorInput + ?Sized),
     at: u64,
-    options: crate::DatabaseOptions,
+    options: rrflow_kv::DatabaseOptions,
     populate_staging: impl FnOnce(&AnchoredPath) -> Result<()>,
     mut progress: impl FnMut(&LogicalArchiveProgress) -> Result<()>,
 ) -> Result<LogicalRestoreReport> {
@@ -120,7 +120,9 @@ pub fn restore_logical_archive_to_new_root_with_options(
                 engine.claims().append_batch(std::slice::from_ref(claim))?;
             }
             ArchiveAction::RuntimeCommit { commit, audit } => {
-                let outcome = engine.restore_runtime_commit(commit, audit)?;
+                let outcome = engine
+                    .restore_target()
+                    .replay_runtime_commit(commit, audit)?;
                 if outcome.commit_id != commit.digest() {
                     return Err(Error::Archive(
                         "restored runtime commit identity diverged".into(),

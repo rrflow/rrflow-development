@@ -12,7 +12,7 @@ pub(super) fn one_engine_authority_owns_every_product_storage_opening() {
     violations.sort();
     assert!(
         violations.is_empty(),
-        "production code outside rrd-engine/rrflow-kv must not open physical storage or revive a second embedded handle: {violations:#?}"
+        "production code outside rrd-engine, rrflow-kv and rrflow-db must not open physical storage or revive a second embedded handle: {violations:#?}"
     );
 
     let engine_library = fs::read_to_string(

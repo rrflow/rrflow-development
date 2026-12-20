@@ -169,19 +169,19 @@
       "operation": "public change-feed page at a caller-supplied cursor"
     },
     {
-      "path": "rrflow/kv/src/backup/retention.rs",
+      "path": "rrflow/db/src/backup/retention.rs",
       "kind": "unstamped_causal_log_page",
       "count": 1,
       "operation": "explicit backup object-reference scan to the backup watermark"
     },
     {
-      "path": "rrflow/kv/src/archive/export.rs",
+      "path": "rrflow/db/src/archive/export.rs",
       "kind": "unstamped_causal_log_page",
       "count": 1,
       "operation": "explicit logical-archive export paging"
     },
     {
-      "path": "rrflow/kv/src/archive/restore.rs",
+      "path": "rrflow/db/src/archive/restore.rs",
       "kind": "unstamped_causal_log_page",
       "count": 2,
       "operation": "explicit archive-restore commit and watermark verification"
@@ -265,7 +265,7 @@
       "operation": "process-kill durability oracle"
     },
     {
-      "path": "rrflow/kv/tests/logical_archive.rs",
+      "path": "rrflow/db/tests/logical_archive.rs",
       "kind": "unstamped_causal_log_page",
       "count": 2,
       "operation": "archive export and restore log-coordinate oracle"

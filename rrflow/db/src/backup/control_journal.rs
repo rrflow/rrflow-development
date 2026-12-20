@@ -1,7 +1,7 @@
 //! Replaying, verifying and retaining the control journal.
 
 use super::*;
-use crate::Repositories;
+use rrflow_kv::Repositories;
 
 /// Applies the archived entries after the recorded progress. `stop_after`
 /// ends the replay early without the completion marker; it exists so a test
@@ -44,18 +44,9 @@ pub(super) fn replay_control_entries(
         if ordinal <= resume_after || stop_after.is_some_and(|stop| ordinal > stop) {
             return Ok(());
         }
-        let mut transaction = engine.begin_transaction()?;
-        let record_key = keyspaces::control_record_key(&entry.key);
-        let current = get(&*transaction, keyspaces::META, &record_key)?;
-        if current.as_deref().map(digest::sha256_hex) != entry.before_sha256 {
-            return Err(Error::Archive(format!(
-                "control-journal replay diverged at source sequence {}: {} does not hold its recorded before-state",
-                entry.sequence, entry.key
-            )));
-        }
         let transition = ControlTransition {
             key: entry.key.clone(),
-            expected: current,
+            expected: None,
             replacement: entry.replacement.clone(),
             at: entry.at,
             actor: entry.actor.clone(),
@@ -63,23 +54,25 @@ pub(super) fn replay_control_entries(
             request_id: entry.request_id.clone(),
             operation_id: entry.operation_id.clone(),
         };
-        let committed =
-            prepare_control_batch(&mut *transaction, std::slice::from_ref(&transition))?;
-        let restored_sequence = committed
-            .first()
-            .map(|entry| entry.sequence)
-            .ok_or_else(|| Error::Archive("control replay committed no entry".into()))?;
-        progress.applied = ordinal;
-        progress.complete = ordinal == expected.entry_count;
-        progress
-            .first_restored_sequence
-            .get_or_insert(restored_sequence);
-        progress.last_restored_sequence = Some(restored_sequence);
-        transaction.put(
-            checked_key(keyspaces::META, &keyspaces::control_restore_progress_key())?,
-            serde_json::to_vec(&progress)?,
+        let applied = engine.restore_target().replay_control_transition(
+            transition,
+            entry.before_sha256.as_deref(),
+            |restored_sequence| {
+                progress.applied = ordinal;
+                progress.complete = ordinal == expected.entry_count;
+                progress
+                    .first_restored_sequence
+                    .get_or_insert(restored_sequence);
+                progress.last_restored_sequence = Some(restored_sequence);
+                Ok(serde_json::to_vec(&progress)?)
+            },
         )?;
-        transaction.commit(Durability::Authoritative)?;
+        if !applied {
+            return Err(Error::Archive(format!(
+                "control-journal replay diverged at source sequence {}: {} does not hold its recorded before-state",
+                entry.sequence, entry.key
+            )));
+        }
         Ok(())
     })?;
     if ordinal != expected.entry_count {
@@ -94,12 +87,9 @@ pub(super) fn replay_control_entries(
         // An empty scope replays nothing; the marker still records that the
         // archive was applied.
         progress.complete = true;
-        let mut transaction = engine.begin_transaction()?;
-        transaction.put(
-            checked_key(keyspaces::META, &keyspaces::control_restore_progress_key())?,
-            serde_json::to_vec(&progress)?,
-        )?;
-        transaction.commit(Durability::Authoritative)?;
+        engine
+            .restore_target()
+            .put_control_progress(serde_json::to_vec(&progress)?)?;
     }
     Ok(())
 }
@@ -112,7 +102,7 @@ pub(super) fn verify_restored_control_journal(
     archive: &AnchoredPath,
     expected: &ControlArchiveInventory,
     restored_root: &AnchoredPath,
-    options: crate::DatabaseOptions,
+    options: rrflow_kv::DatabaseOptions,
 ) -> Result<()> {
     let engine = RrflowKvStore::open_existing_anchored(restored_root, options)?;
     let progress = control_restore_progress(&engine)?.ok_or_else(|| {

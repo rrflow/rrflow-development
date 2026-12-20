@@ -9,10 +9,11 @@ description = "rrflowDB: the coordinator over the stores. One commit makes a rec
 [dependencies]
 rrflow-core = { workspace = true }
 rrflow-kv = { workspace = true }
+rrflow-tx = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
 
 [dev-dependencies]
 rrflow-ds = { workspace = true, features = ["object-transfer"] }
 rrflow-mx = { workspace = true }
-serde = { workspace = true }
-serde_json = { workspace = true }
 tempfile = "3"

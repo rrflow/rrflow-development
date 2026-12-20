@@ -95,7 +95,10 @@ pub struct ControlJournalEntry {
 }
 
 impl ControlJournalEntry {
-    pub(crate) fn committed(
+    /// The journal entry a committed transition has: its fields and the
+    /// digest that chains it to the entry before. Building one writes
+    /// nothing; the store checks the chain of whatever it is given to replay.
+    pub fn committed(
         sequence: u64,
         transition: &ControlTransition,
         previous_digest: Option<String>,
@@ -179,7 +182,8 @@ pub(crate) fn verify_control_page(
     Ok(())
 }
 
-pub(crate) fn validate_control_key(key: &str) -> Result<()> {
+/// Whether `key` may name a control record: under `server/state/`, bounded and plain.
+pub fn validate_control_key(key: &str) -> Result<()> {
     if !key.starts_with("server/state/")
         || key.len() > 256
         || !key.bytes().all(|byte| {

@@ -4,13 +4,13 @@ use rrflow_core::{
     RuntimeSchemaRegistry, RuntimeTableSchema, RuntimeType, ScopeId, Subject,
 };
 use rrflow_db::DataRuntime;
-use rrflow_kv::{
+use rrflow_db::{
     control_restore_progress, create_application_backup, create_logical_backup,
     load_backup_catalogue, prune_backup_catalogue, restore_catalogued_backup,
     verify_backup_catalogue, verify_restored_backup_objects, BackupCoverage, BackupPrunePlan,
-    ControlTransition, LocalObjectStore, Repositories, RrflowKvStore, StorageEngine,
     BACKUP_CATALOGUE_VERSION,
 };
+use rrflow_kv::{ControlTransition, LocalObjectStore, Repositories, RrflowKvStore, StorageEngine};
 use std::fs::OpenOptions;
 use std::io::{Seek, SeekFrom, Write};
 
@@ -92,7 +92,7 @@ fn application_backup_pages_fit_configured_bytes_through_restore_and_reopen() {
             vec![entry.clone()]
         );
         let restored = root.path().join(format!("restored-{cut}"));
-        rrflow_kv::restore_catalogued_backup_with_options(
+        rrflow_db::restore_catalogued_backup_with_options(
             &catalogue,
             &entry.backup_id,
             &restored,
@@ -100,7 +100,7 @@ fn application_backup_pages_fit_configured_bytes_through_restore_and_reopen() {
             options,
         )
         .unwrap();
-        rrflow_kv::verify_restored_backup_objects_with_options(
+        rrflow_db::verify_restored_backup_objects_with_options(
             &catalogue,
             &entry.backup_id,
             &restored,
@@ -195,7 +195,7 @@ fn indivisible_backup_entry_is_denied_without_publication_and_can_resume() {
     .unwrap();
     assert_eq!(entry.control_archive.as_ref().unwrap().entry_count, 1);
     let target = root.path().join("restored");
-    assert!(rrflow_kv::restore_catalogued_backup_with_options(
+    assert!(rrflow_db::restore_catalogued_backup_with_options(
         &catalogue,
         &entry.backup_id,
         &target,
@@ -280,7 +280,7 @@ fn configured_logical_backup_rejects_before_publication_and_resumes() {
         ..Default::default()
     };
     assert!(matches!(
-        rrflow_kv::restore_catalogued_backup_with_options(
+        rrflow_db::restore_catalogued_backup_with_options(
             &catalogue_root,
             &entry.backup_id,
             &target,
@@ -298,7 +298,7 @@ fn configured_logical_backup_rejects_before_publication_and_resumes() {
         },
         ..Default::default()
     };
-    let restored = rrflow_kv::restore_catalogued_backup_with_options(
+    let restored = rrflow_db::restore_catalogued_backup_with_options(
         &catalogue_root,
         &entry.backup_id,
         &target,
@@ -698,7 +698,7 @@ fn application_closure(configured: bool) {
             },
             ..Default::default()
         };
-        let error = rrflow_kv::restore_catalogued_backup_with_options(
+        let error = rrflow_db::restore_catalogued_backup_with_options(
             &catalogue_root,
             &entry.backup_id,
             &target,
@@ -740,7 +740,7 @@ fn application_closure(configured: bool) {
             },
             ..Default::default()
         };
-        let report = rrflow_kv::restore_catalogued_backup_with_options(
+        let report = rrflow_db::restore_catalogued_backup_with_options(
             &catalogue_root,
             &entry.backup_id,
             &target,
@@ -751,7 +751,7 @@ fn application_closure(configured: bool) {
         assert!(report.resumed && report.reopened);
         assert!(!staging.exists());
         let before = directory_bytes(&target);
-        let denied = rrflow_kv::verify_restored_backup_objects_with_options(
+        let denied = rrflow_db::verify_restored_backup_objects_with_options(
             &catalogue_root,
             &entry.backup_id,
             &target,
@@ -763,7 +763,7 @@ fn application_closure(configured: bool) {
             "{denied}"
         );
         assert_eq!(directory_bytes(&target), before);
-        rrflow_kv::verify_restored_backup_objects_with_options(
+        rrflow_db::verify_restored_backup_objects_with_options(
             &catalogue_root,
             &entry.backup_id,
             &target,
@@ -973,7 +973,7 @@ fn control_journal_closure(configured: bool) {
             },
             ..Default::default()
         };
-        let error = rrflow_kv::restore_catalogued_backup_with_options(
+        let error = rrflow_db::restore_catalogued_backup_with_options(
             &catalogue_root,
             &entry.backup_id,
             &target,
@@ -1017,7 +1017,7 @@ fn control_journal_closure(configured: bool) {
             },
             ..Default::default()
         };
-        let report = rrflow_kv::restore_catalogued_backup_with_options(
+        let report = rrflow_db::restore_catalogued_backup_with_options(
             &catalogue_root,
             &entry.backup_id,
             &target,
@@ -1029,7 +1029,7 @@ fn control_journal_closure(configured: bool) {
         assert!(!staging.exists());
         let before = directory_bytes(&target);
         assert!(matches!(
-            rrflow_kv::verify_restored_backup_objects_with_options(
+            rrflow_db::verify_restored_backup_objects_with_options(
                 &catalogue_root,
                 &entry.backup_id,
                 &target,
@@ -1039,7 +1039,7 @@ fn control_journal_closure(configured: bool) {
             rrflow_kv::Error::MutableLimit { .. }
         ));
         assert_eq!(directory_bytes(&target), before);
-        rrflow_kv::verify_restored_backup_objects_with_options(
+        rrflow_db::verify_restored_backup_objects_with_options(
             &catalogue_root,
             &entry.backup_id,
             &target,

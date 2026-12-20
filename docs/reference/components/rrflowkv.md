@@ -59,6 +59,8 @@ All of it is exported from `rrflow-kv`.
 
 References, relation endpoints over time, unique values and relation limits are then judged against the head inside the same physical transaction, so a link to something removed since the read is refused. Only what a commit writes is checked, not what it read: two writers that each read what the other writes both commit.
 
+**The doors a restore uses** (2026-12-20). An ordinary writer's transaction is checked against the store. A restore replays what an archive already proved, so it skips that check: `RrflowKvStore::restore_target()` gives a `RestoreTarget` with `replay_runtime_commit`, `replay_control_transition` and the replay's progress record. They are reachable only by asking for that type by name; rrflowDB's archive and backup are its users. `SnapshotStore::capture` gives a read-only view at one moment, for a backup taken while writes continue.
+
 **Several projects in one store.** The two address slots are empty in every key the repositories build. `AddressedEngine` is the same storage port seen from one `StoreAddress`: where a transaction meets the store it writes the namespace into the tenant slot and the project into the scope slot of every key, and takes them out of every key it returns. So:
 
 - one project's keys are one contiguous range of the store, and a scan from a project cannot leave it;

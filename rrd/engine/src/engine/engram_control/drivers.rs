@@ -209,7 +209,7 @@ impl EngineLocalBackupDriver {
                 format!("backup catalogue verification failed: {error}"),
             )
         })?;
-        let entry = rrflow_kv::create_application_backup(
+        let entry = rrflow_db::create_application_backup(
             &engine.storage,
             &engine.objects,
             &catalogue_root,
