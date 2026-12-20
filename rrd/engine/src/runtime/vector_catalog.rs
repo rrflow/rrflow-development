@@ -13,9 +13,10 @@ use rrflow_core::{
     RuntimeSchemaRegistry, RuntimeTableSchema, RuntimeType, RuntimeValue, RuntimeValueType,
     ScopeId, TraceBoundary, TraceDataClass, TraceLink, TraceOutcome, VectorCollectionAddress,
 };
+use rrflow_db::DataRuntimeAccess;
 use rrflow_kv::{
-    DataRuntimeAccess, Error as StoreError, ImmutableObjectStore, RuntimeReadBudget,
-    RuntimeVersionedRead, RuntimeVersionedSource, StorageEngine,
+    Error as StoreError, ImmutableObjectStore, RuntimeReadBudget, RuntimeVersionedRead,
+    RuntimeVersionedSource, StorageEngine,
 };
 use rrflow_vector::{
     QuantizationArtifactCatalogue, QuantizationArtifactEntry, QuantizationArtifactState,

@@ -792,7 +792,7 @@ The owner, the same day:
 | Reconciliation: a new fact supersedes the old one and closes its valid time | **In source, not automatic** | a claim has `supersedes` and `valid_to`, and `rrflow/core/src/claim.rs` builds the retirement and its successor; nothing in the engine calls it when a claim arrives. Three times are kept: valid time, the claim's transaction time and the commit cursor |
 | Synchronising with the commercial version | **Absent** | no operation or protocol between two engines outside the cluster crate's transfer contracts |
 | `AGENTS.md` warp points that resolve in the database | **In source, not reachable** | `MemoryWarp` (`rrflow://<instance>/data/<kind>/<id>`) and `RrdEngine::resolve_memory_warp` exist; only a test calls it, no public operation serves it, and no document in this repository is stored as a record it could point to |
-| `DEFINE BUCKET` | **Absent as a statement** | object stores exist for local disk (`rrflow/kv/src/object/`) and S3-compatible storage (`rrflow/kv/src/s3/`); the S3 one is used by nothing in the engine, the command line or the cluster crate; no memory backend; no statement, query or permission over a bucket in rrflowQL |
+| `DEFINE BUCKET` | **Absent as a statement** | object stores exist for local disk (`rrflow/kv/src/object/`) and S3-compatible storage (`rrflow/kv/src/s3/`); the S3 one is used by nothing in the engine, the command line or the cluster crate; a memory one exists too (`MemoryObjectStore`; this row first said it did not, corrected 2026-12-20); no statement, query or permission over a bucket in rrflowQL |
 | rrflowMX: lock-free concurrent adaptive tree with MVCC | **Not that** | `rrflow/mx/src/store.rs` is one `Mutex` over a `BTreeMap` of versions, 272 lines, used by tests |
 | rrflowKV on rrflowLSM, versioned, single node | Ran | it is the store under everything above; no `rrflowkv://path` address exists |
 | rrflowDS: stateless compute over object storage, many nodes | **Absent** | no crate or name. `rrflow/cx` holds cluster contracts, a simulator and an optional Raft adapter that the default engine does not serve through |
@@ -824,7 +824,7 @@ The boundaries and the layout are the ones the owner already approved: the compo
 | Package of the framework's order | State on 2026-12-20 |
 |---|---|
 | 6. Crates cut to what the table allows | one dependency is left: `rrflow/cx` uses `rrflow/lsm` directly for its own Raft log |
-| 7. `rrflow/db` is what remains | not started: there is no `rrflow/db`; the semantic commit, repositories and snapshots it owns are in `rrflow/kv` |
+| 7. `rrflow/db` is what remains | begun 2026-12-20: `rrflow/db` exists and holds the storage coordinator; the semantic commit, repositories, snapshots, backup and archive are still in `rrflow/kv` |
 | 8. `rrflow/core` reorganized | not started |
 | 9. `rrd/engine`: a folder for each component, tests out of `src`, deep files, config names | not started: six files too deep, eight modules not named `config`, 21 `#[path]` uses |
 | 10. The rules a machine does not enforce | not started |

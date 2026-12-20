@@ -488,7 +488,7 @@ jobs:
           - name: query-retrieval
             packages: "-p rrflow-arrow -p rrflow-ql -p rrflow-vector -p rrflow-inference -p rrflow-attunement -p rrflow-cx"
           - name: engine-authority
-            packages: "-p rrd-contract -p rrflow-ds -p rrd-engine -p rrflow-engram -p rrflow-security"
+            packages: "-p rrd-contract -p rrflow-ds -p rrflow-db -p rrd-engine -p rrflow-engram -p rrflow-security"
           - name: service-protocol
             packages: "-p rrd-server -p rrd-client -p rrflow-mcp -p rrflow-cli"
           - name: product-operations

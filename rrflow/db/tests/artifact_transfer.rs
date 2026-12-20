@@ -1,17 +1,16 @@
-#![cfg(feature = "object-transfer")]
-
 use rrflow_core::{
     DataTransaction, RuntimeCommit, RuntimeLogicalModel, RuntimeMutation, RuntimeProperties,
     RuntimeRecord, RuntimeRecordSchema, RuntimeRef, RuntimeSchemaRegistry, RuntimeTableSchema,
     RuntimeType, ScopeId,
 };
+use rrflow_db::DataRuntime;
 use rrflow_ds::{
     prepare_artifact_transfer, transfer_artifacts, ArtifactTransferOperation,
     ArtifactTransferReceiver, ArtifactTransferRpc, ArtifactTransferRpcResult,
     ArtifactTransferSessionPolicy, NodeId, ReplicaTransferPlan, ShardId, ShardReadStamp,
     ARTIFACT_TRANSFER_CHUNK_MAX_BYTES, CLUSTER_CONTRACT_VERSION,
 };
-use rrflow_kv::{DataRuntime, LocalObjectStore, Repositories};
+use rrflow_kv::{LocalObjectStore, Repositories};
 use rrflow_mx::RrflowMxStore;
 use std::collections::BTreeSet;
 use std::sync::{Arc, Barrier};

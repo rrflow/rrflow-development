@@ -139,7 +139,7 @@ impl RrdEngine {
             &request.collection_id,
             &request.vector_name,
         );
-        let data = rrflow_kv::DataRuntimeRef::new(&self.storage, &self.objects);
+        let data = rrflow_db::DataRuntimeRef::new(&self.storage, &self.objects);
         let mut runtime = crate::reopen_vector_runtime(&data, &scope, candidates.clone())
             .map_err(|error| ServiceError::Vector(error.to_string()))?;
         let index_id = CanonicalId::new(format!(

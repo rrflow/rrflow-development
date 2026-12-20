@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "rrd/contract",
     "rrd/client",
+    "rrflow/db",
     "rrflow/engram",
     "rrflow/security",
     "rrd/engine",
@@ -66,6 +67,7 @@ rrflow-ql = { path = "rrflow/ql" }
 rrflow-security = { path = "rrflow/security" }
 rrd-server = { path = "rrd/server" }
 rrflow-kv = { path = "rrflow/kv" }
+rrflow-db = { path = "rrflow/db" }
 rrflow-vector = { path = "rrflow/vector" }
 rrflow-arrow = { path = "rrflow/arrow" }
 rrflow-cld = { path = "rrflow/cld" }

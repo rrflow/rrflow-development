@@ -8,7 +8,8 @@
 
 The database: where a commit of records, relations, claims, vectors and the rest becomes one atomic set of keys, and where a read is taken at one stamp.
 
-- **Crate:** none on this branch. The crate that was `rrflow/db` moved whole to `rrflow/kv` on 2026-12-08, because nearly all of it was the key-value store. `rrflow-db` returns as the commit coordinator over rrflowKV and rrflowQL.
+- **Crate:** `rrflow/db`, package `rrflow-db`, since 2026-12-20 ([journal](../../evidence/change-journals/repository/rrflow-db-coordinator-20261220.md)). It holds one thing, the storage coordinator (`coordinator.rs`): a record and the immutable objects it names made visible by one commit. The crate that was `rrflow/db` moved whole to `rrflow/kv` on 2026-12-08, because nearly all of it was the key-value store; the rest of what this page describes is still there.
+- **Why backup and archive did not come with it:** they were moved and moved back the same day. Restoring an archive replays commits through `restore_runtime_commit`, which the store keeps private on purpose ("ordinary callers must use the live `StorageEngine` transaction path"); a backup captures through the private `SnapshotStore`; and replaying the control journal writes raw keys. Moving them means the store first offers those three as a deliberate public surface, for example a restore target that only a new, empty root can give.
 - **The crate's own words:** "The semantic storage boundary shared by persistent rrflowKV and volatile rrflowMX. rrflowKV is the only durable implementation. rrflowMX is the non-durable conformance and embedded-memory profile. Both expose the same stamped transactions, temporal claims, snapshots, audit chain, and projection work". (`src/lib.rs`)
 - **The owner's table, 2026-11-26:** "Top-level multimodal coordinator uniting document, graph, relational, BM25, and ANN/TurboQuant engines", depending on "All crates above".
 - **The owner, 2026-11-25:** "a true database port running the ability to create new instances new ports while having it optimzied acid, concurrent writes, dynamically triggers bm25, ANN, turboquant".
@@ -21,7 +22,7 @@ The database: where a commit of records, relations, claims, vectors and the rest
 | | Framework, 1.2 | In the code |
 |---|---|---|
 | Owns | the multimodal coordinator | the semantic commit, the repositories, the key grammar and keyspaces, snapshots, backup and archive, and rrflowKV itself |
-| May use | all the other components | `rrflow-core`, `rrflow-lsm`, `rrflow-mx`, `rrflow-tx` only |
+| May use | all the other components | `rrflow/db` uses `rrflow-core` and `rrflow-kv`; the code still in `rrflow/kv` uses `rrflow-core`, `rrflow-lsm`, `rrflow-mx`, `rrflow-tx` |
 | Used by | the daemon | `rrd-engine`, and also rrflowQL, vector search, rrflowDS, the engram and security crates |
 
 **The layering is upside down against the table.** rrflowDB is meant to sit on top and use everything. Today it sits near the bottom and five crates that should be beneath it depend on it. `architecture.toml` records those as six dependencies pending removal. It also still holds the code that is to become rrflowKV.
