@@ -173,7 +173,7 @@ Other products are not sources of this layout or of code (owner, 2026-11-30, [ow
 | A crate uses exactly the crates its entry lists, all listed above it | hard; six dependencies the table forbids are recorded as `pending` | n/a |
 | Banned folder and module names | hard | **not enforced**; `src/shared/util` holds 37 files |
 | File size (800 source, 1,500 test, 200 entry; 400 TS) | ratchet (`check_code_shape.py`) | ratchet (`check-file-size.mjs`); 43 files listed |
-| No `mod.rs`, no `#[path]` | ratchet | n/a |
+| No `mod.rs`, no `#[path]` | ratchet; no `mod.rs` is left since 2026-12-20, 21 `#[path]` uses are listed | n/a |
 | At most four folders deep | ratchet since 2026-11-28; six files listed | **not enforced** |
 | Tunables in a module named `config` | ratchet since 2026-11-28; eight modules listed | **not enforced** |
 | One `error.rs` per crate | partly: string and boxed errors are counted; the file is not required | n/a |

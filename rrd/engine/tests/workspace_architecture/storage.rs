@@ -643,7 +643,7 @@ pub(super) fn storage_semantics_use_repositories_over_one_transaction_port() {
             "StorageEngine is missing its narrow {required} boundary"
         );
     }
-    let repositories = fs::read_to_string(store_source.join("repository/mod.rs"))
+    let repositories = fs::read_to_string(store_source.join("repository.rs"))
         .expect("rrflow-kv repository source must be readable");
     let repositories_body = repositories
         .split_once("pub trait Repositories: StorageEngine")

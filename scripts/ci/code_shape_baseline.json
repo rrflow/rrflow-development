@@ -26,12 +26,6 @@
    "rrflow/cli": 2,
    "rrflow/lsm": 1
   },
-  "mod_rs": {
-   "lab/systems": 1,
-   "rrd/engine": 4,
-   "rrd/server": 2,
-   "rrflow/kv": 2
-  },
   "path_attribute": {
    "lab/qualification-storage": 6,
    "rrd/contract": 1,

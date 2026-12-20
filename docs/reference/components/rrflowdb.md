@@ -129,6 +129,6 @@ Two records name a file that no longer exists: the PostgreSQL profile and Gate H
 
 ## Read for this page
 
-Read: `lib.rs`, `engine.rs`, `repository/mod.rs`, the runtime repository's commit path and the head of its reads, the keyspace and key grammar modules, the head of every access module and every test file, the capability record in full, the first 150 lines of the PostgreSQL profile, Gate C and Gate H's H-08 rows.
+Read: `lib.rs`, `engine.rs`, `repository.rs`, the runtime repository's commit path and the head of its reads, the keyspace and key grammar modules, the head of every access module and every test file, the capability record in full, the first 150 lines of the PostgreSQL profile, Gate C and Gate H's H-08 rows.
 
 Not read: the bodies of the versioned read, the commit's conflict and constraint modules, the claim, control, function and projection repositories, the archive, backup, object and S3 modules, and test bodies. Nothing was built or run.
