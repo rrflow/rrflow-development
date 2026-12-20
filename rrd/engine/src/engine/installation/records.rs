@@ -204,8 +204,21 @@ pub struct InstallationVerificationReport {
 // Private inspection facts deliberately contain no claimed current-source
 // digest. Opening the engram consumes its verified binding; explicit full
 // inspection additionally observes project inputs and constructs the report.
+/// Whether an inspection requires the executable the installation accepts,
+/// or is the inspection an upgrade makes of another executable.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum BindingCheck {
+    Current,
+    Upgrade,
+}
+
 pub(super) struct InstalledBindingInspection {
     pub(super) profile: DefaultInstallProfile,
+    /// What the installation accepts: what installed it, or its last upgrade.
+    pub(super) accepted: Accepted,
+    /// The executable and profile that made this inspection.
+    pub(super) executable_sha256: String,
+    pub(super) profile_sha256: String,
     pub(super) locator: ProjectLocator,
     pub(super) source_precondition_sha256: String,
     pub(super) runtime_manifest_sha256: String,

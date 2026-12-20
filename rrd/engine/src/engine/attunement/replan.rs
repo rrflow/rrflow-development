@@ -114,7 +114,7 @@ impl RrdEngine {
         let record = self.attunement_installed_record()?;
         let (profile, digest) =
             DefaultInstallProfile::load(record.installation.profile_id.as_str())?;
-        if digest != record.installation.profile_sha256 {
+        if digest != self.bound_profile_sha256(&record)? {
             return Err(ServiceError::ProjectBindingMismatch);
         }
         let root = self

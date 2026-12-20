@@ -41,7 +41,7 @@ pub use engine::{
     ClockTrustLevel, DefaultAttunementPhase, DefaultInstallProfile, DeletedKind, DeletedPath,
     DistributedAuthorityRead, DistributedReadRoute, EndpointCredentials, EngineServingStop,
     EngramAdminAction, EngramAdminResult, EngramBackupReconcileOutcome, EngramReconcileOutcome,
-    FollowOutcome, FollowTick, InstallationPlanningOptions, InstallationPreview,
+    ExecutableBinding, FollowOutcome, FollowTick, InstallationPlanningOptions, InstallationPreview,
     InstallationVerificationCheck, InstallationVerificationReport, InstallationVerificationStatus,
     InstalledEngramRecord, InstalledTailRepairPlan, InstalledTailRepairReceipt,
     InstanceRegistration, InstanceRegistry, InstanceRegistryEntry, InstanceRegistryListing,
@@ -52,11 +52,11 @@ pub use engine::{
     ServiceError, ServiceErrorKind, ServingAttachCandidate, ServingAttachRequest,
     ServingAttachState, ServingPublisher, ServingRecord, ServingRegistration, ServingStopRequest,
     ServingStopState, TaskEmbeddingAttempt, TaskReasoningBudget, TransactionAdmissionSnapshot,
-    UnreadableInstanceEntry, ATTUNEMENT_PROPOSAL_FORMAT_VERSION, CLOCK_OBSERVATION_FORMAT_VERSION,
-    DEFAULT_INSTANCE_REGISTRY_LOCK_WAIT_MS, DEFAULT_STOP_POLL_INTERVAL_MS, DEFAULT_STOP_WAIT_MS,
-    INSTALLATION_PREVIEW_FORMAT_VERSION, INSTANCE_REGISTRY_ENVIRONMENT,
-    INSTANCE_REGISTRY_LOCK_WAIT_ENVIRONMENT, MAX_AUDIT_PAGE_RECORDS, MAX_JWT_CREDENTIAL_BYTES,
-    PROJECT_MAP_RELATIVE_PATH, TOKEN_KEY_BYTES,
+    UnreadableInstanceEntry, UpgradePlan, UpgradeReceipt, ATTUNEMENT_PROPOSAL_FORMAT_VERSION,
+    CLOCK_OBSERVATION_FORMAT_VERSION, DEFAULT_INSTANCE_REGISTRY_LOCK_WAIT_MS,
+    DEFAULT_STOP_POLL_INTERVAL_MS, DEFAULT_STOP_WAIT_MS, INSTALLATION_PREVIEW_FORMAT_VERSION,
+    INSTANCE_REGISTRY_ENVIRONMENT, INSTANCE_REGISTRY_LOCK_WAIT_ENVIRONMENT, MAX_AUDIT_PAGE_RECORDS,
+    MAX_JWT_CREDENTIAL_BYTES, PROJECT_MAP_RELATIVE_PATH, TOKEN_KEY_BYTES,
 };
 #[cfg(feature = "full")]
 pub use operator::{

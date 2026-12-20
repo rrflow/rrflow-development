@@ -95,8 +95,13 @@ Found, each open under this item:
     after indexing this repository. The storage state and what each request
     read are real and readable. Planned in the
     [measurement view plan](../../roadmap/engine-measurement-view-engineering-plan.md).
-20. An installed project is bound to the digest of the engine executable that
-    installed it, and no upgrade path exists
+20. **Reduced 2026-12-20** ([journal](../../evidence/change-journals/gate-d/upgrade-path-20261220.md)):
+    `rrflow upgrade` carries an installed project to a later executable
+    without moving data. **Still open:** a build that lays storage out
+    differently needs a migration, and a build from before that day still
+    opens a project that was upgraded. As found: an installed project is
+    bound to the digest of the engine executable that installed it, and no
+    upgrade path existed
     ([installed lifecycle](../../reference/deployment/installed-lifecycle.md): "This is not a
     binary-upgrade"). A newer build refuses to serve it ("project binding
     mismatch"), so every update of the engine means deleting, installing and

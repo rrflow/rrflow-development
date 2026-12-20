@@ -189,8 +189,9 @@ fn apply_inner(
     observer: &mut dyn FnMut(&'static str) -> Result<()>,
 ) -> Result<InstalledTailRepairReceipt> {
     let (project, locator, bytes) = read_locator(project_path)?;
-    let executable_sha256 =
-        crate::engine::restore_publication::require_distribution_binding(&locator, executable)?;
+    let executable_sha256 = crate::engine::restore_publication::require_distribution_binding(
+        &project, &locator, executable,
+    )?;
     let publication = &plan.publication;
     let before_sha256 = json_sha256(&publication.before)?;
     let destinations = destinations(&locator, &before_sha256)?;

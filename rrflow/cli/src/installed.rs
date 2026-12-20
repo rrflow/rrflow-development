@@ -36,6 +36,7 @@ mod host_event;
 mod instances;
 mod namespaces;
 mod serving;
+mod upgrading;
 
 use instances::{instances, resolve_registry, stop, update_registry, RegistryUpdate};
 use serving::serve;
@@ -151,6 +152,7 @@ pub fn execute(
             json,
         ),
         Command::Delete { action } => deleting::delete(action, json, instance_registry),
+        Command::Upgrade { action } => upgrading::upgrade(action, json),
         Command::Restore { action } => restore(action, json),
         Command::Repair { action } => repair(action),
     }

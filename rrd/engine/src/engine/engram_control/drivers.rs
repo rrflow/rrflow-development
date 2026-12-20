@@ -118,7 +118,7 @@ pub(super) fn resolve_managed_instance(
     let project = instances.join(instance_id.as_str());
     require_direct_directory(&project, "managed instance project")?;
     let (project, locator, _) = read_locator(&project)?;
-    require_distribution_binding(&locator, distribution_executable)?;
+    require_distribution_binding(&project, &locator, distribution_executable)?;
     let installed = &locator.identity.instance_id;
     Ok(ManagedInstance {
         catalogue_root: instance_operation_root(&project, BACKUPS_DIRECTORY_NAME, installed)?,
