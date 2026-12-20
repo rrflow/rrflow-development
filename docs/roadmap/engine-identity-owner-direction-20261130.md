@@ -848,6 +848,12 @@ Shown that plan, the owner sent it back:
 
 The measurement plan's Connectome sections were rewritten from the code, which already has the Engine area the first version proposed. The second sentence is planned in the [client session extension plan](client-session-extension-engineering-plan.md).
 
+Asked to decide what a session may record, whether the local prompt folder stays and where traces live, the owner answered that these are not the owner's to decide once:
+
+> Shouldnt we offer UI that gives the operator the capability to make the decision, so they either would like to save, and this is why rrflow is suppose to have the ability to store tables, rows, columns and truly allow us to have memories etc.  So while running rrflow since this is my own personal instance, despite a developer I am a user of the product, eventually I should be able to choose to have a cloud instance that gives me the same competitive as surrealDB and then the user can sync their local instance with the commercial rrflow.ai instance and then see their new dashboard and views and now the ability to offer this to projects etc via the MCP and their auth and later they may create a token we are suppose to truly have all of this functionality
+
+Both plans now carry those questions as operator settings chosen in Connectome and stored in the engine's configuration, and the session plan says what the hosted steps need.
+
 ## Where SurrealDB and Qdrant still appear
 
 Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e114` with this record's changes, Connectome at `c39d8888`.
