@@ -952,6 +952,14 @@ The first page of questions, [organization](../../.ai/questions/2026-12-21-organ
 
 The last answer is wider than its question. It asks for research before the design is fixed, for the owner's terms to be corrected where an engineer would use another, and for every capability to arrive with its measurements, with feature flags that access control enforces for developers and staff, with settings, and with a baseline to fall back on. None of that is built; the first two answers are not yet carried out either.
 
+While the research for the fourth item was being written, on building it in steps and measuring a session:
+
+> so we build this understanding it might not be perfect at first but with our feature flags/measurements built so we can decide easily if we want to save to a file so we are not taxing memory but simply maximizing what can be shown through the whole session and turns so we can decide how to balance out if a prompt triggers only 7 turns or 3 turns of the max 12-15
+
+What is clear from it: the first version may be imperfect; it comes with its feature flags and measurements, so that a choice can be made from what is measured; one such choice is whether what a session produces is kept in a file and not in memory; and a session is measured by turns, a prompt using some number of them out of a maximum of 12 to 15.
+
+What is not clear, and was asked of the owner the same day instead of being guessed: what a turn is here (one reply of the AI, one use of a tool, or one exchange between the owner and the AI), and whose maximum 12 to 15 is. On 2026-12-21 the engine records that a session and its events happened ([session plan](client-session-extension-engineering-plan.md)); it does not count turns, and nothing sets or measures a maximum.
+
 ## Where SurrealDB and Qdrant still appear
 
 Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e114` with this record's changes, Connectome at `c39d8888`.
