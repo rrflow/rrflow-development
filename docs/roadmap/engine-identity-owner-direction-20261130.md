@@ -884,6 +884,27 @@ So Turso joins the products RRFlow learns from: its capabilities are studied and
 | Writing locally, then collapsing together | absent. A logical archive can be exported from one store and restored only into a new, empty one; nothing merges two stores' histories. The one-writer rule per record (first committer wins) exists inside one store, not across two |
 | Carrying a project to a later build of the engine | built this day as `rrflow upgrade` |
 
+## 2026-12-21: what RRFlow is being built toward
+
+The owner:
+
+> get all of our branches merged on green and get this truly moving towards a real competitor and look the goal right is never restricting AI and the parallel sessions but getting that built as a reliable framework opinionated from our years of experience and truly built.  RRFLOWDB is not just about the engine itself but a clear AI internal structure for development and optimized database that is suppose to be pure rust, we have adapters for rrflowCLD as we figure out if we are going to do some bastardization of vortex and paraquet but we want that and vyrm/rrflowLSM to be our short term and long term adapters and then we can gleam from turso to build the postgres compatible sqlite like but we will have it so our agents have their own a-sync store/worker while we work out the concurrent writes.  The concept is postgres deconstructed, documents, pdfs, and reasoning/graph crawling network attached or even other datbases or other engines via rrflowCX the goal is to have this so even a third party database engine can be optimized after we do the initial connection and cache and can cycle from longterm like a real brain it is constantly refreshing old neurons of information as it comes to focus as you cycle your thoughts and views
+
+Read on 2026-12-21, with both repositories at no open pull request, no open alarm and no branch but `main`:
+
+| Stated | Where it stands |
+|---|---|
+| Never restricting AI or parallel sessions; a reliable, opinionated framework | one writer slot in the engine: parallel writers queue. A client session is recorded under the operator's settings ([session plan](client-session-extension-engineering-plan.md), X1 and X2 built) |
+| RRFlowDB as the engine and a clear internal structure for AI development | `rrflow/db` holds the storage coordinator, archives and backups; the commit logic is still in `rrflow/kv` ([framework](../architecture/code-structure-and-conventions.md), package 7) |
+| Pure Rust | **not today.** The engine's own stores are Rust, and the default build of `rrflow` also links C: the QuickJS runtime that governed functions run in (`rquickjs-sys`), the zstd and lzma compressors (`zstd-sys`, `liblzma-sys`), and the tree-sitter grammars that parse source. Read from `cargo tree -p rrflow-cli` on 2026-12-21; not audited further |
+| rrflowCLD through adapters while the cold format is decided | an adapter boundary with Parquet and Vortex behind features; written by cold history, not read by queries |
+| rrflowLSM (the owner's vyrm) as the short and the long term store | it is the store under everything that runs |
+| A PostgreSQL-compatible, SQLite-like database, learning from Turso | absent: Gate H, H-08, no listener |
+| Each agent with an asynchronous store or worker of its own while concurrent writes are worked out | absent: nothing creates a store for an agent or merges two |
+| Documents, PDFs, and crawling of the network and of other databases or engines through rrflowCX | source code is parsed; no PDF or document reader; rrflowCX has one optional adapter to one kind of store and no crawler |
+| A third-party engine made faster after the first connection, through a cache | absent |
+| Cycling from long term like a brain: old knowledge refreshed as it comes into focus | absent: no record of what is used, nothing moves knowledge between tiers by use |
+
 ## Where SurrealDB and Qdrant still appear
 
 Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e114` with this record's changes, Connectome at `c39d8888`.
