@@ -257,7 +257,7 @@ One package, one branch, one pull request. A package is complete when nothing of
 | 15 | The generator and its check; `README.md` and `AGENTS.md` for every crate; the hand-written ones for `sdks/`, `scripts/`, `deploy/`, `docs/` | |
 | 16 | `.ai/` to the layout of 1.7: `sessions/` with the sessions of 2026-12-19 to 2026-12-21, `plans/`, its own `AGENTS.md`; the real-project scripts into `scripts/dev/real_project/` | |
 | 17 | The repository's `README.md` and `AGENTS.md` cut to warp links within their limits; each rule they carry moved to, or already in, one owning record | |
-| 18 | Decision records for the owner's architecture statements since 2026-11-30, each linked from the direction record and from the boundaries it binds | |
+| 18 | Decision records for the owner's architecture statements since 2026-11-30, each linked from the direction record and from the boundaries it binds | begun 2026-12-21: ADR-0007 (PostgreSQL compatibility), ADR-0008 (the building store and the serving database), ADR-0009 (workers with stores of their own), and the Turso research record. Not yet: the other statements, and the links from boundaries, which package 15 creates |
 
 Packages 14 to 18 come before 6 to 13 (owner, 2026-12-21: "I have zero organization this is chaos right now. That needs to stop").
 

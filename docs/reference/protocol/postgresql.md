@@ -14,6 +14,8 @@ profile; it is not a claim that the current binary serves PostgreSQL clients.
 
 ## Product decision
 
+[ADR-0007](../../decisions/0007-rrflowdb-postgresql-compatibility.md) is the decision that rrflowDB serves PostgreSQL clients and how that surface relates to the one engine; this contract owns its scope.
+
 Build and maintain rrflowDB as RRFlow's own pure Rust database engine,
 inspired by PostgreSQL and dedicated to AI knowledge, memory, reasoning,
 retrieval, and evidence. rrflowKV remains the native durable storage engine.

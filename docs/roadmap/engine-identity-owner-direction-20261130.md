@@ -930,10 +930,10 @@ Read against the repository on 2026-12-21:
 
 | Stated | Where it stands |
 |---|---|
-| Architecture requirements link to clearly named decision records | `docs/decisions/` holds six (ADR-0001 to ADR-0006). The owner's architecture statements since 2026-11-30 are in this one record, 900 lines long, and none of them is a decision record of its own |
-| rrflowDB has PostgreSQL compatibility, stated clearly | stated as a contract in [the PostgreSQL core profile](../reference/protocol/postgresql.md) and as Gate H, H-08; no decision record says it, and nothing of it is built |
-| Research on what Turso does to give one store SQLite and PostgreSQL features | not done. Turso was named a reference on 2026-12-20; no record says what was learned from it |
-| Two purposes kept apart: a store for building the project (memories, notes), and a database for serving the project | not written anywhere. The engine has one store per project that holds both what indexing learns and what a client writes |
+| Architecture requirements link to clearly named decision records | begun the same day: [ADR-0007](../decisions/0007-rrflowdb-postgresql-compatibility.md), [ADR-0008](../decisions/0008-building-store-and-serving-database.md) and [ADR-0009](../decisions/0009-workers-with-stores-of-their-own.md). The owner's other architecture statements since 2026-11-30 are still only in this record |
+| rrflowDB has PostgreSQL compatibility, stated clearly | [ADR-0007](../decisions/0007-rrflowdb-postgresql-compatibility.md) says it; [the PostgreSQL core profile](../reference/protocol/postgresql.md) owns its scope and Gate H, H-08 its order. Nothing of it is built |
+| Research on what Turso does to give one store SQLite and PostgreSQL features | [the Turso capability reference](../research/turso-capability-inventory.md), read on 2026-12-21 by a delegated reader from Turso's own pages; its last section says what was not verified |
+| Two purposes kept apart: a store for building the project (memories, notes), and a database for serving the project | [ADR-0008](../decisions/0008-building-store-and-serving-database.md) names them the building store and the serving database. The engine still has one store per project that holds both |
 
 ## Where SurrealDB and Qdrant still appear
 
