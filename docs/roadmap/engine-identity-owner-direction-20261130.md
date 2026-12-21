@@ -935,6 +935,12 @@ Read against the repository on 2026-12-21:
 | Research on what Turso does to give one store SQLite and PostgreSQL features | [the Turso capability reference](../research/turso-capability-inventory.md), read on 2026-12-21 by a delegated reader from Turso's own pages; its last section says what was not verified |
 | Two purposes kept apart: a store for building the project (memories, notes), and a database for serving the project | [ADR-0008](../decisions/0008-building-store-and-serving-database.md) names them the building store and the serving database. The engine still has one store per project that holds both |
 
+And on how conflicts are put to the owner:
+
+> we need to take this serious about getting this where we are truly organizing and aligning when you have conflict or confusion or overlap we should be able to clearly for non technical provide vscode view of a popup that shows with colored text and have the filepath location of the files, we want to then start working on the natural and back and forth where you either just ask direct questions and then multiple choice we compare what gives you the best context to work with
+
+Read on 2026-12-21: nothing in the repository held the conflicts, overlaps and open questions of a session in one place. Some were in section 5 of the [framework](../architecture/code-structure-and-conventions.md), some in an owner direction record, some only in a session's replies. The framework now gives them a place, `.ai/questions/` (1.7): a page for a reader who is not technical, with a colour for each kind, the path of every file, the options, and the owner's answer once given. A question is also put to the owner in the editor, as a direct question or as a choice, and the page records which way it was asked.
+
 ## Where SurrealDB and Qdrant still appear
 
 Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e114` with this record's changes, Connectome at `c39d8888`.
