@@ -1,7 +1,10 @@
 use crate::access::runtime_state::{
     checked_key, get, put_sequence, read_sequence, scan_space_bounded_from,
 };
-use crate::access::synchronize_index_commit_bindings;
+use crate::access::{
+    backfill_index_page, has_index_bindings, prospective_index_binding,
+    restore_index_commit_bindings, synchronize_index_commit_bindings,
+};
 use crate::control::{
     validate_control_batch, validate_control_key, verify_control_page, verify_control_tail,
     ControlJournalEntry, ControlTransition,
@@ -23,6 +26,13 @@ struct IndexBindingProjection<'a> {
     definitions: &'a [IndexCommitBindingDefinition],
     source_control_sha256: String,
 }
+
+/// Records indexed in one transaction while a restore fills an index.
+const INDEX_RESTORE_PAGE_RECORDS: usize = 256;
+/// Where a restore's fill of one index has come to. Not a control record:
+/// it is written with each page and removed with the bindings.
+const INDEX_RESTORE_PROGRESS_PREFIX: &str = "server/state/index-restore/";
+const INDEX_RESTORE_DONE: &[u8] = b"done";
 
 /// Materialized control state and its hash-chained journal over one storage
 /// transaction authority.
@@ -92,6 +102,86 @@ impl<'a> ControlRepository<'a> {
             revision.expect("index catalogue transition assigns a revision"),
             entry,
         ))
+    }
+
+    /// Puts back the commit bindings of a scope whose index catalogue was
+    /// restored as a control record, and fills each index from the records
+    /// the store holds. The catalogue, its revision and the control journal
+    /// do not change: the bindings are a projection of the catalogue that is
+    /// there. `Ok(false)` when the scope has no index catalogue.
+    ///
+    /// The fill is a page of records to a transaction, with its place kept
+    /// beside it, so a scope of any size fits and an interrupted restore goes
+    /// on where it stopped. The bindings are written last, in the transaction
+    /// that removes those places: until then no commit is admitted to the
+    /// scope, so nothing is written between the pages. A scope that has
+    /// bindings already is left as it is.
+    pub fn restore_catalog_index_bindings(
+        &self,
+        scope: &ScopeId,
+        expected_schema_revision: u64,
+        definitions: &[IndexCommitBindingDefinition],
+    ) -> Result<bool> {
+        let key = format!("{INDEX_CATALOGUE_CONTROL_PREFIX}{scope}");
+        let Some(source) = self.get(&key)? else {
+            return Ok(false);
+        };
+        let source_control_sha256 = digest::sha256_hex(&source);
+        let (bound, catalogue_revision) = {
+            let transaction = self.storage.begin_transaction()?;
+            (
+                has_index_bindings(&*transaction, scope)?,
+                read_sequence(&*transaction, &keyspaces::catalog_revision_key(scope))?,
+            )
+        };
+        if bound {
+            return Ok(true);
+        }
+        for definition in definitions {
+            let progress = index_restore_progress_key(scope, &definition.id);
+            loop {
+                let mut transaction = self.storage.begin_transaction()?;
+                let from = transaction.get(&progress)?;
+                if from.as_deref() == Some(INDEX_RESTORE_DONE) {
+                    break;
+                }
+                let binding = prospective_index_binding(
+                    &*transaction,
+                    scope,
+                    expected_schema_revision,
+                    catalogue_revision,
+                    &key,
+                    &source_control_sha256,
+                    definition,
+                )?;
+                let next = backfill_index_page(
+                    &mut *transaction,
+                    &binding,
+                    from.as_deref(),
+                    INDEX_RESTORE_PAGE_RECORDS,
+                )?;
+                transaction.put(
+                    progress.clone(),
+                    next.unwrap_or_else(|| INDEX_RESTORE_DONE.to_vec()),
+                )?;
+                transaction.commit(Durability::Authoritative)?;
+            }
+        }
+        let mut transaction = self.storage.begin_transaction()?;
+        restore_index_commit_bindings(
+            &mut *transaction,
+            scope,
+            expected_schema_revision,
+            catalogue_revision,
+            &key,
+            &source_control_sha256,
+            definitions,
+        )?;
+        for definition in definitions {
+            transaction.delete(index_restore_progress_key(scope, &definition.id))?;
+        }
+        transaction.commit(Durability::Authoritative)?;
+        Ok(true)
     }
 
     fn commit_one(
@@ -374,4 +464,8 @@ fn finish_control_journal(
         last.digest.as_bytes().to_vec(),
     )?;
     Ok(())
+}
+
+fn index_restore_progress_key(scope: &ScopeId, index: &rrflow_core::ProjectionId) -> Vec<u8> {
+    keyspaces::control_record_key(&format!("{INDEX_RESTORE_PROGRESS_PREFIX}{scope}/{index}"))
 }

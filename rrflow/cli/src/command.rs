@@ -303,6 +303,15 @@ pub enum WorkerAction {
         #[arg(long = "test-distribution-executable", hide = true)]
         test_distribution_executable: Option<std::path::PathBuf>,
     },
+    /// Stop the process that serves a worker, and wait until it has stopped.
+    Stop {
+        #[arg(long, default_value = ".")]
+        project: std::path::PathBuf,
+        #[arg(long)]
+        name: String,
+        #[arg(long, default_value_t = rrd_engine::DEFAULT_STOP_WAIT_MS)]
+        wait_ms: u64,
+    },
     /// Remove a stopped worker's store. Refused while it holds what the
     /// project does not.
     Remove {

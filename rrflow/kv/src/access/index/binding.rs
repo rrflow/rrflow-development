@@ -80,7 +80,7 @@ impl IndexCommitBindingDefinition {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub(super) struct IndexCommitBinding {
+pub(crate) struct IndexCommitBinding {
     pub(super) contract_version: u16,
     pub(super) scope: ScopeId,
     pub(super) definition: IndexCommitBindingDefinition,

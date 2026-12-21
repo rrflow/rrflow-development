@@ -721,6 +721,120 @@ fn parsed_facts_are_read_through_their_commit_indexes() {
     check(&engine, &session, tick(6_200));
 }
 
+/// A project that has been parsed is backed up and the backup restored. The
+/// restored store holds the index catalogue and takes a write: what keeps the
+/// indexes at each commit was put back.
+#[test]
+fn a_restored_project_reads_and_writes_through_its_indexes() {
+    use rrd_contract::{CreateInstanceBackup, RestoreInstanceBackup};
+
+    let (installed, engine, session, job) = at_parse(64);
+    call(&engine, &session, &step(&job), "parse-step", tick(4_000)).unwrap();
+    let symbol = |engine: &RrdEngine, session: &SessionLease, at: u64| {
+        query(
+            engine,
+            session,
+            at,
+            &format!("FROM record:source-symbol AT VALID {at} KNOWN HEAD WHERE name = \"alpha\" PROJECT path, role"),
+        )
+    };
+    let (selected, before) = symbol(&engine, &session, tick(5_000));
+    assert_eq!(selected, "commit_index:source-symbol-name");
+    assert_eq!(before.len(), 2);
+
+    let key = |name: &str| CorrelationId::new(name).unwrap();
+    let backup = engine
+        .create_instance_backup(
+            &session.session_id,
+            &session.token,
+            &key("restore-indexes-backup"),
+            &CreateInstanceBackup {
+                label: "indexes".into(),
+                created_at_unix_ms: tick(5_100),
+            },
+            tick(5_100),
+            "request-restore-indexes-backup",
+            "operation-restore-indexes-backup",
+        )
+        .unwrap();
+    let restore_id = CanonicalId::new("restore-indexes").unwrap();
+    engine
+        .restore_instance_backup(
+            &session.session_id,
+            &session.token,
+            &key("restore-indexes-restore"),
+            &RestoreInstanceBackup {
+                backup_sha256: backup.backup.backup_sha256.clone(),
+                restore_id: restore_id.clone(),
+                restored_at_unix_ms: tick(5_200),
+            },
+            tick(5_200),
+            "request-restore-indexes-restore",
+            "operation-restore-indexes-restore",
+        )
+        .unwrap();
+    let instance = engine.instance_id().clone();
+    let token_key = engine.token_key;
+    let original = engine
+        .storage
+        .runtime()
+        .read_stamp(&ScopeId::new(format!("instance:{instance}")).unwrap())
+        .unwrap();
+    drop(engine);
+
+    // The restored store, opened where the restore left it.
+    let root = installed
+        .root
+        .path()
+        .join(".rrflow/rrd/restores")
+        .join(instance.as_str())
+        .join(restore_id.as_str());
+    let engine = RrdEngine::open_existing(&root, instance, token_key).unwrap();
+    let scope = ScopeId::new(format!("instance:{}", engine.instance_id())).unwrap();
+    // Publishing a restore needs the catalogue revision the backup had.
+    assert_eq!(
+        engine
+            .storage
+            .runtime()
+            .read_stamp(&scope)
+            .unwrap()
+            .catalog_revision,
+        original.catalog_revision
+    );
+    let hits = rrflow_ql::IndexCatalogueRepository::new(&engine.storage, scope.clone())
+        .load()
+        .unwrap();
+    assert!(hits
+        .entries
+        .keys()
+        .any(|id| id.as_str() == "source-symbol-name"));
+    let actor = "agent:restore-index-test";
+    engine
+        .storage
+        .runtime()
+        .commit(&rrflow_core::RuntimeCommit {
+            scope,
+            at: tick(6_300),
+            actor: actor.into(),
+            expected_cursor: engine.storage.runtime().cursor().unwrap(),
+            mutations: vec![rrflow_core::RuntimeMutation::Claim {
+                claim: rrflow_core::Claim::new(
+                    rrflow_core::Subject::new("restored-note").unwrap(),
+                    rrflow_core::Predicate::new("status").unwrap(),
+                    "written after the restore",
+                    tick(6_300),
+                    tick(6_300),
+                    rrflow_core::Producer {
+                        actor: actor.into(),
+                        on_behalf_of: None,
+                        session: None,
+                    },
+                ),
+            }],
+        })
+        .expect("a restored store takes a write");
+}
+
 /// A worker's store of a project that has been parsed is a restored copy. It
 /// reads through the same indexes, with the same answers, and it takes a
 /// write: its indexes and what keeps them at each commit were built again.

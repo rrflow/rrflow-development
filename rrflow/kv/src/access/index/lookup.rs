@@ -22,17 +22,32 @@ pub(super) fn backfill_postings(
             binding.definition.id
         )));
     }
+    let records = records
+        .into_iter()
+        .map(|(_, bytes)| serde_json::from_slice::<RuntimeRecord>(&bytes).map_err(Error::from))
+        .collect::<Result<Vec<_>>>()?;
+    let relevant = records
+        .iter()
+        .filter(|record| record.reference.kind == binding.definition.record_kind)
+        .collect::<Vec<_>>();
+    put_postings(transaction, binding, config, &relevant)
+}
+
+/// Adds `records` to a BM25 binding's postings, merging with what is there.
+pub(super) fn put_postings(
+    transaction: &mut dyn StorageTransaction<crate::Error>,
+    binding: &IndexCommitBinding,
+    config: &crate::lexical::Bm25Config,
+    records: &[&RuntimeRecord],
+) -> Result<()> {
     let mut changes = super::super::lexical_index::LexicalChanges::new(
         &binding.scope,
         &binding.definition.id,
         config,
         binding.definition.fields[0].as_str(),
     );
-    for (_, bytes) in records {
-        let record = serde_json::from_slice::<RuntimeRecord>(&bytes)?;
-        if record.reference.kind == binding.definition.record_kind {
-            changes.add(&record)?;
-        }
+    for record in records.iter().copied() {
+        changes.add(record)?;
     }
     let mut writes = Vec::new();
     changes.write(&*transaction, &mut |space, key, value| {
