@@ -7,7 +7,7 @@ Working records of AI-assisted engineering on this repository. They are plans, l
 | [AGENTS.md](AGENTS.md) | How a session uses this folder. |
 | [lessons.md](lessons.md) | What went wrong in earlier sessions and the rule that replaced it. Read before planning. |
 | [sessions/](sessions/) | One record for each session: what was asked, what changed, what was proven, what is open. Newest last. |
-| `questions/` | The conflicts, overlaps and unclear points put to the owner, each with its files, its options and the answer. Written for a reader who is not technical. |
+| [questions/](questions/2026-12-21-organization.md) | The conflicts, overlaps and unclear points put to the owner, each with its files, its options and the answer. Written for a reader who is not technical. |
 | [plans/](plans/) | One file for each plan in progress. [engine-restructure.md](plans/engine-restructure.md) is the working log of the engine restructure. |
 | `chats/` | Every owner prompt, one file per UTC day, written by `scripts/dev/prompt_log.py`. Not tracked: this repository is public. |
 
