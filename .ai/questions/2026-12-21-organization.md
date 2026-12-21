@@ -14,7 +14,7 @@ Open this page in the editor's preview (Ctrl+Shift+V) to see the colours. Every 
 | 2 | <span style="color:#d1242f"><b>CONFLICT</b></span> | The two files at the top of the repository are much longer than the new rule allows | <span style="color:#1a7f37"><b>answered 2026-12-21: A</b></span> (asked as a choice) |
 | 3 | <span style="color:#0969da"><b>UNCLEAR</b></span> | How many pull requests may be open at once | <span style="color:#1a7f37"><b>answered 2026-12-21: show both first</b></span> (asked as a choice) |
 | 4 | <span style="color:#0969da"><b>UNCLEAR</b></span> | One store or two for "building" and "serving" a project | <span style="color:#1a7f37"><b>answered 2026-12-21: research first</b></span> (asked as a choice) |
-| 5 | <span style="color:#d1242f"><b>CONFLICT</b></span> | "Pure Rust" is written down, and the build uses C libraries | <span style="color:#8250df"><b>waiting for your answer</b></span> (asked directly) |
+| 5 | <span style="color:#d1242f"><b>CONFLICT</b></span> | "Pure Rust" is written down, and the build uses C libraries | <span style="color:#1a7f37"><b>answered 2026-12-21: storage and query code only</b></span> (asked directly) |
 | 6 | <span style="color:#d1242f"><b>CONFLICT</b></span> | Your words are to be recorded as typed, and a test forbids one word you used | <span style="color:#8250df"><b>waiting for your answer</b></span> (asked directly) |
 | 7 | <span style="color:#d1242f"><b>CONFLICT</b></span> | Three statements say what rrflowMX is | <span style="color:#8250df"><b>waiting for your answer</b></span> (asked directly) |
 | 8 | <span style="color:#0969da"><b>UNCLEAR</b></span> | Which cold storage format: Parquet, Vortex, or a mix | <span style="color:#57606a"><b>no answer needed now</b></span> |
@@ -109,7 +109,7 @@ Open this page in the editor's preview (Ctrl+Shift+V) to see the colours. Every 
 
 **The direct question.** Does "pure Rust" mean the whole program, or the database's own storage and query code? If the whole program: which of the four should be replaced first?
 
-**Your answer:** <span style="color:#8250df"><b>waiting for your answer</b></span>
+**Your answer:** <span style="color:#1a7f37"><b>the database's storage and query code only</b></span> (2026-12-21, asked directly). Your words: "pure rust should only be for database storage and query code specifically". Whether the two compressors are storage code is item 3 of [the next page](2026-12-21-adapters-and-decisions.md).
 
 ---
 
