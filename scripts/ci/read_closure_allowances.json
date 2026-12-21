@@ -289,6 +289,18 @@
       "operation": "semantic commit atomicity oracle"
     },
     {
+      "path": "rrflow/db/tests/fold.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 1,
+      "operation": "fold oracle: the notes a store holds after two workers' stores are folded into it"
+    },
+    {
+      "path": "rrflow/kv/tests/snapshot/fold.rs",
+      "kind": "unstamped_causal_log_page",
+      "count": 2,
+      "operation": "fold oracle: the order and count of changes a fold appended"
+    },
+    {
       "path": "rrflow/kv/tests/snapshot.rs",
       "kind": "unstamped_causal_log_page",
       "count": 3,

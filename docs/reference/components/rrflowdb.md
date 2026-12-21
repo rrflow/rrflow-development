@@ -36,6 +36,7 @@ The database: where a commit of records, relations, claims, vectors and the rest
 | Reads | `RuntimeVersionedRead`, `RuntimeReadBudget`, `IndexLookup`, `LexicalSearch`, `VectorSourceDelta` |
 | A planned commit | `SemanticCommitPlan` |
 | Backup and archive | `create_logical_backup`, `restore_catalogued_backup`, `verify_backup_catalogue`, `export_logical_archive`, `restore_logical_archive_to_new_root` |
+| A worker's store folded into the store it forked from | `record_fork`, `fork_of`, `check_fold`, `fold`, `fold_progress`; in rrflowKV, `RuntimeRepository::fold` |
 | Objects | `LocalObjectStore`, `MemoryObjectStore`, `S3CompatibleObjectStore` |
 | The coordinator of a running store | `DataRuntime` |
 | rrflowKV | see [rrflowKV](rrflowkv.md#public-surface) |
@@ -118,6 +119,7 @@ Forty-three integration test files, about 190 tests, and about 119 unit tests.
 | rrflowDB as the coordinator on top; the six pending dependencies removed | framework, section 4, packages 6 and 7 |
 | rrflowKV moved out into its own crate | framework, section 4, package 5 |
 | The PostgreSQL core profile: protocol, SQL, transaction semantics | Gate H, H-08 |
+| A worker's store created, served and folded by the engine; a fold of objects, of claims appended outside a commit, or of a worker that should go on after the first store moved | [fold journal](../../evidence/change-journals/gate-h/fold-worker-store-20261221.md), not done |
 | Proof of ACID against PostgreSQL's capabilities | framework, section 4, package 11 |
 | Which PostgreSQL capabilities the first version claims | the owner; framework, section 5, decision 4 |
 | Independent writes to different models conflict ([POAM-071](../../poam/rrflow-1.0-alpha/poam-071.md)) | Gate C |

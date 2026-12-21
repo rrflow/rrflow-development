@@ -205,3 +205,29 @@ fn a_fold_carries_its_own_schema_change_and_refuses_another() {
     assert_eq!(place, 0);
     assert!(matches!(error, Error::RuntimeConflict { .. }), "{error}");
 }
+
+/// The worker recorded the same event twice. Read at the fork the two
+/// commits are the same bytes; both are still the worker's, and both arrive.
+#[test]
+fn the_same_event_written_twice_by_a_worker_arrives_twice() {
+    let (main, worker, scope, fork) = forked("instance:fold-twice");
+    let theirs = written(&worker, vec![pulse(&scope, 4), pulse(&scope, 5)]);
+    main.runtime().commit(&item(&scope, 4, "m-one")).unwrap();
+
+    let mut fold = main.runtime().fold(fork).unwrap();
+    fold.check(&theirs).unwrap();
+    for commit in &theirs {
+        fold.apply(commit, NO_CONTROL).unwrap();
+    }
+    let events = main
+        .runtime()
+        .changes_since(5, 10, Some(&scope))
+        .unwrap()
+        .changes
+        .into_iter()
+        .filter(|change| matches!(change.mutation, RuntimeMutation::Event { .. }))
+        .count();
+    assert_eq!(events, 2);
+    let head = main.runtime().read_stamp(&scope).unwrap();
+    main.runtime().validate_read_stamp(&head).unwrap();
+}

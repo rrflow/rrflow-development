@@ -43,7 +43,7 @@ folder directly under the crate's `src/`.
       - subjects: `artifact_trace`, `artifact_transfer/`, `authority/`, `bin/`, `contract/`, `node_runtime/`, `openraft_adapter/`, `sim`, `telemetry`, `transport/`
     - `rrflow/db` (rrflow-db): rrflowDB: the coordinator over the stores. One commit makes a record and the immutable objects it names visible together.
       - uses: `rrflow-core`, `rrflow-kv`, `rrflow-tx`
-      - subjects: `archive/`, `backup/`, `coordinator`
+      - subjects: `archive/`, `backup/`, `coordinator`, `fold`
     - `rrflow/ds-operator` (rrflow-ds-operator): Kubernetes CRD and reconciliation controller for secured RRD instances.
       - uses: `rrd-contract`, `rrflow-core`
       - subjects: `bin/`, `controller`, `resources`, `spec`, `validation`

@@ -7,6 +7,7 @@
 mod archive;
 mod backup;
 mod coordinator;
+mod fold;
 
 pub use archive::{
     control_family_covers, control_family_of, export_logical_archive,
@@ -28,3 +29,7 @@ pub use backup::{
     BACKUP_CATALOGUE_VERSION, CONTROL_RESTORE_PROGRESS_FORMAT, MAX_BACKUP_PRUNE_RECEIPTS,
 };
 pub use coordinator::{DataRuntime, DataRuntimeAccess, DataRuntimeRef, DataRuntimeStep};
+pub use fold::{
+    check_fold, fold, fold_progress, fork_of, record_fork, FoldProgress, FoldRefusal, FoldReport,
+    ForkRecord, FOLD_FORMAT_VERSION, FORK_KEY,
+};

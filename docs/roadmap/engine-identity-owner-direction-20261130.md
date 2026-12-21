@@ -881,7 +881,7 @@ So Turso joins the products RRFlow learns from: its capabilities are studied and
 |---|---|
 | A database tailored for a developer or a team | one engine serving projects by namespace on one machine; no team |
 | Each worker with a local RRFlow of its own | an installation is one project in one folder; a second installation is a second, unrelated project. Nothing creates a store for a worker |
-| Writing locally, then collapsing together | absent. A logical archive can be exported from one store and restored only into a new, empty one; nothing merges two stores' histories. The one-writer rule per record (first committer wins) exists inside one store, not across two |
+| Writing locally, then collapsing together | **built in the stores on 2026-12-21** ([journal](../evidence/change-journals/gate-h/fold-worker-store-20261221.md)): a store that is a copy of another records its fork, and `fold` brings what it wrote since into the first store when the two did not write the same thing. Nothing in the engine, the command line or Connectome creates a worker's store or folds one yet |
 | Carrying a project to a later build of the engine | built this day as `rrflow upgrade` |
 
 ## 2026-12-21: what RRFlow is being built toward
@@ -902,7 +902,7 @@ Read on 2026-12-21, with both repositories at no open pull request, no open alar
 | rrflowCLD through adapters while the cold format is decided | an adapter boundary with Parquet and Vortex behind features; written by cold history, not read by queries |
 | rrflowLSM as the short and the long term store | it is the store under everything that runs |
 | A PostgreSQL-compatible, SQLite-like database, learning from Turso | absent: Gate H, H-08, no listener |
-| Each agent with an asynchronous store or worker of its own while concurrent writes are worked out | absent: nothing creates a store for an agent or merges two |
+| Each agent with an asynchronous store or worker of its own while concurrent writes are worked out | the merge of two stores is built and tested on two on-disk stores ([journal](../evidence/change-journals/gate-h/fold-worker-store-20261221.md)); nothing creates a store for an agent or serves one yet |
 | Documents, PDFs, and crawling of the network and of other databases or engines through rrflowCX | source code is parsed; no PDF or document reader; rrflowCX has one optional adapter to one kind of store and no crawler |
 | A third-party engine made faster after the first connection, through a cache | absent |
 | Cycling from long term like a brain: old knowledge refreshed as it comes into focus | absent: no record of what is used, nothing moves knowledge between tiers by use |
