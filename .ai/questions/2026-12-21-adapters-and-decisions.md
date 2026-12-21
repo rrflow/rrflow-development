@@ -1,0 +1,99 @@
+# Questions for the owner: adapters, PostgreSQL in the alpha, and three phrases
+
+Open this page in the editor's preview (Ctrl+Shift+V) to see the colours. These come from your message of 21 December that begins "pure rust should only be for database storage and query code". Everything else in that message I understood and recorded; these five I did not want to guess.
+
+| # | Mark | In one line | State |
+|---|---|---|---|
+| 1 | <span style="color:#d1242f"><b>CONFLICT</b></span> | rrflowLSM "needs to truly be an adapter", and it is the store everything runs on | <span style="color:#8250df"><b>waiting for your answer</b></span> |
+| 2 | <span style="color:#0969da"><b>UNCLEAR</b></span> | Does the alpha leave PostgreSQL out | <span style="color:#8250df"><b>waiting for your answer</b></span> |
+| 3 | <span style="color:#0969da"><b>UNCLEAR</b></span> | The query code brings in two C compressors through an outside library | <span style="color:#8250df"><b>waiting for your answer</b></span> |
+| 4 | <span style="color:#0969da"><b>UNCLEAR</b></span> | "devforge" | <span style="color:#8250df"><b>waiting for your answer</b></span> |
+| 5 | <span style="color:#0969da"><b>UNCLEAR</b></span> | "have it so they reserve the last few internal" | <span style="color:#8250df"><b>waiting for your answer</b></span> |
+
+---
+
+## 1. <span style="color:#d1242f"><b>CONFLICT</b></span> rrflowLSM as an adapter
+
+**In plain words.** An adapter is a thin piece that lets one thing be swapped for another. rrflowLSM is not thin: it is RRFlow's own storage engine, about 80 files, and every other part sits on it. You have also said it is "our short term and long term". So "adapter" can mean two different things here.
+
+**The files**
+
+- The code: [rrflow/lsm/src/](../../rrflow/lsm/Cargo.toml).
+- Its notes today: [lineage](../../docs/architecture/rrflowlsm-lineage.md), [component page](../../docs/reference/components/rrflowlsm.md), [parity with the reference store](../../docs/reference/storage/rrflowlsm-fjall-parity.md).
+- Your earlier words: [docs/roadmap/engine-identity-owner-direction-20261130.md](../../docs/roadmap/engine-identity-owner-direction-20261130.md), the section of 2026-12-21.
+
+**The options**
+
+- **A. The rest of the engine reaches storage only through one narrow, named interface.** rrflowLSM is the one thing behind it today, and stays RRFlow's own code. "Adapter" means the interface, so that the store can be reorganised, or another put behind it, without touching the rest.
+- **B. rrflowLSM becomes a thin wrapper around a storage library written by someone else.** RRFlow's own storage code goes away.
+- **C. Both stand side by side:** RRFlow's own store and one or more others behind the same interface, chosen by a setting.
+
+What I would choose: **A**. It matches "pure Rust for storage" and "no other product's code", and it is what makes the folder clean-up you asked for possible.
+
+**Your answer:** <span style="color:#8250df"><b>waiting for your answer</b></span>
+
+---
+
+## 2. <span style="color:#0969da"><b>UNCLEAR</b></span> PostgreSQL in the alpha
+
+**In plain words.** You wrote: "we are working out a true alpha that allows us to understand that we do not need to waste resources for postgres". Earlier the same day you said rrflowDB should clearly have PostgreSQL compatibility, and I wrote that down as a decision.
+
+**The files**
+
+- [docs/decisions/0007-rrflowdb-postgresql-compatibility.md](../../docs/decisions/0007-rrflowdb-postgresql-compatibility.md).
+
+**The options**
+
+- **A. The decision stands, and it is not alpha work.** The alpha is the reasoning and developer engine. PostgreSQL comes after.
+- **B. PostgreSQL is dropped.** The decision is withdrawn.
+- **C. A small part is in the alpha,** and you say which.
+
+What I would choose: **A**. Nothing of it is built, so nothing has to stop.
+
+**Your answer:** <span style="color:#8250df"><b>waiting for your answer</b></span>
+
+---
+
+## 3. <span style="color:#0969da"><b>UNCLEAR</b></span> The query code brings in two C compressors
+
+**In plain words.** You answered that pure Rust covers the database's storage and query code. I checked each part of the build:
+
+- **Storage is clean.** rrflowLSM, rrflowKV, rrflowTX, rrflowMX and rrflowDB link no C code at all.
+- **The query code is not.** rrflowQL uses an outside query library written in Rust (DataFusion), and that library brings two C compressors with it (zstd and lzma), for reading compressed files.
+- **The cold store** (rrflowCLD) links the zstd compressor for its file formats.
+- The other two C pieces, the runtime for stored functions and the source-code parsers, are outside storage and query, so your answer already covers them.
+
+**The files**
+
+- [rrflow/ql/Cargo.toml](../../rrflow/ql/Cargo.toml), where the query library is named.
+- [rrflow/cld/Cargo.toml](../../rrflow/cld/Cargo.toml).
+
+**The options**
+
+- **A. Switch off the compression part of the query library.** If nothing in RRFlow reads compressed files through it, the C code leaves the query code with one line changed. I check first, and say what I found.
+- **B. Accept it for the alpha** and write it down as a known exception.
+- **C. The query code must not depend on an outside query library at all.** That is a large piece of work: RRFlow's own execution in place of the library.
+
+What I would choose: **A** now. Whether to go to C later is a separate decision; your rule that no other product's code enters was written about competitors and reference systems, and this library has been in the build all along.
+
+**Your answer:** <span style="color:#8250df"><b>waiting for your answer</b></span>
+
+---
+
+## 4. <span style="color:#0969da"><b>UNCLEAR</b></span> "devforge"
+
+**In plain words.** You wrote "vscode/devforge integration". I do not know what devforge is. It is in no record of this repository.
+
+**The direct question.** Is devforge a product of yours, an existing tool, or another name for the editor extension?
+
+**Your answer:** <span style="color:#8250df"><b>waiting for your answer</b></span>
+
+---
+
+## 5. <span style="color:#0969da"><b>UNCLEAR</b></span> "have it so they reserve the last few internal"
+
+**In plain words.** The sentence is: "the reasoning graphs also get biome/gritQL, have it so they reserve the last few internal". I understand the first half: the tools that check and search code feed what RRFlow knows about the project. I do not understand what is reserved, or the last few of what.
+
+**The direct question.** What should be kept back, and for whom?
+
+**Your answer:** <span style="color:#8250df"><b>waiting for your answer</b></span>
