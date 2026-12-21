@@ -40,6 +40,14 @@ The plan was section 6 of `docs/architecture/code-structure-and-conventions.md`,
 - The Connectome alarm hook prints on every message. It is a missing macOS runner on an old run, not a code failure, and the owner ruled that Connectome is not worked on until the engine is reorganized. It is mentioned once, not every reply.
 - The macOS runner has still not been made to run reliably and the macOS code is not trusted. That is its own phase, after the restructure.
 
+## 2026-12-21: proof at the project's size, and a trace the owner can read
+
+- Three fixes passed their tests and failed on a clone of this repository: a restored store refused every write; its first fix exceeded the store's 16 MB batch; its second moved a revision that publication checks. A change to storage, restore or indexing is run on the clone, with a release build, before it is called done, and the record names the run.
+- A test that passes is run once without the change it proves. One of this day's did not fail without it until it was written against the right store.
+- The scripts that ran those proofs were in a session folder that is not kept, so no one else could run them. They belong in `scripts/dev/real_project/`.
+- The owner saw several days of work as chaos: each pull request was clean, and nothing showed the series. A session writes its record in `.ai/sessions/` in the pull request of the work, and a reply ends with what changed, where, and what is open.
+- A message of the owner used the engine's earlier product name and the gate failed on the record that quoted it. Before a quote is committed, the name checks are run on it.
+
 ## Standing
 
 - `origin` is the official repository and is never pushed. The only push target is `development`. No force push, no history rewrite, no stash.

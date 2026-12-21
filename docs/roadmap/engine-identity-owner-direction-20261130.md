@@ -1114,7 +1114,7 @@ Later the same day, after the first rewritten block:
 - Second change, 2026-11-30: the four later messages; the table of what each product is to RRFlow, stated in the same words in [`AGENTS.md`](../../AGENTS.md), the [agent bootstrap](../reference/agent-bootstrap.md) and the [framework](../architecture/code-structure-and-conventions.md); the third statement on rrflowMX in the framework; the Lab, evidence and other records kept; the Connectome re-authoring map.
 - [Framework](../architecture/code-structure-and-conventions.md): SurrealDB and Qdrant removed as layout sources; the permission to use Qdrant code removed from the open decisions; the vector review kept as capabilities and gaps; PostgreSQL named as the capability reference; package 11 is ACID and PostgreSQL capabilities.
 - [`AGENTS.md`](../../AGENTS.md) and the [agent bootstrap](../reference/agent-bootstrap.md): products RRFlow is compared with are capability references only.
-- [Restructure plan](../../.ai/plan-engine-restructure.md): no longer "modelled on" another product.
+- [Restructure plan](../../.ai/plans/engine-restructure.md): no longer "modelled on" another product.
 - `architecture.toml` and `scripts/ci/check_architecture.py`: the `reference_products` rule.
 - [Roadmap](rrflow-1.0.md): the proof after the restructure is ACID and PostgreSQL's capabilities.
 - [POAM-096](../poam/rrflow-1.0-alpha/poam-096.md): the client supplies a claim's transaction time.

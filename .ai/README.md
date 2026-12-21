@@ -1,11 +1,19 @@
 # .ai
 
-Working records for AI-assisted engineering on this repository. They are plans and lessons, not product documentation and not an authority: `AGENTS.md` and the owner records it names still decide.
+Working records of AI-assisted engineering on this repository. They are plans, lessons and what each session did. They are not product documentation and not an authority: `AGENTS.md` at the repository root and the owner records it names decide. The layout is owned by [the development framework, 1.7](../docs/architecture/code-structure-and-conventions.md#17-entry-points-at-a-boundary).
 
-| File | What it is |
+| Path | What it is |
 |---|---|
-| [lessons.md](lessons.md) | What went wrong in earlier sessions and the rule that replaces it. Read before planning. |
-| [plan-engine-restructure.md](plan-engine-restructure.md) | The working log of the engine restructure: the target workspace, the audit behind it, the phases, and the state of each. The order it follows is in the roadmap. |
-| `chats/` | Every owner prompt, one file per UTC day, written by `scripts/dev/prompt_log.py` from the editor's prompt hook and backfilled from session transcripts. Ignored by Git: it stays on the owner's machine until the owner decides to publish it, because this repository is public. |
+| [AGENTS.md](AGENTS.md) | How a session uses this folder. |
+| [lessons.md](lessons.md) | What went wrong in earlier sessions and the rule that replaced it. Read before planning. |
+| [sessions/](sessions/) | One record for each session: what was asked, what changed, what was proven, what is open. Newest last. |
+| [plans/](plans/) | One file for each plan in progress. [engine-restructure.md](plans/engine-restructure.md) is the working log of the engine restructure. |
+| `chats/` | Every owner prompt, one file per UTC day, written by `scripts/dev/prompt_log.py`. Not tracked: this repository is public. |
 
-A plan file is updated in the same commit as the work it describes. When a phase is finished its row says so with the commit; nothing is marked done from memory.
+## Sessions
+
+| Record | Subject |
+|---|---|
+| [2026-12-19](sessions/2026-12-19-real-project-scale.md) | The engine on this whole repository: conflicts between writers, indexing speed, the owner's checklist |
+| [2026-12-20](sessions/2026-12-20-boundaries-sessions-upgrade.md) | Boundaries and names, the measurement and session plans, an AI client's session recorded, `rrflow upgrade` |
+| [2026-12-21](sessions/2026-12-21-workers-fold-restore.md) | Workers with stores of their own and their fold, restores that keep their indexes, organization |

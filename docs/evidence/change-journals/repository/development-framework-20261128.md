@@ -2,7 +2,7 @@
 
 **Status:** active landing evidence
 **Coordinate:** `rrflow://rrflow-instance/data/evidence/change-journal/repository/development-framework-20261128`
-**Owner:** [Development framework](../../../architecture/code-structure-and-conventions.md); working plan [`.ai/plan-engine-restructure.md`](../../../../.ai/plan-engine-restructure.md); kernel package K13.
+**Owner:** [Development framework](../../../architecture/code-structure-and-conventions.md); working plan [`.ai/plans/engine-restructure.md`](../../../../.ai/plans/engine-restructure.md); kernel package K13.
 
 ## Change brief
 

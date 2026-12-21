@@ -22,7 +22,7 @@ Research decision: none. Trace and debugging decision: none.
 ## What changed
 
 - `docs/roadmap/engine-identity-owner-direction-20261130.md`: the owner's answer and how it was read; the map's destination is `src/shared/`; the existing ratchet, parity inventory and visual checklist named; steps 1, 2 and 7 corrected; the order question settled.
-- `docs/roadmap/rrflow-1.0.md`, `docs/architecture/code-structure-and-conventions.md` section 4, `.ai/plan-engine-restructure.md` row 13: the in-place conversion proceeds now.
+- `docs/roadmap/rrflow-1.0.md`, `docs/architecture/code-structure-and-conventions.md` section 4, `.ai/plans/engine-restructure.md` row 13: the in-place conversion proceeds now.
 
 ## Verification (Windows, local)
 

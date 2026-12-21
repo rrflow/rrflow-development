@@ -1,0 +1,20 @@
+# Working in `.ai`
+
+Links, not rules. The rules are in [the repository's AGENTS.md](../AGENTS.md); the layout of this folder is in [the development framework, 1.7](../docs/architecture/code-structure-and-conventions.md#17-entry-points-at-a-boundary).
+
+## Read, in this order
+
+1. [lessons.md](lessons.md): what went wrong before.
+2. The last record in [sessions/](sessions/): what the last session changed and left open.
+3. The plan in [plans/](plans/) for the subject, when there is one.
+
+## Write
+
+- **A session record**, `sessions/<date>-<subject>.md`, in the pull request of the work it describes. Its parts: what was asked (the owner's words, short), what changed (each pull request, its state, the files that matter), what was proven and how, what is open. Facts only: a result names the command or the run.
+- **A lesson**, in `lessons.md`, when a mistake is worth a rule.
+- **A plan**, `plans/<subject>.md`, updated in the commit of the work; removed when its last package lands.
+
+## Do not
+
+- Put the owner's prompts anywhere tracked: `chats/` is ignored because this repository is public.
+- Treat anything here as a decision. A decision is a [decision record](../docs/decisions/README.md).
