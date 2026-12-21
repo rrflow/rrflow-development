@@ -222,7 +222,10 @@ impl RrdEngine {
         clock: &dyn ClockSource,
         last_fingerprint: Option<&str>,
     ) -> Result<FollowTick> {
-        if self.engram_configuration.attunement_follow.is_none() {
+        // A worker's store is not kept up with the project's files: the
+        // project's own store is, and two that both learned them would have
+        // written the same records.
+        if self.engram_configuration.attunement_follow.is_none() || self.worker_store.is_some() {
             return Ok(FollowTick {
                 fingerprint: None,
                 outcome: FollowOutcome::Disabled,

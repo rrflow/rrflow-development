@@ -301,6 +301,11 @@ impl RrdEngine {
     /// outside an installation keeps the sibling `rrd-service/<instance>` tree.
     fn operation_root(&self, kind: &str) -> Result<AnchoredPath> {
         self.require_persistent_root("backup and restore")?;
+        if self.worker_store.is_some() {
+            return Err(ServiceError::Contract(
+                "a worker's store is not backed up or restored; fold it into the project".into(),
+            ));
+        }
         if let Some(container) = &self.installed_storage_container {
             return Ok(container.join(kind).join(self.instance.as_str()));
         }
@@ -336,6 +341,9 @@ impl RrdEngine {
 pub(in crate::engine) fn installed_control_families(instance: &CanonicalId) -> Vec<String> {
     let mut families = vec![
         "server/state/engram".to_owned(),
+        // How far each worker's store is folded in: without it a restored
+        // project would take the same commits a second time.
+        "server/state/fold".to_owned(),
         "server/state/install".to_owned(),
         format!("server/state/{instance}/attunement"),
         format!("server/state/{instance}/audit"),

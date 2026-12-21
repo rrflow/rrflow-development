@@ -119,7 +119,7 @@ Forty-three integration test files, about 190 tests, and about 119 unit tests.
 | rrflowDB as the coordinator on top; the six pending dependencies removed | framework, section 4, packages 6 and 7 |
 | rrflowKV moved out into its own crate | framework, section 4, package 5 |
 | The PostgreSQL core profile: protocol, SQL, transaction semantics | Gate H, H-08 |
-| A worker's store created, served and folded by the engine; a fold of objects, of claims appended outside a commit, or of a worker that should go on after the first store moved | [fold journal](../../evidence/change-journals/gate-h/fold-worker-store-20261221.md), not done |
+| A fold of objects, of claims appended outside a commit, or of a worker that should catch up after the first store moved; a conflict resolved instead of refused | [worker stores journal](../../evidence/change-journals/gate-h/worker-stores-20261221.md), not done |
 | Proof of ACID against PostgreSQL's capabilities | framework, section 4, package 11 |
 | Which PostgreSQL capabilities the first version claims | the owner; framework, section 5, decision 4 |
 | Independent writes to different models conflict ([POAM-071](../../poam/rrflow-1.0-alpha/poam-071.md)) | Gate C |

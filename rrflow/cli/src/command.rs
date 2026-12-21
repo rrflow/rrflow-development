@@ -181,6 +181,12 @@ pub enum Command {
         #[command(subcommand)]
         action: UpgradeAction,
     },
+    /// Give one worker of a project a store of its own, serve it from a
+    /// process of its own, and fold what it wrote into the project.
+    Worker {
+        #[command(subcommand)]
+        action: WorkerAction,
+    },
     /// Preview or apply the publication of a verified restore while the engram is stopped.
     Restore {
         #[command(subcommand)]
@@ -262,6 +268,87 @@ pub enum DeleteAction {
         /// The project's whole name, as the plan gives it.
         #[arg(long)]
         name: String,
+    },
+}
+
+#[derive(Subcommand, Debug, Clone)]
+pub enum WorkerAction {
+    /// Make a store for a worker: a copy of the stopped project's store as
+    /// it is now.
+    Create {
+        #[arg(long, default_value = ".")]
+        project: std::path::PathBuf,
+        /// Lowercase letters, digits and `-`.
+        #[arg(long)]
+        name: String,
+        /// Debug-test surrogate for the distribution executable.
+        #[arg(long = "test-distribution-executable", hide = true)]
+        test_distribution_executable: Option<std::path::PathBuf>,
+    },
+    /// The project's workers, and how much of each is folded in.
+    List {
+        #[arg(long, default_value = ".")]
+        project: std::path::PathBuf,
+    },
+    /// Serve a worker's store until interrupted. The project may be served
+    /// at the same time, on another address.
+    Serve {
+        #[arg(long, default_value = ".")]
+        project: std::path::PathBuf,
+        #[arg(long)]
+        name: String,
+        #[arg(long)]
+        bind: std::net::SocketAddr,
+        /// Debug-test surrogate for the distribution executable.
+        #[arg(long = "test-distribution-executable", hide = true)]
+        test_distribution_executable: Option<std::path::PathBuf>,
+    },
+    /// Remove a stopped worker's store. Refused while it holds what the
+    /// project does not.
+    Remove {
+        #[arg(long, default_value = ".")]
+        project: std::path::PathBuf,
+        #[arg(long)]
+        name: String,
+        /// Remove it with what it wrote and the project does not hold.
+        #[arg(long)]
+        discard: bool,
+    },
+    /// Fold what a stopped worker wrote into the stopped project: read the
+    /// plan, then apply it by its digest.
+    Fold {
+        #[command(subcommand)]
+        action: WorkerFoldAction,
+    },
+}
+
+#[derive(Subcommand, Debug, Clone)]
+pub enum WorkerFoldAction {
+    /// Say what would be folded, or which of the worker's commits cannot be.
+    /// Changes nothing.
+    Plan {
+        #[arg(long, default_value = ".")]
+        project: std::path::PathBuf,
+        #[arg(long)]
+        name: String,
+        /// Debug-test surrogate for the distribution executable.
+        #[arg(long = "test-distribution-executable", hide = true)]
+        test_distribution_executable: Option<std::path::PathBuf>,
+    },
+    /// Fold exactly what the plan names.
+    Apply {
+        #[arg(long, default_value = ".")]
+        project: std::path::PathBuf,
+        #[arg(long)]
+        name: String,
+        #[arg(long)]
+        plan: std::path::PathBuf,
+        /// The plan's `plan_sha256`.
+        #[arg(long)]
+        expect: String,
+        /// Debug-test surrogate for the distribution executable.
+        #[arg(long = "test-distribution-executable", hide = true)]
+        test_distribution_executable: Option<std::path::PathBuf>,
     },
 }
 

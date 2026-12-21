@@ -37,6 +37,7 @@ mod instances;
 mod namespaces;
 mod serving;
 mod upgrading;
+mod working;
 
 use instances::{instances, resolve_registry, stop, update_registry, RegistryUpdate};
 use serving::serve;
@@ -153,6 +154,7 @@ pub fn execute(
         ),
         Command::Delete { action } => deleting::delete(action, json, instance_registry),
         Command::Upgrade { action } => upgrading::upgrade(action, json),
+        Command::Worker { action } => working::worker(action, json),
         Command::Restore { action } => restore(action, json),
         Command::Repair { action } => repair(action),
     }
