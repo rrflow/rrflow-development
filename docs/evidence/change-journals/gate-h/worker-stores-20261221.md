@@ -54,7 +54,7 @@ So three stores took 119 commits a second where one took 87. It is one disk and 
 
 ## Not done
 
-- **A worker's server stops only by interrupt.** It has no serving record; in the run above the processes were killed and their stores opened and folded afterwards.
+- **A worker's server stopped only by interrupt** in this package; `rrflow worker stop` followed in [the next](restored-indexes-20261221.md).
 - **The project and the worker are stopped for create and fold.** Nothing folds into a running project.
 - **A worker does not catch up**, a conflict is refused and not resolved, and objects are not carried, as in the [fold](fold-worker-store-20261221.md).
 - **A worker's store is as large as the project's** (357 MB each here).

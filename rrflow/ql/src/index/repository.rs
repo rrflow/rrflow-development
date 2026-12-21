@@ -23,6 +23,30 @@ impl<'a, E: StorageEngine> IndexCatalogueRepository<'a, E> {
         Ok(catalogue)
     }
 
+    /// Puts back what keeps this scope's indexes at each commit, in a store
+    /// that holds the index catalogue and not its bindings: one restored from
+    /// a backup, which carries the catalogue as a control record. The store
+    /// fills each index again from the records it holds. The catalogue, its
+    /// revision and the control journal are not changed. `Ok(false)` when the
+    /// scope has no index catalogue.
+    pub fn restore_commit_bindings(&self) -> Result<bool> {
+        if self.engine.control().get(&self.key)?.is_none() {
+            return Ok(false);
+        }
+        let catalogue = self.load()?;
+        let schema_revision = self
+            .engine
+            .runtime()
+            .read_stamp(&self.scope)?
+            .schema_revision
+            .ok_or_else(|| Error::Catalog("index catalogue requires an installed schema".into()))?;
+        Ok(self.engine.control().restore_catalog_index_bindings(
+            &self.scope,
+            schema_revision,
+            &commit_binding_definitions(&catalogue)?,
+        )?)
+    }
+
     pub fn operation_receipt(
         &self,
         idempotency_key: &str,

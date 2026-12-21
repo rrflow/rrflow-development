@@ -907,6 +907,34 @@ Read on 2026-12-21, with both repositories at no open pull request, no open alar
 | A third-party engine made faster after the first connection, through a cache | absent |
 | Cycling from long term like a brain: old knowledge refreshed as it comes into focus | absent: no record of what is used, nothing moves knowledge between tiers by use |
 
+Later the same day, while the restore and worker work was in progress:
+
+> look if i expect this to become a standard for RRFLOW then we need to have machine code and UI that is RBAC enforced so if I am staff I can get measurements and truly start using this while we develop it.  First.  I need you to understand that while I am frustrated you should not break process and we have drifted massively.  .ai is not being utilized properly at all.  I have zero organization this is chaos right now.  That needs to stop.  The default Readme, Agents.MD are suppose to be organized warp links stored at the root of each major boundary so they are concise and tailored for AI.  I should be able to have a true internal tool so when I prompt you, if I have to wait for RRFLOW okay but we should be able to trace your last work in a visual easy to absorb way that tells me what files, and have UI to make it easy to copy certain key aspects or all have choices, scopes, properly defined but trace and ensure that I do not need to adjust our framework and structuring if it keeps failing or if I need to just have it better organized clear self describing names and ways to maximize AI and with RRFLOW we will be able to have parallel agents and have them properly collapse to a clean series of changes each can be specialist focus on their taxonomy UI, security, normalization, warden etc
+
+Read against the repository on 2026-12-21:
+
+| Stated | Where it stands |
+|---|---|
+| Process is not broken because the owner is frustrated | every change this day landed as one branch and one pull request on a green gate. Three things did drift, and are named here: a session ran several packages without the owner seeing a trace of them; the scratch harness that proves the engine on this repository lives in a session folder that is not kept; `.ai` was not updated |
+| `.ai` used properly | it holds `README.md`, `lessons.md` (last changed 2026-11-27), `plan-engine-restructure.md` (last changed 2026-12-08) and `chats/` with every owner prompt. Nothing has been added to the first three since, and no record there says what a session did |
+| `README.md` and `AGENTS.md` as concise warp links at the root of each major boundary | the repository has one `AGENTS.md` (282 lines) and one `README.md` (519 lines) at its root. None of the 27 crates under `rrflow/` and `rrd/`, nor `sdks/` or `scripts/`, has either; `docs/` and `connectome/` have a `README.md` |
+| An internal tool that shows the last work: which files, with choices of what to copy, by scope | absent. The engine records that an AI client's session and its events happened ([session plan](client-session-extension-engineering-plan.md), X1 and X2); nothing shows them, and what a session changed is not recorded as files |
+| Machine code and UI under role-based access, so that staff get measurements | the engine authorizes every operation of a principal by its grants (`rrflow/security`, `SecurityAction`); a principal is a machine credential. There is no person, no role named staff, and no measurement surface ([measurement plan](engine-measurement-view-engineering-plan.md), nothing built) |
+| Parallel agents, each a specialist of one taxonomy, collapsed into a clean series of changes | a worker has a store and a process of its own and is folded in (`rrflow worker`, this day). Nothing assigns a worker a subject, and a fold brings commits in, not a reviewed series of changes |
+
+And then, on where the architecture is written down:
+
+> fine my requirements that discussed architecture, that should be linking to clear named ADRs and folders properly organized right we should have it clear that rrflowDB should have postgres compatibility, and we clearly need to research how to gleam from turso concepts of building sqlite/postgres features for rrflowDB, so we can have memories, notes, for that project and make it clear and obvious this is for building the project the postgres whatever is for serving the project
+
+Read against the repository on 2026-12-21:
+
+| Stated | Where it stands |
+|---|---|
+| Architecture requirements link to clearly named decision records | `docs/decisions/` holds six (ADR-0001 to ADR-0006). The owner's architecture statements since 2026-11-30 are in this one record, 900 lines long, and none of them is a decision record of its own |
+| rrflowDB has PostgreSQL compatibility, stated clearly | stated as a contract in [the PostgreSQL core profile](../reference/protocol/postgresql.md) and as Gate H, H-08; no decision record says it, and nothing of it is built |
+| Research on what Turso does to give one store SQLite and PostgreSQL features | not done. Turso was named a reference on 2026-12-20; no record says what was learned from it |
+| Two purposes kept apart: a store for building the project (memories, notes), and a database for serving the project | not written anywhere. The engine has one store per project that holds both what indexing learns and what a client writes |
+
 ## Where SurrealDB and Qdrant still appear
 
 Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e114` with this record's changes, Connectome at `c39d8888`.

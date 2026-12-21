@@ -24,7 +24,8 @@ pub use function::{
     FUNCTION_CATALOGUE_STATE_FORMAT_VERSION, FUNCTION_INVOCATION_RECEIPT_FORMAT_VERSION,
 };
 pub(crate) use index::{
-    commit_binding, encode_record_index_effects, index_source_deltas, lexical_binding,
+    backfill_index_page, commit_binding, encode_record_index_effects, has_index_bindings,
+    index_source_deltas, lexical_binding, prospective_index_binding, restore_index_commit_bindings,
     scalar_lookup, synchronize_index_commit_bindings,
 };
 pub use index::{

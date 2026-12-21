@@ -268,6 +268,20 @@ impl RrdEngine {
             )?;
             (report.inventory, report.reopened, false)
         };
+        // A backup carries the index catalogue as a control record, and not
+        // what keeps the indexes at each commit. Without that the restored
+        // store refuses every write. Putting it back is repeatable.
+        {
+            let restored = rrflow_kv::RrflowKvStore::open_existing_anchored(
+                &target,
+                super::instance::installed_storage_options(&self.engram_configuration.storage)?,
+            )?;
+            let scope = ScopeId::new(format!("instance:{}", self.instance))
+                .map_err(|error| ServiceError::Contract(error.to_string()))?;
+            rrflow_ql::IndexCatalogueRepository::new(&restored, scope)
+                .restore_commit_bindings()
+                .map_err(|error| ServiceError::Backup(error.to_string()))?;
+        }
         let result = RestoreInstanceBackupResult {
             backup_sha256: request.backup_sha256.clone(),
             restore_id: request.restore_id.clone(),

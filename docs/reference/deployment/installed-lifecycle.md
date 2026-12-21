@@ -1120,6 +1120,13 @@ Verification creates nothing: object stores and restored roots are opened as
 existing, and a catalogue file that is absent while retained artifacts exist
 beside it is reported as a loss rather than read as an empty catalogue.
 
+A backup carries the index catalogue and not the indexes. A restore builds
+them again from the restored records before it reports success: a page of
+records to a transaction, with its place kept, so a project of any size fits
+and an interrupted restore goes on. The catalogue, its revision and the
+control journal are the backup's own. On a clone of this repository (128,961
+commits) a restore took 168 s, most of it this.
+
 The control state travels as a content-addressed control-journal archive
 (`control-archives/<sha256>.rrd-control-archive`, format `RRDCJA01`), not as
 materialized values: readers such as the security audit chain derive state from
@@ -1396,6 +1403,7 @@ rrflow worker serve  --project <path> --name <name> --bind 127.0.0.1:<port>
 rrflow worker list   --project <path>
 rrflow worker fold plan  --project <path> --name <name>      > fold.json
 rrflow worker fold apply --project <path> --name <name> --plan fold.json --expect <plan_sha256>
+rrflow worker stop   --project <path> --name <name>
 rrflow worker remove --project <path> --name <name> [--discard]
 ```
 
@@ -1438,5 +1446,7 @@ rrflow worker remove --project <path> --name <name> [--discard]
   project runs and cannot say, unless `--discard` is given.
 - **Upgrading.** `rrflow upgrade apply` binds every worker's store with the
   project, and is refused while one of them runs.
-- **Stopping a worker's server.** Only by interrupting its process: it has no
-  serving record for `rrflow stop` to address.
+- **Stopping a worker's server.** `worker stop` leaves a request beside the
+  worker's store; the process that serves it finds it within a fifth of a
+  second, shuts down as an interrupt would, and the command waits until the
+  store is released. An interrupt does the same.

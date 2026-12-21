@@ -124,8 +124,18 @@ pub(super) fn backfill_index_entries(
             &relevant,
         )?;
     }
+    put_scalar_entries(transaction, binding, &relevant, source_cursor)
+}
+
+/// One scalar index entry for each of `records`. No uniqueness check.
+fn put_scalar_entries(
+    transaction: &mut dyn StorageTransaction<crate::Error>,
+    binding: &IndexCommitBinding,
+    records: &[&RuntimeRecord],
+    source_cursor: u64,
+) -> Result<()> {
     let space = scalar_space(binding.definition.kind);
-    for record in relevant {
+    for record in records.iter().copied() {
         let row = source_row(record, &binding.definition.fields);
         if matches!(
             binding.definition.kind,
@@ -157,6 +167,54 @@ pub(super) fn backfill_index_entries(
         )?;
     }
     Ok(())
+}
+
+/// Indexes one page of a scope's records for `binding`: at most `limit`
+/// stored records from `from` on, whatever their kind. Returns where the next
+/// page starts, or `None` when the scope is done. A restore fills an index
+/// this way, a page to a transaction, because every record at once does not
+/// fit one. Uniqueness is not checked: the records are a copy of ones that
+/// were admitted under the same index.
+pub(crate) fn backfill_index_page(
+    transaction: &mut dyn StorageTransaction<crate::Error>,
+    binding: &IndexCommitBinding,
+    from: Option<&[u8]>,
+    limit: usize,
+) -> Result<Option<Vec<u8>>> {
+    binding.validate()?;
+    let prefix = keyspaces::runtime_scope_prefix(keyspaces::RUNTIME_RECORDS, &binding.scope);
+    let page = match from {
+        Some(from) => scan_space_bounded_from(
+            &*transaction,
+            keyspaces::RUNTIME_RECORDS,
+            &prefix,
+            from,
+            limit + 1,
+        )?,
+        None => scan_space_bounded(
+            &*transaction,
+            keyspaces::RUNTIME_RECORDS,
+            &prefix,
+            limit + 1,
+        )?,
+    };
+    let next = (page.len() > limit).then(|| page[limit].0.clone());
+    let records = page
+        .into_iter()
+        .take(limit)
+        .map(|(_, bytes)| serde_json::from_slice::<RuntimeRecord>(&bytes).map_err(Error::from))
+        .collect::<Result<Vec<_>>>()?;
+    let relevant = records
+        .iter()
+        .filter(|record| record.reference.kind == binding.definition.record_kind)
+        .collect::<Vec<_>>();
+    if let Some(config) = &binding.definition.lexical {
+        put_postings(transaction, binding, config, &relevant)?;
+    } else {
+        let source_cursor = read_sequence(transaction, &keyspaces::runtime_cursor_key())?;
+        put_scalar_entries(transaction, binding, &relevant, source_cursor)?;
+    }
+    Ok(next)
 }
 
 pub(super) fn record_transitions(

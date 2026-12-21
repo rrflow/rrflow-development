@@ -11,6 +11,68 @@ pub(crate) fn synchronize_index_commit_bindings(
     source_control_sha256: &str,
     definitions: &[IndexCommitBindingDefinition],
 ) -> Result<()> {
+    synchronize(
+        transaction,
+        scope,
+        definitions,
+        BindingSource {
+            expected_schema_revision,
+            catalogue_revision,
+            source_control_key,
+            source_control_sha256,
+            prefilled: false,
+        },
+    )
+}
+
+/// The same, for a scope whose indexes already hold every record: a restore
+/// filled them a page at a time before this, because one transaction does not
+/// hold them all. Nothing is filled here.
+pub(crate) fn restore_index_commit_bindings(
+    transaction: &mut dyn StorageTransaction<crate::Error>,
+    scope: &ScopeId,
+    expected_schema_revision: u64,
+    catalogue_revision: u64,
+    source_control_key: &str,
+    source_control_sha256: &str,
+    definitions: &[IndexCommitBindingDefinition],
+) -> Result<()> {
+    synchronize(
+        transaction,
+        scope,
+        definitions,
+        BindingSource {
+            expected_schema_revision,
+            catalogue_revision,
+            source_control_key,
+            source_control_sha256,
+            prefilled: true,
+        },
+    )
+}
+
+/// What a set of bindings is bound to.
+struct BindingSource<'a> {
+    expected_schema_revision: u64,
+    catalogue_revision: u64,
+    source_control_key: &'a str,
+    source_control_sha256: &'a str,
+    prefilled: bool,
+}
+
+fn synchronize(
+    transaction: &mut dyn StorageTransaction<crate::Error>,
+    scope: &ScopeId,
+    definitions: &[IndexCommitBindingDefinition],
+    source: BindingSource<'_>,
+) -> Result<()> {
+    let BindingSource {
+        expected_schema_revision,
+        catalogue_revision,
+        source_control_key,
+        source_control_sha256,
+        prefilled,
+    } = source;
     validate_sha256("index source catalogue", source_control_sha256)?;
     let schema: RuntimeSchemaRegistry = get_json(
         &*transaction,
@@ -83,7 +145,7 @@ pub(crate) fn synchronize_index_commit_bindings(
                 clear_index_entries(transaction, scope, prior)?;
             }
         }
-        if requires_backfill {
+        if requires_backfill && !prefilled {
             backfill_index_entries(transaction, &binding)?;
         }
         put_json(
@@ -123,6 +185,53 @@ pub(crate) fn synchronize_index_commit_bindings(
         &binding_set,
     )?;
     Ok(())
+}
+
+/// The binding `synchronize_index_commit_bindings` would write for one
+/// definition, checked against the scope's schema, for filling its index
+/// before the bindings themselves are written.
+pub(crate) fn prospective_index_binding(
+    reader: &(impl super::super::runtime_state::AccessRead + ?Sized),
+    scope: &ScopeId,
+    expected_schema_revision: u64,
+    catalogue_revision: u64,
+    source_control_key: &str,
+    source_control_sha256: &str,
+    definition: &IndexCommitBindingDefinition,
+) -> Result<IndexCommitBinding> {
+    let schema: RuntimeSchemaRegistry = get_json(
+        reader,
+        keyspaces::RUNTIME_SCHEMAS,
+        &keyspaces::runtime_schema_key(scope),
+    )?
+    .ok_or_else(|| Error::RuntimeSchemaMissing(scope.to_string()))?;
+    if schema.revision != expected_schema_revision {
+        return Err(Error::RuntimeSchemaConflict {
+            expected: expected_schema_revision,
+            actual: schema.revision,
+        });
+    }
+    definition.validate()?;
+    validate_binding_schema(definition, &schema)?;
+    let binding = IndexCommitBinding {
+        contract_version: INDEX_COMMIT_BINDING_CONTRACT_VERSION,
+        scope: scope.clone(),
+        definition: definition.clone(),
+        schema_revision: expected_schema_revision,
+        catalogue_revision,
+        source_control_key: source_control_key.to_owned(),
+        source_control_sha256: source_control_sha256.to_owned(),
+    };
+    binding.validate()?;
+    Ok(binding)
+}
+
+/// True when the scope has commit bindings already.
+pub(crate) fn has_index_bindings(
+    reader: &(impl super::super::runtime_state::AccessRead + ?Sized),
+    scope: &ScopeId,
+) -> Result<bool> {
+    Ok(!raw_bindings_for_scope(reader, scope)?.is_empty())
 }
 
 pub(crate) fn encode_record_index_effects(

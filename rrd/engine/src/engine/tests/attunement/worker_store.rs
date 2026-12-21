@@ -96,12 +96,25 @@ fn a_worker_writes_in_a_store_of_its_own_and_is_folded_into_the_project() {
     assert_eq!(one.storage.runtime().cursor().unwrap(), start + 2);
     assert_eq!(main.storage.runtime().cursor().unwrap(), start + 1);
 
+    // A request to stop is left beside the running worker's store, where the
+    // process that serves it looks.
+    assert!(RrdEngine::worker_is_running(project, "one").unwrap());
+    assert!(RrdEngine::request_worker_stop(project, "one").unwrap());
+    let request = RrdEngine::worker_stop_request_path(project, "one").unwrap();
+    assert!(request.is_file());
+
     // Both are running: neither can be folded.
     assert!(
         RrdEngine::plan_worker_fold_with_clock(project, executable, &clock(52_000), "one").is_err()
     );
     drop(one);
     drop(main);
+
+    // Asked of a worker nobody serves, nothing is left behind, and the
+    // request that was there is gone.
+    assert!(!RrdEngine::worker_is_running(project, "one").unwrap());
+    assert!(!RrdEngine::request_worker_stop(project, "one").unwrap());
+    assert!(!request.exists());
 
     let stores = RrdEngine::worker_stores(project).unwrap();
     assert_eq!(stores.len(), 1);

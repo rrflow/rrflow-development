@@ -94,6 +94,32 @@ pub(super) fn worker(action: &WorkerAction, json: bool) -> Result<Execution, Box
             let human = format!("worker {} and its store are removed", removed.worker);
             Ok(render(&removed, json, human)?.into())
         }
+        WorkerAction::Stop {
+            project,
+            name,
+            wait_ms,
+        } => {
+            let started = Instant::now();
+            if !RrdEngine::request_worker_stop(project, name)? {
+                return Ok(format!("worker {name} is not running").into());
+            }
+            while RrdEngine::worker_is_running(project, name)? {
+                if started.elapsed() > Duration::from_millis(*wait_ms) {
+                    return Err(format!(
+                        "worker {name} has not stopped after {wait_ms} ms; its stop request stays"
+                    )
+                    .into());
+                }
+                std::thread::sleep(Duration::from_millis(
+                    rrd_engine::DEFAULT_STOP_POLL_INTERVAL_MS,
+                ));
+            }
+            Ok(format!(
+                "worker {name} stopped\nwaited: {} ms",
+                started.elapsed().as_millis()
+            )
+            .into())
+        }
         WorkerAction::Fold { action } => fold(action, json),
     }
 }
@@ -176,6 +202,9 @@ fn serve(
     let instance_id = engine.instance_id().to_string();
     let server = RrdHttpServer::bind(engine, bind)?;
     let url = format!("http://{}", server.local_addr());
+    // A request left for a process that is gone is not this one's.
+    let stop_request = RrdEngine::worker_stop_request_path(project, name)?;
+    let _ = std::fs::remove_file(&stop_request);
     let mut interrupt = {
         let _runtime = runtime.enter();
         rrd_server::Interrupt::listen()?
@@ -203,7 +232,22 @@ fn serve(
         address = %bind,
         "installed lifecycle operation completed"
     );
-    runtime.block_on(server.serve_until(async move { interrupt.received().await }))?;
+    // Ends on an interrupt or on a stop request, whichever is first.
+    let interrupted = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let seen = Arc::clone(&interrupted);
+    runtime.spawn(async move {
+        interrupt.received().await;
+        seen.store(true, std::sync::atomic::Ordering::SeqCst);
+    });
+    let request = stop_request.clone();
+    let poll = Duration::from_millis(rrd_engine::DEFAULT_STOP_POLL_INTERVAL_MS);
+    runtime.block_on(server.serve_until(async move {
+        while !interrupted.load(std::sync::atomic::Ordering::SeqCst) && !request.exists() {
+            tokio::time::sleep(poll).await;
+        }
+    }))?;
+    // The server and its engine have gone with the block above.
+    let _ = std::fs::remove_file(&stop_request);
     Ok(Execution {
         text: String::new(),
         success: true,

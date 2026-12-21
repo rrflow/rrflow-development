@@ -116,7 +116,10 @@ Found, each open under this item:
     inventory first and returns the engine's own bookkeeping records among
     its items. The host-session answer leaves its own bookkeeping out; the
     ranking is unchanged.
-23. Found 2026-12-21 while making a worker's store
+23. **Closed 2026-12-21** ([journal](../../evidence/change-journals/gate-h/restored-indexes-20261221.md)): a restore puts the commit
+    bindings back and fills each index from the restored records, a page of
+    records to a transaction; run on the clone of this repository through
+    backup, restore and publication. As found, while making a worker's store
     ([journal](../../evidence/change-journals/gate-h/worker-stores-20261221.md)):
     a store restored from an application backup holds its index catalogue and
     neither the indexes' contents nor the bindings that keep them at each
@@ -125,7 +128,9 @@ Found, each open under this item:
     store is therefore a file copy and not a restore. **Open:** the same
     restore is what `rrflow restore` publishes; whether a published restore
     of a project that has indexes takes writes was not run.
-24. Found the same day: building an index over a table that already holds
+24. **Reduced 2026-12-21** ([journal](../../evidence/change-journals/gate-h/restored-indexes-20261221.md)): a restore no longer needs it.
+    **Still open** for `query-index-ensure` on a large table, which stores its
+    whole result as one value. As found: building an index over a table that already holds
     much data fails on that clone ("invalid WAL batch: value length exceeds
     8388608 bytes"). The indexes there were made while the tables were empty
     and kept at each commit since, so a build at this size had not run.

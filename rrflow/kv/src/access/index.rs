@@ -25,6 +25,7 @@ mod effects;
 mod lookup;
 mod unique;
 
+pub(crate) use backfill::backfill_index_page;
 use backfill::*;
 pub use binding::*;
 pub(crate) use effects::*;

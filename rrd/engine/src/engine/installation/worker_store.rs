@@ -409,6 +409,41 @@ impl RrdEngine {
         Ok(stores)
     }
 
+    /// Where a request to stop worker `name`'s server is left: a file beside
+    /// its store. The process that serves the worker looks for it, shuts down
+    /// as an interrupt would, and the next one to serve the worker discards
+    /// one it finds.
+    pub fn worker_stop_request_path(project: &Path, name: &str) -> Result<PathBuf> {
+        valid_name(name)?;
+        let filesystem = canonical_project_root(project, false)?;
+        let (filesystem, locator, _) = read_locator_anchored(&filesystem)?;
+        let store = root(&filesystem, &locator.identity.instance_id, name)?;
+        Ok(store
+            .diagnostic_path()
+            .with_file_name(format!("{RESTORE_PREFIX}{name}.stop")))
+    }
+
+    /// Asks the process that serves worker `name` to stop. `Ok(false)` when
+    /// no process has its store: nothing is left behind.
+    pub fn request_worker_stop(project: &Path, name: &str) -> Result<bool> {
+        let request = Self::worker_stop_request_path(project, name)?;
+        if !Self::worker_is_running(project, name)? {
+            let _ = std::fs::remove_file(&request);
+            return Ok(false);
+        }
+        std::fs::write(&request, b"stop\n").map_err(storage_error)?;
+        Ok(true)
+    }
+
+    /// Whether a process has worker `name`'s store open.
+    pub fn worker_is_running(project: &Path, name: &str) -> Result<bool> {
+        valid_name(name)?;
+        let filesystem = canonical_project_root(project, false)?;
+        let (filesystem, locator, _) = read_locator_anchored(&filesystem)?;
+        let store = root(&filesystem, &locator.identity.instance_id, name)?;
+        rrflow_kv::is_database_held(&store).map_err(held_error)
+    }
+
     /// Removes a stopped worker's store. Refused while it holds anything the
     /// project does not, unless `discard` says that is meant.
     pub fn remove_worker_store(
@@ -435,9 +470,12 @@ impl RrdEngine {
         }
         let filesystem = canonical_project_root(project, false)?;
         let (filesystem, locator, _) = read_locator_anchored(&filesystem)?;
-        root(&filesystem, &locator.identity.instance_id, name)?
-            .remove_tree()
-            .map_err(storage_error)?;
+        let store = root(&filesystem, &locator.identity.instance_id, name)?;
+        let request = store
+            .diagnostic_path()
+            .with_file_name(format!("{RESTORE_PREFIX}{name}.stop"));
+        store.remove_tree().map_err(storage_error)?;
+        let _ = std::fs::remove_file(request);
         Ok(status)
     }
 
