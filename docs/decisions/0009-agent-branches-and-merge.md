@@ -1,7 +1,7 @@
-# ADR-0009: Workers write in stores of their own and are folded
+# ADR-0009: Agents write in branches, and a branch is merged
 
-**Status:** active accepted architecture decision; built for a stopped project from the command line, the rest open
-**Coordinate:** `rrflow://rrflow-instance/data/decision/0009-workers-with-stores-of-their-own`
+**Status:** active accepted architecture decision; built for a stopped project from the command line under its earlier words, the rest open
+**Coordinate:** `rrflow://rrflow-instance/data/decision/0009-agent-branches-and-merge`
 **Owner:** how several writers work on one project without waiting for each other, and how their work becomes one history
 **Decision date:** 2026-12-21
 
@@ -14,9 +14,15 @@ The owner ([owner direction](../roadmap/engine-identity-owner-direction-20261130
 
 One store admits one writer at a time. Several AI sessions on one project queue behind each other.
 
+## Names
+
+The owner adopted the research's terms on 2026-12-21 ("Adopt all of it"): a **branch** is what was called a worker's store, a **merge** (a branch merge) is what was called a fold, and an **agent** is what was called a worker. The command (`rrflow worker`), the code (`fold`, `worker_store`) and the records written before that day still use the earlier words until a package renames them; this record keeps them below where it names what is built.
+
+A merge here is a **data merge**: it brings the branch's commits, not only its schema. A conflicting merge is **refused whole** and names the conflicting commit.
+
 ## Decision
 
-1. **A worker has a store of its own:** a whole copy of the project's building store ([ADR-0008](0008-building-store-and-serving-database.md)) that records the commit it started from. It is served by a process of its own, so a worker waits for nobody.
+1. **A worker has a store of its own:** a whole copy of the project's building store ([ADR-0008](0008-project-context-store-and-application-database.md)) that records the commit it started from. It is served by a process of its own, so a worker waits for nobody.
 2. **A fold brings a worker's commits into the project,** after everything the project wrote meanwhile, in the order the worker wrote them.
 3. **The rule is the one a single late writer already meets:** a commit is admitted when nothing it writes was written since its read. For a fold the read is the commit the worker started from. Two workers that wrote different things both fold; two that wrote the same record, relation or claim do not.
 4. **A conflict is refused whole and named,** with the worker's commit that met it. Nothing is merged silently, and no writer's work is overwritten by the last to arrive.
@@ -50,4 +56,4 @@ From [the research record](../research/turso-capability-inventory.md):
 ## Links
 
 - [rrflowDB](../reference/components/rrflowdb.md); [the installed lifecycle](../reference/deployment/installed-lifecycle.md#workers-with-stores-of-their-own)
-- [ADR-0001](0001-single-engine-authority.md); [ADR-0008](0008-building-store-and-serving-database.md)
+- [ADR-0001](0001-single-engine-authority.md); [ADR-0008](0008-project-context-store-and-application-database.md)

@@ -930,10 +930,10 @@ Read against the repository on 2026-12-21:
 
 | Stated | Where it stands |
 |---|---|
-| Architecture requirements link to clearly named decision records | begun the same day: [ADR-0007](../decisions/0007-rrflowdb-postgresql-compatibility.md), [ADR-0008](../decisions/0008-building-store-and-serving-database.md) and [ADR-0009](../decisions/0009-workers-with-stores-of-their-own.md). The owner's other architecture statements since 2026-11-30 are still only in this record |
+| Architecture requirements link to clearly named decision records | begun the same day: [ADR-0007](../decisions/0007-rrflowdb-postgresql-compatibility.md), [ADR-0008](../decisions/0008-project-context-store-and-application-database.md) and [ADR-0009](../decisions/0009-agent-branches-and-merge.md). The owner's other architecture statements since 2026-11-30 are still only in this record |
 | rrflowDB has PostgreSQL compatibility, stated clearly | [ADR-0007](../decisions/0007-rrflowdb-postgresql-compatibility.md) says it; [the PostgreSQL core profile](../reference/protocol/postgresql.md) owns its scope and Gate H, H-08 its order. Nothing of it is built |
 | Research on what Turso does to give one store SQLite and PostgreSQL features | [the Turso capability reference](../research/turso-capability-inventory.md), read on 2026-12-21 by a delegated reader from Turso's own pages; its last section says what was not verified |
-| Two purposes kept apart: a store for building the project (memories, notes), and a database for serving the project | [ADR-0008](../decisions/0008-building-store-and-serving-database.md) names them the building store and the serving database. The engine still has one store per project that holds both |
+| Two purposes kept apart: a store for building the project (memories, notes), and a database for serving the project | [ADR-0008](../decisions/0008-project-context-store-and-application-database.md) names them the building store and the serving database. The engine still has one store per project that holds both |
 
 And on how conflicts are put to the owner:
 
@@ -948,7 +948,7 @@ The first page of questions, [organization](../../.ai/questions/2026-12-21-organ
 | A journal for each change and a session record for each day repeat each other | the session record replaces the journal for new work; the existing journals stay as history |
 | The repository's `README.md` and `AGENTS.md` are far longer than the framework's limits | shorten both, after a table of each rule and the record it moves to has been shown |
 | How many pull requests may be open at once | "views for both so we can decide on what to have as our default" |
-| One store or two for building and for serving a project ([ADR-0008](../decisions/0008-building-store-and-serving-database.md)) | "correct me if necessary and lets do some deep research first so I can truly get this bleeding edge grounded and authored as a real world AI engineer senior dev would that cares about boring predictable file and folder structure.  Code design that lends itself demonstrating 10x engineer foresight and how to develop for a fast paced growing environment like AI taking the time to understand the semantics and context and fixing my terminolgy and ensuring that we are both building this to the very besdt of our aiblities to result in something truly modern that can be fixed and extended on over time has measurements rbac enforced feature flags for dev and staff properly understanding this is bleeding edge development and needs to anticipate things will go wrong but scope should always be provided settings and then baseline option developed" |
+| One store or two for building and for serving a project ([ADR-0008](../decisions/0008-project-context-store-and-application-database.md)) | "correct me if necessary and lets do some deep research first so I can truly get this bleeding edge grounded and authored as a real world AI engineer senior dev would that cares about boring predictable file and folder structure.  Code design that lends itself demonstrating 10x engineer foresight and how to develop for a fast paced growing environment like AI taking the time to understand the semantics and context and fixing my terminolgy and ensuring that we are both building this to the very besdt of our aiblities to result in something truly modern that can be fixed and extended on over time has measurements rbac enforced feature flags for dev and staff properly understanding this is bleeding edge development and needs to anticipate things will go wrong but scope should always be provided settings and then baseline option developed" |
 
 The last answer is wider than its question. It asks for research before the design is fixed, for the owner's terms to be corrected where an engineer would use another, and for every capability to arrive with its measurements, with feature flags that access control enforces for developers and staff, with settings, and with a baseline to fall back on. None of that is built; the first two answers are not yet carried out either.
 
@@ -959,6 +959,21 @@ While the research for the fourth item was being written, on building it in step
 What is clear from it: the first version may be imperfect; it comes with its feature flags and measurements, so that a choice can be made from what is measured; one such choice is whether what a session produces is kept in a file and not in memory; and a session is measured by turns, a prompt using some number of them out of a maximum of 12 to 15.
 
 What is not clear, and was asked of the owner the same day instead of being guessed: what a turn is here (one reply of the AI, one use of a tool, or one exchange between the owner and the AI), and whose maximum 12 to 15 is. On 2026-12-21 the engine records that a session and its events happened ([session plan](client-session-extension-engineering-plan.md)); it does not count turns, and nothing sets or measures a maximum.
+
+Four more questions were then asked as a choice, and the owner answered:
+
+| Question | The owner's answer |
+|---|---|
+| Move the six rules that are in no home record, then shorten the repository's `AGENTS.md` to links | go ahead as shown |
+| Which way of landing pull requests is the default | "we need to have UI and internal dev flows that allow us to maximize AI and its capabilities and offer swarm where we then provide the full guidance to that results in notifications on CI etc if they have it enabled so AI does not waste on polling" |
+| Adopt the research's terms and the two-store design | "Adopt all of it" |
+| What one turn is, in "7 turns or 3 turns of the max 12-15" | "can be all of the above": one step of the AI inside a prompt, one exchange between the owner and the AI, and one agent's pass when several work on a prompt |
+
+And, while those were being recorded:
+
+> and give me UI to set the defaults isnt that how real devs do it?
+
+So the terms are now: a **merge** (was a fold), a **branch** (was a worker's store), an **agent** (was a worker), the **system catalog**, the **project context store** (was the building store) and the **application database** (was the serving database); [ADR-0008](../decisions/0008-project-context-store-and-application-database.md) and [ADR-0009](../decisions/0009-agent-branches-and-merge.md) carry them, and the command and code still carry the earlier words. The second and the last answers say one thing: how work is landed, how many steps a prompt may take, and whether an AI waits by asking or is told, are defaults that are set in a view, not rules settled by asking the owner each time. On 2026-12-21 the engine has typed settings chosen in Connectome ([ADR-0006](../decisions/0006-scoped-policies-and-preferences.md)); none of them is about how an AI works, a turn is not counted, and nothing tells an AI that its checks have finished.
 
 ## Where SurrealDB and Qdrant still appear
 
