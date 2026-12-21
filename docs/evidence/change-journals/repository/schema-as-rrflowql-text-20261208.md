@@ -2,7 +2,7 @@
 
 **Status:** active landing evidence
 **Coordinate:** `rrflow://rrflow-instance/data/evidence/change-journal/repository/schema-as-rrflowql-text-20261208`
-**Owner:** [Development framework](../../../architecture/code-structure-and-conventions.md), section 4 (package 6); working plan [`.ai/plan-engine-restructure.md`](../../../../.ai/plan-engine-restructure.md); [owner direction of 2026-11-24 to 2026-11-29](../../../roadmap/engine-structure-owner-direction-20261129.md).
+**Owner:** [Development framework](../../../architecture/code-structure-and-conventions.md), section 4 (package 6); working plan [`.ai/plans/engine-restructure.md`](../../../../.ai/plans/engine-restructure.md); [owner direction of 2026-11-24 to 2026-11-29](../../../roadmap/engine-structure-owner-direction-20261129.md).
 
 ## Change brief
 

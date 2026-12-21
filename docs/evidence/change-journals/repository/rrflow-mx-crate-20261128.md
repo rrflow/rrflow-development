@@ -2,7 +2,7 @@
 
 **Status:** active landing evidence
 **Coordinate:** `rrflow://rrflow-instance/data/evidence/change-journal/repository/rrflow-mx-crate-20261128`
-**Owner:** [Code structure and conventions](../../../architecture/code-structure-and-conventions.md), sections 6.2 and 6.5; working plan [`.ai/plan-engine-restructure.md`](../../../../.ai/plan-engine-restructure.md), phase 4; kernel package K13.
+**Owner:** [Code structure and conventions](../../../architecture/code-structure-and-conventions.md), sections 6.2 and 6.5; working plan [`.ai/plans/engine-restructure.md`](../../../../.ai/plans/engine-restructure.md), phase 4; kernel package K13.
 
 ## Change brief
 

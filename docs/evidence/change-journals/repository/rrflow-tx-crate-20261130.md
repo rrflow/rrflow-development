@@ -2,7 +2,7 @@
 
 **Status:** active landing evidence
 **Coordinate:** `rrflow://rrflow-instance/data/evidence/change-journal/repository/rrflow-tx-crate-20261130`
-**Owner:** [Development framework](../../../architecture/code-structure-and-conventions.md), sections 1.2 and 4 (package 4); working plan [`.ai/plan-engine-restructure.md`](../../../../.ai/plan-engine-restructure.md), phase 5; [owner direction of 2026-11-24 to 2026-11-29](../../../roadmap/engine-structure-owner-direction-20261129.md).
+**Owner:** [Development framework](../../../architecture/code-structure-and-conventions.md), sections 1.2 and 4 (package 4); working plan [`.ai/plans/engine-restructure.md`](../../../../.ai/plans/engine-restructure.md), phase 5; [owner direction of 2026-11-24 to 2026-11-29](../../../roadmap/engine-structure-owner-direction-20261129.md).
 
 ## Change brief
 

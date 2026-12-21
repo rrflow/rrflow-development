@@ -257,11 +257,11 @@ One package, one branch, one pull request. A package is complete when nothing of
 | 15 | The generator and its check; `README.md` and `AGENTS.md` for every crate; the hand-written ones for `sdks/`, `scripts/`, `deploy/`, `docs/` | |
 | 16 | `.ai/` to the layout of 1.7: `sessions/` with the sessions of 2026-12-19 to 2026-12-21, `plans/`, its own `AGENTS.md`; the real-project scripts into `scripts/dev/real_project/` | |
 | 17 | The repository's `README.md` and `AGENTS.md` cut to warp links within their limits; each rule they carry moved to, or already in, one owning record | |
-| 18 | Decision records for the owner's architecture statements since 2026-11-30, each linked from the direction record and from the boundaries it binds | |
+| 18 | Decision records for the owner's architecture statements since 2026-11-30, each linked from the direction record and from the boundaries it binds | begun 2026-12-21: ADR-0007 (PostgreSQL compatibility), ADR-0008 (the building store and the serving database), ADR-0009 (workers with stores of their own), and the Turso research record. Not yet: the other statements, and the links from boundaries, which package 15 creates |
 
 Packages 14 to 18 come before 6 to 13 (owner, 2026-12-21: "I have zero organization this is chaos right now. That needs to stop").
 
-The working log is [`.ai/plan-engine-restructure.md`](../../.ai/plan-engine-restructure.md). This table orders the engine restructure. The order across the product is in the [roadmap](../roadmap/rrflow-1.0.md): this restructure, then the proof of package 11, then Connectome. The in-place conversion of Connectome's inherited views onto RRFlow proceeds now (owner, 2026-12-01; [map](../roadmap/engine-identity-owner-direction-20261130.md#connectome-re-authoring-map)).
+The working log is [`.ai/plans/engine-restructure.md`](../../.ai/plans/engine-restructure.md). This table orders the engine restructure. The order across the product is in the [roadmap](../roadmap/rrflow-1.0.md): this restructure, then the proof of package 11, then Connectome. The in-place conversion of Connectome's inherited views onto RRFlow proceeds now (owner, 2026-12-01; [map](../roadmap/engine-identity-owner-direction-20261130.md#connectome-re-authoring-map)).
 
 **Proof for every package:** the workspace compiles with every target; the tests that passed before pass after, and none is removed or ignored; the OpenAPI digest is unchanged; the candidate gate passes; after the merge the full matrix is started by hand on the new `main`, and a macOS job that did not run is not a pass.
 

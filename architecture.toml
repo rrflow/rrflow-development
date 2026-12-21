@@ -1,7 +1,7 @@
 # The workspace's architecture: where each crate sits, what it is named and what it may use.
 # This is the only hand-written list of crates and their allowed dependencies.
 #
-# Plan and history: .ai/plan-engine-restructure.md and .ai/lessons.md.
+# Plan and history: .ai/plans/engine-restructure.md and .ai/lessons.md.
 # Read by: scripts/ci/check_architecture.py (the checker), scripts/ci/check_code_shape.py
 # (the limits and the digest owner) and the `workspace_architecture` test of `rrd-engine`.
 #

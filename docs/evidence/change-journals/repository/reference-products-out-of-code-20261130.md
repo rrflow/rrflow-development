@@ -24,7 +24,7 @@ Research decision: none. Trace and debugging decision: none.
 - `architecture.toml`: `rules.reference_products`. `scripts/ci/check_architecture.py`: `check_reference_products` fails any file in a product group or the root `Cargo.toml` that names one; `scripts/ci/test_architecture.py` covers it.
 - `AGENTS.md`, `docs/reference/agent-bootstrap.md`: products RRFlow is compared with are capability references only.
 - Framework: section 2 keeps Temporal only; the open decision on using Qdrant code is removed and the decisions renumbered; the vector review is kept as capabilities and gaps.
-- Roadmap and `.ai/plan-engine-restructure.md`: no longer "modelled on" or measured against SurrealDB.
+- Roadmap and `.ai/plans/engine-restructure.md`: no longer "modelled on" or measured against SurrealDB.
 - Owner direction record: both prompts, the correction, the measured table of where the products still appear, and the Connectome direction against Connectome `main`.
 - Not changed: the Lab and `eval/`, `docs/evidence/`, the other 60 records, and Connectome. Each is listed in the record.
 

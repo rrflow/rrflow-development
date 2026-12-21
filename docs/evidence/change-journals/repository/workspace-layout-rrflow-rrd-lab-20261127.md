@@ -2,7 +2,7 @@
 
 **Status:** active landing evidence
 **Coordinate:** `rrflow://rrflow-instance/data/evidence/change-journal/repository/workspace-layout-rrflow-rrd-lab-20261127`
-**Owner:** [Code structure and conventions](../../../architecture/code-structure-and-conventions.md), section 6.2; working plan [`.ai/plan-engine-restructure.md`](../../../../.ai/plan-engine-restructure.md), phases 0 to 2; kernel package K13.
+**Owner:** [Code structure and conventions](../../../architecture/code-structure-and-conventions.md), section 6.2; working plan [`.ai/plans/engine-restructure.md`](../../../../.ai/plans/engine-restructure.md), phases 0 to 2; kernel package K13.
 
 ## Change brief
 

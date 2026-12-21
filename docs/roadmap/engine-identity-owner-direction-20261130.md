@@ -930,10 +930,10 @@ Read against the repository on 2026-12-21:
 
 | Stated | Where it stands |
 |---|---|
-| Architecture requirements link to clearly named decision records | `docs/decisions/` holds six (ADR-0001 to ADR-0006). The owner's architecture statements since 2026-11-30 are in this one record, 900 lines long, and none of them is a decision record of its own |
-| rrflowDB has PostgreSQL compatibility, stated clearly | stated as a contract in [the PostgreSQL core profile](../reference/protocol/postgresql.md) and as Gate H, H-08; no decision record says it, and nothing of it is built |
-| Research on what Turso does to give one store SQLite and PostgreSQL features | not done. Turso was named a reference on 2026-12-20; no record says what was learned from it |
-| Two purposes kept apart: a store for building the project (memories, notes), and a database for serving the project | not written anywhere. The engine has one store per project that holds both what indexing learns and what a client writes |
+| Architecture requirements link to clearly named decision records | begun the same day: [ADR-0007](../decisions/0007-rrflowdb-postgresql-compatibility.md), [ADR-0008](../decisions/0008-building-store-and-serving-database.md) and [ADR-0009](../decisions/0009-workers-with-stores-of-their-own.md). The owner's other architecture statements since 2026-11-30 are still only in this record |
+| rrflowDB has PostgreSQL compatibility, stated clearly | [ADR-0007](../decisions/0007-rrflowdb-postgresql-compatibility.md) says it; [the PostgreSQL core profile](../reference/protocol/postgresql.md) owns its scope and Gate H, H-08 its order. Nothing of it is built |
+| Research on what Turso does to give one store SQLite and PostgreSQL features | [the Turso capability reference](../research/turso-capability-inventory.md), read on 2026-12-21 by a delegated reader from Turso's own pages; its last section says what was not verified |
+| Two purposes kept apart: a store for building the project (memories, notes), and a database for serving the project | [ADR-0008](../decisions/0008-building-store-and-serving-database.md) names them the building store and the serving database. The engine still has one store per project that holds both |
 
 ## Where SurrealDB and Qdrant still appear
 
@@ -1114,7 +1114,7 @@ Later the same day, after the first rewritten block:
 - Second change, 2026-11-30: the four later messages; the table of what each product is to RRFlow, stated in the same words in [`AGENTS.md`](../../AGENTS.md), the [agent bootstrap](../reference/agent-bootstrap.md) and the [framework](../architecture/code-structure-and-conventions.md); the third statement on rrflowMX in the framework; the Lab, evidence and other records kept; the Connectome re-authoring map.
 - [Framework](../architecture/code-structure-and-conventions.md): SurrealDB and Qdrant removed as layout sources; the permission to use Qdrant code removed from the open decisions; the vector review kept as capabilities and gaps; PostgreSQL named as the capability reference; package 11 is ACID and PostgreSQL capabilities.
 - [`AGENTS.md`](../../AGENTS.md) and the [agent bootstrap](../reference/agent-bootstrap.md): products RRFlow is compared with are capability references only.
-- [Restructure plan](../../.ai/plan-engine-restructure.md): no longer "modelled on" another product.
+- [Restructure plan](../../.ai/plans/engine-restructure.md): no longer "modelled on" another product.
 - `architecture.toml` and `scripts/ci/check_architecture.py`: the `reference_products` rule.
 - [Roadmap](rrflow-1.0.md): the proof after the restructure is ACID and PostgreSQL's capabilities.
 - [POAM-096](../poam/rrflow-1.0-alpha/poam-096.md): the client supplies a claim's transaction time.
