@@ -176,8 +176,9 @@ pub use installation::{
     DeletedKind, DeletedPath, ExecutableBinding, InstallationPlanningOptions, InstallationPreview,
     InstallationVerificationCheck, InstallationVerificationReport, InstallationVerificationStatus,
     InstalledEngramRecord, KeptPath, NestedRepositoryDiscovery, ProjectDeletionPlan,
-    ProjectDeletionReceipt, ProjectLocator, UpgradePlan, UpgradeReceipt,
-    ATTUNEMENT_PROPOSAL_FORMAT_VERSION, INSTALLATION_PREVIEW_FORMAT_VERSION,
+    ProjectDeletionReceipt, ProjectLocator, UpgradePlan, UpgradeReceipt, WorkerFoldPlan,
+    WorkerFoldReceipt, WorkerStoreReceipt, WorkerStoreStatus, ATTUNEMENT_PROPOSAL_FORMAT_VERSION,
+    INSTALLATION_PREVIEW_FORMAT_VERSION,
 };
 pub use instance::RrdEngine;
 pub use instance_registry::{

@@ -259,6 +259,10 @@ impl RrdEngine {
         let Some(policy) = self.engram_configuration.storage.cold_history.as_ref() else {
             return Ok(false);
         };
+        // Cold history is the project's, kept beside its own store.
+        if self.worker_store.is_some() {
+            return Ok(false);
+        }
         let _guard = match self.cold_history_gate.try_lock() {
             Ok(guard) => guard,
             Err(TryLockError::WouldBlock) => return Ok(false),

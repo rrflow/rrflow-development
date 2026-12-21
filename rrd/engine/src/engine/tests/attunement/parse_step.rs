@@ -721,6 +721,85 @@ fn parsed_facts_are_read_through_their_commit_indexes() {
     check(&engine, &session, tick(6_200));
 }
 
+/// A worker's store of a project that has been parsed is a restored copy. It
+/// reads through the same indexes, with the same answers, and it takes a
+/// write: its indexes and what keeps them at each commit were built again.
+#[test]
+fn a_workers_store_of_a_parsed_project_reads_and_writes_through_its_indexes() {
+    let (installed, engine, session, job) = at_parse(64);
+    call(&engine, &session, &step(&job), "parse-step", tick(4_000)).unwrap();
+    let symbol = |engine: &RrdEngine, session: &SessionLease, at: u64| {
+        query(
+            engine,
+            session,
+            at,
+            &format!("FROM record:source-symbol AT VALID {at} KNOWN HEAD WHERE name = \"alpha\" PROJECT path, role"),
+        )
+    };
+    let (selected, in_project) = symbol(&engine, &session, tick(5_000));
+    assert_eq!(selected, "commit_index:source-symbol-name");
+    assert_eq!(in_project.len(), 2);
+    drop(engine);
+
+    RrdEngine::create_worker_store_with_clock(
+        installed.root.path(),
+        &installed.executable,
+        &FixedClock::at(tick(6_000)),
+        "one",
+        tick(6_000),
+    )
+    .unwrap();
+    let worker = RrdEngine::open_installed_worker_with_clock(
+        installed.root.path(),
+        &installed.executable,
+        &FixedClock::at(tick(7_000)),
+        "one",
+    )
+    .unwrap();
+    let session = installed.session(&worker, "worker-indexes", tick(7_100));
+    let (selected, in_worker) = symbol(&worker, &session, tick(7_200));
+    assert_eq!(selected, "commit_index:source-symbol-name");
+    assert_eq!(in_worker, in_project);
+
+    // A write in the worker's store, which a copy without its index bindings
+    // refuses.
+    let scope = ScopeId::new(format!("instance:{}", worker.instance_id())).unwrap();
+    let actor = "agent:worker-index-test";
+    worker
+        .storage
+        .runtime()
+        .commit(&rrflow_core::RuntimeCommit {
+            scope,
+            at: tick(7_300),
+            actor: actor.into(),
+            expected_cursor: worker.storage.runtime().cursor().unwrap(),
+            mutations: vec![rrflow_core::RuntimeMutation::Claim {
+                claim: rrflow_core::Claim::new(
+                    rrflow_core::Subject::new("worker-note").unwrap(),
+                    rrflow_core::Predicate::new("status").unwrap(),
+                    "written beside the indexes",
+                    tick(7_300),
+                    tick(7_300),
+                    rrflow_core::Producer {
+                        actor: actor.into(),
+                        on_behalf_of: None,
+                        session: None,
+                    },
+                ),
+            }],
+        })
+        .unwrap();
+    drop(worker);
+    let plan = RrdEngine::plan_worker_fold_with_clock(
+        installed.root.path(),
+        &installed.executable,
+        &FixedClock::at(tick(8_000)),
+        "one",
+    )
+    .unwrap();
+    assert_eq!(plan.fold.commits, 1);
+}
+
 /// A question is answered from parsed code through the chunk postings, at one
 /// read stamp, without reading every fact.
 #[test]

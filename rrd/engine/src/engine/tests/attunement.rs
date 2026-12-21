@@ -38,12 +38,13 @@ mod observation_delivery;
 #[cfg(any(windows, target_os = "linux"))]
 mod parse_step;
 mod upgrade;
+mod worker_store;
 
 mod startup_binding;
 
 pub(super) struct Installed {
     pub(super) root: tempfile::TempDir,
-    executable: PathBuf,
+    pub(super) executable: PathBuf,
     pub(super) preview: InstallationPreview,
     job: CanonicalId,
 }

@@ -301,6 +301,38 @@ impl RrdEngine {
                 "this project is running; stop it before it is upgraded".into(),
             ));
         }
+        // A worker's store holds the installation whole, the binding too, so
+        // it is bound with the project. One that is running cannot be.
+        let workers = worker_store::roots(&filesystem, &locator.identity.instance_id)?;
+        for (name, root) in &workers {
+            if is_database_held(root).map_err(|error| ServiceError::Storage(error.to_string()))? {
+                return Err(ServiceError::StorageConflict(format!(
+                    "worker {name} is running; stop it before the project is upgraded"
+                )));
+            }
+        }
+        let options = super::super::instance::installed_storage_options(&locator.storage)?;
+        let bind_workers = |bytes: &[u8], at: u64, id: &str| -> Result<()> {
+            for (_, root) in &workers {
+                let store = rrflow_kv::RrflowKvStore::open_existing_anchored(root, options)?;
+                let held = rrflow_kv::Repositories::control(&store).get(BINDING_KEY)?;
+                if held.as_deref() != Some(bytes) {
+                    rrflow_kv::Repositories::control(&store).commit_batch(&[
+                        ControlTransition {
+                            key: BINDING_KEY.into(),
+                            expected: held,
+                            replacement: Some(bytes.to_vec()),
+                            at,
+                            actor: "rrflow-upgrade".into(),
+                            action: "install.executable_bound".into(),
+                            request_id: format!("upgrade-{id}"),
+                            operation_id: format!("upgrade-{id}"),
+                        },
+                    ])?;
+                }
+            }
+            Ok(())
+        };
         let binding_file = filesystem.managed(BINDING_FILE)?;
         let store = rrflow_kv::RrflowKvStore::open_existing_anchored(
             &storage_root,
@@ -319,6 +351,7 @@ impl RrdEngine {
                 && bound.profile_sha256 == plan.to_profile_sha256
             {
                 drop(store);
+                bind_workers(bytes, now, &plan.plan_sha256[..32])?;
                 write_copy(&binding_file, bytes)?;
                 return Ok(UpgradeReceipt {
                     plan_sha256: plan.plan_sha256.clone(),
@@ -362,6 +395,7 @@ impl RrdEngine {
             operation_id: format!("upgrade-{}", &plan.plan_sha256[..32]),
         }])?;
         drop(store);
+        bind_workers(&bytes, now, &plan.plan_sha256[..32])?;
         write_copy(&binding_file, &bytes)?;
         Ok(UpgradeReceipt {
             plan_sha256: plan.plan_sha256.clone(),

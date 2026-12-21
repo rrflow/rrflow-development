@@ -22,12 +22,24 @@ impl RrdEngine {
         executable: &Path,
         clock: &dyn ClockSource,
     ) -> Result<Self> {
-        let preflight = Self::with_installed_binding(
+        Self::open_installed_store(project, executable, clock, None)
+    }
+
+    /// Opens the project's own store, or the store of one of its workers: a
+    /// whole copy of it that holds the same installation.
+    pub(in super::super) fn open_installed_store(
+        project: &EngramFilesystem,
+        executable: &Path,
+        clock: &dyn ClockSource,
+        worker: Option<&str>,
+    ) -> Result<Self> {
+        let preflight = Self::with_installed_binding_of(
             project,
             executable,
             clock,
             "install.open.preflight",
             BindingCheck::Current,
+            worker,
             Ok,
         )?;
         require_accepted(&preflight.clock)?;
@@ -39,7 +51,10 @@ impl RrdEngine {
             .accepted
             .require(&sha256_file(executable)?, &profile_sha256)?;
         let token_path = safe_join(&project, &locator.token_key)?;
-        let storage_root = safe_join(&project, &locator.storage_root)?;
+        let storage_root = match worker {
+            Some(name) => worker_store::root(&project, &locator.identity.instance_id, name)?,
+            None => safe_join(&project, &locator.storage_root)?,
+        };
         let token_key = read_token_key(&token_path)
             .map_err(|error| ServiceError::Storage(error.to_string()))?;
         #[cfg(feature = "crash-test")]
@@ -107,6 +122,7 @@ impl RrdEngine {
         }
         engine.installed_project_root = Some(project.project().clone());
         engine.installed_engram_root = Some(project.clone());
+        engine.worker_store = worker.map(str::to_owned);
         Ok(engine)
     }
 
@@ -229,6 +245,21 @@ impl RrdEngine {
         check: BindingCheck,
         finish: impl FnOnce(InstalledBindingInspection) -> Result<T>,
     ) -> Result<T> {
+        Self::with_installed_binding_of(project, executable, clock, boundary, check, None, finish)
+    }
+
+    /// The same inspection of the project's own store, or of one worker's.
+    /// A worker's store holds the installation whole, so it is judged by what
+    /// it holds itself and can be opened while the project runs.
+    fn with_installed_binding_of<T>(
+        project: &EngramFilesystem,
+        executable: &Path,
+        clock: &dyn ClockSource,
+        boundary: &'static str,
+        check: BindingCheck,
+        worker: Option<&str>,
+        finish: impl FnOnce(InstalledBindingInspection) -> Result<T>,
+    ) -> Result<T> {
         let (project, locator, locator_bytes) = read_locator_anchored(project)?;
 
         // Which executable and profile are accepted is known once the store
@@ -239,7 +270,10 @@ impl RrdEngine {
             .map_err(|error| ServiceError::Storage(error.to_string()))?;
         let credential = read_api_key_document(&safe_join(&project, &locator.operator_credential)?)
             .map_err(|error| ServiceError::Storage(error.to_string()))?;
-        let storage_root = safe_join(&project, &locator.storage_root)?;
+        let storage_root = match worker {
+            Some(name) => worker_store::root(&project, &locator.identity.instance_id, name)?,
+            None => safe_join(&project, &locator.storage_root)?,
+        };
         super::super::instance::validate_existing_object_layout(&storage_root)?;
         let inspector = RrflowKvInspector::open_anchored_with_options(
             &storage_root,

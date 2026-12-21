@@ -162,7 +162,19 @@ pub fn record_fork(
     let mut reads = Vec::with_capacity(scopes.len());
     for scope in scopes {
         let read = first.runtime().read_stamp(scope)?;
-        if copy.runtime().read_stamp(scope)? != read {
+        // The same history. The catalogue revision of a copy made by a
+        // restore is its own, and a fold does not compare it.
+        let theirs = copy.runtime().read_stamp(scope)?;
+        if (
+            theirs.commit_cursor,
+            &theirs.head_digest,
+            &theirs.accumulator_root,
+        ) != (
+            read.commit_cursor,
+            &read.head_digest,
+            &read.accumulator_root,
+        ) || theirs.schema_revision != read.schema_revision
+        {
             return Err(Error::Archive(format!(
                 "the copy does not hold the first store's history of {scope}"
             )));

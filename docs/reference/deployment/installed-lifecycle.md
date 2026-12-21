@@ -1366,7 +1366,7 @@ rrflow upgrade apply --project <path> --plan upgrade.json --expect <plan_sha256>
 - **The plan changes nothing.** It names the executable and install profile
   the project accepts now and the ones it would accept, by digest.
 - **Applying needs the plan's digest**, is refused while a process has the
-  project open, and is refused when the project changed since the plan.
+  project or one of its [workers' stores](#workers-with-stores-of-their-own) open, and is refused when the project changed since the plan.
 - **No data moves.** The upgrade is refused unless this executable initialises
   storage and bootstraps a project exactly as the installing one did. A build
   that does not needs a migration, which does not exist.
@@ -1383,3 +1383,60 @@ rrflow upgrade apply --project <path> --plan upgrade.json --expect <plan_sha256>
 Seen on a clone of this repository on 2026-12-20: installed and indexed by one
 build (1,595 files, with recorded host sessions), refused by the next, upgraded,
 and served by it with the same files, sessions and prompt flight.
+
+## Workers with stores of their own
+
+Every writer of one store waits for the one before it. A worker that has a
+store of its own waits for nobody: it writes there, in a process of its own,
+and what it wrote is folded into the project afterwards.
+
+```text
+rrflow worker create --project <path> --name <name>
+rrflow worker serve  --project <path> --name <name> --bind 127.0.0.1:<port>
+rrflow worker list   --project <path>
+rrflow worker fold plan  --project <path> --name <name>      > fold.json
+rrflow worker fold apply --project <path> --name <name> --plan fold.json --expect <plan_sha256>
+rrflow worker remove --project <path> --name <name> [--discard]
+```
+
+- **What a worker's store is.** A whole copy of the stopped project's store,
+  file by file, at `.rrflow/rrd/restores/<instance>/worker-<name>`: the same
+  installation, credential, schema, history and indexes. It records the
+  commit it started from, and takes the disk space the project's store does.
+  A name is lowercase letters, digits and `-`.
+- **Serving one.** `worker serve` opens it by the same checks as the project's
+  own store and serves the whole public API on the address given, until it is
+  interrupted. The project may be served at the same time on its own address.
+  A worker's server publishes no serving record and is not in the instance
+  registry: a client is given its address, and uses the project's instance id
+  and credential.
+- **What a worker's store does not do.** It does not learn the project's
+  files, keep cold history, or take or restore backups. Those stay the
+  project's; two stores that both learned the same files would have written
+  the same records.
+- **Folding.** With the worker and the project both stopped, the plan says how
+  many of the worker's commits would be brought in, and changes nothing. They
+  are admitted after everything the project wrote meanwhile, in the order the
+  worker wrote them.
+- **When both wrote the same thing.** The plan is refused, naming the worker's
+  commit, and nothing is folded: not that commit and not the others. Nothing
+  merges two versions of one record.
+- **Again.** A worker that goes on writing after a fold folds only what is
+  new. An interrupted fold is finished by planning and applying again.
+- **Not carried by a fold:** stored objects, claims appended outside a commit,
+  and control state such as the worker's own sessions.
+- **Measured** on a clone of this repository (1,595 files, 127,721 commits,
+  a 357 MB store) on 2026-12-21: a worker's store made in 4.1 s; the project
+  and two workers written at once by three processes, 200 commits each, at
+  39.5 to 39.8 commits a second each (119 in all), against 29.0 each (87 in
+  all) for three writers into the one store; both folds admitted all 200
+  commits; the project then held all 1,400 notes.
+- **A worker does not catch up.** It reads its own copy; what the project and
+  other workers wrote since its store was made is not there.
+- **Removing one.** `worker remove` deletes a stopped worker's store. It is
+  refused while the store holds what the project does not, or while the
+  project runs and cannot say, unless `--discard` is given.
+- **Upgrading.** `rrflow upgrade apply` binds every worker's store with the
+  project, and is refused while one of them runs.
+- **Stopping a worker's server.** Only by interrupting its process: it has no
+  serving record for `rrflow stop` to address.

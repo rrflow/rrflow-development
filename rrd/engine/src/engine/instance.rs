@@ -90,6 +90,9 @@ pub struct RrdEngine {
     /// changed reads only those that did. Not durable state.
     pub(in crate::engine) source_digests: super::installation::SourceDigests,
     pub(in crate::engine) installed_engram_root: Option<super::engram_layout::EngramFilesystem>,
+    /// The worker whose store this engine has open, when it is not the
+    /// project's own. Such an engine writes only what its callers write.
+    pub(in crate::engine) worker_store: Option<String>,
     /// The managed persistent container `.rrflow/rrd` of an installed engram.
     /// Backups and restore staging roots live beside its storage roots; it is
     /// `None` for component and test roots opened outside an installation.
@@ -285,6 +288,7 @@ impl RrdEngine {
             installed_project_root: None,
             source_digests: Default::default(),
             installed_engram_root: None,
+            worker_store: None,
             installed_storage_container: None,
             objects: ObjectStoreBox::new(objects),
             storage_root: Some(root),
@@ -336,6 +340,7 @@ impl RrdEngine {
             installed_project_root: None,
             source_digests: Default::default(),
             installed_engram_root: None,
+            worker_store: None,
             installed_storage_container: None,
             objects: ObjectStoreBox::new(MemoryObjectStore::new()),
             storage_root: None,

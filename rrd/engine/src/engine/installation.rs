@@ -7,6 +7,7 @@ mod records;
 mod storage;
 mod upgrade;
 mod validation;
+mod worker_store;
 
 pub use deletion::{
     DeletedKind, DeletedPath, KeptPath, ProjectDeletionPlan, ProjectDeletionReceipt,
@@ -17,6 +18,7 @@ pub(super) use storage::*;
 pub(in crate::engine) use upgrade::{Accepted, BINDING_KEY};
 pub use upgrade::{ExecutableBinding, UpgradePlan, UpgradeReceipt};
 use validation::*;
+pub use worker_store::{WorkerFoldPlan, WorkerFoldReceipt, WorkerStoreReceipt, WorkerStoreStatus};
 
 #[cfg(test)]
 use super::clock::FixedClock;
