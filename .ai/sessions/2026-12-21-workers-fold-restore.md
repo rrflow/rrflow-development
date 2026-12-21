@@ -19,6 +19,24 @@
 | this record's pull request | open | `.ai` to the layout of 1.7 | `.ai/` |
 | Connectome 195 | merged | Pinned to the engine of 636; what is kept from an AI session is a choice in Access > Policies and preferences | `src/rrflow/configuration.ts`, `src/features/runtime/policies/rules.tsx` |
 
+Later the same day, all merged unless marked:
+
+| Pull request | What | Files that matter |
+|---|---|---|
+| engine 641 | A restored project keeps its indexes; `rrflow worker stop` | as above |
+| engine 642, 643, 644 | The framework's 1.7; `.ai` laid out; ADR-0007 to ADR-0009 and the Turso research | `docs/architecture/code-structure-and-conventions.md`, `.ai/`, `docs/decisions/`, `docs/research/turso-capability-inventory.md` |
+| engine 645, 646, 647 | `.ai/questions/`: the first eight questions, the owner's answers, both ways of landing pull requests, the table for `AGENTS.md` | `.ai/questions/2026-12-21-*.md` |
+| engine 648 | The research the owner asked for before ADR-0008 | `docs/research/project-data-separation-architecture-research.md` |
+| this record's pull request (open when written) | The owner's answers; ADR-0008 and ADR-0009 in the adopted terms | `docs/decisions/0008-project-context-store-and-application-database.md`, `0009-agent-branches-and-merge.md` |
+
+## Decided by the owner that day
+
+- The session record replaces the per-change journal for new work.
+- The repository's `AGENTS.md` is shortened to links after its six homeless rules are moved.
+- The terms: merge, branch, agent, system catalog, project context store, application database; two stores and a catalog.
+- How work is landed and how an AI waits for checks are defaults set in a view, not questions; an AI does not poll.
+- A turn is three things, each to be measured: one step of the AI, one exchange, one agent's pass.
+
 ## Proven
 
 On a clone of this repository (1,595 files, about 128,000 commits, a 357 MB store), with release builds:
@@ -41,6 +59,9 @@ On a clone of this repository (1,595 files, about 128,000 commits, a 357 MB stor
 - The scripts that ran all of the above are in a session folder that is not kept. They belong in `scripts/dev/real_project/` (framework package 16, not done).
 
 ## Open
+
+- Not carried out: the journal rule in `AGENTS.md` and the checks; the six rules moved and `AGENTS.md` shortened; the rename of `worker` and `fold` in code and commands; any view for defaults; roles; flags; measurements; a count of turns.
+- Not answered: whether "pure Rust" covers the whole program; whether the earlier product name stays replaced in the quote; what rrflowMX is.
 
 - A fold needs the project stopped, refuses a conflict whole, and carries no objects; a worker does not catch up. Connectome shows no workers.
 - Research on Turso returned from a delegated reader and is not yet a research record; no decision record is written for PostgreSQL compatibility, the two purposes, or workers.

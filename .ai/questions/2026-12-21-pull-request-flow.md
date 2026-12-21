@@ -4,7 +4,7 @@ Open this page in the editor's preview (Ctrl+Shift+V) to see the colours.
 
 <span style="color:#0969da"><b>UNCLEAR</b></span> You asked for "views for both so we can decide on what to have as our default". This page shows both ways on the real pull requests of 21 December. The numbers are from GitHub.
 
-**State:** <span style="color:#8250df"><b>waiting for your answer</b></span>
+**State:** <span style="color:#1a7f37"><b>answered 2026-12-21: make it a default set in a view</b></span>. Your words: "we need to have UI and internal dev flows that allow us to maximize AI and its capabilities and offer swarm where we then provide the full guidance to that results in notifications on CI etc if they have it enabled so AI does not waste on polling", and "give me UI to set the defaults isnt that how real devs do it?". Until that view exists I use option A and do not ask GitHub again and again whether checks have finished
 
 ## What the two ways are
 
@@ -42,4 +42,4 @@ Open this page in the editor's preview (Ctrl+Shift+V) to see the colours.
 
 What I would choose: **A**, with one more rule that the mistake above shows is needed: a pull request is not set to merge by itself until everything meant for it is in it.
 
-**Your answer:** <span style="color:#8250df"><b>waiting for your answer</b></span>
+**Your answer:** <span style="color:#1a7f37"><b>answered 2026-12-21: make it a default set in a view</b></span>. Your words: "we need to have UI and internal dev flows that allow us to maximize AI and its capabilities and offer swarm where we then provide the full guidance to that results in notifications on CI etc if they have it enabled so AI does not waste on polling", and "give me UI to set the defaults isnt that how real devs do it?". Until that view exists I use option A and do not ask GitHub again and again whether checks have finished

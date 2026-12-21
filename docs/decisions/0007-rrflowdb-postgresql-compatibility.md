@@ -21,7 +21,7 @@ The scope was already written as a contract, [the PostgreSQL core profile](../re
 2. **It is one engine, not a second database.** SQL is a second language in front of the same planner, execution, transactions and stores that rrflowQL uses. There is no PostgreSQL server, code or dependency, and no translation to another product.
 3. **What is not in the profile fails closed,** with PostgreSQL's own error for an unsupported feature. Nothing is accepted and ignored.
 4. **It is embedded as well as served.** The same database opens in a process without a server, as a local file-backed store does. This is the "sqlite like" half of the owner's words.
-5. **It is the surface for [serving a project](0008-building-store-and-serving-database.md),** not the one AI clients use to build it.
+5. **It is the surface for [serving a project](0008-project-context-store-and-application-database.md),** not the one AI clients use to build it.
 
 ## Consequences
 
@@ -44,4 +44,4 @@ From [the research record](../research/turso-capability-inventory.md): Turso put
 
 - [The PostgreSQL core profile](../reference/protocol/postgresql.md); [Gate H, H-08](../roadmap/rrflow-1.0/gate-h.md#h-08-postgresql-compatibility-packages); [POAM-011](../poam/rrflow-1.0-alpha/poam-011.md)
 - [rrflowDB](../reference/components/rrflowdb.md); [rrflowQL](../reference/components/rrflowql.md)
-- [ADR-0001](0001-single-engine-authority.md); [ADR-0008](0008-building-store-and-serving-database.md)
+- [ADR-0001](0001-single-engine-authority.md); [ADR-0008](0008-project-context-store-and-application-database.md)
