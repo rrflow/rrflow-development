@@ -22,7 +22,7 @@ pub use control::ControlRepository;
 pub use function::FunctionCatalogueRepository;
 pub use invocation::InvocationRepository;
 pub use projection::ProjectionRepository;
-pub use runtime::{RuntimeDataSnapshotRead, RuntimeRepository};
+pub use runtime::{Fold, RuntimeDataSnapshotRead, RuntimeRepository};
 
 use crate::StorageEngine;
 

@@ -1,5 +1,6 @@
 mod commits;
 mod feeds;
+mod fold;
 mod indexes;
 mod snapshots;
 
@@ -34,6 +35,8 @@ use rrflow_core::{
 /// Canonical multi-model runtime repository shared by rrflowMX and rrflowKV.
 /// It plans semantic effects against one captured physical snapshot and emits
 /// the complete prepared plan through that transaction's single commit.
+pub use fold::Fold;
+
 pub struct RuntimeRepository<'a> {
     storage: &'a dyn StorageEngine,
 }

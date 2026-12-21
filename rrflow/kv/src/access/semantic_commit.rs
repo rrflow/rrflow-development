@@ -25,6 +25,7 @@ use rrflow_tx::TransactionWriteSet;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod conflicts;
+pub(crate) use conflicts::FoldRead;
 mod constraints;
 
 #[cfg(test)]

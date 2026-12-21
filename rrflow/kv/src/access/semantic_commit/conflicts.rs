@@ -9,6 +9,17 @@
 use super::*;
 use rrflow_core::RuntimeLogicalModel;
 
+/// What a fold knows that a single reader does not: which commits at the head
+/// are its own earlier ones, and the schema revision it left there.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct FoldRead<'a> {
+    /// Cursors this fold wrote after the fork. They are not another writer's.
+    pub own: &'a BTreeSet<u64>,
+    /// The schema revision the head must still have: the fork's, or the one
+    /// this fold's last schema commit left.
+    pub schema_revision: Option<u64>,
+}
+
 pub(super) fn validate_writes_behind_head(
     reader: &(impl AccessRead + ?Sized),
     commit: &RuntimeCommit,
@@ -16,6 +27,7 @@ pub(super) fn validate_writes_behind_head(
     live_read: Option<&ReadStamp>,
     archived_audit: Option<&AuditEnvelope>,
     function_receipts: Option<(&str, &[FunctionInvocationReceiptRecord])>,
+    fold: Option<FoldRead<'_>>,
 ) -> Result<()> {
     let conflict = || Error::RuntimeConflict {
         expected: commit.expected_cursor,
@@ -85,11 +97,17 @@ pub(super) fn validate_writes_behind_head(
     let head = read_stamp_with(reader, &commit.scope)?;
     // Logical archives preserve the source catalogue stamp in the audit;
     // only a live publication has the originating control catalogue available.
-    if head.schema_revision != read.schema_revision
-        || (live_read.is_some() && head.catalog_revision != read.catalog_revision)
+    // A fold's commits were written against another store's catalogue; here
+    // their effects are planned against this one, as an archive's are.
+    let expected_schema = fold.map_or(read.schema_revision, |fold| fold.schema_revision);
+    if head.schema_revision != expected_schema
+        || (fold.is_none() && live_read.is_some() && head.catalog_revision != read.catalog_revision)
     {
         return Err(conflict());
     }
+    let written_by_another = |cursor: u64| {
+        cursor > read.commit_cursor && !fold.is_some_and(|fold| fold.own.contains(&cursor))
+    };
     if archived_audit.is_some() {
         super::super::runtime_state::validate_archived_read(reader, read)?;
     }
@@ -101,7 +119,7 @@ pub(super) fn validate_writes_behind_head(
             &prefix,
         )? {
             let change: RuntimeChange = serde_json::from_slice(&bytes)?;
-            if change.cursor > read.commit_cursor {
+            if written_by_another(change.cursor) {
                 return Err(conflict());
             }
         }
@@ -119,7 +137,7 @@ pub(super) fn validate_writes_behind_head(
     if versions
         .changes
         .iter()
-        .any(|change| change.cursor > read.commit_cursor)
+        .any(|change| written_by_another(change.cursor))
     {
         return Err(conflict());
     }

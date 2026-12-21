@@ -81,7 +81,7 @@ impl<'a> RuntimeRepository<'a> {
     {
         commit.validate().map_err(Error::from)?;
         let mut transaction = self.storage.begin_transaction()?;
-        let plan = prepare_semantic_commit(&*transaction, commit, None, None, None)?;
+        let plan = prepare_semantic_commit(&*transaction, commit, None, None, None, None)?;
         let outcome = plan.apply(&mut *transaction)?;
         let read = read_stamp_with(&*transaction, &commit.scope)?;
         let (transitions, value) = build(&read, &outcome)?;
@@ -116,7 +116,7 @@ impl<'a> RuntimeRepository<'a> {
         commit.validate().map_err(Error::from)?;
         let mut transaction = self.storage.begin_transaction()?;
         transaction.measure_only()?;
-        let plan = prepare_semantic_commit(&*transaction, commit, None, None, None)?;
+        let plan = prepare_semantic_commit(&*transaction, commit, None, None, None, None)?;
         let outcome = plan.apply(&mut *transaction)?;
         let read = read_stamp_with(&*transaction, &commit.scope)?;
         let transitions = build(&read, &outcome)?;
@@ -178,6 +178,7 @@ impl<'a> RuntimeRepository<'a> {
                 read,
                 archived_audit,
                 function_receipts,
+                None,
             )?;
             let outcome = plan.apply(&mut *transaction)?;
             match transaction.commit(Durability::Authoritative) {

@@ -96,7 +96,14 @@ pub(super) fn prepare_rrflow_kv_commit_at_read(
         database,
         snapshot: database.snapshot(),
     };
-    prepare_semantic_commit(&reader, commit, read, archived_audit, function_receipts)
+    prepare_semantic_commit(
+        &reader,
+        commit,
+        read,
+        archived_audit,
+        function_receipts,
+        None,
+    )
 }
 
 /// Reads a previously accepted rrflowKV runtime outcome from a caller-held

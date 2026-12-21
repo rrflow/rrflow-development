@@ -68,6 +68,7 @@ pub(crate) fn prepare_semantic_commit(
     read: Option<&ReadStamp>,
     archived_audit: Option<&AuditEnvelope>,
     function_receipts: Option<(&str, &[FunctionInvocationReceiptRecord])>,
+    fold: Option<conflicts::FoldRead<'_>>,
 ) -> Result<SemanticCommitPlan> {
     commit.validate()?;
     if read.is_some() && archived_audit.is_some() {
@@ -81,7 +82,12 @@ pub(crate) fn prepare_semantic_commit(
             read.validate()?;
         }
     } else if let Some(read) = read {
-        validate_read_stamp(reader, read)?;
+        if fold.is_some() {
+            // The fork is this store's history; its catalogue has moved on.
+            super::super::runtime_state::validate_archived_read(reader, read)?;
+        } else {
+            validate_read_stamp(reader, read)?;
+        }
     }
 
     let commit_id = commit.digest();
@@ -94,6 +100,7 @@ pub(crate) fn prepare_semantic_commit(
             read,
             archived_audit,
             function_receipts,
+            fold,
         )?;
     }
     let mut accumulator = current_accumulator(reader, start)?;
