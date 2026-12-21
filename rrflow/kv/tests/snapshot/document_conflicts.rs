@@ -153,7 +153,7 @@ fn disjoint_documents_require_the_original_schema_and_catalogue() {
     assert_eq!(runtime.cursor().unwrap(), 3);
 }
 
-fn link(read: &ReadStamp, id: &str, from: &str, to: &str) -> DataTransaction {
+pub(super) fn link(read: &ReadStamp, id: &str, from: &str, to: &str) -> DataTransaction {
     let mut commit = item(&read.scope, read.commit_cursor, "unused");
     commit.mutations = vec![RuntimeMutation::Relation {
         relation: rrflow_core::RuntimeRelation {
@@ -168,7 +168,12 @@ fn link(read: &ReadStamp, id: &str, from: &str, to: &str) -> DataTransaction {
     DataTransaction::new(read.clone(), commit).unwrap()
 }
 
-fn retire(read: &ReadStamp, model: RuntimeLogicalModel, kind: &str, id: &str) -> DataTransaction {
+pub(super) fn retire(
+    read: &ReadStamp,
+    model: RuntimeLogicalModel,
+    kind: &str,
+    id: &str,
+) -> DataTransaction {
     let mut commit = item(&read.scope, read.commit_cursor, "unused");
     commit.mutations = vec![RuntimeMutation::Retire {
         retirement: RuntimeRetirement {
@@ -180,7 +185,7 @@ fn retire(read: &ReadStamp, model: RuntimeLogicalModel, kind: &str, id: &str) ->
     DataTransaction::new(read.clone(), commit).unwrap()
 }
 
-fn linked_scope(runtime: &rrflow_kv::RuntimeRepository<'_>, name: &str) -> ScopeId {
+pub(super) fn linked_scope(runtime: &rrflow_kv::RuntimeRepository<'_>, name: &str) -> ScopeId {
     let scope = ScopeId::new(name).unwrap();
     let mut setup = bootstrap(&scope, 0);
     let RuntimeMutation::Schema { registry } = &mut setup.mutations[0] else {

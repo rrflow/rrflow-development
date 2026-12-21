@@ -88,7 +88,9 @@ impl Fold<'_> {
         let outcome = self.stage(&mut *transaction, commit, &self.own, self.schema_revision)?;
         let schema_revision = read_stamp_with(&*transaction, &self.fork.scope)?.schema_revision;
         let transitions = control(&outcome)?;
-        super::super::control::prepare_control_batch(&mut *transaction, &transitions)?;
+        if !transitions.is_empty() {
+            super::super::control::prepare_control_batch(&mut *transaction, &transitions)?;
+        }
         match transaction.commit(Durability::Authoritative) {
             Ok(_) => {
                 self.own.extend(outcome.first_cursor..=outcome.last_cursor);

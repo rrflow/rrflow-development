@@ -12,6 +12,8 @@ use rrflow_mx::RrflowMxStore;
 
 #[path = "snapshot/document_conflicts.rs"]
 mod document_conflicts;
+#[path = "snapshot/fold.rs"]
+mod fold;
 
 fn schema() -> RuntimeSchemaRegistry {
     let mut registry = RuntimeSchemaRegistry::empty(1, "snapshot test schema");
