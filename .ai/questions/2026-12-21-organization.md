@@ -10,10 +10,10 @@ Open this page in the editor's preview (Ctrl+Shift+V) to see the colours. Every 
 
 | # | Mark | In one line | State |
 |---|---|---|---|
-| 1 | <span style="color:#bc4c00"><b>OVERLAP</b></span> | Two kinds of record are written for the same work | <span style="color:#8250df"><b>waiting for your answer</b></span> (asked as a choice) |
-| 2 | <span style="color:#d1242f"><b>CONFLICT</b></span> | The two files at the top of the repository are much longer than the new rule allows | <span style="color:#8250df"><b>waiting for your answer</b></span> (asked as a choice) |
-| 3 | <span style="color:#0969da"><b>UNCLEAR</b></span> | How many pull requests may be open at once | <span style="color:#8250df"><b>waiting for your answer</b></span> (asked as a choice) |
-| 4 | <span style="color:#0969da"><b>UNCLEAR</b></span> | One store or two for "building" and "serving" a project | <span style="color:#8250df"><b>waiting for your answer</b></span> (asked as a choice) |
+| 1 | <span style="color:#bc4c00"><b>OVERLAP</b></span> | Two kinds of record are written for the same work | <span style="color:#1a7f37"><b>answered 2026-12-21: B</b></span> (asked as a choice) |
+| 2 | <span style="color:#d1242f"><b>CONFLICT</b></span> | The two files at the top of the repository are much longer than the new rule allows | <span style="color:#1a7f37"><b>answered 2026-12-21: A</b></span> (asked as a choice) |
+| 3 | <span style="color:#0969da"><b>UNCLEAR</b></span> | How many pull requests may be open at once | <span style="color:#1a7f37"><b>answered 2026-12-21: show both first</b></span> (asked as a choice) |
+| 4 | <span style="color:#0969da"><b>UNCLEAR</b></span> | One store or two for "building" and "serving" a project | <span style="color:#1a7f37"><b>answered 2026-12-21: research first</b></span> (asked as a choice) |
 | 5 | <span style="color:#d1242f"><b>CONFLICT</b></span> | "Pure Rust" is written down, and the build uses C libraries | <span style="color:#8250df"><b>waiting for your answer</b></span> (asked directly) |
 | 6 | <span style="color:#d1242f"><b>CONFLICT</b></span> | Your words are to be recorded as typed, and a test forbids one word you used | <span style="color:#8250df"><b>waiting for your answer</b></span> (asked directly) |
 | 7 | <span style="color:#d1242f"><b>CONFLICT</b></span> | Three statements say what rrflowMX is | <span style="color:#8250df"><b>waiting for your answer</b></span> (asked directly) |
@@ -38,7 +38,7 @@ Open this page in the editor's preview (Ctrl+Shift+V) to see the colours. Every 
 - **B. The session record replaces the journal for new work.** The 1,481 old journals stay as history. The proof of a change goes in its pull request.
 - **C. Keep journals only.** Drop the session records.
 
-**Your answer:** <span style="color:#8250df"><b>waiting for your answer</b></span>
+**Your answer:** <span style="color:#1a7f37"><b>B, the session record replaces the journal for new work</b></span> (2026-12-21, asked as a choice). Not yet carried out: the rule in `AGENTS.md` and the checks that expect a journal change in their own pull request; until then a change still gets its journal.
 
 ---
 
@@ -57,7 +57,7 @@ Open this page in the editor's preview (Ctrl+Shift+V) to see the colours. Every 
 - **B. Shorten `README.md` only.** Leave `AGENTS.md` as it is for now.
 - **C. Leave both.** The limits apply to the other boundaries, not to the top of the repository.
 
-**Your answer:** <span style="color:#8250df"><b>waiting for your answer</b></span>
+**Your answer:** <span style="color:#1a7f37"><b>A, shorten both, and show the table first</b></span> (2026-12-21, asked as a choice). The table is the next page in this folder; nothing moves before you have seen it.
 
 ---
 
@@ -76,7 +76,7 @@ Open this page in the editor's preview (Ctrl+Shift+V) to see the colours. Every 
 - **B. One at a time, always.** The next starts when the last has merged.
 - **C. One at a time for code; several for records and documents.**
 
-**Your answer:** <span style="color:#8250df"><b>waiting for your answer</b></span>
+**Your answer:** <span style="color:#1a7f37"><b>neither yet</b></span> (2026-12-21, asked as a choice). Your words: "views for both so we can decide on what to have as our default". A page comparing the two ways on this week's real pull requests comes next; until then I open one pull request at a time for code.
 
 ---
 
@@ -94,7 +94,7 @@ Open this page in the editor's preview (Ctrl+Shift+V) to see the colours. Every 
 - **B. One store with two areas inside it.** Simpler; one backup covers both.
 - **C. Two stores, other names.** You give the names.
 
-**Your answer:** <span style="color:#8250df"><b>waiting for your answer</b></span>
+**Your answer:** <span style="color:#1a7f37"><b>research first</b></span> (2026-12-21, asked as a choice). Your words: "correct me if necessary and lets do some deep research first so I can truly get this bleeding edge grounded and authored as a real world AI engineer senior dev would that cares about boring predictable file and folder structure. Code design that lends itself demonstrating 10x engineer foresight and how to develop for a fast paced growing environment like AI taking the time to understand the semantics and context and fixing my terminolgy and ensuring that we are both building this to the very besdt of our aiblities to result in something truly modern that can be fixed and extended on over time has measurements rbac enforced feature flags for dev and staff properly understanding this is bleeding edge development and needs to anticipate things will go wrong but scope should always be provided settings and then baseline option developed". ADR-0008's mechanism and names stay a proposal until that research is written.
 
 ---
 

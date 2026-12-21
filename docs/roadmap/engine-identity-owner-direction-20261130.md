@@ -941,6 +941,17 @@ And on how conflicts are put to the owner:
 
 Read on 2026-12-21: nothing in the repository held the conflicts, overlaps and open questions of a session in one place. Some were in section 5 of the [framework](../architecture/code-structure-and-conventions.md), some in an owner direction record, some only in a session's replies. The framework now gives them a place, `.ai/questions/` (1.7): a page for a reader who is not technical, with a colour for each kind, the path of every file, the options, and the owner's answer once given. A question is also put to the owner in the editor, as a direct question or as a choice, and the page records which way it was asked.
 
+The first page of questions, [organization](../../.ai/questions/2026-12-21-organization.md), was put to the owner the same day. Four items were asked as a choice, and answered:
+
+| Item | The owner's answer |
+|---|---|
+| A journal for each change and a session record for each day repeat each other | the session record replaces the journal for new work; the existing journals stay as history |
+| The repository's `README.md` and `AGENTS.md` are far longer than the framework's limits | shorten both, after a table of each rule and the record it moves to has been shown |
+| How many pull requests may be open at once | "views for both so we can decide on what to have as our default" |
+| One store or two for building and for serving a project ([ADR-0008](../decisions/0008-building-store-and-serving-database.md)) | "correct me if necessary and lets do some deep research first so I can truly get this bleeding edge grounded and authored as a real world AI engineer senior dev would that cares about boring predictable file and folder structure.  Code design that lends itself demonstrating 10x engineer foresight and how to develop for a fast paced growing environment like AI taking the time to understand the semantics and context and fixing my terminolgy and ensuring that we are both building this to the very besdt of our aiblities to result in something truly modern that can be fixed and extended on over time has measurements rbac enforced feature flags for dev and staff properly understanding this is bleeding edge development and needs to anticipate things will go wrong but scope should always be provided settings and then baseline option developed" |
+
+The last answer is wider than its question. It asks for research before the design is fixed, for the owner's terms to be corrected where an engineer would use another, and for every capability to arrive with its measurements, with feature flags that access control enforces for developers and staff, with settings, and with a baseline to fall back on. None of that is built; the first two answers are not yet carried out either.
+
 ## Where SurrealDB and Qdrant still appear
 
 Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e114` with this record's changes, Connectome at `c39d8888`.
