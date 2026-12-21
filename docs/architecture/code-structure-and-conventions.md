@@ -24,6 +24,7 @@ docs/                 owning records, reference, evidence
 connectome/           the UI, a submodule with its own repository
 connectome-ml/        ConnectomeML (planned, owner 2026-12-04): Connectome's own model orchestration, calling the engine's public contract
 architecture.toml     every crate, what it may use, and the limits
+.ai/                  working records of AI-assisted engineering (1.7)
 ```
 
 A crate sits exactly one folder below its group and is named for it. `architecture.toml` is the only hand-written list of crates.
@@ -153,6 +154,47 @@ The owner, 2026-11-25: "separate clean processes and ability to pause services t
 
 Not built: start, serve, register and stop exist; pause, resume and drain do not, and managed instances are not registered or stoppable in every form ([POAM-088](../poam/rrflow-1.0-alpha/poam-088.md)).
 
+### 1.7 Entry points at a boundary
+
+The owner, 2026-12-21: "The default Readme, Agents.MD are suppose to be organized warp links stored at the root of each major boundary so they are concise and tailored for AI." And: "my requirements that discussed architecture, that should be linking to clear named ADRs and folders properly organized".
+
+A **boundary** is the repository; each crate (`rrflow/<component>`, `rrd/<part>`, `lab/<part>`); and each top-level folder that is not a group of crates: `sdks/`, `scripts/`, `deploy/`, `docs/`, `.ai/`. Connectome is a repository of its own and follows the same rule there.
+
+Every boundary has two files at its root:
+
+```
+README.md    what this boundary is, for a person or an AI arriving: one sentence, what it owns,
+             what it may use, its parts, and links. At most 60 lines.
+AGENTS.md    what an AI working inside reads and runs: the records that govern this boundary,
+             in reading order; the commands that prove a change here; the decisions that bind it.
+             At most 40 lines.
+```
+
+- **Links, not rules.** A rule has one owning record. An entry point names the record and links it; it does not restate it. The repository's `AGENTS.md` stays the one instruction entry point, and a boundary's `AGENTS.md` adds no authority to it.
+- **A link is a warp point:** a relative link to the owning record or to a heading in it.
+- **A crate's two files are generated** (`scripts/ci/boundary_entry_points.py`) from what already owns each fact: the crate's `Cargo.toml` description, its entry in `architecture.toml` (what it may use, and an optional `reads` list of the records that govern it), its subjects, its [component page](../reference/components/README.md) when it has one, and the decision records that name it. They are not edited by hand, and a stale one fails the check.
+- **The other boundaries' files are written by hand** to the same shape and limits.
+- **An architecture requirement of the owner is a decision record:** `docs/decisions/NNNN-<subject>.md`, named for its subject. The owner direction records hold the owner's words and link the decision; a boundary's entry points link the decisions that bind it.
+
+`.ai/` holds the working records of AI-assisted engineering. It is tracked, except `chats/`:
+
+```
+.ai/
+  README.md     what is here
+  AGENTS.md     how a session uses this folder
+  lessons.md    what went wrong, and the rule that replaced it
+  sessions/     <date>-<subject>.md, one for each session: what was asked, what changed (pull
+                requests and files), what was proven and how, what is open
+  plans/        <subject>.md, one for each plan in progress; removed when its last package lands
+  chats/        every owner prompt, one file a day; not tracked
+```
+
+A session's record is written in the pull request of the work it describes. It is what shows the owner the last work until the engine holds that trace itself ([session plan](../roadmap/client-session-extension-engineering-plan.md)).
+
+The scripts that install, index and exercise a clone of this repository with a built binary live in `scripts/dev/real_project/`, not in a session's own folder.
+
+Not built: all of 1.7. On 2026-12-21 the repository's `README.md` has 519 lines and its `AGENTS.md` 282; no crate, nor `sdks/` or `scripts/`, has either file; `.ai/` has no `sessions/` or `plans/`; the owner's architecture statements since 2026-11-30 are in one direction record and in no decision record. Section 4, packages 14 to 18.
+
 ## 2. Where the pattern comes from
 
 Temporal's repository, read on GitHub on 2026-11-28 at the owner's request. No code was taken; the shape was.
@@ -186,6 +228,8 @@ Other products are not sources of this layout or of code (owner, 2026-11-30, [ow
 | Workspace lints, `cargo-deny` | **not enforced**; no `[workspace.lints]`, `clippy.toml` or `deny.toml` | n/a |
 | One-way imports (C1) | n/a | partly (`check-architecture.mjs`: features and routes only) |
 | File naming (C5) | n/a | **not enforced**; 118 files are named `index.tsx` |
+| `README.md` and `AGENTS.md` at every boundary, within their limits; a crate's generated and current (1.7) | **not enforced**; only the repository root has them, at 519 and 282 lines | **not enforced** |
+| A session's record in `.ai/sessions/` in the pull request of its work (1.7) | **not enforced**; no such folder | n/a |
 | The target layout of 1.5 | n/a | **not built**: `components/`, `hooks/`, `providers/`, `screens/`, `shell/`, `spokes/`, `stores/` and `modals/` still stand beside `features/` |
 
 Connectome also carries `src/GOVERNANCE.md` (2026-03), which requires PascalCase component folders with an `index.tsx` each. It contradicts C5. This record is the owner; that file is removed when Connectome's first package lands.
@@ -209,6 +253,13 @@ One package, one branch, one pull request. A package is complete when nothing of
 | 11 | Proof: ACID, and PostgreSQL's capabilities (owner, 2026-11-30) | |
 | 12 | Connectome: the layout of 1.5, one feature per pull request, visual parity before and after | |
 | 13 | macOS: the runner on every full-matrix run, then a review of the macOS code paths | |
+| 14 | Entry points at a boundary (1.7): this extension of the framework | this pull request |
+| 15 | The generator and its check; `README.md` and `AGENTS.md` for every crate; the hand-written ones for `sdks/`, `scripts/`, `deploy/`, `docs/` | |
+| 16 | `.ai/` to the layout of 1.7: `sessions/` with the sessions of 2026-12-19 to 2026-12-21, `plans/`, its own `AGENTS.md`; the real-project scripts into `scripts/dev/real_project/` | |
+| 17 | The repository's `README.md` and `AGENTS.md` cut to warp links within their limits; each rule they carry moved to, or already in, one owning record | |
+| 18 | Decision records for the owner's architecture statements since 2026-11-30, each linked from the direction record and from the boundaries it binds | |
+
+Packages 14 to 18 come before 6 to 13 (owner, 2026-12-21: "I have zero organization this is chaos right now. That needs to stop").
 
 The working log is [`.ai/plan-engine-restructure.md`](../../.ai/plan-engine-restructure.md). This table orders the engine restructure. The order across the product is in the [roadmap](../roadmap/rrflow-1.0.md): this restructure, then the proof of package 11, then Connectome. The in-place conversion of Connectome's inherited views onto RRFlow proceeds now (owner, 2026-12-01; [map](../roadmap/engine-identity-owner-direction-20261130.md#connectome-re-authoring-map)).
 
