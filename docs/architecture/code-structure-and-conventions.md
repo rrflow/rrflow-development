@@ -186,10 +186,13 @@ AGENTS.md    what an AI working inside reads and runs: the records that govern t
   sessions/     <date>-<subject>.md, one for each session: what was asked, what changed (pull
                 requests and files), what was proven and how, what is open
   plans/        <subject>.md, one for each plan in progress; removed when its last package lands
+  questions/    <date>-<subject>.md: the conflicts, overlaps and unclear points put to the owner
   chats/        every owner prompt, one file a day; not tracked
 ```
 
 A session's record is written in the pull request of the work it describes. It is what shows the owner the last work until the engine holds that trace itself ([session plan](../roadmap/client-session-extension-engineering-plan.md)).
+
+A page in `questions/` is written for a reader who is not technical (owner, 2026-12-21: "when you have conflict or confusion or overlap we should be able to clearly for non technical provide vscode view […] with colored text and have the filepath location of the files"). Each item says in plain words what disagrees, names every file by its path as a link, gives the options, and carries one of three marks, which the editor's preview shows in colour: **conflict** (two records or rules say different things), **overlap** (two things do the same job), **unclear** (nothing says). The owner is asked in the editor, by a direct question or by a choice; the page records the answer, the day, and which way it was asked. An answered item names the record that now holds the decision.
 
 The scripts that install, index and exercise a clone of this repository with a built binary live in `scripts/dev/real_project/`, not in a session's own folder.
 
@@ -229,7 +232,8 @@ Other products are not sources of this layout or of code (owner, 2026-11-30, [ow
 | One-way imports (C1) | n/a | partly (`check-architecture.mjs`: features and routes only) |
 | File naming (C5) | n/a | **not enforced**; 118 files are named `index.tsx` |
 | `README.md` and `AGENTS.md` at every boundary, within their limits; a crate's generated and current (1.7) | **not enforced**; only the repository root has them, at 519 and 282 lines | **not enforced** |
-| A session's record in `.ai/sessions/` in the pull request of its work (1.7) | **not enforced**; no such folder | n/a |
+| A session's record in `.ai/sessions/` in the pull request of its work (1.7) | **not enforced** | n/a |
+| A conflict, overlap or unclear point is on a page in `.ai/questions/` before work proceeds on a guess (1.7) | **not enforced** | n/a |
 | The target layout of 1.5 | n/a | **not built**: `components/`, `hooks/`, `providers/`, `screens/`, `shell/`, `spokes/`, `stores/` and `modals/` still stand beside `features/` |
 
 Connectome also carries `src/GOVERNANCE.md` (2026-03), which requires PascalCase component folders with an `index.tsx` each. It contradicts C5. This record is the owner; that file is removed when Connectome's first package lands.
