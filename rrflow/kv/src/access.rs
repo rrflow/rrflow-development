@@ -33,8 +33,8 @@ pub use index::{
 };
 pub use lexical_index::{IndexLookup, LexicalHit, LexicalQuery, LexicalSearch};
 pub(crate) use referential::relation_actions;
-pub(crate) use semantic_commit::prepare_semantic_commit;
 pub use semantic_commit::SemanticCommitPlan;
+pub(crate) use semantic_commit::{prepare_semantic_commit, FoldRead};
 pub(crate) use vector::{
     encode_vector_retirement, encode_vector_source_effects, encode_vector_version,
     RuntimeVectorHead,

@@ -272,6 +272,22 @@ fn inventory_matches_source(inventory: &LogicalArchiveInventory, source: &Source
         && inventory.runtime_audit_sha256 == source.runtime_audit_sha256
 }
 
+/// Every runtime commit of a store, in order and authenticated against its
+/// chain and audit, with the cursor of its last mutation.
+pub(crate) fn runtime_commits(
+    engine: &impl StorageEngine,
+    mut each: impl FnMut(u64, RuntimeCommit) -> Result<()>,
+) -> Result<()> {
+    let mut commits = RuntimeCommitPager::new(engine, engine.runtime().cursor()?);
+    while let Some(action) = commits.next_commit()? {
+        let ArchiveAction::RuntimeCommit { commit, .. } = action else {
+            unreachable!("runtime pager only emits runtime commits");
+        };
+        each(commits.validated_through, commit)?;
+    }
+    Ok(())
+}
+
 fn scan_source(engine: &impl StorageEngine) -> Result<SourceSummary> {
     stream_source(engine, |_, _| Ok(()))
 }

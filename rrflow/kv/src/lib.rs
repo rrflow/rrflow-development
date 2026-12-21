@@ -74,7 +74,7 @@ pub use projection::{
     CURRENT_PROJECTION,
 };
 pub use repository::{
-    ClaimRepository, ControlRepository, FunctionCatalogueRepository, InvocationRepository,
+    ClaimRepository, ControlRepository, Fold, FunctionCatalogueRepository, InvocationRepository,
     ProjectionRepository, Repositories, RuntimeDataSnapshotRead, RuntimeRepository,
 };
 pub use rrflow_core::{

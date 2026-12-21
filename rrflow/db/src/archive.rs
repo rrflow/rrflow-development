@@ -11,6 +11,7 @@ pub use control::{
     validate_control_families, ControlArchiveInventory, CONTROL_ARCHIVE_VERSION,
 };
 pub(crate) use control::{ControlArchiveWriter, CATALOGUE_CONTROL_FAMILIES};
+pub(crate) use export::runtime_commits;
 pub use export::{export_logical_archive, export_logical_archive_with_progress};
 pub use format::{
     inspect_logical_archive, LogicalArchiveCheckpoint, LogicalArchiveInventory,
