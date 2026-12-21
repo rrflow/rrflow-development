@@ -122,6 +122,8 @@ their authority into this index:
 - [`instance-topology.md`](../architecture/instance-topology.md)
   (active accepted RRFlow architecture; research records cannot redefine it)
 
+- [Project data separation: architecture research](project-data-separation-architecture-research.md), 2026-12-21: the terms and mechanisms for the data that builds a project and the project's own data, agent memory records, and role-gated feature flags with measurement.
+
 ## Historical research follow-ups
 
 These captured follow-ups are not the current roadmap; the executable gate
