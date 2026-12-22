@@ -1013,6 +1013,22 @@ What follows from them, on 2026-12-21:
 - **DataFusion stays for now.** The storage crates link no C; the query crate does through that library, as a recorded exception. Replacing it is an experiment to be run from an internal view, on measurements, not a change made now. No such view exists.
 - "devforge" and "reserve the last few internal" are still not understood.
 
+## 2026-12-22: standard patterns for AI, an editor view, specialist agents
+
+The owner:
+
+> look we are in pre-release and we are trying to set the standardized predictable patterbs for AI where there is concise instructions, 150-175 lines warpoints/ grouped by taxonomy and internal UI vscode plugin that is stored with the code under .ai we should have clear specialized agents with instructioins, and have like other commercial products offer with baseline.  It is not just some modifified neo4j vectorDB and called custom AI engine.  It needs to truly be getting built so i can finally start running it and testing it as we develop and have feeature flags and what bleeding edge devs are building now in this new age of AI development
+
+Read against the repository on 2026-12-22:
+
+| Stated | Where it stands |
+|---|---|
+| Concise instructions, 150 to 175 lines of warp points grouped by taxonomy | the repository's `AGENTS.md` has 282 lines and is not grouped by taxonomy. The framework's 1.7, written the day before, set 40 and 60 lines; **that was the writer's number, not the owner's, and is corrected to the owner's the same day** |
+| An internal view as an editor extension, kept with the code under `.ai` | absent. The question pages and session records are Markdown files opened by hand |
+| Specialist agents with clear instructions and a baseline | absent. On 2026-12-21 the owner named subjects for them: "UI, security, normalization, warden" |
+| Something that runs and is tested as it is built | the engine installs, serves, indexes this repository, records sessions, upgrades, branches and merges from the command line, each run on a clone of this repository. Connectome shows the engine. Nothing shows the work of a session, and no feature is behind a flag |
+| Feature flags | absent; the research of 2026-12-21 says roles come first, and the engine has none |
+
 ## Where SurrealDB and Qdrant still appear
 
 Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e114` with this record's changes, Connectome at `c39d8888`.
