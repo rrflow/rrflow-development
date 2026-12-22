@@ -188,6 +188,9 @@ AGENTS.md    what an AI working inside reads and runs: the records that govern t
                 requests and files), what was proven and how, what is open
   plans/        <subject>.md, one for each plan in progress; removed when its last package lands
   questions/    <date>-<subject>.md: the conflicts, overlaps and unclear points put to the owner
+  decisions/    README.md only: the pointer to docs/decisions/, where the decision records are,
+                because docs/ is the one machine-checked set of records (owner, 2026-12-22:
+                "if that needs to stay for whatever reason stub it")
   notes/        <subject>.md: raw notes, the history and reasons behind a rule (owner, 2026-12-22:
                 "extra context properly organized under .ai whether its just raw notes or part of
                 an ADR"). A note decides nothing and may be rough; what it explains links to it

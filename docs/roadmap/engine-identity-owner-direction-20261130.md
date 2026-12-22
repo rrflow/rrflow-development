@@ -1035,6 +1035,12 @@ On shortening the repository's `AGENTS.md`, the same day:
 
 So nothing is removed from `AGENTS.md` until a plan has been written and seen: [the plan](../../.ai/plans/agents-md.md) accounts for every one of its 282 lines, says where each rule is owned, and where the context around it goes, as a raw note under `.ai/notes/` or as a decision record. The framework's 1.7 gains `.ai/notes/` for that.
 
+Asked whether the decision records should move under `.ai` too:
+
+> yes why would we keep that out of the structure that breaks boring predictable if that needs to stay for whatever reason stub it but i cant see why enlighten me
+
+The reason, checked the same day: `docs/` is one machine-checked taxonomy of eight kinds of record, of which decisions is one ([docs/README.md](../README.md)); `check_documentation.py` verifies every record in it and names two decision records by path, the generated navigation covers `docs/` only, and 155 links in 72 files point at the decision records. `.ai/` is the working side and holds no authority. So the decision records stay in `docs/decisions/`, and, as the owner allowed, `.ai/decisions/` is a stub that points at them and gives this reason. If the owner still wants them moved after reading it, the move is one pass with the checks extended to the new place.
+
 ## Where SurrealDB and Qdrant still appear
 
 Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e114` with this record's changes, Connectome at `c39d8888`.

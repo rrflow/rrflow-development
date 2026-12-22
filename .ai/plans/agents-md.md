@@ -90,4 +90,4 @@ Each step is its own pull request. None is set to merge by itself before you hav
 
 - It does not change what any rule says. A rule that moves, moves word for word.
 - It does not remove the history. It gives it a place.
-- It does not decide whether decision records should themselves live under `.ai`. You wrote "under .ai whether its just raw notes or part of an ADR"; today they are in [docs/decisions/](../../docs/decisions/README.md), and this plan leaves them there and puts raw notes under `.ai/notes/`. If you meant the decision records to move under `.ai` too, say so and the plan changes.
+- It does not move the decision records. You asked why they are kept out of `.ai`, and to stub them if they must stay: they stay in [docs/decisions/](../../docs/decisions/README.md) because `docs/` is the one set of records a machine checks and indexes, and [`.ai/decisions/`](../decisions/README.md) is the stub that points there and gives the reason. Raw notes go under `.ai/notes/`.
