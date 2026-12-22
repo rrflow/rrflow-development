@@ -33,6 +33,6 @@ commit/development push evidence: result is the implementation commit containing
 
 - [Planning boundary](../../../roadmap/rrflow-1.0-active-change.json)
 - [Execution portal](../../../roadmap/rrflow-1.0-execution-map.md)
-- [Adaptive-reasoning decision](../../../decisions/0002-adaptive-reasoning-governed-effects.md)
+- [Adaptive-reasoning decision](../../../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md)
 - [Generated-surface design](../../../roadmap/rrflow-1.0-execution/generated-surfaces.md)
 - [POAM-027](../../../poam/rrflow-1.0-alpha/poam-027.md)

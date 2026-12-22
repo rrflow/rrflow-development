@@ -6,7 +6,7 @@
 
 This record describes current behavior; it does not create another transaction
 coordinator or claim transport and SDK conformance. `RrdEngine` remains the
-[single authority](../../decisions/0001-single-engine-authority.md), roadmap
+[single authority](../../../.ai/decisions/0001-single-engine-authority.md), roadmap
 [Gate C](../../roadmap/rrflow-1.0.md#gate-c--establish-the-sole-hybrid-persistent-rrflowkv-substrate)
 owns the final transaction and semantic-commit substrate, and
 [Gate F](../../roadmap/rrflow-1.0.md#gate-f--connect-rrflowkv-to-arrowdatafusion-correctly)

@@ -12,6 +12,17 @@
 | engine 652 | open | The framework gives agents and the editor extension a place; the entry points' size is the owner's 150 to 175 lines, not the 40 and 60 written the day before | `docs/architecture/code-structure-and-conventions.md` |
 | this record's pull request | open | The editor extension; four specialist agents | `.ai/vscode/model.js`, `.ai/vscode/extension.js`, `.ai/vscode/package.json`, `.ai/vscode/model.test.js`, `.ai/vscode/extension.test.js`, `.ai/agents/warden.md`, `.ai/agents/security.md`, `.ai/agents/ui.md`, `.ai/agents/normalization.md` |
 
+Later the same day:
+
+| Pull request | State when written | What | Files that matter |
+|---|---|---|---|
+| engine 653 | merged | The editor extension and the four agents | as above |
+| engine 654 | merged | The plan for `AGENTS.md`, line by line; nothing in it changed | `.ai/plans/agents-md.md` |
+| engine 655 | merged | A stub in `.ai/decisions/` with the reason the decision records were in `docs/` | |
+| this record's pull request | open | The decision records moved to `.ai/decisions/` on the owner's "yes move it" | `.ai/decisions/`, `docs/decisions/README.md`, `scripts/ci/check_documentation.py`, `scripts/knowledge/render_navigation.py`, `.ai/vscode/extension.js` |
+
+The move: nine records and their index; 152 links in 70 files to them and 94 links inside them rewritten by a script that resolves each link and recomputes it; the check and the generator read `.ai/decisions/` as they read `docs/`; a pointer stays in `docs/decisions/`. Historical journals and evaluation inputs that name the old path as text were left as they were written.
+
 ## What the extension does
 
 A side panel with four views, built from files: questions (coloured by kind, with their files, answered by picking an option or typing), sessions (asked, changed, proven, open, and the files that matter), agents, and decisions. Any part of a session or a question can be copied.

@@ -4,7 +4,7 @@
 
 **Coordinate:** `rrflow://rrflow-instance/data/evidence/change-journal/repository/adr-0005-second-brain-20261111`
 
-**Owner:** [ADR-0005](../../../decisions/0005-second-brain-personal-and-org-engrams.md)
+**Owner:** [ADR-0005](../../../../.ai/decisions/0005-second-brain-personal-and-org-engrams.md)
 
 **Starting revision:** `development/main` at `b2d0d722`.
 

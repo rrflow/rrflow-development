@@ -24,10 +24,10 @@ Later the same day, all merged unless marked:
 | Pull request | What | Files that matter |
 |---|---|---|
 | engine 641 | A restored project keeps its indexes; `rrflow worker stop` | as above |
-| engine 642, 643, 644 | The framework's 1.7; `.ai` laid out; ADR-0007 to ADR-0009 and the Turso research | `docs/architecture/code-structure-and-conventions.md`, `.ai/`, `docs/decisions/`, `docs/research/turso-capability-inventory.md` |
+| engine 642, 643, 644 | The framework's 1.7; `.ai` laid out; ADR-0007 to ADR-0009 and the Turso research | `docs/architecture/code-structure-and-conventions.md`, `.ai/`, `.ai/decisions/`, `docs/research/turso-capability-inventory.md` |
 | engine 645, 646, 647 | `.ai/questions/`: the first eight questions, the owner's answers, both ways of landing pull requests, the table for `AGENTS.md` | `.ai/questions/2026-12-21-*.md` |
 | engine 648 | The research the owner asked for before ADR-0008 | `docs/research/project-data-separation-architecture-research.md` |
-| this record's pull request (open when written) | The owner's answers; ADR-0008 and ADR-0009 in the adopted terms | `docs/decisions/0008-project-context-store-and-application-database.md`, `0009-agent-branches-and-merge.md` |
+| this record's pull request (open when written) | The owner's answers; ADR-0008 and ADR-0009 in the adopted terms | `.ai/decisions/0008-project-context-store-and-application-database.md`, `0009-agent-branches-and-merge.md` |
 
 ## Decided by the owner that day
 

@@ -363,7 +363,7 @@ H-09 consumes accepted source/projection output; project links remain H-10,
 and bidirectional synchronization remains H-07.
 
 D-01/D-06 configuration also owns the global user binding and resolver in
-[ADR-0006](../../decisions/0006-scoped-policies-and-preferences.md). The initial
+[ADR-0006](../../../.ai/decisions/0006-scoped-policies-and-preferences.md). The initial
 [numeric implementation](../../reference/deployment/scoped-configuration.md)
 uses one private native rrflowKV control source, explicit installation bindings
 and local OS-owner publication independently of project shutdown. Its

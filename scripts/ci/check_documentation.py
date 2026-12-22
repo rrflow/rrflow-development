@@ -68,9 +68,9 @@ SEAT_IDENTITY_REFERENCE = ROOT / "docs" / "reference" / "seat-identity.md"
 SYSTEM_OVERVIEW = ROOT / "docs" / "architecture" / "system-overview.md"
 INSTANCE_TOPOLOGY = ROOT / "docs" / "architecture" / "instance-topology.md"
 ENGINE_DATA_FLOW = ROOT / "docs" / "architecture" / "engine-data-flow.md"
-SINGLE_ENGINE_DECISION = ROOT / "docs" / "decisions" / "0001-single-engine-authority.md"
+SINGLE_ENGINE_DECISION = ROOT / ".ai" / "decisions" / "0001-single-engine-authority.md"
 ADAPTIVE_REASONING_DECISION = (
-    ROOT / "docs" / "decisions" / "0002-adaptive-reasoning-governed-effects.md"
+    ROOT / ".ai" / "decisions" / "0002-adaptive-reasoning-governed-effects.md"
 )
 SYSTEM_CONVERGENCE_RESEARCH = (
     ROOT / "docs" / "research" / "rrflow-system-convergence-architecture-research.md"
@@ -129,10 +129,16 @@ def header_field(source: str, name: str) -> str | None:
     return None
 
 
+# The decision records are one of the canonical kinds and live under `.ai/`
+# (owner, 2026-12-22); `docs/decisions/` keeps a pointer to them.
+DECISIONS = ROOT / ".ai" / "decisions"
+
+
 def canonical_records() -> list[Path]:
     records: list[Path] = []
     for directory in CANONICAL_DIRECTORIES:
         records.extend(sorted((ROOT / "docs" / directory).rglob("*.md")))
+    records.extend(sorted(DECISIONS.rglob("*.md")))
     return records
 
 
@@ -140,7 +146,11 @@ def index_links_record(record: Path) -> bool:
     if record.name == "README.md":
         if record.parent == ROOT / "docs":
             return True
-        parent_index = record.parent.parent / "README.md"
+        parent_index = (
+            ROOT / "docs" / "README.md"
+            if record.parent == DECISIONS
+            else record.parent.parent / "README.md"
+        )
         accepted_targets = {record.resolve(), record.parent.resolve()}
     else:
         parent_index = record.parent / "README.md"
@@ -159,7 +169,11 @@ def index_links_record(record: Path) -> bool:
 
 
 def supporting_documents() -> list[Path]:
-    return [ROOT / "SPEC.md", *sorted((ROOT / "docs").rglob("*.md"))]
+    return [
+        ROOT / "SPEC.md",
+        *sorted((ROOT / "docs").rglob("*.md")),
+        *sorted(DECISIONS.rglob("*.md")),
+    ]
 
 
 def local_target(raw: str) -> str | None:
@@ -634,7 +648,7 @@ def main() -> int:
         "docs/architecture/system-overview.md",
         "docs/architecture/instance-topology.md",
         "docs/architecture/engine-data-flow.md",
-        "docs/decisions/0001-single-engine-authority.md",
+        ".ai/decisions/0001-single-engine-authority.md",
         "docs/reference/storage/rrflowkv-current-format.md",
         "docs/objectives/rrflow-1.0-alpha.md",
         "docs/roadmap/rrflow-1.0.md",
@@ -789,7 +803,7 @@ def main() -> int:
     ):
         if required_section not in single_engine_decision:
             failures.append(f"the single-engine ADR lacks {required_section}")
-    if "../architecture/system-overview.md" not in single_engine_decision:
+    if "../../docs/architecture/system-overview.md" not in single_engine_decision:
         failures.append("the single-engine ADR has no system-overview link")
 
     adaptive_reasoning_decision = ADAPTIVE_REASONING_DECISION.read_text(

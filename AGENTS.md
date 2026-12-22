@@ -155,7 +155,7 @@ relevant source/read identity, authorization, budgets, validation, and receipt.
 Do not build a schema of thought. Use progressively typed, versioned semantic
 capabilities and keep unfamiliar ideas representable without allowing unknown
 effects. Follow
-`docs/decisions/0002-adaptive-reasoning-governed-effects.md`.
+`.ai/decisions/0002-adaptive-reasoning-governed-effects.md`.
 
 The framework must generate mechanical projections from one owner. Executable
 operation and capability catalogues drive dispatch, OpenAPI, internal client

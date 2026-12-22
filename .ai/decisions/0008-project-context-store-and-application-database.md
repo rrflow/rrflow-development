@@ -7,7 +7,7 @@
 
 ## Context
 
-The owner, 2026-12-21 ([owner direction](../roadmap/engine-identity-owner-direction-20261130.md#2026-12-21-what-rrflow-is-being-built-toward)): "so we can have memories, notes, for that project and make it clear and obvious this is for building the project the postgres whatever is for serving the project". Asked whether that meant one store or two, the owner asked for research first and for their terms to be corrected. [The research](../research/project-data-separation-architecture-research.md) was written the same day, and the owner's answer to its recommendation was "Adopt all of it".
+The owner, 2026-12-21 ([owner direction](../../docs/roadmap/engine-identity-owner-direction-20261130.md#2026-12-21-what-rrflow-is-being-built-toward)): "so we can have memories, notes, for that project and make it clear and obvious this is for building the project the postgres whatever is for serving the project". Asked whether that meant one store or two, the owner asked for research first and for their terms to be corrected. [The research](../../docs/research/project-data-separation-architecture-research.md) was written the same day, and the owner's answer to its recommendation was "Adopt all of it".
 
 Today a project has one store that holds everything, and no PostgreSQL surface.
 
@@ -36,7 +36,7 @@ A project of one engine has three things. The names are the ones a database engi
 
 ## What rests on what
 
-From [the research](../research/project-data-separation-architecture-research.md): "system catalog" and the separation itself are well supported by how PostgreSQL, SQL Server, CockroachDB and FoundationDB keep engine state, and by what Supabase, Neon and TiKV changed later at a cost. "Project context store" and "application database" are judgement: no product read uses either phrase. Points 5 and the memory consequences are judgement drawn from the merge rule. The research rests on one reading of each source.
+From [the research](../../docs/research/project-data-separation-architecture-research.md): "system catalog" and the separation itself are well supported by how PostgreSQL, SQL Server, CockroachDB and FoundationDB keep engine state, and by what Supabase, Neon and TiKV changed later at a cost. "Project context store" and "application database" are judgement: no product read uses either phrase. Points 5 and the memory consequences are judgement drawn from the merge rule. The research rests on one reading of each source.
 
 ## Rejected alternatives
 
@@ -47,4 +47,4 @@ From [the research](../research/project-data-separation-architecture-research.md
 ## Links
 
 - [ADR-0001](0001-single-engine-authority.md); [ADR-0007](0007-rrflowdb-postgresql-compatibility.md); [ADR-0009](0009-agent-branches-and-merge.md)
-- [The research](../research/project-data-separation-architecture-research.md); [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md)
+- [The research](../../docs/research/project-data-separation-architecture-research.md); [POAM-098](../../docs/poam/rrflow-1.0-alpha/poam-098.md)

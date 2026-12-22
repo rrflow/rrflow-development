@@ -11,7 +11,7 @@ This proposal supports the [README](../../README.md), [alpha objective](../objec
 
 One installed RRFlow engram admits an authenticated task; gathers relevant authorized context; records a versioned, effect-scoped plan when work becomes durable or externally observable; asks only questions needed by an effect; and supports useful authorized background work while other questions remain open. `RrdEngine` owns plan acceptance, source/configuration identity, budgets, decisions, progress, mutation, durable receipts, and memory/audit readback. `rrflowDB` is the semantic engram, `rrflowKV` its durable profile, and `rrflowQL`, graph/lexical/vector paths and optional Arrow/DataFusion execute against engine-selected stamps. Connectome and provider clients consume engine operations. LFG/SWAG can propose analysis and select among admitted capabilities, never grant permission or become the owner.
 
-Exploration, provisional reasoning and harmless reads stay adaptive under [ADR-0002](../decisions/0002-adaptive-reasoning-governed-effects.md). A plan describes observable effects and evidence, not chain-of-thought. A public or external effect must have explicit scope, identity, policy and authorization; unavailable facts block only dependent effects.
+Exploration, provisional reasoning and harmless reads stay adaptive under [ADR-0002](../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md). A plan describes observable effects and evidence, not chain-of-thought. A public or external effect must have explicit scope, identity, policy and authorization; unavailable facts block only dependent effects.
 
 ## 2. Verified starting point
 

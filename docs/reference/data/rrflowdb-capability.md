@@ -33,7 +33,7 @@ semantics, and qualification, and H-08 owns its packages.
 
 rrflowDB borrows Postgres's operator experience, not its storage or process
 model. It is one Rust engine with one mutation authority
-([ADR-0001](../../decisions/0001-single-engine-authority.md)).
+([ADR-0001](../../../.ai/decisions/0001-single-engine-authority.md)).
 
 | Postgres property | rrflowDB equivalent | State |
 |---|---|---|

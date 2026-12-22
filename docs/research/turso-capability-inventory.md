@@ -6,7 +6,7 @@
 **Reviewed:** 2026-12-21
 **How it was read:** by a delegated reader through a fetcher that summarises pages. Wording is paraphrase unless quoted. The pages were not opened a second time, and no source code was read. Section 9 lists what was not verified
 
-The owner named Turso a reference on 2026-12-20 and asked for this research on 2026-12-21 ([owner direction](../roadmap/engine-identity-owner-direction-20261130.md#2026-12-21-what-rrflow-is-being-built-toward)). It is a reference as SurrealDB, Qdrant and PostgreSQL are: no code, dependency or name of it enters RRFlow. The decisions that draw on it are [ADR-0007](../decisions/0007-rrflowdb-postgresql-compatibility.md), [ADR-0008](../decisions/0008-project-context-store-and-application-database.md) and [ADR-0009](../decisions/0009-agent-branches-and-merge.md).
+The owner named Turso a reference on 2026-12-20 and asked for this research on 2026-12-21 ([owner direction](../roadmap/engine-identity-owner-direction-20261130.md#2026-12-21-what-rrflow-is-being-built-toward)). It is a reference as SurrealDB, Qdrant and PostgreSQL are: no code, dependency or name of it enters RRFlow. The decisions that draw on it are [ADR-0007](../../.ai/decisions/0007-rrflowdb-postgresql-compatibility.md), [ADR-0008](../../.ai/decisions/0008-project-context-store-and-application-database.md) and [ADR-0009](../../.ai/decisions/0009-agent-branches-and-merge.md).
 
 ## 1. Products
 
@@ -61,13 +61,13 @@ One guide: a local file with `memories` and `tasks` tables; each retrieval updat
 
 | Turso does | RRFlow boundary | Reading |
 |---|---|---|
-| One compiler and execution under a SQLite and a PostgreSQL front end; unsupported syntax refused | rrflowQL, rrflowDB | the shape of [ADR-0007](../decisions/0007-rrflowdb-postgresql-compatibility.md) |
+| One compiler and execution under a SQLite and a PostgreSQL front end; unsupported syntax refused | rrflowQL, rrflowDB | the shape of [ADR-0007](../../.ai/decisions/0007-rrflowdb-postgresql-compatibility.md) |
 | Writers checked by row at commit, the loser told and retrying | rrflowTX, rrflowKV | RRFlow's rule for a late writer already checks by identity; this is the way past the single writer slot |
-| A copy that shares storage with its origin until it diverges | rrflowLSM, rrflowKV | a worker's store is a whole copy today ([ADR-0009](../decisions/0009-agent-branches-and-merge.md)) |
+| A copy that shares storage with its origin until it diverges | rrflowLSM, rrflowKV | a worker's store is a whole copy today ([ADR-0009](../../.ai/decisions/0009-agent-branches-and-merge.md)) |
 | Local work replayed on top of what was pulled | rrflowDB fold | how a worker would catch up with the project |
 | A hook that rewrites a change so that it merges | rrflowDB fold | one way to resolve a conflict instead of refusing it |
 | Tool calls recorded in the same store as the work | the engine's host sessions | RRFlow records that a session's events happened; not yet the files they changed |
-| Memories carrying when and how often they were retrieved | the building store ([ADR-0008](../decisions/0008-project-context-store-and-application-database.md)) | the owner's "refreshing old neurons" |
+| Memories carrying when and how often they were retrieved | the building store ([ADR-0008](../../.ai/decisions/0008-project-context-store-and-application-database.md)) | the owner's "refreshing old neurons" |
 | A simulator and a fault injector below it | rrflowLSM tests | RRFlow has crash tests; no simulator |
 
 Not taken: replication by page frames; SQLite's file format, journal modes and busy errors; "last push wins"; any of its dependencies.

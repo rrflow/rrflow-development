@@ -58,7 +58,7 @@ itself. The default groups kinds; categories and tags label data across it;
 data can be isolated; and drill-down shows bottlenecks and also what is working
 well. The design absorbs current research on what succeeds for reasoning
 engines.
-[ADR-0003](../../decisions/0003-configurable-engram-organisation.md) records the
+[ADR-0003](../../../.ai/decisions/0003-configurable-engram-organisation.md) records the
 decision, and the [engram organisation contract](../../reference/data/engram-organisation.md)
 owns its terms.
 

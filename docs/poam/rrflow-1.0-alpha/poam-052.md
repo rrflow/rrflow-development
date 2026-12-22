@@ -30,7 +30,7 @@ source change and a new build.
 ## Owning gates
 
 H-05 (selected and skipped context avenues) and OBJ-11 (each avenue's contribution
-to retrieval). The [adaptive-reasoning decision](../../decisions/0002-adaptive-reasoning-governed-effects.md)
+to retrieval). The [adaptive-reasoning decision](../../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md)
 bounds the design: a control shapes one request or one sealed configuration, and
 does not fix how an AI reasons.
 

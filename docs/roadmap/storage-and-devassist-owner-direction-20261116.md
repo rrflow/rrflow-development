@@ -7,7 +7,7 @@
 
 This record continues the [DevWorld owner direction](devworld-owner-direction-20261116.md) of the same day. It covers what the owner said afterwards, in a planning conversation with an AI session. That conversation is not in the repository; the passages below are the only copy.
 
-**Current terminology, 2026-11-20:** [ADR-0006](../decisions/0006-scoped-policies-and-preferences.md)
+**Current terminology, 2026-11-20:** [ADR-0006](../../.ai/decisions/0006-scoped-policies-and-preferences.md)
 supersedes ADR-0005's global personal/org engrams with **User policies and
 preferences**, distinct from each project's engram and instance. Quotations,
 questions and mappings below preserve the earlier conversation. Project
@@ -70,8 +70,8 @@ The owner also said the earlier RRFlow releases on an old computer and a laptop 
 
 | Direction | Owner today | State |
 |---|---|---|
-| Schemas are global plus project preferences; project supersedes by default | [ADR-0005](../decisions/0005-second-brain-personal-and-org-engrams.md) item 3: run, then project, then user, then org, then core | Decided and consistent; not implemented ([POAM-077](../poam/rrflow-1.0-alpha/poam-077.md)). "when variant official overwrite" may be ADR-0005's policies, which only tighten. Needs the owner's reading (question 3) |
-| Schemas are lanes that route quickly, not restrictions | [ADR-0002](../decisions/0002-adaptive-reasoning-governed-effects.md): "Do not build a schema of thought". Kernel contract S8 toggle | Decided; S8 is not implemented |
+| Schemas are global plus project preferences; project supersedes by default | [ADR-0005](../../.ai/decisions/0005-second-brain-personal-and-org-engrams.md) item 3: run, then project, then user, then org, then core | Decided and consistent; not implemented ([POAM-077](../poam/rrflow-1.0-alpha/poam-077.md)). "when variant official overwrite" may be ADR-0005's policies, which only tighten. Needs the owner's reading (question 3) |
+| Schemas are lanes that route quickly, not restrictions | [ADR-0002](../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md): "Do not build a schema of thought". Kernel contract S8 toggle | Decided; S8 is not implemented |
 | Schemas respond by defined formulas, driven by a behavioural state machine fed by telemetry and metadata | No record found | Open. No state list, event list or formula exists |
 | DevAssist, enabled by a UI toggle, included in RRFlow instead of left to Clyffy | No record found; the name appears nowhere in `docs/` or `crates/` | Open |
 | DevAssist notices attention shifting, nudges passively to finish the task, and attunes to the operator's cadence and expressions | No record found | Open |

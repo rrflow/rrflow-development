@@ -1,6 +1,6 @@
 # .ai
 
-Working records of AI-assisted engineering on this repository. They are plans, lessons and what each session did. They are not product documentation and not an authority: `AGENTS.md` at the repository root and the owner records it names decide. The layout is owned by [the development framework, 1.7](../docs/architecture/code-structure-and-conventions.md#17-entry-points-at-a-boundary).
+Working records of AI-assisted engineering on this repository. They are plans, lessons and what each session did, and, in `decisions/`, the architecture decisions. Apart from `decisions/` they are not product documentation and not an authority: `AGENTS.md` at the repository root and the owner records it names decide. The layout is owned by [the development framework, 1.7](../docs/architecture/code-structure-and-conventions.md#17-entry-points-at-a-boundary).
 
 | Path | What it is |
 |---|---|
@@ -11,7 +11,7 @@ Working records of AI-assisted engineering on this repository. They are plans, l
 | [agents/](agents/) | One file for each specialist agent: what it owns, what it reads first, what it runs, and its baseline. [warden](agents/warden.md), [security](agents/security.md), [ui](agents/ui.md), [normalization](agents/normalization.md). |
 | [vscode/](vscode/README.md) | The internal editor extension: questions, sessions, agents and decisions in a side panel, with answering by choice and copying by part. |
 | [plans/](plans/) | One file for each plan in progress. [engine-restructure.md](plans/engine-restructure.md) is the working log of the engine restructure; [agents-md.md](plans/agents-md.md) is the plan for the repository's `AGENTS.md`. |
-| [decisions/](decisions/README.md) | The pointer to the decision records in `docs/decisions/`, and why they are there. |
+| [decisions/](decisions/README.md) | The decision records, `NNNN-<subject>.md`, and their index. The one part of this folder that is an authority; checked and indexed by machine. |
 | `notes/` | Raw notes: the history and reasons behind a rule. They decide nothing. None yet. |
 | `chats/` | Every owner prompt, one file per UTC day, written by `scripts/dev/prompt_log.py`. Not tracked: this repository is public. |
 

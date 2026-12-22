@@ -62,7 +62,7 @@ scaffolding is not added merely to make the tree look complete.
 | Directory | Owns | Does not own |
 |---|---|---|
 | `architecture/` | system context, boundaries, dependency direction, and end-to-end data flows | delivery order or test results |
-| `decisions/` | accepted or superseded architecture decision records and rationale | speculative research |
+| `decisions/` | a pointer: the accepted or superseded architecture decision records and their rationale are in [`.ai/decisions/`](../.ai/decisions/README.md) since 2026-12-22 | speculative research |
 | `objectives/` | measurable release outcomes and their acceptance conditions | delivery order or remediation tracking |
 | `roadmap/` | versioned outcomes, ordered gates, acceptance criteria, and completion ledger | architecture definitions duplicated from their owner |
 | `poam/` | observed deficiencies, risk, gate mapping, and closure evidence | aspirational features or a second delivery sequence |
@@ -77,7 +77,7 @@ This separates explanation, decisions, reference, task guidance, delivery
 planning, and evidence. It also gives each record a stable identity suitable
 for later graph edges and retrieval.
 
-The [adaptive-reasoning decision](decisions/0002-adaptive-reasoning-governed-effects.md)
+The [adaptive-reasoning decision](../.ai/decisions/0002-adaptive-reasoning-governed-effects.md)
 keeps this structure proportional. Narrative remains expressive and may evolve
 before a concept earns a closed contract. Schemas govern durable records and
 effects; generated indexes and relationship edges support discovery without
@@ -98,7 +98,7 @@ tutorial, and reference material, and MADR's one-decision-per-record model:
 
 <!-- rrflow:generated-index:start -->
 - [RRFlow architecture](architecture/) — [`rrflow://rrflow-instance/data/architecture-index/rrflow-architecture`](rrflow://rrflow-instance/data/architecture-index/rrflow-architecture) — active architecture index
-- [RRFlow architecture decisions](decisions/) — [`rrflow://rrflow-instance/data/decision-index/rrflow-decisions`](rrflow://rrflow-instance/data/decision-index/rrflow-decisions) — active architecture-decision index
+- [Architecture decisions: moved](decisions/) — [`rrflow://rrflow-instance/data/decision-index/rrflow-decisions-pointer`](rrflow://rrflow-instance/data/decision-index/rrflow-decisions-pointer) — active pointer; the decision records are in `.ai/decisions/`
 - [RRFlow evidence index](evidence/) — [`rrflow://rrflow-instance/data/evidence-index/rrflow-evidence`](rrflow://rrflow-instance/data/evidence-index/rrflow-evidence) — active evidence index; test plans are not execution evidence
 - [RRFlow guides](guides/) — [`rrflow://rrflow-instance/data/guide-index/rrflow-guides`](rrflow://rrflow-instance/data/guide-index/rrflow-guides) — active guide index
 - [RRFlow history](history/) — [`rrflow://rrflow-instance/data/history-index/rrflow-history`](rrflow://rrflow-instance/data/history-index/rrflow-history) — active history index for explicitly superseded records

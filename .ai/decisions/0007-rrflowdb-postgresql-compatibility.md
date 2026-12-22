@@ -7,13 +7,13 @@
 
 ## Context
 
-The owner, in order ([owner direction](../roadmap/engine-identity-owner-direction-20261130.md#2026-12-21-what-rrflow-is-being-built-toward)):
+The owner, in order ([owner direction](../../docs/roadmap/engine-identity-owner-direction-20261130.md#2026-12-21-what-rrflow-is-being-built-toward)):
 
 - 2026-11-30: PostgreSQL is what RRFlow deconstructs, "while maintaining its fully capabilities".
 - 2026-12-02: RRFlow should "work as postgres", optimized for AI and for SQL scripts, properly ACID.
 - 2026-12-21: "we should have it clear that rrflowDB should have postgres compatibility", learning from Turso "to build the postgres compatible sqlite like".
 
-The scope was already written as a contract, [the PostgreSQL core profile](../reference/protocol/postgresql.md), and ordered as [Gate H, H-08](../roadmap/rrflow-1.0/gate-h.md#h-08-postgresql-compatibility-packages). No decision record said it, so the requirement could only be found by reading a 900-line direction record.
+The scope was already written as a contract, [the PostgreSQL core profile](../../docs/reference/protocol/postgresql.md), and ordered as [Gate H, H-08](../../docs/roadmap/rrflow-1.0/gate-h.md#h-08-postgresql-compatibility-packages). No decision record said it, so the requirement could only be found by reading a 900-line direction record.
 
 ## Decision
 
@@ -32,7 +32,7 @@ The scope was already written as a contract, [the PostgreSQL core profile](../re
 
 ## What was learned from Turso
 
-From [the research record](../research/turso-capability-inventory.md): Turso put a PostgreSQL front end, announced as "a foundation, not a finished product", over the compiler, virtual machine and storage of its SQLite-compatible engine, with the wire protocol, an emulated catalogue, and unsupported syntax refused. That is the shape of points 2 and 3. Its storage, file format and dependencies are not taken.
+From [the research record](../../docs/research/turso-capability-inventory.md): Turso put a PostgreSQL front end, announced as "a foundation, not a finished product", over the compiler, virtual machine and storage of its SQLite-compatible engine, with the wire protocol, an emulated catalogue, and unsupported syntax refused. That is the shape of points 2 and 3. Its storage, file format and dependencies are not taken.
 
 ## Rejected alternatives
 
@@ -42,6 +42,6 @@ From [the research record](../research/turso-capability-inventory.md): Turso put
 
 ## Links
 
-- [The PostgreSQL core profile](../reference/protocol/postgresql.md); [Gate H, H-08](../roadmap/rrflow-1.0/gate-h.md#h-08-postgresql-compatibility-packages); [POAM-011](../poam/rrflow-1.0-alpha/poam-011.md)
-- [rrflowDB](../reference/components/rrflowdb.md); [rrflowQL](../reference/components/rrflowql.md)
+- [The PostgreSQL core profile](../../docs/reference/protocol/postgresql.md); [Gate H, H-08](../../docs/roadmap/rrflow-1.0/gate-h.md#h-08-postgresql-compatibility-packages); [POAM-011](../../docs/poam/rrflow-1.0-alpha/poam-011.md)
+- [rrflowDB](../../docs/reference/components/rrflowdb.md); [rrflowQL](../../docs/reference/components/rrflowql.md)
 - [ADR-0001](0001-single-engine-authority.md); [ADR-0008](0008-project-context-store-and-application-database.md)

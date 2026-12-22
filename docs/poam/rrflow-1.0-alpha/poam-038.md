@@ -58,7 +58,7 @@ does not close the race with an uncoordinated editor after the scan; public
 operations, source revision, complete interruption and exact-candidate CI
 remain outstanding. This POA&M remains open.
 
-[ADR-0002](../../decisions/0002-adaptive-reasoning-governed-effects.md) requires
+[ADR-0002](../../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md) requires
 the engine to capture or refresh the affected source boundary and reject stale
 or conflicting effects before commit. Once the Inventory and later phases act on
 project sources, a plan made before an edit would drive those effects, and its

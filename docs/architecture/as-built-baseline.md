@@ -85,7 +85,7 @@ on this date) changes some rows; they say so.
 |---|---|---|---|---|
 | Project engram | Installation writes one per project. | `engine/installation.rs:1195` | Runs | |
 | Engram planning and warp APIs | Called only from tests. | `engine/memory_engram.rs:13`; `engine/memory_engram.rs:14,45,106` | Unwired | |
-| Personal and org engrams, project links, preference order run → project → user → org → core | Not built. | `docs/decisions/0005-second-brain-personal-and-org-engrams.md:16-18,53-55,73-78` | Docs only | |
+| Personal and org engrams, project links, preference order run → project → user → org → core | Not built. | `.ai/decisions/0005-second-brain-personal-and-org-engrams.md:16-18,53-55,73-78` | Docs only | |
 | Active instances in Connectome | A project selector and a "Manage project engines" modal (status, serve, stop, up to four). | `connectome/src/components/ActionBar/projects.tsx:222` | Runs | |
 | Second-brain view | None. | — | Docs only | |
 

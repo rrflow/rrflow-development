@@ -6,7 +6,7 @@
 **Approved:** by the repository owner on 2026-11-13 ("yes"), as the single plan that replaces the competing ones
 **Baseline:** engine `main` at `297bd98f`, Connectome at `19ee075c`, described in the [as-built baseline](../architecture/as-built-baseline.md)
 
-**Configuration decision, 2026-11-20:** [ADR-0006](../decisions/0006-scoped-policies-and-preferences.md)
+**Configuration decision, 2026-11-20:** [ADR-0006](../../.ai/decisions/0006-scoped-policies-and-preferences.md)
 owns User policies and preferences, Project policies and preferences, and
 Effective configuration. Earlier owner quotations below retain their original
 names; they do not reinstate personal or organization engrams.
@@ -61,7 +61,7 @@ Rules:
 - `RrdEngine` is the only authority.
 - Classification, decisions and routing propose; the engine admits.
 - Every component is reached through a configured binding, with no hardcoded provider, path or threshold.
-- Exploratory reasoning stays adaptive ([ADR-0002](../decisions/0002-adaptive-reasoning-governed-effects.md)).
+- Exploratory reasoning stays adaptive ([ADR-0002](../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md)).
 
 ## 3. Canonical schemas
 
@@ -86,7 +86,7 @@ cost and K12 owns presentation.
 | `type`, `unit`, `range` | A typed value; a value out of range is refused |
 | `default` | Suggested default with its evidence: `measured` (run id), `observed` (competitor probe), `literature` (citation) or `unmeasured` |
 | `reload` | `live`, `next_open` or `rebuild` |
-| `allowed_scopes`, `composition` | Where a setting may be authored and how values combine, as defined by [ADR-0006](../decisions/0006-scoped-policies-and-preferences.md); preference precedence is separate from mandatory policy enforcement |
+| `allowed_scopes`, `composition` | Where a setting may be authored and how values combine, as defined by [ADR-0006](../../.ai/decisions/0006-scoped-policies-and-preferences.md); preference precedence is separate from mandatory policy enforcement |
 | `tier` | `basic`, shown to everyone, or `advanced`, shown on drill-down |
 | `impact_rank` | From the Lab's ranking of settings (K3); empty until measured |
 | `description` | One plain sentence a layman understands |
@@ -191,7 +191,7 @@ This is a full commercial capability (owner, 2026-11-13): read, write, edit and 
 
 Owner, 2026-11-13: Connectome "clearly toggles the ability to have it schema driven based off the provided and dynamically generated based off examples for extending the way the reasoning works where we have structure and points to be fulfilled based off the existing code if any or the users preferences via their second brain."
 
-A reasoning structure is versioned contract data that a request may follow. It is never a fixed schema of thought ([ADR-0002](../decisions/0002-adaptive-reasoning-governed-effects.md)): with the toggle off, reasoning stays free-form.
+A reasoning structure is versioned contract data that a request may follow. It is never a fixed schema of thought ([ADR-0002](../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md)): with the toggle off, reasoning stays free-form.
 
 | Field | Meaning |
 |---|---|

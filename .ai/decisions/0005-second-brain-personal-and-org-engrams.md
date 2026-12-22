@@ -17,11 +17,11 @@ The repository owner described the second brain on 2026-11-11 as "global and use
 
 At `b2d0d722` none of this has a home.
 
-- A workspace "is never an engine scope, resource, or authorization boundary" ([system overview](../architecture/system-overview.md)).
+- A workspace "is never an engine scope, resource, or authorization boundary" ([system overview](../../docs/architecture/system-overview.md)).
 - The installed identity has no organization: "a local installation must not fabricate a tenant merely to address itself" (`rrd/contract/src/deployment.rs:21-22`).
-- Preference resolution exists only as a description: run, then project, then global, for effort. Its own text says this is unimplemented ([LFG and SWAG reference](../reference/inference/lfg-swag.md#inheriting-effort-from-the-calling-ai)).
+- Preference resolution exists only as a description: run, then project, then global, for effort. Its own text says this is unimplemented ([LFG and SWAG reference](../../docs/reference/inference/lfg-swag.md#inheriting-effort-from-the-calling-ai)).
 - No code resolves preferences or records where a value came from (POAM-077, pull request #357).
-- One project reads another only through [project links](../reference/data/rrflowdb-capability.md#project-links). Links are opt-in and read-only, carry both read stamps, and are audited in both engrams. H-10 owns them, and they are not implemented.
+- One project reads another only through [project links](../../docs/reference/data/rrflowdb-capability.md#project-links). Links are opt-in and read-only, carry both read stamps, and are audited in both engrams. H-10 owns them, and they are not implemented.
 
 What already exists and can be built on:
 
@@ -68,7 +68,7 @@ Accepted on 2026-11-11 by the owner, who chose option A with an added org engram
    - any clamping policy;
    - one reason: `DEFAULT`, `INHERITED`, `OVERRIDE`, `CLAMPED`, `LOCKED` or `REFUSED`.
 
-   The explanation is written into the run's receipt and shown in its replay ([J11](../roadmap/one-engine-joins-engineering-plan.md#4-packages-in-order)).
+   The explanation is written into the run's receipt and shown in its replay ([J11](../../docs/roadmap/one-engine-joins-engineering-plan.md#4-packages-in-order)).
 5. **Preferences are graph memories with supersession.**
    - A preference or memory is a bi-temporal claim linked to the entities it concerns. A change supersedes the old value instead of overwriting it, so a replay at a stamp shows the preference that applied.
    - New memories land at the narrowest level. Moving one up to the user or org level is a governed write.
@@ -83,9 +83,9 @@ Accepted on 2026-11-11 by the owner, who chose option A with an added org engram
   - The explain view and its receipt.
   - The personal engram as an installation profile of RRFlow itself, so installing RRFlow also provides the user's second brain. Org engram installation and account tiers follow in Connectome (H-06).
   - The standardized preference schemas and templates that the AI addresses.
-- **Who consumes the resolver:** the effort presets of [Gate G](../roadmap/rrflow-1.0/gate-g.md#aggregate-reasoning-budget-acceptance) and D-06's governed configuration.
+- **Who consumes the resolver:** the effort presets of [Gate G](../../docs/roadmap/rrflow-1.0/gate-g.md#aggregate-reasoning-budget-acceptance) and D-06's governed configuration.
 - **The installed identity still carries no organization.** An org is an engram, not a field. The comment at `deployment.rs:21-22` therefore stays true.
-- **A preference cannot grant anything.** It cannot add network access, sharing, model installation or unlimited work. This keeps the [effort-inheritance rule](../reference/inference/lfg-swag.md#inheriting-effort-from-the-calling-ai).
+- **A preference cannot grant anything.** It cannot add network access, sharing, model installation or unlimited work. This keeps the [effort-inheritance rule](../../docs/reference/inference/lfg-swag.md#inheriting-effort-from-the-calling-ai).
 
 ## Owner answers, 2026-11-11
 
@@ -111,8 +111,8 @@ Accepted on 2026-11-11 by the owner, who chose option A with an added org engram
 
 ## Links
 
-- [Instance topology](../architecture/instance-topology.md)
-- [Project links](../reference/data/rrflowdb-capability.md#project-links)
+- [Instance topology](../../docs/architecture/instance-topology.md)
+- [Project links](../../docs/reference/data/rrflowdb-capability.md#project-links)
 - [ADR-0003](0003-configurable-engram-organisation.md)
-- [One-engine joins plan](../roadmap/one-engine-joins-engineering-plan.md)
-- [Gate H](../roadmap/rrflow-1.0/gate-h.md)
+- [One-engine joins plan](../../docs/roadmap/one-engine-joins-engineering-plan.md)
+- [Gate H](../../docs/roadmap/rrflow-1.0/gate-h.md)

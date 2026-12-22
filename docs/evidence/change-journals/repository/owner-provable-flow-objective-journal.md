@@ -37,4 +37,4 @@ pull request, CI run, and merge evidence: recorded on the pull request for branc
 - [POAM-006 build-plan admission gaps](../../../poam/rrflow-1.0-alpha/poam-006.md)
 - [D-02 build packages](../../../roadmap/rrflow-1.0/gate-d.md#project-workflow-build-packages)
 - [Project-to-learning acceptance journey](../../../roadmap/rrflow-1.0/executable-dependency-spine.md#project-to-learning-acceptance-journey)
-- [ADR-0002 adaptive reasoning with governed effects](../../../decisions/0002-adaptive-reasoning-governed-effects.md)
+- [ADR-0002 adaptive reasoning with governed effects](../../../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md)

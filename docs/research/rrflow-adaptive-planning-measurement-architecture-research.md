@@ -2,7 +2,7 @@
 
 **Status:** active supporting research; no new product capability or qualification claim
 **Coordinate:** `rrflow://rrflow-instance/data/research/adaptive-planning-measurement`
-**Owner:** [J-04 workload and evidence structure](../roadmap/rrflow-1.0/gate-j.md#workload-and-evidence-structure), [OBJ-10/11/14](../objectives/rrflow-1.0-alpha.md#required-outcomes), and [ADR-0002](../decisions/0002-adaptive-reasoning-governed-effects.md)
+**Owner:** [J-04 workload and evidence structure](../roadmap/rrflow-1.0/gate-j.md#workload-and-evidence-structure), [OBJ-10/11/14](../objectives/rrflow-1.0-alpha.md#required-outcomes), and [ADR-0002](../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md)
 
 This research informs those owners; it cannot change their status, create a
 second evaluation or runtime authority, or establish a performance result.

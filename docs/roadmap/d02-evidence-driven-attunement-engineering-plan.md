@@ -3,7 +3,7 @@
 **Status:** historical; superseded on 2026-11-13 by the [kernel contract](kernel-contract.md), which carries every package listed here; kept as the record of the work and decisions it describes
 **Superseded by:** [RRFlow kernel contract](kernel-contract.md)
 **Coordinate:** `rrflow://rrflow-instance/data/work-package/d-02-evidence-driven-attunement`
-**Owner:** implementation order and proof for OBJ-07 (install and attune), OBJ-06 (governed reasoning and recall), OBJ-14 (provable plan-to-effect flow) and OBJ-15 (configurable, measurable engram organisation); it refines [Gate D project-workflow packages](rrflow-1.0/gate-d.md#project-workflow-build-packages), the [installed project indexing plan](rrflow-1.0/project-indexing-execution-plan.md) and [ADR-0003](../decisions/0003-configurable-engram-organisation.md), and changes no objective, roadmap or POA&M status
+**Owner:** implementation order and proof for OBJ-07 (install and attune), OBJ-06 (governed reasoning and recall), OBJ-14 (provable plan-to-effect flow) and OBJ-15 (configurable, measurable engram organisation); it refines [Gate D project-workflow packages](rrflow-1.0/gate-d.md#project-workflow-build-packages), the [installed project indexing plan](rrflow-1.0/project-indexing-execution-plan.md) and [ADR-0003](../../.ai/decisions/0003-configurable-engram-organisation.md), and changes no objective, roadmap or POA&M status
 **Repository baseline:** main `ab32ec16` on 2026-11-11, after #314 absorbed every open candidate and #317 to #323 landed the editor's engine work and the leftover branches
 
 ## Owner direction
@@ -11,7 +11,7 @@
 Recorded from the repository owner on 2026-11-10 and 2026-11-11:
 
 - Eleven attunement steps declared in a profile file "will never work" for a reasoning engine. Attunement must be authored by the engine from real, research-grounded evidence about the project, dynamic rather than fixed, and tuned over time. The owner asked to be told if that direction is wrong. It is not; the qualifier is that a plan still has to be recorded, digested and replayable once it spends budget or persists state (OBJ-14).
-- Folders and files must be grouped and context-aligned per [ADR-0003](../decisions/0003-configurable-engram-organisation.md): configurable domains with a tuned default, kind grouping, categories and tags, optional isolation, per-domain drill-down.
+- Folders and files must be grouped and context-aligned per [ADR-0003](../../.ai/decisions/0003-configurable-engram-organisation.md): configurable domains with a tuned default, kind grouping, categories and tags, optional isolation, per-domain drill-down.
 - "Any test is useless unless the database, the CLD, the LSM and the reasoning engine are actually working." Every package below is accepted by a real run of the installed engine on this repository, measured, and the first packages form one vertical slice that runs end to end before anything is optimised.
 - SWAG runs on the GPU and LFG on the CPU. Only LFG is a core contention during prompt input.
 - RRFlow is not SurrealDB; the owner needs the LSM store, the cold tier and the reasoning layer working as one engine that triggers the right plan and signal pool, slower at first, and competitive later.

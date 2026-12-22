@@ -173,7 +173,7 @@ source instructions into permissions.
 ## Memory freshness and vectorization
 
 This is a target lifecycle contract, not an implemented anti-rot service.
-[ADR-0006](../../decisions/0006-scoped-policies-and-preferences.md) owns exact
+[ADR-0006](../../../.ai/decisions/0006-scoped-policies-and-preferences.md) owns exact
 user/project policy resolution; this section owns its connection to derived
 knowledge and retrieval. The [2026-11-21 research follow-up](../../research/bitemporal-lexicon-and-behavioral-state-survey-20261116.md#2026-11-21-follow-up-memory-freshness-and-vectorization)
 separates primary-source findings from RRFlow design choices.

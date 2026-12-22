@@ -40,7 +40,7 @@ What I would choose: **A**. It matches "pure Rust for storage" and "no other pro
 
 **The files**
 
-- [docs/decisions/0007-rrflowdb-postgresql-compatibility.md](../../docs/decisions/0007-rrflowdb-postgresql-compatibility.md).
+- [.ai/decisions/0007-rrflowdb-postgresql-compatibility.md](../decisions/0007-rrflowdb-postgresql-compatibility.md).
 
 **The options**
 

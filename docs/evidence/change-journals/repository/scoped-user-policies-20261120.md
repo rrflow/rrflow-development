@@ -2,7 +2,7 @@
 
 **Status:** active documentation evidence; no runtime capability or gate completed
 **Coordinate:** `rrflow://rrflow-instance/data/evidence/change-journal/repository/scoped-user-policies-20261120`
-**Owner:** [ADR-0006](../../../decisions/0006-scoped-policies-and-preferences.md), D-01/D-06 configuration and [POAM-077](../../../poam/rrflow-1.0-alpha/poam-077.md)
+**Owner:** [ADR-0006](../../../../.ai/decisions/0006-scoped-policies-and-preferences.md), D-01/D-06 configuration and [POAM-077](../../../poam/rrflow-1.0-alpha/poam-077.md)
 **Starting revision:** `8abd7374e8cac17cee7a6480f143292c7155ff86`
 **Pull request:** [454](https://github.com/rrflow/rrflow-development/pull/454)
 

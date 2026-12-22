@@ -173,10 +173,10 @@ function agents(base) {
 }
 
 function decisions(base) {
-  const index = path.join(base, 'docs', 'decisions', 'README.md');
+  const index = path.join(base, '.ai', 'decisions', 'README.md');
   if (!fs.existsSync(index)) return [];
   return model.listDecisions(fs.readFileSync(index, 'utf8')).map((decision) => {
-    const file = path.join(base, 'docs', 'decisions', decision.file);
+    const file = path.join(base, '.ai', 'decisions', decision.file);
     const node = fileNode(file, decision.title, decision.state);
     node.iconPath = icon('law');
     node.command = { command: 'rrflowAi.openPreview', title: 'Open', arguments: [file] };
@@ -264,7 +264,7 @@ function activate(context) {
     context.subscriptions.push(vscode.window.registerTreeDataProvider(`rrflowAi.${name}`, tree));
   }
   const watcher = vscode.workspace.createFileSystemWatcher(
-    new vscode.RelativePattern(base, '{.ai,docs/decisions}/**/*.md'),
+    new vscode.RelativePattern(base, '.ai/**/*.md'),
   );
   watcher.onDidChange(refresh);
   watcher.onDidCreate(refresh);

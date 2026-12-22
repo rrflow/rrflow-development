@@ -163,7 +163,7 @@ a project engram are configurable: RRFlow ships a default setup that each
 project tunes, groups kinds into domains, lets projects create categories and
 tags, can isolate data, and drills down to find bottlenecks and what is
 working well, following current research on reasoning engines.
-[ADR-0003](../decisions/0003-configurable-engram-organisation.md) records the
+[ADR-0003](../../.ai/decisions/0003-configurable-engram-organisation.md) records the
 decision and its research basis, and the
 [engram organisation contract](../reference/data/engram-organisation.md) owns
 the terms. OBJ-15 adds roadmap item H-11 without moving any existing item: its

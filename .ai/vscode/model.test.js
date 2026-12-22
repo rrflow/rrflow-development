@@ -141,9 +141,9 @@ test('the files of this repository are read as the extension expects', () => {
     assert.ok(session.sections.some((section) => section.heading === 'Asked'), name);
     assert.ok(session.files.length > 0, `${name} names files`);
   }
-  const decisions = model.listDecisions(read('docs/decisions/README.md'));
+  const decisions = model.listDecisions(read('.ai/decisions/README.md'));
   assert.ok(decisions.length >= 9);
   for (const decision of decisions) {
-    assert.ok(fs.existsSync(path.join(root, 'docs/decisions', decision.file)), decision.file);
+    assert.ok(fs.existsSync(path.join(root, '.ai/decisions', decision.file)), decision.file);
   }
 });

@@ -20,7 +20,7 @@ Use lowercase kebab-case and one of these forms:
 - `<subject>-comparison.md` for source-backed comparative analysis that makes
   no benchmark or acceptance claim.
 
-Accepted decisions belong in `docs/decisions/`, measured artifacts and their
+Accepted decisions belong in `.ai/decisions/`, measured artifacts and their
 exact reproduction metadata belong in `docs/evidence/`, and delivery plans
 belong in `docs/roadmap/`.
 

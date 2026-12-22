@@ -26,7 +26,7 @@ Verified at development `main` `04fae276`:
   document.
 - No type, record or rule represents an open question. The rule that a missing
   fact blocks only the mutation or claim that depends on it is prose in
-  [ADR-0002](../../decisions/0002-adaptive-reasoning-governed-effects.md) and the
+  [ADR-0002](../../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md) and the
   [change-authoring routine](../../roadmap/rrflow-1.0-execution/change-authoring.md).
   The D-02a job-control hold in [POAM-006](poam-006.md) was itself such a
   question, tracked only in documents.

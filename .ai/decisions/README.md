@@ -1,15 +1,22 @@
-# Decisions
+# RRFlow architecture decisions
 
-**The decision records are in [docs/decisions/](../../docs/decisions/README.md).** This page is the pointer to them from `.ai/`, so that everything an AI reads first is found from one folder.
+**Status:** active architecture-decision index
+**Coordinate:** `rrflow://rrflow-instance/data/decision-index/rrflow-decisions`
+**Owner:** accepted and superseded architecture-decision discovery; linked from `docs/README.md`
 
-## Why they are there and not here
+Decision records explain why one architecture choice was accepted. They do not
+replace the [system overview](../../docs/architecture/system-overview.md), redefine
+current implementation status, or reorder the
+[release roadmap](../../docs/roadmap/rrflow-1.0.md).
 
-`docs/` is the repository's one machine-checked set of records, in eight kinds: architecture, **decisions**, objectives, roadmap, open gaps, reference, research, history ([docs/README.md](../../docs/README.md), "Documentation taxonomy"). For every record in it a check verifies its status line, its address and its links, and a generator builds the index and the graph of what links to what. On 2026-12-22 that is 1,532 records and 155 links to decision records from 72 files.
-
-`.ai/` is the working side: what a session did, what is being asked, plans, raw notes, the agents' instructions. Nothing in it is an authority.
-
-Moving the decision records here would take one of the eight kinds out of the checked set, or would mean rebuilding that tooling for a second place. Keeping them there and pointing from here keeps both structures whole.
-
-## The owner's words
-
-2026-12-22: "yes why would we keep that out of the structure that breaks boring predictable if that needs to stay for whatever reason stub it but i cant see why enlighten me". This page is that stub, and the reason.
+| Decision | Durable warp | Checkout record | State |
+|---|---|---|---|
+| One engine authority with explicit execution profiles | [`rrflow://rrflow-instance/data/decision/0001-single-engine-authority`](rrflow://rrflow-instance/data/decision/0001-single-engine-authority) | [`0001-single-engine-authority.md`](0001-single-engine-authority.md) | accepted |
+| Adaptive reasoning with governed durable effects | [`rrflow://rrflow-instance/data/decision/0002-adaptive-reasoning-governed-effects`](rrflow://rrflow-instance/data/decision/0002-adaptive-reasoning-governed-effects) | [`0002-adaptive-reasoning-governed-effects.md`](0002-adaptive-reasoning-governed-effects.md) | accepted |
+| Configurable engram organisation | [`rrflow://rrflow-instance/data/decision/0003-configurable-engram-organisation`](rrflow://rrflow-instance/data/decision/0003-configurable-engram-organisation) | [`0003-configurable-engram-organisation.md`](0003-configurable-engram-organisation.md) | accepted |
+| Host hooks as alias stubs | [`rrflow://rrflow-instance/data/decision/0004-host-hooks-as-alias-stubs`](rrflow://rrflow-instance/data/decision/0004-host-hooks-as-alias-stubs) | [`0004-host-hooks-as-alias-stubs.md`](0004-host-hooks-as-alias-stubs.md) | accepted |
+| The second brain lives in personal and org engrams | [`rrflow://rrflow-instance/data/decision/0005-second-brain-personal-and-org-engrams`](rrflow://rrflow-instance/data/decision/0005-second-brain-personal-and-org-engrams) | [`0005-second-brain-personal-and-org-engrams.md`](0005-second-brain-personal-and-org-engrams.md) | historical; superseded by ADR-0006 |
+| Scoped policies and preferences | [`rrflow://rrflow-instance/data/decision/0006-scoped-policies-and-preferences`](rrflow://rrflow-instance/data/decision/0006-scoped-policies-and-preferences) | [`0006-scoped-policies-and-preferences.md`](0006-scoped-policies-and-preferences.md) | bounded numeric resolution and local user-source binding implemented; broader policies remain open |
+| rrflowDB is PostgreSQL-compatible | [`rrflow://rrflow-instance/data/decision/0007-rrflowdb-postgresql-compatibility`](rrflow://rrflow-instance/data/decision/0007-rrflowdb-postgresql-compatibility) | [`0007-rrflowdb-postgresql-compatibility.md`](0007-rrflowdb-postgresql-compatibility.md) | accepted; not built |
+| A project has a context store and an application database | [`rrflow://rrflow-instance/data/decision/0008-project-context-store-and-application-database`](rrflow://rrflow-instance/data/decision/0008-project-context-store-and-application-database) | [`0008-project-context-store-and-application-database.md`](0008-project-context-store-and-application-database.md) | accepted after research, 2026-12-21; not built |
+| Agents write in branches, and a branch is merged | [`rrflow://rrflow-instance/data/decision/0009-agent-branches-and-merge`](rrflow://rrflow-instance/data/decision/0009-agent-branches-and-merge) | [`0009-agent-branches-and-merge.md`](0009-agent-branches-and-merge.md) | accepted; built for a stopped project from the command line |

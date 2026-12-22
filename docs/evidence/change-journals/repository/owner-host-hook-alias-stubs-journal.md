@@ -32,7 +32,7 @@ pull request, CI run, and merge evidence: recorded on the pull request for branc
 
 ## Links
 
-- [ADR-0004 host hooks as alias stubs](../../../decisions/0004-host-hooks-as-alias-stubs.md)
+- [ADR-0004 host hooks as alias stubs](../../../../.ai/decisions/0004-host-hooks-as-alias-stubs.md)
 - [Host hook contract](../../../reference/agent-bootstrap.md#host-hooks)
 - [Gate I](../../../roadmap/rrflow-1.0/gate-i.md)
-- [ADR-0001 single-engine authority](../../../decisions/0001-single-engine-authority.md)
+- [ADR-0001 single-engine authority](../../../../.ai/decisions/0001-single-engine-authority.md)

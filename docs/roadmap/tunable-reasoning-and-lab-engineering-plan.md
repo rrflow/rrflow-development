@@ -3,7 +3,7 @@
 **Status:** historical; superseded on 2026-11-13 by the [kernel contract](kernel-contract.md), which carries every package listed here; kept as the record of the work and decisions it describes
 **Superseded by:** [RRFlow kernel contract](kernel-contract.md)
 **Coordinate:** `rrflow://rrflow-instance/data/work-package/tunable-reasoning-and-lab`
-**Owner:** supporting plan for J-04 ([Gate J](rrflow-1.0/gate-j.md)), D-06 ([Gate D](rrflow-1.0/gate-d.md)) and G-05 ([Gate G](rrflow-1.0/gate-g.md)); it extends the [one-engine joins plan](one-engine-joins-engineering-plan.md), the [D-02 attunement plan](d02-evidence-driven-attunement-engineering-plan.md) and [ADR-0005](../decisions/0005-second-brain-personal-and-org-engrams.md)
+**Owner:** supporting plan for J-04 ([Gate J](rrflow-1.0/gate-j.md)), D-06 ([Gate D](rrflow-1.0/gate-d.md)) and G-05 ([Gate G](rrflow-1.0/gate-g.md)); it extends the [one-engine joins plan](one-engine-joins-engineering-plan.md), the [D-02 attunement plan](d02-evidence-driven-attunement-engineering-plan.md) and [ADR-0005](../../.ai/decisions/0005-second-brain-personal-and-org-engrams.md)
 
 This plan cannot change the order or status set by the [README](../../README.md), the [alpha objective](../objectives/rrflow-1.0-alpha.md), the [roadmap](rrflow-1.0.md) or the [POA&M](../poam/rrflow-1.0-alpha.md). It joins work already planned into one tunable engine and one Lab, and names the terms and methods it uses from the research cited in section 8. Code claims were read at `development/main` `181b0e67` on 2026-11-12.
 

@@ -24,7 +24,7 @@ The target configuration model distinguishes **User policies and preferences**
 **Project policies and preferences**. Each project retains its own engram and
 RRD instance. **Effective configuration** explains which requirements and
 preferences apply; a project preference cannot weaken a user policy.
-[Scoped policies and preferences](docs/decisions/0006-scoped-policies-and-preferences.md)
+[Scoped policies and preferences](.ai/decisions/0006-scoped-policies-and-preferences.md)
 owns the sourced terminology and resolution contract. The initial
 [scoped configuration implementation](docs/reference/deployment/scoped-configuration.md)
 binds a durable user source to isolated project instances and enforces query
@@ -226,7 +226,7 @@ pre-alpha status remain authoritative.
 | Need | Single owning record |
 |---|---|
 | Understand the product, components, and boundaries | [RRFlow system overview](docs/architecture/system-overview.md) |
-| Distinguish global user requirements, project preferences and effective configuration | [Scoped policies and preferences](docs/decisions/0006-scoped-policies-and-preferences.md) |
+| Distinguish global user requirements, project preferences and effective configuration | [Scoped policies and preferences](.ai/decisions/0006-scoped-policies-and-preferences.md) |
 | Follow researched scale, bounded execution, input/schema and signal decisions into their owning implementation packages | [RRFlow scale and contract rationale](docs/architecture/engine-scale-and-contracts.md) |
 | Configure CPU analysis, System One model selection and scoped inference caches | [LFG and SWAG target contract](docs/reference/inference/lfg-swag.md) |
 | Prepare Spark experiments, qualify SWAG candidates and govern RROFLOW improvement | [Learning reference](docs/reference/inference/learning/README.md) |
@@ -238,8 +238,8 @@ pre-alpha status remain authoritative.
 | Deploy one installed RRD instance through Kubernetes without creating another authority | [RRFlow Kubernetes deployment adapter](docs/reference/deployment/kubernetes-operator.md) |
 | Understand the unavailable distributed target and disposition of current cluster code | [RRFlow distributed cluster contract](docs/reference/distributed/cluster-contract.md) |
 | Follow writes, persistence, reads, Arrow/DataFusion, and context end to end | [RRFlow engine data flow](docs/architecture/engine-data-flow.md) |
-| Understand why all capabilities remain under one authority | [ADR-0001: single-engine authority](docs/decisions/0001-single-engine-authority.md) |
-| Understand where adaptive AI reasoning ends and governed durable effects begin | [ADR-0002: adaptive reasoning with governed effects](docs/decisions/0002-adaptive-reasoning-governed-effects.md) |
+| Understand why all capabilities remain under one authority | [ADR-0001: single-engine authority](.ai/decisions/0001-single-engine-authority.md) |
+| Understand where adaptive AI reasoning ends and governed durable effects begin | [ADR-0002: adaptive reasoning with governed effects](.ai/decisions/0002-adaptive-reasoning-governed-effects.md) |
 | See the measurable alpha result | [RRFlow 1.0 alpha objective](docs/objectives/rrflow-1.0-alpha.md) |
 | Execute work in dependency order and inspect accepted evidence | [RRFlow 1.0 release roadmap](docs/roadmap/rrflow-1.0.md) |
 | Inspect verified gaps and remediation ownership | [RRFlow 1.0 alpha POA&M](docs/poam/rrflow-1.0-alpha.md) |
@@ -256,10 +256,10 @@ definition; this portal does not reproduce those bodies.
 |---|---|
 | Canonical names for RRFlow, RRD, `RrdEngine`, rrflowDB, rrflowQL, rrflowKV, rrflowTX, rrflowLSM, rrflowCLD, rrflowMX, rrflowCX, rrflowDS, Arrow/DataFusion, vectors, inference, RRO, RROFLOW, LFG, SWAG, Governance, workspace, and Connectome | [Canonical component terminology](docs/architecture/system-overview.md#canonical-component-terminology) |
 | One project ↔ one engram/rrflowDB ↔ one RRD instance; an account may own many engrams and a workspace groups engrams above the engine; deployment form, storage profile, endpoint presentation, security, and physical placement remain distinct | [Locked alpha topology](docs/architecture/instance-topology.md#locked-alpha-topology) and [deployment profiles](docs/reference/deployment/modes.md#independent-profile-coordinates) |
-| One semantic, security, transaction, mutation, and context authority | [ADR-0001 decision](docs/decisions/0001-single-engine-authority.md#decision) |
-| Adaptive exploration and model reasoning; closed contracts at durable state, external effect, replay, and evidence boundaries | [ADR-0002 decision](docs/decisions/0002-adaptive-reasoning-governed-effects.md#decision) |
-| Configurable domains, categories and tags inside one engram; scopes applied before candidate generation; optional per-domain isolation; per-domain evidence | [ADR-0003 decision](docs/decisions/0003-configurable-engram-organisation.md#decision) and [engram organisation contract](docs/reference/data/engram-organisation.md) |
-| Editor and provider hooks only as alias stubs generated from one RRFlow owner; a hook firing authorizes nothing and proves nothing | [ADR-0004 decision](docs/decisions/0004-host-hooks-as-alias-stubs.md#decision) and [host hook contract](docs/reference/agent-bootstrap.md#host-hooks) |
+| One semantic, security, transaction, mutation, and context authority | [ADR-0001 decision](.ai/decisions/0001-single-engine-authority.md#decision) |
+| Adaptive exploration and model reasoning; closed contracts at durable state, external effect, replay, and evidence boundaries | [ADR-0002 decision](.ai/decisions/0002-adaptive-reasoning-governed-effects.md#decision) |
+| Configurable domains, categories and tags inside one engram; scopes applied before candidate generation; optional per-domain isolation; per-domain evidence | [ADR-0003 decision](.ai/decisions/0003-configurable-engram-organisation.md#decision) and [engram organisation contract](docs/reference/data/engram-organisation.md) |
+| Editor and provider hooks only as alias stubs generated from one RRFlow owner; a hook firing authorizes nothing and proves nothing | [ADR-0004 decision](.ai/decisions/0004-host-hooks-as-alias-stubs.md#decision) and [host hook contract](docs/reference/agent-bootstrap.md#host-hooks) |
 | No parallel product line: one current pre-release implementation with requirement-to-code/test traceability before direct convergence | [Pre-release convergence boundary](docs/architecture/system-overview.md#pre-release-convergence-boundary) and [implementation-requirements traceability](docs/roadmap/rrflow-1.0-execution-map.md#implementation-requirements-traceability) |
 | Persistent rrflowDB versus volatile rrflowMX | [Persistence and memory boundary](docs/architecture/system-overview.md#persistence-and-memory-boundary) |
 | Temporal graph, scalar, BM25, and vector data under one transaction model | [Native multi-model boundary](docs/architecture/system-overview.md#native-multi-model-boundary) |
@@ -270,7 +270,7 @@ definition; this portal does not reproduce those bodies.
 | Exact semantic write and durable rrflowKV commit sequence | [Write and commit flow](docs/architecture/engine-data-flow.md#write-and-commit-flow) |
 | Hybrid immutable storage and measured conditional zero-copy | [rrflowKV physical target](docs/architecture/engine-data-flow.md#rrflowkv-physical-target) and [conditional zero-copy](docs/architecture/engine-data-flow.md#conditional-zero-copy) |
 | One bounded, deterministic, provider-neutral context operation | [Context assembly contract](docs/architecture/engine-data-flow.md#context-assembly-contract) |
-| Exploratory discovery may be iterative; persisted project models, reproducible mutations, and evidence bind a deterministic project snapshot | [ADR-0002](docs/decisions/0002-adaptive-reasoning-governed-effects.md) and [project-tree inventory](docs/architecture/engine-data-flow.md#project-tree-inventory-and-incremental-attunement) |
+| Exploratory discovery may be iterative; persisted project models, reproducible mutations, and evidence bind a deterministic project snapshot | [ADR-0002](.ai/decisions/0002-adaptive-reasoning-governed-effects.md) and [project-tree inventory](docs/architecture/engine-data-flow.md#project-tree-inventory-and-incremental-attunement) |
 | External databases, meshes, providers, and clients remain explicit adapters | [External integrations](docs/architecture/system-overview.md#external-integrations) |
 
 ## Product operation map
@@ -492,11 +492,11 @@ one repository fallback; the linked record owns the content.
 | Installed product lifecycle | [`rrflow://rrflow-instance/data/reference/deployment/installed-lifecycle`](rrflow://rrflow-instance/data/reference/deployment/installed-lifecycle) | [`docs/reference/deployment/installed-lifecycle.md`](docs/reference/deployment/installed-lifecycle.md) |
 | Kubernetes deployment adapter | [`rrflow://rrflow-instance/data/reference/deployment/kubernetes-operator`](rrflow://rrflow-instance/data/reference/deployment/kubernetes-operator) | [`docs/reference/deployment/kubernetes-operator.md`](docs/reference/deployment/kubernetes-operator.md) |
 | Distributed cluster contract | [`rrflow://rrflow-instance/data/reference/distributed/cluster-contract`](rrflow://rrflow-instance/data/reference/distributed/cluster-contract) | [`docs/reference/distributed/cluster-contract.md`](docs/reference/distributed/cluster-contract.md) |
-| Single-engine authority decision | [`rrflow://rrflow-instance/data/decision/0001-single-engine-authority`](rrflow://rrflow-instance/data/decision/0001-single-engine-authority) | [`docs/decisions/0001-single-engine-authority.md`](docs/decisions/0001-single-engine-authority.md) |
-| Adaptive reasoning and governed effects decision | [`rrflow://rrflow-instance/data/decision/0002-adaptive-reasoning-governed-effects`](rrflow://rrflow-instance/data/decision/0002-adaptive-reasoning-governed-effects) | [`docs/decisions/0002-adaptive-reasoning-governed-effects.md`](docs/decisions/0002-adaptive-reasoning-governed-effects.md) |
-| Configurable engram organisation decision | [`rrflow://rrflow-instance/data/decision/0003-configurable-engram-organisation`](rrflow://rrflow-instance/data/decision/0003-configurable-engram-organisation) | [`docs/decisions/0003-configurable-engram-organisation.md`](docs/decisions/0003-configurable-engram-organisation.md) |
+| Single-engine authority decision | [`rrflow://rrflow-instance/data/decision/0001-single-engine-authority`](rrflow://rrflow-instance/data/decision/0001-single-engine-authority) | [`.ai/decisions/0001-single-engine-authority.md`](.ai/decisions/0001-single-engine-authority.md) |
+| Adaptive reasoning and governed effects decision | [`rrflow://rrflow-instance/data/decision/0002-adaptive-reasoning-governed-effects`](rrflow://rrflow-instance/data/decision/0002-adaptive-reasoning-governed-effects) | [`.ai/decisions/0002-adaptive-reasoning-governed-effects.md`](.ai/decisions/0002-adaptive-reasoning-governed-effects.md) |
+| Configurable engram organisation decision | [`rrflow://rrflow-instance/data/decision/0003-configurable-engram-organisation`](rrflow://rrflow-instance/data/decision/0003-configurable-engram-organisation) | [`.ai/decisions/0003-configurable-engram-organisation.md`](.ai/decisions/0003-configurable-engram-organisation.md) |
 | Engram organisation contract | [`rrflow://rrflow-instance/data/reference/data/engram-organisation`](rrflow://rrflow-instance/data/reference/data/engram-organisation) | [`docs/reference/data/engram-organisation.md`](docs/reference/data/engram-organisation.md) |
-| Host hooks as alias stubs decision | [`rrflow://rrflow-instance/data/decision/0004-host-hooks-as-alias-stubs`](rrflow://rrflow-instance/data/decision/0004-host-hooks-as-alias-stubs) | [`docs/decisions/0004-host-hooks-as-alias-stubs.md`](docs/decisions/0004-host-hooks-as-alias-stubs.md) |
+| Host hooks as alias stubs decision | [`rrflow://rrflow-instance/data/decision/0004-host-hooks-as-alias-stubs`](rrflow://rrflow-instance/data/decision/0004-host-hooks-as-alias-stubs) | [`.ai/decisions/0004-host-hooks-as-alias-stubs.md`](.ai/decisions/0004-host-hooks-as-alias-stubs.md) |
 | Engine data flow | [`rrflow://rrflow-instance/data/architecture/engine-data-flow`](rrflow://rrflow-instance/data/architecture/engine-data-flow) | [`docs/architecture/engine-data-flow.md`](docs/architecture/engine-data-flow.md) |
 | rrflowKV current physical format | [`rrflow://rrflow-instance/data/reference/storage/rrflowkv-current-format`](rrflow://rrflow-instance/data/reference/storage/rrflowkv-current-format) | [`docs/reference/storage/rrflowkv-current-format.md`](docs/reference/storage/rrflowkv-current-format.md) |
 | Seat identity and memory warps | [`rrflow://rrflow-instance/data/reference/seat-identity`](rrflow://rrflow-instance/data/reference/seat-identity) | [`docs/reference/seat-identity.md`](docs/reference/seat-identity.md) |

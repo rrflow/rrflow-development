@@ -7,7 +7,7 @@
 This procedure governs repository mutations and the evidence claimed for them.
 It does not prescribe an AI's private reasoning, force exploratory reads into a
 workflow, or become an RRFlow runtime routine. The
-[adaptive-reasoning decision](../../decisions/0002-adaptive-reasoning-governed-effects.md)
+[adaptive-reasoning decision](../../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md)
 owns that separation.
 
 ## Operating principle

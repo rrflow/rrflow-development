@@ -175,9 +175,9 @@ AGENTS.md    what an AI working inside reads and runs: the records that govern t
 - **A link is a warp point:** a relative link to the owning record or to a heading in it.
 - **A crate's two files are generated** (`scripts/ci/boundary_entry_points.py`) from what already owns each fact: the crate's `Cargo.toml` description, its entry in `architecture.toml` (what it may use, and an optional `reads` list of the records that govern it), its subjects, its [component page](../reference/components/README.md) when it has one, and the decision records that name it. They are not edited by hand, and a stale one fails the check.
 - **The other boundaries' files are written by hand** to the same shape and limits.
-- **An architecture requirement of the owner is a decision record:** `docs/decisions/NNNN-<subject>.md`, named for its subject. The owner direction records hold the owner's words and link the decision; a boundary's entry points link the decisions that bind it.
+- **An architecture requirement of the owner is a decision record:** `.ai/decisions/NNNN-<subject>.md`, named for its subject. The owner direction records hold the owner's words and link the decision; a boundary's entry points link the decisions that bind it.
 
-`.ai/` holds the working records of AI-assisted engineering. It is tracked, except `chats/`:
+`.ai/` holds the working records of AI-assisted engineering and, since 2026-12-22, the decision records. It is tracked, except `chats/`. Everything in it but `decisions/` is working material and no authority:
 
 ```
 .ai/
@@ -188,9 +188,9 @@ AGENTS.md    what an AI working inside reads and runs: the records that govern t
                 requests and files), what was proven and how, what is open
   plans/        <subject>.md, one for each plan in progress; removed when its last package lands
   questions/    <date>-<subject>.md: the conflicts, overlaps and unclear points put to the owner
-  decisions/    README.md only: the pointer to docs/decisions/, where the decision records are,
-                because docs/ is the one machine-checked set of records (owner, 2026-12-22:
-                "if that needs to stay for whatever reason stub it")
+  decisions/    NNNN-<subject>.md, the decision records, and their index. They moved here from
+                docs/ on the owner's order (2026-12-22: "yes move it"); they are checked and
+                indexed as every record of docs/ is, and docs/decisions/ keeps a pointer
   notes/        <subject>.md: raw notes, the history and reasons behind a rule (owner, 2026-12-22:
                 "extra context properly organized under .ai whether its just raw notes or part of
                 an ADR"). A note decides nothing and may be rough; what it explains links to it
@@ -206,7 +206,7 @@ A page in `questions/` is written for a reader who is not technical (owner, 2026
 
 **A specialist agent** (owner, 2026-12-21 and 2026-12-22: "each can be specialist focus on their taxonomy UI, security, normalization, warden"; "clear specialized agents with instructioins, and have like other commercial products offer with baseline") is one file in `agents/`, named for its subject and at most 80 lines. It says which paths the agent owns and which it must not touch; the records it reads first, as links; the commands that prove its work; and its **baseline**: what it does when nothing else is said, and what it never does. It holds no rule that an owning record holds. A file for one AI client (a `.claude/agents/` file, for example) is a stub that points at it.
 
-**The internal editor extension** lives in `vscode/`: plain JavaScript with no build step, its logic in modules that run and are tested without the editor (`node --test`), and one entry file that only wires them to the editor. It reads the files of `.ai/` and of `docs/decisions/`; it is a view of them and holds no state of its own. It is the repository's tool, not a product: nothing in the engine or Connectome depends on it.
+**The internal editor extension** lives in `vscode/`: plain JavaScript with no build step, its logic in modules that run and are tested without the editor (`node --test`), and one entry file that only wires them to the editor. It reads the files of `.ai/` and of `.ai/decisions/`; it is a view of them and holds no state of its own. It is the repository's tool, not a product: nothing in the engine or Connectome depends on it.
 
 The scripts that install, index and exercise a clone of this repository with a built binary live in `scripts/dev/real_project/`, not in a session's own folder.
 

@@ -215,8 +215,16 @@ def _record_paths(root: Path) -> list[Path]:
     docs = root / "docs"
     if not docs.is_dir():
         return []
+    # The decision records are under `.ai/decisions/` (owner, 2026-12-22).
+    decisions = root / ".ai" / "decisions"
     return sorted(
-        (path for path in docs.rglob("*.md") if path.is_file()),
+        (
+            path
+            for directory in (docs, decisions)
+            if directory.is_dir()
+            for path in directory.rglob("*.md")
+            if path.is_file()
+        ),
         key=lambda value: value.relative_to(root).as_posix().encode(),
     )
 

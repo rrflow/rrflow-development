@@ -8,10 +8,10 @@
 ## Context
 
 One project has one engram, its logical rrflowDB
-([instance topology](../architecture/instance-topology.md)). A real project
+([instance topology](../../docs/architecture/instance-topology.md)). A real project
 is rarely one subject. It has services, packages, product areas and kinds of
 knowledge that behave differently. Today the engram has no layer that
-represents those parts ([POAM-042](../poam/rrflow-1.0-alpha/poam-042.md)):
+represents those parts ([POAM-042](../../docs/poam/rrflow-1.0-alpha/poam-042.md)):
 
 - every kind sits in one flat schema registry;
 - the registry's `namespace`/`database` pair is one inert label;
@@ -28,7 +28,7 @@ isolate data, and drills down to find bottlenecks and also what is working
 well. The design must absorb what current research shows succeeds for
 reasoning engines.
 
-A [historical vocabulary note](../history/platform-vocabulary-note.md#rejected-resource-synonyms)
+A [historical vocabulary note](../../docs/history/platform-vocabulary-note.md#rejected-resource-synonyms)
 of 2026-08-27 rejected `domain` as a public resource and pointed to
 `namespace` for logical isolation. That note is superseded. This decision
 replaces its rule.
@@ -88,7 +88,7 @@ choices below rest on the parts with direct evidence.
 
 RRFlow adopts **configurable engram organisation**. It is part of the
 engram's schema registry, is enforced by `RrdEngine`, and is measured per
-domain. The [engram organisation contract](../reference/data/engram-organisation.md)
+domain. The [engram organisation contract](../../docs/reference/data/engram-organisation.md)
 owns the exact terms, limits and build order.
 
 1. **Domains group kinds.**
@@ -150,7 +150,7 @@ owns the exact terms, limits and build order.
    - A proposed reorganisation can be run as an experiment against held-out,
      per-domain evaluation before it is promoted. The experiment uses the
      machinery of the
-     [prompt graph families](../reference/data/rrflowdb-capability.md#prompt-graph-families).
+     [prompt graph families](../../docs/reference/data/rrflowdb-capability.md#prompt-graph-families).
 7. **Derived structures attach to domains as projections.**
    - Community or tree summaries and code graphs are optional derived
      projections of a domain's canonical data. A code graph uses one hop by
@@ -194,11 +194,11 @@ owns the exact terms, limits and build order.
 
 ## Links
 
-- [Engram organisation contract](../reference/data/engram-organisation.md)
-- [Instance topology](../architecture/instance-topology.md)
-- [Schema catalogue](../reference/data/schema-catalogue.md)
-- [rrflowDB capability record](../reference/data/rrflowdb-capability.md)
-- [Security authority](../reference/security/authority.md)
-- [Connectome client contract](../reference/client/connectome.md)
+- [Engram organisation contract](../../docs/reference/data/engram-organisation.md)
+- [Instance topology](../../docs/architecture/instance-topology.md)
+- [Schema catalogue](../../docs/reference/data/schema-catalogue.md)
+- [rrflowDB capability record](../../docs/reference/data/rrflowdb-capability.md)
+- [Security authority](../../docs/reference/security/authority.md)
+- [Connectome client contract](../../docs/reference/client/connectome.md)
 - [ADR-0001 single-engine authority](0001-single-engine-authority.md)
 - [ADR-0002 adaptive reasoning with governed effects](0002-adaptive-reasoning-governed-effects.md)

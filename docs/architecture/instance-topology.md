@@ -3,7 +3,7 @@
 **Status:** active accepted logical and physical topology; canonical installed startup implemented, resource and controller convergence remains incomplete
 **Coordinate:** `rrflow://rrflow-instance/data/architecture/instance-topology`
 **Owner:** project, engram, RRD instance, environment, deployment, and physical-placement relationships
-**Decision:** [`../decisions/0001-single-engine-authority.md`](../decisions/0001-single-engine-authority.md)
+**Decision:** [`../decisions/0001-single-engine-authority.md`](../../.ai/decisions/0001-single-engine-authority.md)
 
 The repository root [README](../../README.md) owns product identity and current
 status. The [system overview](system-overview.md) owns component meaning, the
@@ -68,7 +68,7 @@ make paths, policy, storage, and multi-project aggregation ambiguous.
 | **workspace** | A set of engrams that an account or client groups above the engine, for example every project one developer works across. The grouping is a client or account record. | Each member engram keeps its own instance, authentication, and authority; a workspace never spans an engram's scope. Cross-engram context is an explicit client-side or federated read across an opt-in [project link](../reference/data/rrflowdb-capability.md#project-links). | A project, engram, deployment, authorization scope, storage profile, tenancy boundary, or an engine resource of any kind. The source topology inside one project (packages, modules, generated boundaries, harnesses) is owned by the committed project-tree snapshot, not by this term. |
 | **organization/account/entitlement** | Optional external operator, billing, or policy-provider references. An account may own many engrams. | They may be linked through an explicitly configured adapter and policy; the account → engrams relation lives at the identity or control provider, never inside an engram. | A mandatory local RRFlow parent hierarchy or an authority that can bypass `RrdEngine`. |
 | **tenant** | An optional security or data-partition subject whose semantics must be defined by a later schema/policy contract. | If used, policy and every affected operation name the exact tenant scope. | An implicit container between the instance and engram or a synonym for project. |
-| **domain** | A configurable named part of one engram's catalogue, such as a service, package or subject area. It groups kinds, scopes reads and grants, may be isolated, and is measured on its own. The [engram organisation contract](../reference/data/engram-organisation.md) owns it ([ADR-0003](../decisions/0003-configurable-engram-organisation.md)). | Every kind and vector collection belongs to exactly one domain of its engram; domains nest at most 8 deep; the bundled default has one project domain. An isolated domain stays inside its engram's transactions, cursor and backup. | An engram, instance, database, storage root, tenant, deployment or principal; a part of a kind's identity; or a container that spans engrams. |
+| **domain** | A configurable named part of one engram's catalogue, such as a service, package or subject area. It groups kinds, scopes reads and grants, may be isolated, and is measured on its own. The [engram organisation contract](../reference/data/engram-organisation.md) owns it ([ADR-0003](../../.ai/decisions/0003-configurable-engram-organisation.md)). | Every kind and vector collection belongs to exactly one domain of its engram; domains nest at most 8 deep; the bundled default has one project domain. An isolated domain stays inside its engram's transactions, cursor and backup. | An engram, instance, database, storage root, tenant, deployment or principal; a part of a kind's identity; or a container that spans engrams. |
 | **namespace/database** | Superseded by domains. The engram is the one database, and a domain is its catalogue namespace and the SQL schema of the PostgreSQL projection. H-11a removed the inert registry label from the [schema catalogue](../reference/data/schema-catalogue.md). | No topology path depends on either value; rrflowDB is the project engram. | Mandatory SurrealDB-style containers, deployment identities, or additional persistence authorities. |
 
 Stable IDs are canonical values independent of display names, paths, endpoints,
@@ -83,7 +83,7 @@ opens another project's state.
 
 ### Global user configuration and project isolation
 
-[Scoped policies and preferences](../decisions/0006-scoped-policies-and-preferences.md)
+[Scoped policies and preferences](../../.ai/decisions/0006-scoped-policies-and-preferences.md)
 defines global user requirements and defaults separately from each project's
 policies, preferences and knowledge. Binding that configuration does not create
 a personal or organization engram, grant access to other projects, or make a

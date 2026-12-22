@@ -29,7 +29,7 @@ Not examined: whether the five places contradict each other term by term.
 
 ## Impact
 
-An agent or a person meeting a project word has no single place that says what it means, so a word can be redefined or retired by mistake. The second lexicon, for the owner's own words across projects, has no place to live at all. [ADR-0006](../../decisions/0006-scoped-policies-and-preferences.md) calls SecondBrain and DevUniverse historical names; the owner still uses both, so that sentence does not reflect the owner's current words.
+An agent or a person meeting a project word has no single place that says what it means, so a word can be redefined or retired by mistake. The second lexicon, for the owner's own words across projects, has no place to live at all. [ADR-0006](../../../.ai/decisions/0006-scoped-policies-and-preferences.md) calls SecondBrain and DevUniverse historical names; the owner still uses both, so that sentence does not reflect the owner's current words.
 
 ## Owning gates
 
