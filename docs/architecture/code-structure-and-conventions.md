@@ -164,12 +164,13 @@ Every boundary has two files at its root:
 
 ```
 README.md    what this boundary is, for a person or an AI arriving: one sentence, what it owns,
-             what it may use, its parts, and links. At most 60 lines.
+             what it may use, its parts, and links. At most 175 lines.
 AGENTS.md    what an AI working inside reads and runs: the records that govern this boundary,
              in reading order; the commands that prove a change here; the decisions that bind it.
-             At most 40 lines.
+             At most 175 lines.
 ```
 
+- **Its size and order are the owner's** (2026-12-22): "concise instructions, 150-175 lines warpoints/ grouped by taxonomy". The repository's `AGENTS.md` is 150 to 175 lines, its links grouped under the taxonomy's headings (process, structure, decisions, product, each component). A crate's entry points are far shorter. The limits of 60 and 40 lines that stood here for a day were this record's writer's, not the owner's.
 - **Links, not rules.** A rule has one owning record. An entry point names the record and links it; it does not restate it. The repository's `AGENTS.md` stays the one instruction entry point, and a boundary's `AGENTS.md` adds no authority to it.
 - **A link is a warp point:** a relative link to the owning record or to a heading in it.
 - **A crate's two files are generated** (`scripts/ci/boundary_entry_points.py`) from what already owns each fact: the crate's `Cargo.toml` description, its entry in `architecture.toml` (what it may use, and an optional `reads` list of the records that govern it), its subjects, its [component page](../reference/components/README.md) when it has one, and the decision records that name it. They are not edited by hand, and a stale one fails the check.
@@ -187,12 +188,19 @@ AGENTS.md    what an AI working inside reads and runs: the records that govern t
                 requests and files), what was proven and how, what is open
   plans/        <subject>.md, one for each plan in progress; removed when its last package lands
   questions/    <date>-<subject>.md: the conflicts, overlaps and unclear points put to the owner
+  agents/       <subject>.md, one for each specialist agent: what it owns, what it reads first,
+                what it runs, and its baseline
+  vscode/       the internal editor extension that shows all of the above (owner, 2026-12-22)
   chats/        every owner prompt, one file a day; not tracked
 ```
 
 A session's record is written in the pull request of the work it describes. It is what shows the owner the last work until the engine holds that trace itself ([session plan](../roadmap/client-session-extension-engineering-plan.md)).
 
 A page in `questions/` is written for a reader who is not technical (owner, 2026-12-21: "when you have conflict or confusion or overlap we should be able to clearly for non technical provide vscode view […] with colored text and have the filepath location of the files"). Each item says in plain words what disagrees, names every file by its path as a link, gives the options, and carries one of three marks, which the editor's preview shows in colour: **conflict** (two records or rules say different things), **overlap** (two things do the same job), **unclear** (nothing says). The owner is asked in the editor, by a direct question or by a choice; the page records the answer, the day, and which way it was asked. An answered item names the record that now holds the decision.
+
+**A specialist agent** (owner, 2026-12-21 and 2026-12-22: "each can be specialist focus on their taxonomy UI, security, normalization, warden"; "clear specialized agents with instructioins, and have like other commercial products offer with baseline") is one file in `agents/`, named for its subject and at most 80 lines. It says which paths the agent owns and which it must not touch; the records it reads first, as links; the commands that prove its work; and its **baseline**: what it does when nothing else is said, and what it never does. It holds no rule that an owning record holds. A file for one AI client (a `.claude/agents/` file, for example) is a stub that points at it.
+
+**The internal editor extension** lives in `vscode/`: plain JavaScript with no build step, its logic in modules that run and are tested without the editor (`node --test`), and one entry file that only wires them to the editor. It reads the files of `.ai/` and of `docs/decisions/`; it is a view of them and holds no state of its own. It is the repository's tool, not a product: nothing in the engine or Connectome depends on it.
 
 The scripts that install, index and exercise a clone of this repository with a built binary live in `scripts/dev/real_project/`, not in a session's own folder.
 
@@ -234,6 +242,8 @@ Other products are not sources of this layout or of code (owner, 2026-11-30, [ow
 | `README.md` and `AGENTS.md` at every boundary, within their limits; a crate's generated and current (1.7) | **not enforced**; only the repository root has them, at 519 and 282 lines | **not enforced** |
 | A session's record in `.ai/sessions/` in the pull request of its work (1.7) | **not enforced** | n/a |
 | A conflict, overlap or unclear point is on a page in `.ai/questions/` before work proceeds on a guess (1.7) | **not enforced** | n/a |
+| A specialist agent's file within its limit, with its four parts (1.7) | **not enforced**; none exists | n/a |
+| The editor extension's modules pass their tests (1.7) | **not enforced**; it does not exist | n/a |
 | The target layout of 1.5 | n/a | **not built**: `components/`, `hooks/`, `providers/`, `screens/`, `shell/`, `spokes/`, `stores/` and `modals/` still stand beside `features/` |
 
 Connectome also carries `src/GOVERNANCE.md` (2026-03), which requires PascalCase component folders with an `index.tsx` each. It contradicts C5. This record is the owner; that file is removed when Connectome's first package lands.
