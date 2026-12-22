@@ -79,7 +79,7 @@ LEDGER's A4 equates valid-time start with the reporting event. Neither proves
 RRFlow's independent valid/recorded-time behavior for late or backdated
 corrections. The joined oracle therefore adds those cases explicitly.
 
-- [ADR-0006](../decisions/0006-scoped-policies-and-preferences.md#freshness-and-semantic-retrieval)
+- [ADR-0006](../../.ai/decisions/0006-scoped-policies-and-preferences.md#freshness-and-semantic-retrieval)
   requires complete exact policy resolution. ANN/top-k and summaries may assist
   discovery, never decide whether a mandatory requirement is enforced.
 - [Knowledge construction](../reference/data/knowledge-connectors.md#memory-freshness-and-vectorization)

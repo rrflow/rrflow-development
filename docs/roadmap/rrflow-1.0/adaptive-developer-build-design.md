@@ -10,7 +10,7 @@ The [alpha objective](../../objectives/rrflow-1.0-alpha.md),
 [roadmap](../rrflow-1.0.md), and [POA&M](../../poam/rrflow-1.0-alpha.md)
 own outcomes, order, and gaps. This design makes a proposed replacement
 reviewable; it cannot change their status or authorize an implementation PR.
-[ADR-0002](../../decisions/0002-adaptive-reasoning-governed-effects.md) owns
+[ADR-0002](../../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md) owns
 the boundary between adaptive exploration and governed effects.
 
 The [installed project-indexing implementation plan](project-indexing-execution-plan.md)

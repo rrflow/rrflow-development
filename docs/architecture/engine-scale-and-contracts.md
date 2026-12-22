@@ -266,7 +266,7 @@ The [schema catalogue](../reference/data/schema-catalogue.md#structure-and-input
 owns the structural design. Governed reasoning records describe exchanged
 inputs, public proposals, verified observations and accepted effects.
 Exploratory thoughts and arbitrary model-native search remain outside this
-durable schema, as required by [ADR-0002](../decisions/0002-adaptive-reasoning-governed-effects.md).
+durable schema, as required by [ADR-0002](../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md).
 
 At the durable boundary, bind the relevant read stamp, source/schema revision,
 principal/seat/policy, model/recipe digest, input digest, budget and expected

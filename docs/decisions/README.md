@@ -1,22 +1,7 @@
-# RRFlow architecture decisions
+# Architecture decisions: moved
 
-**Status:** active architecture-decision index
-**Coordinate:** `rrflow://rrflow-instance/data/decision-index/rrflow-decisions`
-**Owner:** accepted and superseded architecture-decision discovery; linked from `docs/README.md`
+**Status:** active pointer; the decision records are in `.ai/decisions/`
+**Coordinate:** `rrflow://rrflow-instance/data/decision-index/rrflow-decisions-pointer`
+**Owner:** none; [the decision index](../../.ai/decisions/README.md) owns the list of decisions
 
-Decision records explain why one architecture choice was accepted. They do not
-replace the [system overview](../architecture/system-overview.md), redefine
-current implementation status, or reorder the
-[release roadmap](../roadmap/rrflow-1.0.md).
-
-| Decision | Durable warp | Checkout record | State |
-|---|---|---|---|
-| One engine authority with explicit execution profiles | [`rrflow://rrflow-instance/data/decision/0001-single-engine-authority`](rrflow://rrflow-instance/data/decision/0001-single-engine-authority) | [`0001-single-engine-authority.md`](0001-single-engine-authority.md) | accepted |
-| Adaptive reasoning with governed durable effects | [`rrflow://rrflow-instance/data/decision/0002-adaptive-reasoning-governed-effects`](rrflow://rrflow-instance/data/decision/0002-adaptive-reasoning-governed-effects) | [`0002-adaptive-reasoning-governed-effects.md`](0002-adaptive-reasoning-governed-effects.md) | accepted |
-| Configurable engram organisation | [`rrflow://rrflow-instance/data/decision/0003-configurable-engram-organisation`](rrflow://rrflow-instance/data/decision/0003-configurable-engram-organisation) | [`0003-configurable-engram-organisation.md`](0003-configurable-engram-organisation.md) | accepted |
-| Host hooks as alias stubs | [`rrflow://rrflow-instance/data/decision/0004-host-hooks-as-alias-stubs`](rrflow://rrflow-instance/data/decision/0004-host-hooks-as-alias-stubs) | [`0004-host-hooks-as-alias-stubs.md`](0004-host-hooks-as-alias-stubs.md) | accepted |
-| The second brain lives in personal and org engrams | [`rrflow://rrflow-instance/data/decision/0005-second-brain-personal-and-org-engrams`](rrflow://rrflow-instance/data/decision/0005-second-brain-personal-and-org-engrams) | [`0005-second-brain-personal-and-org-engrams.md`](0005-second-brain-personal-and-org-engrams.md) | historical; superseded by ADR-0006 |
-| Scoped policies and preferences | [`rrflow://rrflow-instance/data/decision/0006-scoped-policies-and-preferences`](rrflow://rrflow-instance/data/decision/0006-scoped-policies-and-preferences) | [`0006-scoped-policies-and-preferences.md`](0006-scoped-policies-and-preferences.md) | bounded numeric resolution and local user-source binding implemented; broader policies remain open |
-| rrflowDB is PostgreSQL-compatible | [`rrflow://rrflow-instance/data/decision/0007-rrflowdb-postgresql-compatibility`](rrflow://rrflow-instance/data/decision/0007-rrflowdb-postgresql-compatibility) | [`0007-rrflowdb-postgresql-compatibility.md`](0007-rrflowdb-postgresql-compatibility.md) | accepted; not built |
-| A project has a context store and an application database | [`rrflow://rrflow-instance/data/decision/0008-project-context-store-and-application-database`](rrflow://rrflow-instance/data/decision/0008-project-context-store-and-application-database) | [`0008-project-context-store-and-application-database.md`](0008-project-context-store-and-application-database.md) | accepted after research, 2026-12-21; not built |
-| Agents write in branches, and a branch is merged | [`rrflow://rrflow-instance/data/decision/0009-agent-branches-and-merge`](rrflow://rrflow-instance/data/decision/0009-agent-branches-and-merge) | [`0009-agent-branches-and-merge.md`](0009-agent-branches-and-merge.md) | accepted; built for a stopped project from the command line |
+The decision records moved to [`.ai/decisions/`](../../.ai/decisions/README.md) on 2026-12-22, on the owner's order, so that everything an AI reads first is under one folder. They are checked and indexed there as they were here. This page stays so that a link or a habit that leads here still arrives.

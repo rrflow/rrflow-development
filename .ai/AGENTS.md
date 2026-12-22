@@ -18,4 +18,4 @@ Links, not rules. The rules are in [the repository's AGENTS.md](../AGENTS.md); t
 ## Do not
 
 - Put the owner's prompts anywhere tracked: `chats/` is ignored because this repository is public.
-- Treat anything here as a decision. A decision is a [decision record](../docs/decisions/README.md).
+- Treat anything here as a decision. A decision is a [decision record](decisions/README.md).

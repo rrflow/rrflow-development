@@ -85,7 +85,7 @@ not create `GraphDB`, `MemoryDB`, `VectorDB`, or DataFusion-owned authorities.
 
 ## Links
 
-- [Master system overview](../architecture/system-overview.md)
-- [Detailed engine data flow](../architecture/engine-data-flow.md)
-- [RRFlow 1.0 roadmap](../roadmap/rrflow-1.0.md)
-- [RRFlow 1.0 alpha POA&M](../poam/rrflow-1.0-alpha.md)
+- [Master system overview](../../docs/architecture/system-overview.md)
+- [Detailed engine data flow](../../docs/architecture/engine-data-flow.md)
+- [RRFlow 1.0 roadmap](../../docs/roadmap/rrflow-1.0.md)
+- [RRFlow 1.0 alpha POA&M](../../docs/poam/rrflow-1.0-alpha.md)

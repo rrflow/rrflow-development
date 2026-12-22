@@ -39,7 +39,7 @@ one owner updates every host.
 ## Decision
 
 RRFlow permits **host hooks as alias stubs**. The
-[host hook contract](../reference/agent-bootstrap.md#host-hooks) owns the
+[host hook contract](../../docs/reference/agent-bootstrap.md#host-hooks) owns the
 exact rules.
 
 1. **A hook is an alias stub.** It invokes one public RRFlow command or
@@ -89,8 +89,8 @@ This decision replaces the wider ban.
 
 ## Links
 
-- [Host hook contract](../reference/agent-bootstrap.md#host-hooks)
-- [Automation, routine, and skill flow](../architecture/engine-data-flow.md#automation-routine-and-skill-flow)
-- [Gate I](../roadmap/rrflow-1.0/gate-i.md)
+- [Host hook contract](../../docs/reference/agent-bootstrap.md#host-hooks)
+- [Automation, routine, and skill flow](../../docs/architecture/engine-data-flow.md#automation-routine-and-skill-flow)
+- [Gate I](../../docs/roadmap/rrflow-1.0/gate-i.md)
 - [ADR-0001 single-engine authority](0001-single-engine-authority.md)
 - [ADR-0002 adaptive reasoning with governed effects](0002-adaptive-reasoning-governed-effects.md)

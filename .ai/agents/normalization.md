@@ -8,7 +8,7 @@ Links, not rules: every rule here is owned by the record it links. The layout of
 
 ## Owns
 
-- The terms table of [ADR-0008](../../docs/decisions/0008-project-context-store-and-application-database.md) and [ADR-0009](../../docs/decisions/0009-agent-branches-and-merge.md), and their use across `docs/` and `.ai/`
+- The terms table of [ADR-0008](../decisions/0008-project-context-store-and-application-database.md) and [ADR-0009](../decisions/0009-agent-branches-and-merge.md), and their use across `docs/` and `.ai/`
 - Renames in code and commands that bring an earlier word to an adopted one, one subject to a pull request
 
 ## Does not touch
@@ -18,8 +18,8 @@ Links, not rules: every rule here is owned by the record it links. The layout of
 
 ## Reads first
 
-1. [ADR-0009](../../docs/decisions/0009-agent-branches-and-merge.md), Names: merge, branch, agent, and the earlier words still in code.
-2. [ADR-0008](../../docs/decisions/0008-project-context-store-and-application-database.md): system catalog, project context store, application database.
+1. [ADR-0009](../decisions/0009-agent-branches-and-merge.md), Names: merge, branch, agent, and the earlier words still in code.
+2. [ADR-0008](../decisions/0008-project-context-store-and-application-database.md): system catalog, project context store, application database.
 3. [The development framework](../../docs/architecture/code-structure-and-conventions.md), section 1.3: the four fixed file names and the banned ones.
 4. [Test names are contracts](../../scripts/ci/check_selected_tests.py): a renamed test is renamed where it is selected.
 

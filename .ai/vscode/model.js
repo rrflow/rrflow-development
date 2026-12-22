@@ -1,4 +1,4 @@
-// What the extension knows about the files of `.ai/` and `docs/decisions/`.
+// What the extension knows about the files of `.ai/` and `.ai/decisions/`.
 // Pure functions over text: no editor, no file system. Tested by model.test.js.
 'use strict';
 

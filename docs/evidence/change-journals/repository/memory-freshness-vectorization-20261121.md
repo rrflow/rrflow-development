@@ -2,7 +2,7 @@
 
 **Status:** active documentation and research evidence; runtime journey unqualified
 **Coordinate:** `rrflow://rrflow-instance/data/evidence/change-journal/repository/memory-freshness-vectorization-20261121`
-**Owner:** [knowledge lifecycle](../../../reference/data/knowledge-connectors.md#memory-freshness-and-vectorization), [ADR-0006](../../../decisions/0006-scoped-policies-and-preferences.md), D-05/D-06 and H-05
+**Owner:** [knowledge lifecycle](../../../reference/data/knowledge-connectors.md#memory-freshness-and-vectorization), [ADR-0006](../../../../.ai/decisions/0006-scoped-policies-and-preferences.md), D-05/D-06 and H-05
 **Starting revision:** `d5fb183dbae31ccbd2498fd642d15e8ae8a4806e`
 **Pull request:** [455](https://github.com/rrflow/rrflow-development/pull/455)
 

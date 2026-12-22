@@ -116,7 +116,7 @@ close a roadmap gate, or change POA&M status.
 ## Links
 
 - [Single-engine authority](0001-single-engine-authority.md)
-- [System overview](../architecture/system-overview.md)
-- [Engine data flow](../architecture/engine-data-flow.md)
-- [Execution navigation](../roadmap/rrflow-1.0-execution-map.md)
-- [Public contract](../reference/protocol/public-contract.md)
+- [System overview](../../docs/architecture/system-overview.md)
+- [Engine data flow](../../docs/architecture/engine-data-flow.md)
+- [Execution navigation](../../docs/roadmap/rrflow-1.0-execution-map.md)
+- [Public contract](../../docs/reference/protocol/public-contract.md)

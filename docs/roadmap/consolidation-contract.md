@@ -1,7 +1,7 @@
 # Consolidation contract
 
-**Status:** historical; written 2026-09-02 on a branch that was never merged. Its shape-before-planning gate is superseded by [ADR-0002](../decisions/0002-adaptive-reasoning-governed-effects.md) (2026-09-14), and its other contracts are carried by the [kernel contract](kernel-contract.md) and the [engine data flow](../architecture/engine-data-flow.md); kept as the record of the direction and for its disposition table in the [official-remote branch absorption journal](../evidence/change-journals/repository/official-remote-branch-absorption-20261117.md)
-**Superseded by:** [ADR-0002](../decisions/0002-adaptive-reasoning-governed-effects.md) and the [RRFlow kernel contract](kernel-contract.md)
+**Status:** historical; written 2026-09-02 on a branch that was never merged. Its shape-before-planning gate is superseded by [ADR-0002](../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md) (2026-09-14), and its other contracts are carried by the [kernel contract](kernel-contract.md) and the [engine data flow](../architecture/engine-data-flow.md); kept as the record of the direction and for its disposition table in the [official-remote branch absorption journal](../evidence/change-journals/repository/official-remote-branch-absorption-20261117.md)
+**Superseded by:** [ADR-0002](../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md) and the [RRFlow kernel contract](kernel-contract.md)
 **Coordinate:** `rrflow://rrflow-instance/data/work-package/consolidation-contract`
 **Owner:** the record of the 2026-09-02 consolidation direction; the [kernel contract](kernel-contract.md) owns the plan and the roadmap gates keep status authority
 

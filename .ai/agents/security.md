@@ -17,8 +17,8 @@ Links, not rules: every rule here is owned by the record it links. The layout of
 
 ## Reads first
 
-1. [ADR-0008](../../docs/decisions/0008-project-context-store-and-application-database.md): the three things a project has and what may reach each.
-2. [ADR-0006](../../docs/decisions/0006-scoped-policies-and-preferences.md): settings by scope.
+1. [ADR-0008](../decisions/0008-project-context-store-and-application-database.md): the three things a project has and what may reach each.
+2. [ADR-0006](../decisions/0006-scoped-policies-and-preferences.md): settings by scope.
 3. [The research on flags, roles and measurements](../../docs/research/project-data-separation-architecture-research.md): roles come before flags.
 4. [The installed lifecycle](../../docs/reference/deployment/installed-lifecycle.md).
 

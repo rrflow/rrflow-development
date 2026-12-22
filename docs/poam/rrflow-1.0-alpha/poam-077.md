@@ -33,7 +33,7 @@ A code read at `de435238` on 2026-11-11 found these gaps.
 
 The 2026-11-20 documentation review also found a design contradiction:
 ADR-0005 prescribed personal/org engrams while the instance topology reserves
-engrams for projects. [ADR-0006](../../decisions/0006-scoped-policies-and-preferences.md)
+engrams for projects. [ADR-0006](../../../.ai/decisions/0006-scoped-policies-and-preferences.md)
 supersedes that design with global **User policies and preferences** and
 project-scoped configuration. The initial
 [numeric configuration implementation](../../reference/deployment/scoped-configuration.md)
@@ -79,7 +79,7 @@ Closed when all of the following hold:
   no client store becomes a second authority and no project sharing is implied.
 - All applicable mandatory policies resolve and enforce independently of
   ANN/top-k, lossy summaries and embedding-provider availability, as required
-  by [ADR-0006](../../decisions/0006-scoped-policies-and-preferences.md#freshness-and-semantic-retrieval).
+  by [ADR-0006](../../../.ai/decisions/0006-scoped-policies-and-preferences.md#freshness-and-semantic-retrieval).
   A policy update while a project is idle invalidates incompatible effective
   configuration before its next governed effect; TTL/recency never silently
   removes an explicit requirement. The joined focus/pivot/correct/return

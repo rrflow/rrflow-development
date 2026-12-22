@@ -5,7 +5,7 @@
 **Owner:** records, verbatim, what the repository owner said DevWorld is on 2026-11-16, and maps each part to the record that owns it or to none; the [roadmap](rrflow-1.0.md) and [POA&M](../poam/rrflow-1.0-alpha.md) keep status authority
 **Verified against:** `main` at `acf8f6231` on 2026-11-16, by searching `docs/` and `README.md` for the terms named in each row
 
-**Current terminology, 2026-11-20:** [ADR-0006](../decisions/0006-scoped-policies-and-preferences.md)
+**Current terminology, 2026-11-20:** [ADR-0006](../../.ai/decisions/0006-scoped-policies-and-preferences.md)
 replaces the names and personal/org engram design below with **User policies
 and preferences**, reserving engrams and instances for projects. The quotations
 and mapping below preserve the 2026-11-16 conversation, not current topology or
@@ -26,7 +26,7 @@ Typos are the owner's and are kept.
 
 | Direction | Owner today | State |
 |---|---|---|
-| DevWorld is planned and built in RRFlow | The kernel contract's package list | The second brain is K11 and [ADR-0005](../decisions/0005-second-brain-personal-and-org-engrams.md); nothing records DevWorld by that name or as a build-in-RRFlow target |
+| DevWorld is planned and built in RRFlow | The kernel contract's package list | The second brain is K11 and [ADR-0005](../../.ai/decisions/0005-second-brain-personal-and-org-engrams.md); nothing records DevWorld by that name or as a build-in-RRFlow target |
 | Operators, teams and orgs as the category that matters; org standards for development and research | ADR-0005: personal engram, org engram, policies that only tighten, preferences that resolve nearest-first | Decided, not implemented ([POAM-077](../poam/rrflow-1.0-alpha/poam-077.md), H-10 links) |
 | Crawls run upfront, or naturally over time during idle | No record found | Open. Attunement exists for a project; a crawl scheduled in idle time for a second brain has no owner |
 | A solo developer shares theirs; others click to import into RRFlow | No record found | Open. No sharing format, signing, trust or import flow exists for a second brain. [Lab definition packs](../evidence/change-journals/gate-j/lab-definition-packs.md) are the nearest pattern for a signed, patchable bundle |

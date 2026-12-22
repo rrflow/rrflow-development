@@ -12,7 +12,7 @@ master component and security-boundary map, the
 [POA&M](../poam/rrflow-1.0-alpha.md) tracks observed gaps. This record owns the
 detailed end-to-end flow only.
 
-The [adaptive-reasoning decision](../decisions/0002-adaptive-reasoning-governed-effects.md)
+The [adaptive-reasoning decision](../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md)
 applies throughout this flow. Reading, searching, comparing, choosing
 provisional context, and forming hypotheses may be iterative and incompletely
 grounded. The closed paths below begin when RRFlow promises a durable mutation,

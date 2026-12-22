@@ -44,7 +44,7 @@ its own decision, not a claim of an industry-wide algorithm.
 
 ## Scope, ownership and isolation
 
-The [instance topology](../architecture/instance-topology.md) remains one
+The [instance topology](../../docs/architecture/instance-topology.md) remains one
 project, one engram and one logical RRD instance. User configuration is a
 distinct logical configuration scope, not a personal project, personal engram,
 organization engram or mandatory extra daemon. Project knowledge, scratch work,
@@ -57,7 +57,7 @@ plugins consume public operations. They cannot own a second editable copy or
 silently promote project records to global scope. A cache is a revision-bound
 projection, never a new authority.
 
-The initial [scoped configuration implementation](../reference/deployment/scoped-configuration.md)
+The initial [scoped configuration implementation](../../docs/reference/deployment/scoped-configuration.md)
 binds the source to a private native rrflowKV control store, published through
 digest-approved local OS-owner operations. Project installations seal an
 explicit source identity, absolute root and history-read budget. Numeric query
@@ -71,7 +71,7 @@ all acceptance below. Clients cannot own an editable policy database.
 
 Binding a user configuration grants only the explicitly authorized settings
 read. It grants no project-to-project knowledge access. Such access still
-requires [H-10 project links](../reference/data/rrflowdb-capability.md#project-links)
+requires [H-10 project links](../../docs/reference/data/rrflowdb-capability.md#project-links)
 with independent source identities and stamps. Configuration binding is not
 blocked on implementing an artificial personal engram or project link to one.
 
@@ -145,8 +145,8 @@ instance or connect projects implicitly.
 ## Freshness and semantic retrieval
 
 The 2026-11-21 follow-up binds this decision to the existing
-[knowledge lifecycle](../reference/data/knowledge-connectors.md#memory-freshness-and-vectorization)
-and its [dated research review](../research/bitemporal-lexicon-and-behavioral-state-survey-20261116.md#2026-11-21-follow-up-memory-freshness-and-vectorization).
+[knowledge lifecycle](../../docs/reference/data/knowledge-connectors.md#memory-freshness-and-vectorization)
+and its [dated research review](../../docs/research/bitemporal-lexicon-and-behavioral-state-survey-20261116.md#2026-11-21-follow-up-memory-freshness-and-vectorization).
 Resolve all applicable mandatory policies by authenticated scope, identity,
 validity and declared applicability rules. Never select that set by vector
 similarity, top-k, an LLM summary or a token-budget truncation. If required
@@ -172,7 +172,7 @@ merely by updating an observation timestamp or re-embedding old text.
 
 ## Implementation and acceptance
 
-[POAM-077](../poam/rrflow-1.0-alpha/poam-077.md) remains open. D-01/D-06 own
+[POAM-077](../../docs/poam/rrflow-1.0-alpha/poam-077.md) remains open. D-01/D-06 own
 configuration persistence, governed plan/apply and resolution; K2 carries the
 settings contract; K11 carries instance isolation; H-06/K12 consume generated
 public contracts in Connectome. H-07 owns optional synchronization. No gate or

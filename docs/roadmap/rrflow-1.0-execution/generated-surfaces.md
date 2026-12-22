@@ -7,7 +7,7 @@
 RRFlow should make links and clients cheap to regenerate, not expensive to
 remember. Authors maintain the smallest semantic owner; deterministic tooling
 derives navigation, transport, SDK, and conformance views. The
-[adaptive-reasoning decision](../../decisions/0002-adaptive-reasoning-governed-effects.md)
+[adaptive-reasoning decision](../../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md)
 prevents this compiler-like boundary from becoming a schema for reasoning.
 
 ## Source and projection model

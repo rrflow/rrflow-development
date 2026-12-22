@@ -11,7 +11,7 @@ the product memory into every prompt and it is not a database. The root
 warp points. Installed RRFlow records will replace Markdown as durable project
 memory after the persistence and installation gates pass.
 
-The [adaptive-reasoning decision](../decisions/0002-adaptive-reasoning-governed-effects.md)
+The [adaptive-reasoning decision](../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md)
 governs this boundary. Bootstrap and attunement make durable project claims and
 external effects reproducible; they do not require an AI to encode exploratory
 reading, context selection, or private reasoning as a workflow.
@@ -39,7 +39,7 @@ A host hook is a command that an editor's or AI provider's configuration binds
 to a host event such as a session start, a prompt, a tool call or a stop.
 RRFlow permits a host hook only as an alias stub onto one RRFlow owner, the
 same way the root `CLAUDE.md` imports `AGENTS.md`
-([ADR-0004](../decisions/0004-host-hooks-as-alias-stubs.md)). The rule covers
+([ADR-0004](../../.ai/decisions/0004-host-hooks-as-alias-stubs.md)). The rule covers
 the hooks RRFlow installs into a project and any a developer adds by hand.
 
 | Aspect | Rule for a hook stub |

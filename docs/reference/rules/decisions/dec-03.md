@@ -14,4 +14,4 @@ Second brain and DevUniverse are both current names.
 
 ## Evidence
 
-The owner used them as current on 11-17, 11-18 and 11-25 ([OD-ES:87](../../../roadmap/engine-structure-owner-direction-20261129.md#conflicts-only-the-owner-can-settle)). [ADR-0006](../../../decisions/0006-scoped-policies-and-preferences.md), which calls them historical, is AI-written and is corrected ([POAM-095](../../../poam/rrflow-1.0-alpha/poam-095.md)).
+The owner used them as current on 11-17, 11-18 and 11-25 ([OD-ES:87](../../../roadmap/engine-structure-owner-direction-20261129.md#conflicts-only-the-owner-can-settle)). [ADR-0006](../../../../.ai/decisions/0006-scoped-policies-and-preferences.md), which calls them historical, is AI-written and is corrected ([POAM-095](../../../poam/rrflow-1.0-alpha/poam-095.md)).

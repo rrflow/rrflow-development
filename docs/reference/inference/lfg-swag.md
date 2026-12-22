@@ -33,7 +33,7 @@ flowchart LR
 ```
 
 This is the target flow. Exploratory reasoning remains adaptive under
-[ADR-0002](../../decisions/0002-adaptive-reasoning-governed-effects.md).
+[ADR-0002](../../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md).
 Persistence, external calls, replay and claimed evidence bind the relevant
 read/source identity, authorization and budgets. There is no schema of thought.
 

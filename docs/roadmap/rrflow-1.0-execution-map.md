@@ -44,7 +44,7 @@ No manually copied source-tree catalogue is maintained here.
 ## Target dependency and authority direction
 
 [Open the canonical component dependency direction](../architecture/system-overview.md#platform-map)
-and [single-engine authority decision](../decisions/0001-single-engine-authority.md).
+and [single-engine authority decision](../../.ai/decisions/0001-single-engine-authority.md).
 
 ## Target runtime flows
 

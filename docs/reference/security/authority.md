@@ -13,7 +13,7 @@ audit vocabulary today, but its current public storage repository is
 implementation inventory rather than the accepted final authority boundary.
 
 The [system overview](../../architecture/system-overview.md#security-boundary)
-owns the architectural security boundary, [ADR-0001](../../decisions/0001-single-engine-authority.md)
+owns the architectural security boundary, [ADR-0001](../../../.ai/decisions/0001-single-engine-authority.md)
 owns the single-engine decision, the [public contract](../protocol/public-contract.md)
 owns transport-neutral wire shapes, and the [roadmap](../../roadmap/rrflow-1.0.md)
 owns completion. This reference records the exact useful behavior to preserve,

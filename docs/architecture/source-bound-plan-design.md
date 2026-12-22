@@ -4,8 +4,8 @@
 **Coordinate:** `rrflow://rrflow-instance/data/architecture/source-bound-plan-design`
 **Owner:** explanatory design for the existing engine, inventory, objective and roadmap owners
 
-[ADR-0001](../decisions/0001-single-engine-authority.md) and
-[ADR-0002](../decisions/0002-adaptive-reasoning-governed-effects.md) own the
+[ADR-0001](../../.ai/decisions/0001-single-engine-authority.md) and
+[ADR-0002](../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md) own the
 engine and effect boundaries. [OBJ-14](../objectives/rrflow-1.0-alpha.md#required-outcomes),
 [D-02/D-03](../roadmap/rrflow-1.0/gate-d.md#project-workflow-build-packages),
 and [POAM-038](../poam/rrflow-1.0-alpha/poam-038.md),

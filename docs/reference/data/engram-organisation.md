@@ -4,7 +4,7 @@
 **Coordinate:** `rrflow://rrflow-instance/data/reference/data/engram-organisation`
 **Owner:** domains, categories and tags inside one engram: membership, scoping, isolation, per-domain evidence, defaults and tuning
 
-[ADR-0003](../../decisions/0003-configurable-engram-organisation.md) records
+[ADR-0003](../../../.ai/decisions/0003-configurable-engram-organisation.md) records
 why RRFlow organises an engram this way and the research behind it. This
 record fixes the terms. The [roadmap](../../roadmap/rrflow-1.0.md) owns order
 and completion: item H-11 in [Gate H](../../roadmap/rrflow-1.0/gate-h.md)

@@ -3,8 +3,8 @@
 **Status:** active accepted master platform architecture; implementation gaps remain open
 **Coordinate:** `rrflow://rrflow-instance/data/architecture/system-overview`
 **Owner:** canonical platform components, authority boundaries, and high-level relationships
-**Decision:** [`../decisions/0001-single-engine-authority.md`](../decisions/0001-single-engine-authority.md)
-**Reasoning decision:** [`../decisions/0002-adaptive-reasoning-governed-effects.md`](../decisions/0002-adaptive-reasoning-governed-effects.md)
+**Decision:** [`../decisions/0001-single-engine-authority.md`](../../.ai/decisions/0001-single-engine-authority.md)
+**Reasoning decision:** [`../decisions/0002-adaptive-reasoning-governed-effects.md`](../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md)
 
 The repository root [README](../../README.md) is the bootstrap product portal.
 This record is the first architecture destination behind that portal. It tells
@@ -107,7 +107,7 @@ record links/references versus edges, and current protocol gaps.
 | **shippin.cloud** | Planned hosted RRFlow offering with private development spaces, project execution, UI previews, and web deployment. | Cloud delivery and account services consume explicit public engine and project-execution contracts. |
 | **DevPulse** | The project development application; RRFlow integration targets local VM/container project runtimes and opt-in bidirectional synchronization with shippin.cloud or a homelab. | Runtime provisioning and project transfer use explicit adapters; native data and sync receipts remain under `RrdEngine`. |
 | **engram** | One RRFlow instance per major project; the owner's term that replaces "estate" (2026-11-11). | The rename is half applied in code and still absent from this document's other rows ([POAM-078](../poam/rrflow-1.0-alpha/poam-078.md)). |
-| **User policies and preferences** | Global user constraints, minimum requirements and overridable defaults, explicitly bound to project reasoning. Each project retains its own engram and instance; [ADR-0006](../decisions/0006-scoped-policies-and-preferences.md) owns scope, enforcement and effective configuration. | The [numeric configuration foundation](../reference/deployment/scoped-configuration.md) supplies a private native user source, explicit project bindings and exact query/recall admission. Numeric project rules also support governed live edits. Broader obligations, full configuration editing and UI controls remain open (POAM-077). Project knowledge sharing remains a separate H-10 capability. |
+| **User policies and preferences** | Global user constraints, minimum requirements and overridable defaults, explicitly bound to project reasoning. Each project retains its own engram and instance; [ADR-0006](../../.ai/decisions/0006-scoped-policies-and-preferences.md) owns scope, enforcement and effective configuration. | The [numeric configuration foundation](../reference/deployment/scoped-configuration.md) supplies a private native user source, explicit project bindings and exact query/recall admission. Numeric project rules also support governed live edits. Broader obligations, full configuration editing and UI controls remain open (POAM-077). Project knowledge sharing remains a separate H-10 capability. |
 | **workspace** | A set of engrams grouped by an account or client above the engine. It is never an engine scope, resource, or authorization boundary; the [instance-topology record](instance-topology.md#canonical-identities-and-cardinality) owns the relation. | Client and account concern; no engine type. |
 
 Product documentation uses the exact spellings **RRFlow**, **RRD**,
@@ -402,5 +402,5 @@ conformance are projections, not parallel APIs.
 rrflowDB becomes the normal durable warp-resolution path only after authorized
 import, readback, restart, idempotency, drift-denial, and recovery evidence
 passes. Architecture explanations live here, decisions live under
-`docs/decisions/`, exact contracts live under `docs/reference/`, delivery order
+`.ai/decisions/`, exact contracts live under `docs/reference/`, delivery order
 lives in the roadmap, and observed gaps live in the POA&M.

@@ -4,7 +4,7 @@
 **Coordinate:** `rrflow://rrflow-instance/data/reference/deployment/scoped-configuration`
 **Owner:** publication, binding and enforcement of shared user capacity settings
 
-[ADR-0006](../../decisions/0006-scoped-policies-and-preferences.md)
+[ADR-0006](../../../.ai/decisions/0006-scoped-policies-and-preferences.md)
 owns the user/project/effective-configuration model. This implementation covers
 eleven typed capacities: query storage keys, rows, output bytes, batch rows,
 memory bytes, spill bytes and elapsed milliseconds; recall graph depth, items,

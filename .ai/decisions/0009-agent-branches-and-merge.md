@@ -7,7 +7,7 @@
 
 ## Context
 
-The owner ([owner direction](../roadmap/engine-identity-owner-direction-20261130.md#2026-12-21-what-rrflow-is-being-built-toward)):
+The owner ([owner direction](../../docs/roadmap/engine-identity-owner-direction-20261130.md#2026-12-21-what-rrflow-is-being-built-toward)):
 
 - 2026-12-20: "workers have their own local rrflow so they can write and then properly collapse together".
 - 2026-12-21: "the goal right is never restricting AI and the parallel sessions"; "our agents have their own a-sync store/worker while we work out the concurrent writes"; parallel agents, each a specialist of its taxonomy, that "properly collapse to a clean series of changes".
@@ -31,7 +31,7 @@ A merge here is a **data merge**: it brings the branch's commits, not only its s
 
 ## Built and not built
 
-Built on 2026-12-21 ([fold](../evidence/change-journals/gate-h/fold-worker-store-20261221.md), [worker stores](../evidence/change-journals/gate-h/worker-stores-20261221.md)): points 1 to 6 for a stopped project, as `rrflow worker create | serve | stop | list | fold | remove`; run on a clone of this repository with the project and two workers written at once.
+Built on 2026-12-21 ([fold](../../docs/evidence/change-journals/gate-h/fold-worker-store-20261221.md), [worker stores](../../docs/evidence/change-journals/gate-h/worker-stores-20261221.md)): points 1 to 6 for a stopped project, as `rrflow worker create | serve | stop | list | fold | remove`; run on a clone of this repository with the project and two workers written at once.
 
 Not built: folding into a running project; a worker catching up with the project; resolving a conflict instead of refusing it; assigning a worker a subject; a fold as a reviewed series of changes; any of it in Connectome or as an engine operation.
 
@@ -42,7 +42,7 @@ Not built: folding into a running project; a worker catching up with the project
 
 ## What was learned from Turso
 
-From [the research record](../research/turso-capability-inventory.md):
+From [the research record](../../docs/research/turso-capability-inventory.md):
 
 - **Taken as a direction:** a store that costs only storage when idle, and a copy that shares what it has in common with its origin until they diverge; optimistic writers in one store, checked by row at commit.
 - **Not taken:** "last push wins" as the default when two writers meet. Point 4 is the opposite.
@@ -55,5 +55,5 @@ From [the research record](../research/turso-capability-inventory.md):
 
 ## Links
 
-- [rrflowDB](../reference/components/rrflowdb.md); [the installed lifecycle](../reference/deployment/installed-lifecycle.md#workers-with-stores-of-their-own)
+- [rrflowDB](../../docs/reference/components/rrflowdb.md); [the installed lifecycle](../../docs/reference/deployment/installed-lifecycle.md#workers-with-stores-of-their-own)
 - [ADR-0001](0001-single-engine-authority.md); [ADR-0008](0008-project-context-store-and-application-database.md)
