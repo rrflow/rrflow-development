@@ -6,6 +6,7 @@ const vscode = require('vscode');
 const fs = require('node:fs');
 const path = require('node:path');
 const model = require('./model.js');
+const present = require('./present.js');
 
 const COLOURS = { CONFLICT: 'charts.red', OVERLAP: 'charts.orange', UNCLEAR: 'charts.blue' };
 
@@ -101,11 +102,7 @@ function questions(base) {
         node.children = item.files.map((link) =>
           fileNode(path.resolve(path.dirname(file), link.target), link.label, link.target),
         );
-        node.command = {
-          command: 'rrflowAi.openPreview',
-          title: 'Open',
-          arguments: [file],
-        };
+        node.command = { command: 'rrflowAi.present', title: 'Present', arguments: [file] };
         return node;
       });
       const node = group(
@@ -250,6 +247,137 @@ async function copy(node) {
   vscode.window.showInformationMessage(`Copied ${picked.length} part(s).`);
 }
 
+// One panel for each page that is presented; presenting it again brings the
+// same panel forward.
+const panels = new Map();
+
+function nonce() {
+  return require('node:crypto').randomBytes(16).toString('hex');
+}
+
+async function render(panel, file, base) {
+  const text = fs.readFileSync(file, 'utf8');
+  const relative = path.relative(base, file).replaceAll('\\', '/');
+  let body;
+  try {
+    body = await vscode.commands.executeCommand('markdown.api.render', text);
+  } catch (error) {
+    body = undefined;
+  }
+  if (typeof body !== 'string') {
+    body = `<pre>${text.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre>`;
+  }
+  panel.title = path.basename(file, '.md');
+  panel.webview.html = present.pageHtml({
+    relative,
+    text,
+    body,
+    nonce: nonce(),
+    cspSource: panel.webview.cspSource,
+  });
+}
+
+/** Presents a page of `.ai/` in a panel of its own, beside what is open. */
+async function presentPage(file, base, refresh) {
+  if (!file || !fs.existsSync(file)) {
+    vscode.window.showWarningMessage(`RRFlow: no such page: ${file}`);
+    return undefined;
+  }
+  let panel = panels.get(file);
+  if (panel) {
+    panel.reveal(undefined, true);
+  } else {
+    panel = vscode.window.createWebviewPanel(
+      'rrflowAi.page',
+      path.basename(file, '.md'),
+      { viewColumn: vscode.ViewColumn.Beside, preserveFocus: false },
+      { enableScripts: true, retainContextWhenHidden: true },
+    );
+    panels.set(file, panel);
+    panel.onDidDispose(() => panels.delete(file));
+    panel.webview.onDidReceiveMessage(async (message) => {
+      if (message.type === 'answer' || message.type === 'own') {
+        let words = message.answer;
+        let how = 'asked as a choice';
+        if (message.type === 'own') {
+          words = await vscode.window.showInputBox({
+            title: `Question ${message.item}`,
+            prompt: 'Your answer, in your own words',
+          });
+          how = 'asked directly';
+        }
+        if (!words) return;
+        try {
+          const day = new Date().toISOString().slice(0, 10);
+          fs.writeFileSync(
+            file,
+            model.answerItem(fs.readFileSync(file, 'utf8'), message.item, words, day, how),
+          );
+          vscode.window.showInformationMessage(`Answer recorded in ${path.basename(file)}.`);
+        } catch (error) {
+          vscode.window.showWarningMessage(`RRFlow: ${error.message}`);
+        }
+        refresh();
+        await render(panel, file, base);
+      } else if (message.type === 'open') {
+        const target = path.resolve(path.dirname(file), message.target.split('#')[0]);
+        if (!fs.existsSync(target)) return;
+        if (target.endsWith('.md') && target.includes(`${path.sep}.ai${path.sep}`)) {
+          await presentPage(target, base, refresh);
+        } else if (fs.statSync(target).isFile()) {
+          vscode.window.showTextDocument(vscode.Uri.file(target), { viewColumn: vscode.ViewColumn.One });
+        }
+      } else if (message.type === 'openSelf') {
+        vscode.window.showTextDocument(vscode.Uri.file(file), { viewColumn: vscode.ViewColumn.One });
+      } else if (message.type === 'copyPath') {
+        await vscode.env.clipboard.writeText(path.relative(base, file).replaceAll('\\', '/'));
+        vscode.window.showInformationMessage('Path copied.');
+      }
+    });
+  }
+  await render(panel, file, base);
+  return panel;
+}
+
+function waitingNow(base) {
+  return present.waitingCount(
+    markdownFiles(path.join(base, '.ai', 'questions')).map((file) => fs.readFileSync(file, 'utf8')),
+  );
+}
+
+/** A page to present, picked from the plans and the question pages. */
+async function pickPage(base) {
+  const entries = [];
+  for (const [folder, label] of [
+    ['questions', 'Questions'],
+    ['plans', 'Plan'],
+    ['sessions', 'Session'],
+    ['decisions', 'Decision'],
+    ['agents', 'Agent'],
+  ]) {
+    for (const file of markdownFiles(path.join(base, '.ai', folder)).reverse()) {
+      const text = fs.readFileSync(file, 'utf8');
+      const title = model.plain((text.split(/\r?\n/).find((line) => line.startsWith('# ')) || '').slice(2));
+      const waiting =
+        folder === 'questions'
+          ? model.parseQuestionPage(text).items.filter((item) => item.waiting).length
+          : 0;
+      entries.push({
+        label: title || path.basename(file),
+        description: `${label}${waiting ? ` · ${waiting} waiting` : ''}`,
+        detail: path.relative(base, file).replaceAll('\\', '/'),
+        file,
+      });
+    }
+  }
+  const picked = await vscode.window.showQuickPick(entries, {
+    title: 'RRFlow: present which page?',
+    matchOnDescription: true,
+    matchOnDetail: true,
+  });
+  return picked ? picked.file : undefined;
+}
+
 function activate(context) {
   const base = root();
   if (!base) return;
@@ -259,7 +387,35 @@ function activate(context) {
     agents: new Tree(() => agents(base)),
     decisions: new Tree(() => decisions(base)),
   };
-  const refresh = () => Object.values(trees).forEach((tree) => tree.refresh());
+  const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
+  status.command = 'rrflowAi.waiting';
+  let known = waitingNow(base);
+  const showStatus = () => {
+    const count = waitingNow(base);
+    status.text = count ? `$(question) RRFlow: ${count} waiting` : '$(check) RRFlow: nothing waiting';
+    status.tooltip = count
+      ? 'Questions waiting for your answer. Click to open the first.'
+      : 'No question is waiting for your answer.';
+    status.show();
+    return count;
+  };
+  showStatus();
+  const refresh = () => {
+    Object.values(trees).forEach((tree) => tree.refresh());
+    const count = showStatus();
+    // A question that was not there before is said once, with a way to it.
+    if (count > known) {
+      vscode.window
+        .showInformationMessage(
+          `RRFlow: ${count - known} new question(s) for you (${count} waiting).`,
+          'Show',
+        )
+        .then((choice) => {
+          if (choice === 'Show') vscode.commands.executeCommand('rrflowAi.waiting');
+        });
+    }
+    known = count;
+  };
   for (const [name, tree] of Object.entries(trees)) {
     context.subscriptions.push(vscode.window.registerTreeDataProvider(`rrflowAi.${name}`, tree));
   }
@@ -271,9 +427,41 @@ function activate(context) {
   watcher.onDidDelete(refresh);
   context.subscriptions.push(
     watcher,
+    status,
     vscode.commands.registerCommand('rrflowAi.refresh', refresh),
     vscode.commands.registerCommand('rrflowAi.answer', (node) => answer(node, refresh)),
     vscode.commands.registerCommand('rrflowAi.copy', copy),
+    vscode.commands.registerCommand('rrflowAi.present', async (target) => {
+      const file =
+        typeof target === 'string' ? target : target && target.page ? target.page : await pickPage(base);
+      if (file) await presentPage(path.resolve(base, file), base, refresh);
+    }),
+    vscode.commands.registerCommand('rrflowAi.waiting', async () => {
+      const first = markdownFiles(path.join(base, '.ai', 'questions'))
+        .reverse()
+        .find((file) =>
+          model.parseQuestionPage(fs.readFileSync(file, 'utf8')).items.some((item) => item.waiting),
+        );
+      if (first) await presentPage(first, base, refresh);
+      else vscode.window.showInformationMessage('RRFlow: no question is waiting for your answer.');
+    }),
+    // vscode://rrflow-internal.rrflow-ai-work/present?path=.ai/plans/agents-md.md
+    // lets a session put a page in front of the owner from the command line.
+    vscode.window.registerUriHandler({
+      handleUri(uri) {
+        const query = new URLSearchParams(uri.query);
+        const relative = query.get('path');
+        if (uri.path === '/waiting') return vscode.commands.executeCommand('rrflowAi.waiting');
+        if (uri.path !== '/present' || !relative) return undefined;
+        const file = path.resolve(base, relative);
+        // Only a page of this repository's `.ai/` is presented.
+        if (!file.startsWith(path.join(base, '.ai') + path.sep) || !file.endsWith('.md')) {
+          vscode.window.showWarningMessage('RRFlow: only a page under .ai/ can be presented.');
+          return undefined;
+        }
+        return presentPage(file, base, refresh);
+      },
+    }),
     vscode.commands.registerCommand('rrflowAi.openFile', (file) =>
       vscode.window.showTextDocument(vscode.Uri.file(file)),
     ),

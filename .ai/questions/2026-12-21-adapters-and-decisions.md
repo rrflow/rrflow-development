@@ -7,7 +7,7 @@ Open this page in the editor's preview (Ctrl+Shift+V) to see the colours. These 
 | 1 | <span style="color:#d1242f"><b>CONFLICT</b></span> | rrflowLSM "needs to truly be an adapter", and it is the store everything runs on | <span style="color:#1a7f37"><b>answered 2026-12-21: A</b></span> (asked as a choice) |
 | 2 | <span style="color:#0969da"><b>UNCLEAR</b></span> | Does the alpha leave PostgreSQL out | <span style="color:#1a7f37"><b>answered 2026-12-21: it stands; not the focus now</b></span> (asked as a choice) |
 | 3 | <span style="color:#0969da"><b>UNCLEAR</b></span> | The query code brings in two C compressors through an outside library | <span style="color:#1a7f37"><b>answered 2026-12-21: keep it; experiment with a view</b></span> (asked as a choice) |
-| 4 | <span style="color:#0969da"><b>UNCLEAR</b></span> | "devforge" | <span style="color:#8250df"><b>waiting for your answer</b></span> |
+| 4 | <span style="color:#0969da"><b>UNCLEAR</b></span> | "devforge" | <span style="color:#1a7f37"><b>found 2026-12-22</b></span> (not asked) |
 | 5 | <span style="color:#0969da"><b>UNCLEAR</b></span> | "have it so they reserve the last few internal" | <span style="color:#8250df"><b>waiting for your answer</b></span> |
 
 ---
@@ -86,7 +86,7 @@ What I would choose: **A** now. Whether to go to C later is a separate decision;
 
 **The direct question.** Is devforge a product of yours, an existing tool, or another name for the editor extension?
 
-**Your answer:** <span style="color:#8250df"><b>waiting for your answer</b></span>
+**Your answer:** <span style="color:#1a7f37"><b>found, not asked</b></span> (2026-12-22). On your machine, `devforge` is your fork of the editor (Visual Studio Code), with your own `devpulse-*` extensions in it. I read its README to learn that. If you meant something else by the word, say so.
 
 ---
 

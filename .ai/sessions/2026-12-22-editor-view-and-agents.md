@@ -23,6 +23,15 @@ Later the same day:
 
 The move: nine records and their index; 152 links in 70 files to them and 94 links inside them rewritten by a script that resolves each link and recomputes it; the check and the generator read `.ai/decisions/` as they read `docs/`; a pointer stays in `docs/decisions/`. Historical journals and evaluation inputs that name the old path as text were left as they were written.
 
+Then, on "a clear tool created that allows you to present the plans, questions", with `devpulselabs` and `devforge` read as examples:
+
+| Pull request | State when written | What | Files that matter |
+|---|---|---|---|
+| engine 656 | merged | The decision records moved to `.ai/decisions/` | as above |
+| this record's pull request | open | The extension presents a page: a panel with a button for each option, palette commands, a status-bar count, a notice for a new question, a link a session calls | `.ai/vscode/present.js`, `.ai/vscode/extension.js`, `.ai/vscode/present.test.js`, `.ai/vscode/extension.test.js`, `.ai/vscode/package.json` |
+
+`node --test model.test.js present.test.js extension.test.js`: 13 passed. The last test presents a page, answers it from the panel, reaches a plan by the link, and is refused a path outside `.ai/`, all with a stand-in for the editor. It has still not been run in the editor, and it is not installed.
+
 ## What the extension does
 
 A side panel with four views, built from files: questions (coloured by kind, with their files, answered by picking an option or typing), sessions (asked, changed, proven, open, and the files that matter), agents, and decisions. Any part of a session or a question can be copied.

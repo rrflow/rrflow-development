@@ -15,6 +15,16 @@ Links, not rules. The rules are in [the repository's AGENTS.md](../AGENTS.md); t
 - **A lesson**, in `lessons.md`, when a mistake is worth a rule.
 - **A plan**, `plans/<subject>.md`, updated in the commit of the work; removed when its last package lands.
 
+## Present
+
+When a plan or a question page is ready for the owner, put it in front of them; do not only name its path in a reply. With [the editor extension](vscode/README.md) installed:
+
+```
+code --open-url "vscode://rrflow-internal.rrflow-ai-work/present?path=.ai/questions/<page>.md"
+```
+
+Without it, open the file in the editor and say that its preview shows the colours.
+
 ## Do not
 
 - Put the owner's prompts anywhere tracked: `chats/` is ignored because this repository is public.
