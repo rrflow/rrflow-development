@@ -1029,6 +1029,12 @@ Read against the repository on 2026-12-22:
 | Something that runs and is tested as it is built | the engine installs, serves, indexes this repository, records sessions, upgrades, branches and merges from the command line, each run on a clone of this repository. Connectome shows the engine. Nothing shows the work of a session, and no feature is behind a flag |
 | Feature flags | absent; the research of 2026-12-21 says roles come first, and the engine has none |
 
+On shortening the repository's `AGENTS.md`, the same day:
+
+> do not just blindly delete but properly plan this out agents.md should then be organized and have the extra context properly organized under .ai whether its just raw notes or part of an ADR
+
+So nothing is removed from `AGENTS.md` until a plan has been written and seen: [the plan](../../.ai/plans/agents-md.md) accounts for every one of its 282 lines, says where each rule is owned, and where the context around it goes, as a raw note under `.ai/notes/` or as a decision record. The framework's 1.7 gains `.ai/notes/` for that.
+
 ## Where SurrealDB and Qdrant still appear
 
 Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e114` with this record's changes, Connectome at `c39d8888`.
