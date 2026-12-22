@@ -188,6 +188,9 @@ AGENTS.md    what an AI working inside reads and runs: the records that govern t
                 requests and files), what was proven and how, what is open
   plans/        <subject>.md, one for each plan in progress; removed when its last package lands
   questions/    <date>-<subject>.md: the conflicts, overlaps and unclear points put to the owner
+  notes/        <subject>.md: raw notes, the history and reasons behind a rule (owner, 2026-12-22:
+                "extra context properly organized under .ai whether its just raw notes or part of
+                an ADR"). A note decides nothing and may be rough; what it explains links to it
   agents/       <subject>.md, one for each specialist agent: what it owns, what it reads first,
                 what it runs, and its baseline
   vscode/       the internal editor extension that shows all of the above (owner, 2026-12-22)
