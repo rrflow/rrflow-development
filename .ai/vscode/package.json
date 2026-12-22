@@ -1,0 +1,41 @@
+{
+  "name": "rrflow-ai-work",
+  "displayName": "RRFlow: AI work",
+  "description": "The questions, sessions, agents and decisions of this repository, from the files of .ai/. Internal to the repository.",
+  "version": "0.0.1",
+  "private": true,
+  "publisher": "rrflow-internal",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "type": "commonjs",
+  "engines": { "vscode": "^1.90.0" },
+  "main": "./extension.js",
+  "scripts": { "test": "node --test model.test.js extension.test.js" },
+  "activationEvents": ["workspaceContains:.ai/README.md"],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [{ "id": "rrflowAi", "title": "RRFlow: AI work", "icon": "icon.svg" }]
+    },
+    "views": {
+      "rrflowAi": [
+        { "id": "rrflowAi.questions", "name": "Questions for you" },
+        { "id": "rrflowAi.sessions", "name": "Sessions: what was done" },
+        { "id": "rrflowAi.agents", "name": "Specialist agents" },
+        { "id": "rrflowAi.decisions", "name": "Decisions" }
+      ]
+    },
+    "commands": [
+      { "command": "rrflowAi.refresh", "title": "RRFlow: Refresh", "icon": "$(refresh)" },
+      { "command": "rrflowAi.answer", "title": "RRFlow: Answer this question", "icon": "$(comment)" },
+      { "command": "rrflowAi.openPreview", "title": "RRFlow: Open as a page" },
+      { "command": "rrflowAi.openFile", "title": "RRFlow: Open the file" },
+      { "command": "rrflowAi.copy", "title": "RRFlow: Copy parts of this…", "icon": "$(copy)" }
+    ],
+    "menus": {
+      "view/title": [{ "command": "rrflowAi.refresh", "when": "view =~ /^rrflowAi\\./", "group": "navigation" }],
+      "view/item/context": [
+        { "command": "rrflowAi.answer", "when": "viewItem == rrflowAi.waiting", "group": "inline" },
+        { "command": "rrflowAi.copy", "when": "viewItem =~ /^rrflowAi\\.(session|question|waiting|answered)$/", "group": "inline" }
+      ]
+    }
+  }
+}

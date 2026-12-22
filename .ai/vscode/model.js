@@ -1,0 +1,194 @@
+// What the extension knows about the files of `.ai/` and `docs/decisions/`.
+// Pure functions over text: no editor, no file system. Tested by model.test.js.
+'use strict';
+
+const WAITING = 'waiting for your answer';
+const MARKS = ['CONFLICT', 'OVERLAP', 'UNCLEAR'];
+
+/** Text with its HTML tags and Markdown emphasis removed. */
+function plain(text) {
+  return text
+    .replace(/<[^>]+>/g, '')
+    .replace(/\*\*/g, '')
+    .replace(/`/g, '')
+    .trim();
+}
+
+/** Every Markdown link of `text` that is a path, not a web address. */
+function fileLinks(text) {
+  const links = [];
+  const pattern = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+  let match;
+  while ((match = pattern.exec(text)) !== null) {
+    const target = match[2].split('#')[0];
+    if (target && !/^[a-z]+:/i.test(target)) {
+      links.push({ label: plain(match[1]), target });
+    }
+  }
+  return links;
+}
+
+/**
+ * The items of a question page. An item starts at `## <n>. <mark> <title>`
+ * and ends at the next one. Its answer is the line `**Your answer:** ...`.
+ */
+function parseQuestionPage(text) {
+  const lines = text.split(/\r?\n/);
+  const title = plain((lines.find((line) => line.startsWith('# ')) || '').slice(2));
+  const items = [];
+  let current = null;
+  lines.forEach((line, index) => {
+    const head = /^## (\d+)\.\s+(.*)$/.exec(line);
+    if (head) {
+      const rest = plain(head[2]);
+      const mark = MARKS.find((candidate) => rest.startsWith(candidate)) || '';
+      current = {
+        number: Number(head[1]),
+        mark,
+        title: rest.slice(mark.length).trim(),
+        line: index,
+        files: [],
+        options: [],
+        answer: '',
+        answerLine: -1,
+        waiting: false,
+      };
+      items.push(current);
+      return;
+    }
+    if (!current) return;
+    const option = /^- \*\*([A-Z])\.\s+(.*)$/.exec(line);
+    if (option) {
+      current.options.push({ letter: option[1], text: plain(option[2]) });
+      return;
+    }
+    if (line.startsWith('**Your answer:**')) {
+      current.answerLine = index;
+      current.answer = plain(line.slice('**Your answer:**'.length));
+      current.waiting = current.answer.includes(WAITING);
+      return;
+    }
+    if (/^- .*\]\(/.test(line)) {
+      current.files.push(...fileLinks(line));
+    }
+  });
+  // A page with one question and no numbered heading: the whole page is it.
+  if (items.length === 0) {
+    const answerLine = lines.findIndex((line) => line.startsWith('**Your answer:**'));
+    if (answerLine >= 0) {
+      const answer = plain(lines[answerLine].slice('**Your answer:**'.length));
+      const head = plain(text);
+      items.push({
+        number: 1,
+        mark: MARKS.find((candidate) => head.includes(candidate)) || '',
+        title,
+        line: 0,
+        files: fileLinks(text),
+        options: lines
+          .map((line) => /^- \*\*([A-Z])\.\s+(.*)$/.exec(line))
+          .filter(Boolean)
+          .map((option) => ({ letter: option[1], text: plain(option[2]) })),
+        answer,
+        answerLine,
+        waiting: answer.includes(WAITING),
+      });
+    }
+  }
+  return { title, items };
+}
+
+/**
+ * The page with item `number` answered. Only that item's answer line changes,
+ * and the line of the summary table that names it. An item that is already
+ * answered is refused: an answer is changed by hand, with its reason.
+ */
+function answerItem(text, number, answer, day, how) {
+  const newline = text.includes('\r\n') ? '\r\n' : '\n';
+  const lines = text.split(/\r?\n/);
+  const page = parseQuestionPage(text);
+  const item = page.items.find((candidate) => candidate.number === number);
+  if (!item || item.answerLine < 0) throw new Error(`no item ${number} with an answer line`);
+  if (!item.waiting) throw new Error(`item ${number} is already answered`);
+  const clean = answer.replace(/\s+/g, ' ').trim();
+  if (!clean) throw new Error('an answer has words');
+  const green = (words) => `<span style="color:#1a7f37"><b>${words}</b></span>`;
+  lines[item.answerLine] = `**Your answer:** ${green(clean)} (${day}, ${how}).`;
+  const row = lines.findIndex(
+    (line) => new RegExp(`^\\|\\s*${number}\\s*\\|`).test(line) && line.includes(WAITING),
+  );
+  if (row >= 0) {
+    const cells = lines[row].split('|');
+    cells[cells.length - 2] = ` ${green(`answered ${day}`)} (${how}) `;
+    lines[row] = cells.join('|');
+  }
+  return lines.join(newline);
+}
+
+/** The sections of a session record, by their `## ` heading. */
+function parseSession(text) {
+  const lines = text.split(/\r?\n/);
+  const title = plain((lines.find((line) => line.startsWith('# ')) || '').slice(2));
+  const sections = [];
+  let current = null;
+  for (const line of lines) {
+    if (line.startsWith('## ')) {
+      current = { heading: plain(line.slice(3)), lines: [] };
+      sections.push(current);
+    } else if (current) {
+      current.lines.push(line);
+    }
+  }
+  const files = [];
+  for (const section of sections) {
+    for (const line of section.lines) {
+      if (!line.startsWith('|')) continue;
+      for (const code of line.match(/`[^`]+`/g) || []) {
+        const path = code.slice(1, -1);
+        if (/[/.]/.test(path) && !path.includes(' ') && !files.includes(path)) files.push(path);
+      }
+    }
+  }
+  return {
+    title,
+    sections: sections.map((section) => ({
+      heading: section.heading,
+      text: section.lines.join('\n').trim(),
+    })),
+    files,
+  };
+}
+
+/** The decision records an index lists, from its Markdown table. */
+function listDecisions(indexText) {
+  const decisions = [];
+  for (const line of indexText.split(/\r?\n/)) {
+    if (!line.startsWith('|')) continue;
+    const cells = line.split('|').map((cell) => cell.trim());
+    const file = /\]\((\d{4}-[^)]+\.md)\)/.exec(line);
+    if (!file) continue;
+    decisions.push({ title: plain(cells[1]), file: file[1], state: plain(cells[cells.length - 2]) });
+  }
+  return decisions;
+}
+
+/** A specialist agent's file: its title and the headings it has. */
+function parseAgent(text) {
+  const lines = text.split(/\r?\n/);
+  return {
+    title: plain((lines.find((line) => line.startsWith('# ')) || '').slice(2)),
+    headings: lines.filter((line) => line.startsWith('## ')).map((line) => plain(line.slice(3))),
+    lines: lines.length,
+  };
+}
+
+module.exports = {
+  WAITING,
+  MARKS,
+  plain,
+  fileLinks,
+  parseQuestionPage,
+  answerItem,
+  parseSession,
+  listDecisions,
+  parseAgent,
+};

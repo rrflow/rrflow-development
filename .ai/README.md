@@ -8,6 +8,8 @@ Working records of AI-assisted engineering on this repository. They are plans, l
 | [lessons.md](lessons.md) | What went wrong in earlier sessions and the rule that replaced it. Read before planning. |
 | [sessions/](sessions/) | One record for each session: what was asked, what changed, what was proven, what is open. Newest last. |
 | `questions/` | The conflicts, overlaps and unclear points put to the owner, each with its files, its options and the answer. Written for a reader who is not technical. Pages: [organization](questions/2026-12-21-organization.md), [pull request flow](questions/2026-12-21-pull-request-flow.md), [the top files](questions/2026-12-21-top-files.md), [adapters and decisions](questions/2026-12-21-adapters-and-decisions.md). |
+| [agents/](agents/) | One file for each specialist agent: what it owns, what it reads first, what it runs, and its baseline. [warden](agents/warden.md), [security](agents/security.md), [ui](agents/ui.md), [normalization](agents/normalization.md). |
+| [vscode/](vscode/README.md) | The internal editor extension: questions, sessions, agents and decisions in a side panel, with answering by choice and copying by part. |
 | [plans/](plans/) | One file for each plan in progress. [engine-restructure.md](plans/engine-restructure.md) is the working log of the engine restructure. |
 | `chats/` | Every owner prompt, one file per UTC day, written by `scripts/dev/prompt_log.py`. Not tracked: this repository is public. |
 
@@ -18,3 +20,4 @@ Working records of AI-assisted engineering on this repository. They are plans, l
 | [2026-12-19](sessions/2026-12-19-real-project-scale.md) | The engine on this whole repository: conflicts between writers, indexing speed, the owner's checklist |
 | [2026-12-20](sessions/2026-12-20-boundaries-sessions-upgrade.md) | Boundaries and names, the measurement and session plans, an AI client's session recorded, `rrflow upgrade` |
 | [2026-12-21](sessions/2026-12-21-workers-fold-restore.md) | Workers with stores of their own and their fold, restores that keep their indexes, organization |
+| [2026-12-22](sessions/2026-12-22-editor-view-and-agents.md) | The editor extension under `.ai/vscode/` and four specialist agents |
