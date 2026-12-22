@@ -1,6 +1,6 @@
 # ADR-0007: rrflowDB is PostgreSQL-compatible
 
-**Status:** active accepted architecture decision; nothing of it is built
+**Status:** active accepted architecture decision; nothing of it is built, and it is not work of the alpha (owner, 2026-12-21: "it stands right now the focus is more on having transactions recorded clearly")
 **Coordinate:** `rrflow://rrflow-instance/data/decision/0007-rrflowdb-postgresql-compatibility`
 **Owner:** that rrflowDB serves PostgreSQL clients, and how that surface relates to the one engine
 **Decision date:** 2026-12-21

@@ -997,6 +997,22 @@ Read against the repository on 2026-12-21. Where the reading is not certain it s
 | Schemas and formulas that define all the plumbing | the operation catalogue generates the API description and the client code. Nothing defines the files and folders an agent may create as a schema a machine checks |
 | A watcher that passes changes on, so that in idle time what is known adjusts to the change of focus | absent |
 
+Three of the five points were asked as a choice the same day, and the owner answered:
+
+| Question | The owner's answer |
+|---|---|
+| What "adapter" means for rrflowLSM | a narrow interface in front: the rest of the engine reaches storage only through one small named interface, and rrflowLSM stays RRFlow's own code behind it |
+| PostgreSQL in the alpha | "it stands right now the focus is more on having transactions recorded clearly with strong metadata from the signals establishedl.  We need to work out the plumbing so we can have modern bleeding edge concepts that set us up to extend and optimize for supporting local/internal pooling for clean absorption and catamorphism.  The fact that we are forced to funnel the sessions to a single ultimately works out beautifully for AI because we can have them have their internal process dynamically generated from our code, templates, instructions where we have branching and true internal builds that allow us to see different versions of this and maybe a slight tweak for when it is this or that layer or maybe truly even have at times true branches created that offer 2-3 truely thoughtout concepts" |
+| The C compressors the query library brings | "we want to be able to test and and have internal UI that will allow us to experiment with making it native datafusion eventually in the future based off our internal research and taking the time to have internal UI for helping us get this polished and built fore a true alpha" |
+
+What follows from them, on 2026-12-21:
+
+- **[ADR-0007](../decisions/0007-rrflowdb-postgresql-compatibility.md) stands and is not the alpha's work.**
+- **The alpha's focus is that a transaction is recorded clearly, with the metadata its signals give.** A commit today records its actor, time, scope, read and digest chain. It does not record which agent, branch or session it came from as fields that can be queried, nor what it cost; the 22 metrics and 53 trace operations of the signal catalogue are defined and none is emitted ([measurement plan](engine-measurement-view-engineering-plan.md)).
+- **One writer at a time is kept as the funnel**, with branches beside it: an agent's process is generated from the project's code, templates and instructions, internal builds show different versions, and at times two or three branches each carry a thought-out alternative to compare. Branches and their merge exist ([ADR-0009](../decisions/0009-agent-branches-and-merge.md)); nothing generates an agent's process, and nothing compares branches.
+- **DataFusion stays for now.** The storage crates link no C; the query crate does through that library, as a recorded exception. Replacing it is an experiment to be run from an internal view, on measurements, not a change made now. No such view exists.
+- "devforge" and "reserve the last few internal" are still not understood.
+
 ## Where SurrealDB and Qdrant still appear
 
 Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e114` with this record's changes, Connectome at `c39d8888`.
