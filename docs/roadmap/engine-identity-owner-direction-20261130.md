@@ -1045,6 +1045,16 @@ The reason given, checked the same day: `docs/` is one machine-checked taxonomy 
 
 So the decision records are in [`.ai/decisions/`](../../.ai/decisions/README.md) since 2026-12-22. They moved in one pass: the nine records and their index, every link to and from them, the check and the navigation generator extended to the new place, and a pointer left in [`docs/decisions/`](../decisions/README.md).
 
+On a tool for presenting plans and questions, the same day:
+
+> we should have a clear tool created that allows you to present the plans, questions, you can use devpulselabs as an example as it uses vscode existing blank popup windows, and spotlight, contributor and other API UI events we can piggbyback off of for the stored plugins
+
+Read on 2026-12-22 on the owner's machine, as examples and not as sources: `devpulselabs` is a Rust desktop application whose `.ai/` folder holds the agent, skill and hook files of each AI client and a session ledger; `devforge` is the owner's fork of the editor, with extensions of the owner's own. One of those, `devpulse-hub`, uses the editor's ordinary surfaces: commands in the palette, a view in the side bar, panels that show a page, settings contributions, a walkthrough, status-bar messages. No code of either is taken.
+
+The extension in `.ai/vscode/` now presents a page on those same surfaces: a panel for a plan or a question page with a button for each option of each waiting question; commands in the palette to present a page and to show what is waiting; a count in the status bar; a notice when a new question appears; and a link a session calls to put a page in front of the owner. It has been tested with a stand-in for the editor and has not been run in the editor.
+
+"devforge", which a question page of 2026-12-21 listed as not understood, is that fork.
+
 ## Where SurrealDB and Qdrant still appear
 
 Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e114` with this record's changes, Connectome at `c39d8888`.

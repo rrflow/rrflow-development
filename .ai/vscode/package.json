@@ -7,34 +7,105 @@
   "publisher": "rrflow-internal",
   "license": "SEE LICENSE IN ../../LICENSE",
   "type": "commonjs",
-  "engines": { "vscode": "^1.90.0" },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
   "main": "./extension.js",
-  "scripts": { "test": "node --test model.test.js extension.test.js" },
-  "activationEvents": ["workspaceContains:.ai/README.md"],
+  "scripts": {
+    "test": "node --test model.test.js present.test.js extension.test.js"
+  },
+  "activationEvents": [
+    "workspaceContains:.ai/README.md",
+    "onUri"
+  ],
   "contributes": {
     "viewsContainers": {
-      "activitybar": [{ "id": "rrflowAi", "title": "RRFlow: AI work", "icon": "icon.svg" }]
+      "activitybar": [
+        {
+          "id": "rrflowAi",
+          "title": "RRFlow: AI work",
+          "icon": "icon.svg"
+        }
+      ]
     },
     "views": {
       "rrflowAi": [
-        { "id": "rrflowAi.questions", "name": "Questions for you" },
-        { "id": "rrflowAi.sessions", "name": "Sessions: what was done" },
-        { "id": "rrflowAi.agents", "name": "Specialist agents" },
-        { "id": "rrflowAi.decisions", "name": "Decisions" }
+        {
+          "id": "rrflowAi.questions",
+          "name": "Questions for you"
+        },
+        {
+          "id": "rrflowAi.sessions",
+          "name": "Sessions: what was done"
+        },
+        {
+          "id": "rrflowAi.agents",
+          "name": "Specialist agents"
+        },
+        {
+          "id": "rrflowAi.decisions",
+          "name": "Decisions"
+        }
       ]
     },
     "commands": [
-      { "command": "rrflowAi.refresh", "title": "RRFlow: Refresh", "icon": "$(refresh)" },
-      { "command": "rrflowAi.answer", "title": "RRFlow: Answer this question", "icon": "$(comment)" },
-      { "command": "rrflowAi.openPreview", "title": "RRFlow: Open as a page" },
-      { "command": "rrflowAi.openFile", "title": "RRFlow: Open the file" },
-      { "command": "rrflowAi.copy", "title": "RRFlow: Copy parts of this…", "icon": "$(copy)" }
+      {
+        "command": "rrflowAi.refresh",
+        "title": "RRFlow: Refresh",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "rrflowAi.answer",
+        "title": "RRFlow: Answer this question",
+        "icon": "$(comment)"
+      },
+      {
+        "command": "rrflowAi.openPreview",
+        "title": "RRFlow: Open as a page"
+      },
+      {
+        "command": "rrflowAi.openFile",
+        "title": "RRFlow: Open the file"
+      },
+      {
+        "command": "rrflowAi.copy",
+        "title": "RRFlow: Copy parts of this\u2026",
+        "icon": "$(copy)"
+      },
+      {
+        "command": "rrflowAi.present",
+        "title": "RRFlow: Present a plan or a question page\u2026",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "rrflowAi.waiting",
+        "title": "RRFlow: Show what is waiting for my answer"
+      }
     ],
     "menus": {
-      "view/title": [{ "command": "rrflowAi.refresh", "when": "view =~ /^rrflowAi\\./", "group": "navigation" }],
+      "view/title": [
+        {
+          "command": "rrflowAi.refresh",
+          "when": "view =~ /^rrflowAi\\./",
+          "group": "navigation"
+        }
+      ],
       "view/item/context": [
-        { "command": "rrflowAi.answer", "when": "viewItem == rrflowAi.waiting", "group": "inline" },
-        { "command": "rrflowAi.copy", "when": "viewItem =~ /^rrflowAi\\.(session|question|waiting|answered)$/", "group": "inline" }
+        {
+          "command": "rrflowAi.answer",
+          "when": "viewItem == rrflowAi.waiting",
+          "group": "inline"
+        },
+        {
+          "command": "rrflowAi.copy",
+          "when": "viewItem =~ /^rrflowAi\\.(session|question|waiting|answered)$/",
+          "group": "inline"
+        },
+        {
+          "command": "rrflowAi.present",
+          "when": "viewItem =~ /^rrflowAi\\.(session|question)$/",
+          "group": "inline"
+        }
       ]
     }
   }

@@ -13,6 +13,18 @@ A side panel in the editor that shows the files of [`.ai/`](../README.md) and [`
 
 An answer is written into the question page itself, on its "Your answer" line and in its table, with the day and whether it was a choice or typed. Nothing else in the page changes. An item already answered is changed by hand.
 
+## Presenting a page
+
+A plan or a question page is put in front of you in a panel of its own, beside what you have open. A question page gets a bar at the top with one card for each waiting question: its colour, its files, and a button for each option, plus "Type my own answer". A click writes the answer into the page.
+
+| How | What |
+|---|---|
+| The palette: **RRFlow: Present a plan or a question page…** | pick any question page, plan, session, decision or agent |
+| The palette: **RRFlow: Show what is waiting for my answer** | opens the newest page that has a waiting question |
+| The status bar, bottom left | how many questions wait; a click opens them |
+| A notice | when a page gains a question that was not there before |
+| A session, from the command line | `code --open-url "vscode://rrflow-internal.rrflow-ai-work/present?path=.ai/plans/agents-md.md"`. Only a `.md` page under `.ai/` is accepted |
+
 ## Run it
 
 It is not installed for you. Two ways:
@@ -29,7 +41,8 @@ or copy this folder into the editor's extensions folder as `rrflow-internal.rrfl
 |---|---|
 | `model.js` | what a page means: plain functions over text, with no editor |
 | `extension.js` | the wiring to the editor, and nothing else |
-| `model.test.js`, `extension.test.js` | `node --test model.test.js extension.test.js`; the second loads the wiring with a stand-in for the editor |
+| `present.js` | the page a panel shows: the page's rendering with the bar of waiting questions |
+| `model.test.js`, `present.test.js`, `extension.test.js` | `node --test model.test.js present.test.js extension.test.js`; the last loads the wiring with a stand-in for the editor |
 | `package.json`, `icon.svg` | what the editor reads |
 
 ## Not done

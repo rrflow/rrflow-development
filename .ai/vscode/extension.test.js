@@ -15,6 +15,8 @@ function standIn(base, pick) {
   const providers = {};
   const commands = {};
   const shown = [];
+  const panels = [];
+  const state = { uri: undefined, status: undefined };
   class TreeItem {
     constructor(label, collapsibleState) {
       this.label = label;
@@ -49,6 +51,8 @@ function standIn(base, pick) {
     },
     RelativePattern: class {},
     Uri: { file: (fsPath) => ({ fsPath }) },
+    ViewColumn: { One: 1, Beside: -2 },
+    StatusBarAlignment: { Left: 1, Right: 2 },
     workspace: {
       workspaceFolders: [{ uri: { fsPath: base } }],
       createFileSystemWatcher: () => ({
@@ -64,7 +68,39 @@ function standIn(base, pick) {
       },
       showQuickPick: async (items) => pick(items),
       showInputBox: async () => 'typed by hand',
-      showInformationMessage: (message) => shown.push(message),
+      showInformationMessage: (message) => {
+        shown.push(message);
+        return Promise.resolve(undefined);
+      },
+      showWarningMessage: (message) => shown.push(`warning: ${message}`),
+      createStatusBarItem: () => {
+        state.status = { show() {}, dispose() {} };
+        return state.status;
+      },
+      registerUriHandler: (handler) => {
+        state.uri = handler;
+        return {};
+      },
+      createWebviewPanel: (type, title) => {
+        const panel = {
+          type,
+          title,
+          revealed: 0,
+          webview: {
+            html: '',
+            cspSource: 'vscode-resource:',
+            onDidReceiveMessage(listener) {
+              panel.send = listener;
+            },
+          },
+          onDidDispose() {},
+          reveal() {
+            panel.revealed += 1;
+          },
+        };
+        panels.push(panel);
+        return panel;
+      },
       showTextDocument: () => {},
     },
     env: { clipboard: { writeText: async (text) => shown.push(text) } },
@@ -73,10 +109,13 @@ function standIn(base, pick) {
         commands[id] = run;
         return {};
       },
-      executeCommand: () => {},
+      executeCommand: async (id, ...rest) => {
+        if (id === 'markdown.api.render') return `<p>rendered ${String(rest[0]).length}</p>`;
+        return commands[id] ? commands[id](...rest) : undefined;
+      },
     },
   };
-  return { vscode, providers, commands, shown };
+  return { vscode, providers, commands, shown, panels, state };
 }
 
 function load(vscode) {
@@ -144,5 +183,59 @@ test('answering a question by choice writes it into a copy of the page', async (
   assert.ok(shown.some((message) => message.includes('Answer recorded')));
   const [after] = tree.getChildren(tree.getChildren()[0]);
   assert.equal(after.contextValue, 'rrflowAi.answered');
+  fs.rmSync(base, { recursive: true, force: true });
+});
+
+test('a page is presented in a panel, answered from it, and reached by a link', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'rrflow-ai-'));
+  fs.mkdirSync(path.join(base, '.ai', 'questions'), { recursive: true });
+  fs.mkdirSync(path.join(base, '.ai', 'plans'), { recursive: true });
+  fs.writeFileSync(path.join(base, '.ai', 'README.md'), '# .ai\n');
+  fs.writeFileSync(path.join(base, '.ai', 'plans', 'a-plan.md'), '# Plan: a test\n');
+  const page = path.join(base, '.ai', 'questions', '2026-12-22-test.md');
+  fs.writeFileSync(
+    page,
+    [
+      '# Questions for the owner: a test',
+      '',
+      '## 1. <span><b>OVERLAP</b></span> Two records',
+      '',
+      '- **A. Keep both.**',
+      '- **B. Keep one.**',
+      '',
+      '**Your answer:** <span><b>waiting for your answer</b></span>',
+      '',
+    ].join('\n'),
+  );
+  const { vscode, commands, shown, panels, state } = standIn(base, () => undefined);
+  load(vscode).activate({ subscriptions: [] });
+  assert.match(state.status.text, /1 waiting/);
+
+  await commands['rrflowAi.waiting']();
+  assert.equal(panels.length, 1);
+  assert.match(panels[0].webview.html, /1 waiting for your answer/);
+  assert.match(panels[0].webview.html, /rendered \d+/);
+
+  // The owner clicks option B in the panel.
+  await panels[0].send({ type: 'answer', item: 1, answer: 'B. Keep one.' });
+  assert.match(fs.readFileSync(page, 'utf8'), /\*\*Your answer:\*\* .*B\. Keep one\..*asked as a choice/);
+  assert.doesNotMatch(panels[0].webview.html, /class="card"/, 'the panel shows it answered');
+  assert.match(state.status.text, /nothing waiting/);
+  assert.ok(shown.some((message) => String(message).includes('Answer recorded')));
+
+  // A session puts a plan in front of the owner by a link; a path outside
+  // `.ai/` is refused.
+  await state.uri.handleUri({ path: '/present', query: 'path=.ai/plans/a-plan.md' });
+  assert.equal(panels.length, 2);
+  assert.equal(panels[1].title, 'a-plan');
+  await state.uri.handleUri({ path: '/present', query: 'path=../outside.md' });
+  await state.uri.handleUri({ path: '/present', query: 'path=.ai/README.txt' });
+  assert.equal(panels.length, 2);
+  assert.ok(shown.some((message) => String(message).includes('only a page under .ai/')));
+
+  // Presenting the same page again brings its panel forward.
+  await commands['rrflowAi.present'](page);
+  assert.equal(panels.length, 2);
+  assert.equal(panels[0].revealed, 1);
   fs.rmSync(base, { recursive: true, force: true });
 });
