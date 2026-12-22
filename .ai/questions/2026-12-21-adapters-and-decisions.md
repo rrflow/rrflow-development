@@ -4,9 +4,9 @@ Open this page in the editor's preview (Ctrl+Shift+V) to see the colours. These 
 
 | # | Mark | In one line | State |
 |---|---|---|---|
-| 1 | <span style="color:#d1242f"><b>CONFLICT</b></span> | rrflowLSM "needs to truly be an adapter", and it is the store everything runs on | <span style="color:#8250df"><b>waiting for your answer</b></span> |
-| 2 | <span style="color:#0969da"><b>UNCLEAR</b></span> | Does the alpha leave PostgreSQL out | <span style="color:#8250df"><b>waiting for your answer</b></span> |
-| 3 | <span style="color:#0969da"><b>UNCLEAR</b></span> | The query code brings in two C compressors through an outside library | <span style="color:#8250df"><b>waiting for your answer</b></span> |
+| 1 | <span style="color:#d1242f"><b>CONFLICT</b></span> | rrflowLSM "needs to truly be an adapter", and it is the store everything runs on | <span style="color:#1a7f37"><b>answered 2026-12-21: A</b></span> (asked as a choice) |
+| 2 | <span style="color:#0969da"><b>UNCLEAR</b></span> | Does the alpha leave PostgreSQL out | <span style="color:#1a7f37"><b>answered 2026-12-21: it stands; not the focus now</b></span> (asked as a choice) |
+| 3 | <span style="color:#0969da"><b>UNCLEAR</b></span> | The query code brings in two C compressors through an outside library | <span style="color:#1a7f37"><b>answered 2026-12-21: keep it; experiment with a view</b></span> (asked as a choice) |
 | 4 | <span style="color:#0969da"><b>UNCLEAR</b></span> | "devforge" | <span style="color:#8250df"><b>waiting for your answer</b></span> |
 | 5 | <span style="color:#0969da"><b>UNCLEAR</b></span> | "have it so they reserve the last few internal" | <span style="color:#8250df"><b>waiting for your answer</b></span> |
 
@@ -30,7 +30,7 @@ Open this page in the editor's preview (Ctrl+Shift+V) to see the colours. These 
 
 What I would choose: **A**. It matches "pure Rust for storage" and "no other product's code", and it is what makes the folder clean-up you asked for possible.
 
-**Your answer:** <span style="color:#8250df"><b>waiting for your answer</b></span>
+**Your answer:** <span style="color:#1a7f37"><b>A, a narrow interface in front</b></span> (2026-12-21, asked as a choice). rrflowLSM stays RRFlow's own code behind one small named interface.
 
 ---
 
@@ -50,7 +50,7 @@ What I would choose: **A**. It matches "pure Rust for storage" and "no other pro
 
 What I would choose: **A**. Nothing of it is built, so nothing has to stop.
 
-**Your answer:** <span style="color:#8250df"><b>waiting for your answer</b></span>
+**Your answer:** <span style="color:#1a7f37"><b>it stands, and it is not the focus now</b></span> (2026-12-21, asked as a choice). Your words: "it stands right now the focus is more on having transactions recorded clearly with strong metadata from the signals establishedl.  We need to work out the plumbing so we can have modern bleeding edge concepts that set us up to extend and optimize for supporting local/internal pooling for clean absorption and catamorphism.  The fact that we are forced to funnel the sessions to a single ultimately works out beautifully for AI because we can have them have their internal process dynamically generated from our code, templates, instructions where we have branching and true internal builds that allow us to see different versions of this and maybe a slight tweak for when it is this or that layer or maybe truly even have at times true branches created that offer 2-3 truely thoughtout concepts"
 
 ---
 
@@ -76,7 +76,7 @@ What I would choose: **A**. Nothing of it is built, so nothing has to stop.
 
 What I would choose: **A** now. Whether to go to C later is a separate decision; your rule that no other product's code enters was written about competitors and reference systems, and this library has been in the build all along.
 
-**Your answer:** <span style="color:#8250df"><b>waiting for your answer</b></span>
+**Your answer:** <span style="color:#1a7f37"><b>keep the library for now; build a view to experiment with replacing it</b></span> (2026-12-21, asked as a choice). Your words: "we want to be able to test and and have internal UI that will allow us to experiment with making it native datafusion eventually in the future based off our internal research and taking the time to have internal UI for helping us get this polished and built fore a true alpha". So the C compressors stay for the alpha as a known exception, written down, and nothing is switched off without a measurement.
 
 ---
 
