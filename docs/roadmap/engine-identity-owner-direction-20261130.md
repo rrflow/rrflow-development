@@ -1226,6 +1226,26 @@ Later the same day, after the first rewritten block:
 | "back to its colors and quality" and "a regression from the surrealDB" | The inherited client is the bar for Connectome's layout, density and colour. A rewritten screen is compared with the capture of the original (`connectome/tests/visual/baseline/inherited`), not only with the version before it |
 | "split into taxonomy for clear UI that is tab navigated, or properly tooltips or popup modals" | Views are grouped by subject and reached by tabs; explanation goes into tooltips and dialogs, not into paragraphs on the page |
 
+### The same day: the editor lists it as RRFlow, tailored to a non-technical reader, in separate windows
+
+The owner, after it was installed:
+
+> vscode should list it as rrflow
+
+> restarted and now need to confirm and resume and remember this needs to tailored where we take into effect the non technical user, and identify things like contributor and spotlight that you can maximize use of and ensure they are separate clear popup windows
+
+What was done, in [`.ai/vscode/`](../../.ai/vscode/README.md):
+
+| The owner's words | What it is now |
+|---|---|
+| "list it as rrflow" | named **RRFlow**, identifier `rrflow.rrflow` |
+| "the non technical user" | the views are named in plain words (Questions for you, What was done, The parts of RRFlow, Helpers, Decisions made); a "RRFlow: start here" guide of four steps; an empty view says what it is for |
+| "separate clear popup windows" | a plan or a question page opens in a window of its own; a setting puts it beside the editor instead |
+| "spotlight" | read as one search box over everything: **RRFlow: Find anything** (Ctrl+Alt+R), what waits for the owner listed first |
+| "contributor" | read as the editor's own places an extension can add to; in use now: the side panel, its views and their welcome text, the palette, key bindings, settings, the start-here guide, the status bar, notices, the link that opens a page |
+
+Two readings above are mine, not the owner's: "spotlight" and "contributor". The owner's editor fork was searched in its documents and its first-party extensions for either word used as a name, and nothing was found; the rest of that fork was not read. The owner has not confirmed either reading. Whether the two example folders are the pattern is asked as question 5 of [the question page](../../.ai/questions/2026-12-23-boundary-pattern.md).
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.

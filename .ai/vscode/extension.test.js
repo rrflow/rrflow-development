@@ -16,7 +16,7 @@ function standIn(base, pick) {
   const commands = {};
   const shown = [];
   const panels = [];
-  const state = { uri: undefined, status: undefined };
+  const state = { uri: undefined, status: undefined, settings: {}, ran: [], picks: [] };
   class TreeItem {
     constructor(label, collapsibleState) {
       this.label = label;
@@ -53,8 +53,12 @@ function standIn(base, pick) {
     Uri: { file: (fsPath) => ({ fsPath }) },
     ViewColumn: { One: 1, Beside: -2 },
     StatusBarAlignment: { Left: 1, Right: 2 },
+    QuickPickItemKind: { Separator: -1 },
     workspace: {
       workspaceFolders: [{ uri: { fsPath: base } }],
+      getConfiguration: () => ({
+        get: (key, fallback) => (key in state.settings ? state.settings[key] : fallback),
+      }),
       createFileSystemWatcher: () => ({
         onDidChange() {},
         onDidCreate() {},
@@ -66,7 +70,10 @@ function standIn(base, pick) {
         providers[id] = provider;
         return {};
       },
-      showQuickPick: async (items) => pick(items),
+      showQuickPick: async (items) => {
+        state.picks.push(items);
+        return pick(items);
+      },
       showInputBox: async () => 'typed by hand',
       showInformationMessage: (message) => {
         shown.push(message);
@@ -110,6 +117,7 @@ function standIn(base, pick) {
         return {};
       },
       executeCommand: async (id, ...rest) => {
+        state.ran.push(id);
         if (id === 'markdown.api.render') return `<p>rendered ${String(rest[0]).length}</p>`;
         return commands[id] ? commands[id](...rest) : undefined;
       },
@@ -253,5 +261,40 @@ test('a page is presented in a panel, answered from it, and reached by a link', 
   await commands['rrflowAi.present'](page);
   assert.equal(panels.length, 2);
   assert.equal(panels[0].revealed, 1);
+  fs.rmSync(base, { recursive: true, force: true });
+});
+
+test('a page opens in a window of its own unless the owner chose beside, and anything is found from one search', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'rrflow-ai-'));
+  for (const folder of ['questions', 'plans', 'docs/alpha']) {
+    fs.mkdirSync(path.join(base, '.ai', folder), { recursive: true });
+  }
+  fs.writeFileSync(path.join(base, '.ai', 'README.md'), '# .ai\n');
+  fs.writeFileSync(path.join(base, '.ai', 'plans', 'a-plan.md'), '# Plan: a test\n');
+  fs.writeFileSync(path.join(base, '.ai', 'docs', 'alpha', 'README.md'), '# Alpha\n');
+  fs.writeFileSync(
+    path.join(base, '.ai', 'questions', '2026-12-23-test.md'),
+    '# Questions for the owner: a test\n\n## 1. <span><b>UNCLEAR</b></span> A phrase\n\n**Your answer:** <span><b>waiting for your answer</b></span>\n',
+  );
+  const moved = () => state.ran.filter((id) => id === 'workbench.action.moveEditorToNewWindow').length;
+  const { vscode, commands, panels, state } = standIn(base, (items) =>
+    items.find((item) => item.file && item.file.endsWith('a-plan.md')),
+  );
+  load(vscode).activate({ subscriptions: [] });
+
+  // The search lists what waits first, under its own heading, then the rest.
+  await commands['rrflowAi.spotlight']();
+  const listed = state.picks.at(-1);
+  assert.equal(listed[0].label, 'Waiting for your answer');
+  assert.match(listed[1].label, /A phrase/);
+  assert.ok(listed.some((item) => item.label === 'The parts of RRFlow'));
+  assert.ok(listed.some((item) => /alpha: what it is/.test(item.label || '')));
+  assert.equal(panels.length, 1, 'the picked plan is presented');
+  assert.equal(moved(), 1, 'in a window of its own');
+
+  state.settings['present.where'] = 'beside';
+  await commands['rrflowAi.waiting']();
+  assert.equal(panels.length, 2);
+  assert.equal(moved(), 1, 'beside, when the owner chose so');
   fs.rmSync(base, { recursive: true, force: true });
 });

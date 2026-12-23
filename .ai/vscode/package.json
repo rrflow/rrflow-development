@@ -36,19 +36,19 @@
         },
         {
           "id": "rrflowAi.sessions",
-          "name": "Sessions: what was done"
+          "name": "What was done"
         },
         {
           "id": "rrflowAi.boundaries",
-          "name": "Boundaries"
+          "name": "The parts of RRFlow"
         },
         {
           "id": "rrflowAi.agents",
-          "name": "Specialist agents"
+          "name": "Helpers (specialist agents)"
         },
         {
           "id": "rrflowAi.decisions",
-          "name": "Decisions"
+          "name": "Decisions made"
         }
       ]
     },
@@ -84,12 +84,22 @@
       {
         "command": "rrflowAi.waiting",
         "title": "RRFlow: Show what is waiting for my answer"
+      },
+      {
+        "command": "rrflowAi.spotlight",
+        "title": "RRFlow: Find anything\u2026",
+        "icon": "$(search)"
       }
     ],
     "menus": {
       "view/title": [
         {
           "command": "rrflowAi.refresh",
+          "when": "view =~ /^rrflowAi\\./",
+          "group": "navigation"
+        },
+        {
+          "command": "rrflowAi.spotlight",
           "when": "view =~ /^rrflowAi\\./",
           "group": "navigation"
         }
@@ -111,6 +121,92 @@
           "group": "inline"
         }
       ]
-    }
+    },
+    "keybindings": [
+      {
+        "command": "rrflowAi.spotlight",
+        "key": "ctrl+alt+r",
+        "mac": "cmd+alt+r"
+      },
+      {
+        "command": "rrflowAi.waiting",
+        "key": "ctrl+alt+q",
+        "mac": "cmd+alt+q"
+      }
+    ],
+    "configuration": {
+      "title": "RRFlow",
+      "properties": {
+        "rrflow.present.where": {
+          "type": "string",
+          "enum": [
+            "window",
+            "beside"
+          ],
+          "enumDescriptions": [
+            "A window of its own, separate from the editor",
+            "A panel beside what is open in the editor"
+          ],
+          "default": "window",
+          "description": "Where a plan or a question page opens when it is shown to you."
+        },
+        "rrflow.notifyOnNewQuestion": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a notice when there is a new question for you."
+        }
+      }
+    },
+    "viewsWelcome": [
+      {
+        "view": "rrflowAi.questions",
+        "contents": "Nothing is waiting for your answer.\n[Find anything](command:rrflowAi.spotlight)"
+      },
+      {
+        "view": "rrflowAi.agents",
+        "contents": "No helper is defined yet."
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "rrflowStart",
+        "title": "RRFlow: start here",
+        "description": "What this panel is for, in four steps. No technical knowledge needed.",
+        "steps": [
+          {
+            "id": "questions",
+            "title": "Answer what is waiting",
+            "description": "When the AI is unsure, or two rules disagree, it writes a question for you in plain words, with the files it is about.\n[Show what is waiting](command:rrflowAi.waiting)",
+            "media": {
+              "markdown": "walkthrough/questions.md"
+            }
+          },
+          {
+            "id": "find",
+            "title": "Find anything",
+            "description": "One search box for every question, plan, part of RRFlow, decision and record of work.\n[Find anything](command:rrflowAi.spotlight)",
+            "media": {
+              "markdown": "walkthrough/find.md"
+            }
+          },
+          {
+            "id": "done",
+            "title": "See what was done",
+            "description": "For each day: what you asked, what changed, how it was checked, what is still open.\n[Open the panel](command:workbench.view.extension.rrflowAi)",
+            "media": {
+              "markdown": "walkthrough/done.md"
+            }
+          },
+          {
+            "id": "settings",
+            "title": "Choose how it behaves",
+            "description": "Whether a page opens in a window of its own, and whether you get a notice for a new question.\n[Open the settings](command:workbench.action.openSettings?%22rrflow.%22)",
+            "media": {
+              "markdown": "walkthrough/settings.md"
+            }
+          }
+        ]
+      }
+    ]
   }
 }

@@ -9,24 +9,31 @@ The editor lists it as **RRFlow**, with the identifier `rrflow.rrflow` (owner, 2
 | View | From | What you can do |
 |---|---|---|
 | Questions for you | `.ai/questions/*.md` | each item with its colour (red conflict, orange overlap, blue unclear, green answered) and its files; answer one by picking an option or typing; copy parts |
-| Sessions: what was done | `.ai/sessions/*.md` | what was asked, what changed, what was proven, what is open, and the files that matter, each opening on a click; copy any section or the list of files |
-| Boundaries | `.ai/docs/pattern.toml` and `.ai/docs/<boundary>/` | each boundary with its three fixed files marked present or missing, what else it holds, anything not in the pattern marked, and its code folder; every item opens on a click |
-| Specialist agents | `.ai/agents/*.md` | open an agent's instructions |
-| Decisions | `.ai/decisions/README.md` | open a decision record, with its state beside it |
+| What was done | `.ai/sessions/*.md` | what was asked, what changed, what was proven, what is open, and the files that matter, each opening on a click; copy any section or the list of files |
+| The parts of RRFlow | `.ai/docs/pattern.toml` and `.ai/docs/<boundary>/` | each boundary with its three fixed files marked present or missing, what else it holds, anything not in the pattern marked, and its code folder; every item opens on a click |
+| Helpers (specialist agents) | `.ai/agents/*.md` | open an agent's instructions |
+| Decisions made | `.ai/decisions/README.md` | open a decision record, with its state beside it |
 
 An answer is written into the question page itself, on its "Your answer" line and in its table, with the day and whether it was a choice or typed. Nothing else in the page changes. An item already answered is changed by hand.
 
 ## Presenting a page
 
-A plan or a question page is put in front of you in a panel of its own, beside what you have open. A question page gets a bar at the top with one card for each waiting question: its colour, its files, and a button for each option, plus "Type my own answer". A click writes the answer into the page.
+A plan or a question page is put in front of you in a window of its own, separate from the editor (owner, 2026-12-23: "separate clear popup windows"). The setting **RRFlow: Present: Where** puts it beside what you have open instead. A question page gets a bar at the top with one card for each waiting question: its colour, its files, and a button for each option, plus "Type my own answer". A click writes the answer into the page.
 
 | How | What |
 |---|---|
 | The palette: **RRFlow: Present a plan or a question page…** | pick any question page, plan, session, decision or agent |
-| The palette: **RRFlow: Show what is waiting for my answer** | opens the newest page that has a waiting question |
+| **RRFlow: Find anything…**, Ctrl+Alt+R, or the search icon on the panel | one search over every question, plan, part of RRFlow, day of work, decision and helper; what waits for you is listed first |
+| The palette: **RRFlow: Show what is waiting for my answer**, Ctrl+Alt+Q | opens the newest page that has a waiting question |
 | The status bar, bottom left | how many questions wait; a click opens them |
 | A notice | when a page gains a question that was not there before |
 | A session, from the command line | `code --open-url "vscode://rrflow.rrflow/present?path=.ai/plans/agents-md.md"`. Only a `.md` page under `.ai/` is accepted |
+
+## Written for a reader who is not technical
+
+Every name on screen is a plain word, an empty view says what it is for, and **RRFlow: start here** (Help, Get Started) explains the panel in four steps. Two settings, under **RRFlow** in the editor's Settings: where a page opens, and whether a new question raises a notice.
+
+What the editor offers an extension, and what this one uses: the side panel and its views, welcome text in a view, the palette, key bindings, settings, the start-here guide, the status bar, notices, a quick search box, a page in its own window, and a link that opens a page. Not used yet: a badge with a count on the panel's icon, comment threads on a file, and the editor's sign-in for roles.
 
 ## Run it
 

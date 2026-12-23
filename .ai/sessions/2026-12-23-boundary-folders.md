@@ -23,14 +23,16 @@
 
 Moved: `turso-capability-inventory.md` and `project-data-separation-architecture-research.md`, from `docs/research/` to `.ai/docs/rrflowdb/research/`, with 20 links recomputed.
 
+Later the same day, at the owner's word: the extension was installed and named RRFlow (`rrflow.rrflow`, engine 660, merged); then tailored to a reader who is not technical: plain view names, a start-here guide, one search box, pages in a window of their own, two settings (`.ai/vscode/package.json`, `.ai/vscode/extension.js`, `.ai/vscode/walkthrough/`).
+
 ## Proven
 
 - `check_documentation.py` reads the boundary folders: 1,542 records checked. With `status.md` taken away it failed ("required by the pattern and missing"); with an undeclared folder added it failed ("not in the pattern; declare it"); with both put right it passed.
-- The extension: `node --test model.test.js present.test.js extension.test.js`, 15 passed, two of them on this repository's own pattern and folders.
+- The extension: `node --test model.test.js present.test.js extension.test.js`, 16 passed, two of them on this repository's own pattern and folders.
 
 ## Not proven
 
-- The Boundaries view has not been run in the editor; the extension is not installed.
+- The extension is installed, but no view, the search box, the guide or the separate window has been seen running in the editor by the session. Its tests use a stand-in for the editor.
 
 ## Open
 
