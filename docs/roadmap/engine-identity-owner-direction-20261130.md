@@ -1281,6 +1281,17 @@ Built: one card with three variants, in [`.ai/vscode/`](../../.ai/vscode/README.
 
 Every card has the same frame: what it is in plain words, its title, a summary, its files, a button for each choice, and "Say it in my own words". An answer is written into the page the same way for every variant. A card may sit on any page under `.ai/`, so a plan can carry its own approval. **A memory card records the owner's decision only: the session that asked then saves the memory where it belongs.** [The first page to use the new variants](../../.ai/questions/2026-12-23-cards.md) asks what the cards get next.
 
+The owner then answered the plan card on that page with "get it done", recorded as "Go ahead". Its four steps, built the same day:
+
+| Step | What it is now |
+|---|---|
+| A count on the RRFlow icon | the side-bar icon carries the number of cards waiting, and loses it when none wait |
+| A "what was done" card | a record of work under `.ai/sessions/` opens with a card: what was shown to work, what was not, what is open, the files that matter, and buttons that copy the files, a section or everything |
+| The plugin's tests with every change | the documentation job of the development gate runs them (`.github/workflows/ci-reusable.yml`) |
+| A "setting" card | mark `SETTING` with a line `**Setting:**`: its buttons are the values that setting allows, and a click switches it. Only a setting the plugin itself declares can be switched; any other is shown as not switchable and never written |
+
+A setting card is answered once, like any card; to switch again the owner uses the editor's Settings. The cards page now also asks the plugin's two settings as cards 3 and 4.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.

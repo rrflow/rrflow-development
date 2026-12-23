@@ -16,7 +16,7 @@ function standIn(base, pick) {
   const commands = {};
   const shown = [];
   const panels = [];
-  const state = { uri: undefined, status: undefined, settings: {}, ran: [], picks: [] };
+  const state = { uri: undefined, status: undefined, settings: {}, ran: [], picks: [], views: {}, written: [] };
   class TreeItem {
     constructor(label, collapsibleState) {
       this.label = label;
@@ -52,12 +52,14 @@ function standIn(base, pick) {
     RelativePattern: class {},
     Uri: { file: (fsPath) => ({ fsPath }) },
     ViewColumn: { One: 1, Beside: -2 },
+    ConfigurationTarget: { Global: 1 },
     StatusBarAlignment: { Left: 1, Right: 2 },
     QuickPickItemKind: { Separator: -1 },
     workspace: {
       workspaceFolders: [{ uri: { fsPath: base } }],
       getConfiguration: () => ({
         get: (key, fallback) => (key in state.settings ? state.settings[key] : fallback),
+        update: async (key, value, target) => state.written.push([key, value, target]),
       }),
       createFileSystemWatcher: () => ({
         onDidChange() {},
@@ -66,9 +68,10 @@ function standIn(base, pick) {
       }),
     },
     window: {
-      registerTreeDataProvider: (id, provider) => {
-        providers[id] = provider;
-        return {};
+      createTreeView: (id, options) => {
+        providers[id] = options.treeDataProvider;
+        state.views[id] = { dispose() {} };
+        return state.views[id];
       },
       showQuickPick: async (items) => {
         state.picks.push(items);
@@ -318,5 +321,62 @@ test('a session points the owner at a listed section or a file of the project, a
 
   assert.equal(await state.uri.handleUri({ path: '/point', query: 'file=.ai/README.md&line=1&say=here' }), true);
   assert.equal(await state.uri.handleUri({ path: '/point', query: 'file=../outside.txt' }), false);
+  fs.rmSync(base, { recursive: true, force: true });
+});
+
+test('the icon carries the count, a setting card switches only a declared setting, and a record of work copies', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'rrflow-ai-'));
+  for (const folder of ['questions', 'sessions']) fs.mkdirSync(path.join(base, '.ai', folder), { recursive: true });
+  fs.writeFileSync(path.join(base, '.ai', 'README.md'), '# .ai\n');
+  const waiting = '<span><b>waiting for your answer</b></span>';
+  const page = path.join(base, '.ai', 'questions', '2026-12-23-set.md');
+  fs.writeFileSync(
+    page,
+    [
+      '# Settings',
+      '',
+      '## 1. <span><b>SETTING</b></span> Where a page opens',
+      '',
+      '**Setting:** `rrflow.present.where`',
+      '',
+      `**Your answer:** ${waiting}`,
+      '',
+      '## 2. <span><b>SETTING</b></span> Something else',
+      '',
+      '**Setting:** `editor.fontSize`',
+      '',
+      `**Your answer:** ${waiting}`,
+      '',
+    ].join('\n'),
+  );
+  const record = path.join(base, '.ai', 'sessions', '2026-12-23-x.md');
+  fs.writeFileSync(
+    record,
+    '# 2026-12-23: a day\n\n## Changed\n\n| What | Files |\n|---|---|\n| one | `.ai/README.md` |\n\n## Proven\n\n- The check passed.\n\n## Open\n\n- One thing.\n',
+  );
+  const { vscode, panels, state, shown } = standIn(base);
+  load(vscode).activate({ subscriptions: [] });
+  assert.deepEqual(state.views['rrflowAi.questions'].badge.value, 2, 'the icon carries the count');
+
+  await state.uri.handleUri({ path: '/present', query: 'path=.ai/questions/2026-12-23-set.md' });
+  const panel = panels.at(-1);
+  assert.match(panel.webview.html, /A setting you can switch[\s\S]*data-answer="B\. A panel beside what is open in the editor"/);
+  assert.match(panel.webview.html, /editor\.fontSize<\/code> is not a setting of this plugin/);
+
+  await panel.send({ type: 'answer', item: 1, answer: 'B. A panel beside what is open in the editor' });
+  assert.deepEqual(state.written, [['rrflow.present.where', 'beside', 1]]);
+  assert.match(fs.readFileSync(page, 'utf8'), /\*\*Your answer:\*\* .*B\. A panel beside/);
+  await panel.send({ type: 'answer', item: 2, answer: 'A. 40' });
+  assert.equal(state.written.length, 1, 'a setting that is not this plugin\'s is never written');
+  assert.match(shown.at(-1), /^warning: /);
+  assert.equal(state.views['rrflowAi.questions'].badge.value, 1);
+
+  await state.uri.handleUri({ path: '/present', query: 'path=.ai/sessions/2026-12-23-x.md' });
+  const done = panels.at(-1);
+  assert.match(done.webview.html, /class="card done"[\s\S]*What was done[\s\S]*Shown to work[\s\S]*The check passed\.[\s\S]*Still open[\s\S]*One thing\./);
+  await done.send({ type: 'copyFiles' });
+  assert.equal(shown.at(-2), '.ai/README.md');
+  await done.send({ type: 'copySection', heading: 'Open' });
+  assert.equal(shown.at(-2), '## Open\n\n- One thing.');
   fs.rmSync(base, { recursive: true, force: true });
 });
