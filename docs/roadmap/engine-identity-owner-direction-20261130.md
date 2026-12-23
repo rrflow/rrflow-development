@@ -1055,6 +1055,26 @@ The extension in `.ai/vscode/` now presents a page on those same surfaces: a pan
 
 "devforge", which a question page of 2026-12-21 listed as not understood, is that fork.
 
+## 2026-12-23: one folder of records for each boundary, under `.ai`
+
+The owner:
+
+> you need to have this research captured and organized under .ai folder, we then need to discuss the boundary for this rrflowdb?  so we can have the individual folders that are boring and predictable i.e .ai/docs/rrflowdb .ai/docs/rrflowlsm/self-describing-research-standardized naming that works with established practices and platform industry termninology and practices so my layman context gets updated and properly transmorphed.  We want to have internal UI built so I can confirm it is what I want and then start having it become our strict pattern to align too for plumbing.  In layman.  I am trying to establish any gaps in the plumbing with consistent patterns and well organized taxonomy aligned folders so we can have it all be considered part of rrflow so we truly have it default opinionated with the ability to alter and extend taking lessons learned from stacks like next.js and angular as opinionated but went too rigid.  The misunderstanding I think you had from me is that we want to maximize AI and its swarming capabilities however.   Imagine how effective and token optimized they would be with all of the paths pre-defined and plunmbing established for AI formula friendly logical, predictable, and the files have direct warp points to the correct boundary of docs or code which parallel each other in structure under the .ai foldeer
+
+Read against the repository on 2026-12-23:
+
+| Stated | Where it stands |
+|---|---|
+| The research captured and organized under `.ai` | the two research records of 2026-12-21 are in `docs/research/`, with twelve older ones; none is under `.ai` |
+| A folder for each boundary, `.ai/docs/rrflowdb`, `.ai/docs/rrflowlsm`, with standard self-describing names | absent. What is known of a component is spread by kind, not by component: its page in `docs/reference/components/`, its contracts under `docs/reference/<subject>/`, its research in `docs/research/`, its journals under `docs/evidence/` by gate |
+| The records of a boundary parallel its code, with warp points both ways | absent. A component page links its crate; no crate links its records, and no folder mirrors `rrflow/<component>/` |
+| Every path defined in advance, so that many agents work without searching | the framework defines where code goes (section 1) and where `.ai` working records go (1.7); it does not define where a boundary's records go |
+| Opinionated by default, with a declared way to alter and extend | the framework's rules are fixed lists in a record and in `architecture.toml`; there is no declared way to add to the pattern for one boundary |
+| An internal view to confirm the pattern before it becomes strict | the editor extension shows questions, sessions, agents and decisions; it has no view of boundaries |
+| The boundary of rrflowDB discussed | its [component page](../reference/components/rrflowdb.md) says the layering is upside down against the owner's table; [ADR-0008](../../.ai/decisions/0008-project-context-store-and-application-database.md) adds two stores and a catalog. What rrflowDB owns after that is asked on a [question page](../../.ai/questions/2026-12-23-boundary-pattern.md) |
+
+The [plan](../../.ai/plans/boundary-docs.md) proposes the pattern; nothing is moved by it.
+
 ## Where SurrealDB and Qdrant still appear
 
 Measured with `git grep -i -E "surreal|qdrant"` on 2026-11-30, engine at `dabe4e114` with this record's changes, Connectome at `c39d8888`.
