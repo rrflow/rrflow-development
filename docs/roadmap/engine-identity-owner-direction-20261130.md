@@ -1263,6 +1263,24 @@ Read in the editor installed on the owner's machine (version 1.151.0, its built 
 
 Built the same day, as the part that needs no decision: a session can **point the owner at a section of the editor** (files, search, changes, run, extensions, terminal, problems, settings, all commands, RRFlow) or at one line of one file of the project, with a sentence saying why. The section comes from a fixed list; a link naming anything else is refused. It brings the section forward and shows the sentence in a notice. **It does not dim the window or draw a highlight: that is the editor's own effect and is not reachable from an extension.** Where the real effect is built is asked on [a question page](../../.ai/questions/2026-12-23-editor-spotlight.md).
 
+### The same day: a plugin, with cards that are variants
+
+The owner, answering where the effect is built:
+
+> so just have a true plugin that allows us to have UI that triggers for plans, memories, or multiple choice and invests up fornt effort to have it become cards that are variants
+
+Recorded as the answer to question 1 of [the spotlight page](../../.ai/questions/2026-12-23-editor-spotlight.md): it stays a plugin for the standard editor; the editor's own dimming effect is not built. Its question 2 is still open.
+
+Built: one card with three variants, in [`.ai/vscode/`](../../.ai/vscode/README.md). A card's mark on its page names its variant.
+
+| Mark on the page | The card | Its own part | Its choices when the page lists none |
+|---|---|---|---|
+| `CONFLICT`, `OVERLAP`, `UNCLEAR` | a choice | the options the page lists | none; the page lists them |
+| `PLAN` | a plan to approve | the plan's numbered steps | Go ahead; Change something first; Not now |
+| `MEMORY` | something to remember | the sentence to remember, and why | Keep it; Keep it, reworded; Do not keep it |
+
+Every card has the same frame: what it is in plain words, its title, a summary, its files, a button for each choice, and "Say it in my own words". An answer is written into the page the same way for every variant. A card may sit on any page under `.ai/`, so a plan can carry its own approval. **A memory card records the owner's decision only: the session that asked then saves the memory where it belongs.** [The first page to use the new variants](../../.ai/questions/2026-12-23-cards.md) asks what the cards get next.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.

@@ -3,7 +3,46 @@
 'use strict';
 
 const WAITING = 'waiting for your answer';
-const MARKS = ['CONFLICT', 'OVERLAP', 'UNCLEAR'];
+const MARKS = ['CONFLICT', 'OVERLAP', 'UNCLEAR', 'PLAN', 'MEMORY'];
+
+/**
+ * A card is one thing put to the owner. Its mark names its variant: what it
+ * is in plain words, and the choices it offers when the page lists none.
+ */
+const VARIANTS = {
+  CONFLICT: { variant: 'choice', label: 'Two things disagree', options: [] },
+  OVERLAP: { variant: 'choice', label: 'Two things do the same job', options: [] },
+  UNCLEAR: { variant: 'choice', label: 'Nothing says which', options: [] },
+  PLAN: {
+    variant: 'plan',
+    label: 'A plan to approve',
+    options: ['Go ahead', 'Change something first', 'Not now'],
+  },
+  MEMORY: {
+    variant: 'memory',
+    label: 'Something to remember',
+    options: ['Keep it', 'Keep it, reworded', 'Do not keep it'],
+  },
+};
+
+/** The text after a bold lead such as `**Why:**`, or ''. */
+function afterLead(line, lead) {
+  return line.startsWith(lead) ? plain(line.slice(lead.length)) : '';
+}
+
+/** A card's variant, and the variant's own choices where the page gave none. */
+function finishCard(item) {
+  const kind = VARIANTS[item.mark] || { variant: 'choice', label: '', options: [] };
+  item.variant = kind.variant;
+  item.label = kind.label;
+  if (item.options.length === 0) {
+    item.options = kind.options.map((text, index) => ({
+      letter: String.fromCharCode(65 + index),
+      text,
+    }));
+  }
+  return item;
+}
 
 /** Text with its HTML tags and Markdown emphasis removed. */
 function plain(text) {
@@ -49,6 +88,10 @@ function parseQuestionPage(text) {
         line: index,
         files: [],
         options: [],
+        steps: [],
+        summary: '',
+        remember: '',
+        why: '',
         answer: '',
         answerLine: -1,
         waiting: false,
@@ -70,7 +113,13 @@ function parseQuestionPage(text) {
     }
     if (/^- .*\]\(/.test(line)) {
       current.files.push(...fileLinks(line));
+      return;
     }
+    const step = /^\d+\.\s+(.*)$/.exec(line);
+    if (step) current.steps.push(plain(step[1]));
+    current.summary = current.summary || afterLead(line, '**In plain words.**');
+    current.remember = current.remember || afterLead(line, '**Remember:**');
+    current.why = current.why || afterLead(line, '**Why:**');
   });
   // A page with one question and no numbered heading: the whole page is it.
   if (items.length === 0) {
@@ -88,12 +137,17 @@ function parseQuestionPage(text) {
           .map((line) => /^- \*\*([A-Z])\.\s+(.*)$/.exec(line))
           .filter(Boolean)
           .map((option) => ({ letter: option[1], text: plain(option[2]) })),
+        steps: [],
+        summary: '',
+        remember: '',
+        why: '',
         answer,
         answerLine,
         waiting: answer.includes(WAITING),
       });
     }
   }
+  items.forEach(finishCard);
   return { title, items };
 }
 
@@ -277,6 +331,7 @@ module.exports = {
   boundaryStates,
   WAITING,
   MARKS,
+  VARIANTS,
   plain,
   fileLinks,
   parseQuestionPage,

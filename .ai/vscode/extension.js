@@ -8,7 +8,13 @@ const path = require('node:path');
 const model = require('./model.js');
 const present = require('./present.js');
 
-const COLOURS = { CONFLICT: 'charts.red', OVERLAP: 'charts.orange', UNCLEAR: 'charts.blue' };
+const COLOURS = {
+  CONFLICT: 'charts.red',
+  OVERLAP: 'charts.orange',
+  UNCLEAR: 'charts.blue',
+  PLAN: 'charts.purple',
+  MEMORY: 'charts.yellow',
+};
 
 function root() {
   const folder = (vscode.workspace.workspaceFolders || []).find((candidate) =>

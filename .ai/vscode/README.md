@@ -16,6 +16,18 @@ The editor lists it as **RRFlow**, with the identifier `rrflow.rrflow` (owner, 2
 
 An answer is written into the question page itself, on its "Your answer" line and in its table, with the day and whether it was a choice or typed. Nothing else in the page changes. An item already answered is changed by hand.
 
+## Cards
+
+Anything put to you is a card. One frame, three variants (owner, 2026-12-23: "cards that are variants"). A page asks for one with a heading `## <n>. <MARK> <title>` and a line `**Your answer:**`.
+
+| Mark | The card | What the page writes for it | Choices when the page lists none |
+|---|---|---|---|
+| `CONFLICT`, `OVERLAP`, `UNCLEAR` | a choice | `- **A. …**` options | none |
+| `PLAN` | a plan to approve | numbered steps `1. …` | Go ahead; Change something first; Not now |
+| `MEMORY` | something to remember | `**Remember:** …` and `**Why:** …` | Keep it; Keep it, reworded; Do not keep it |
+
+Every variant may also carry `**In plain words.** …` and a list of files. A new variant is one entry in `VARIANTS` (`model.js`) and one in `BODIES` (`present.js`). A memory card records your decision; the session that asked saves the memory.
+
 ## Presenting a page
 
 A plan or a question page is put in front of you in a window of its own, separate from the editor (owner, 2026-12-23: "separate clear popup windows"). The setting **RRFlow: Present: Where** puts it beside what you have open instead. A question page gets a bar at the top with one card for each waiting question: its colour, its files, and a button for each option, plus "Type my own answer". A click writes the answer into the page.

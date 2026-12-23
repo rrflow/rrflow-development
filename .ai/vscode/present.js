@@ -5,7 +5,13 @@
 
 const model = require('./model.js');
 
-const COLOURS = { CONFLICT: '#d1242f', OVERLAP: '#bc4c00', UNCLEAR: '#0969da' };
+const COLOURS = {
+  CONFLICT: '#d1242f',
+  OVERLAP: '#bc4c00',
+  UNCLEAR: '#0969da',
+  PLAN: '#8250df',
+  MEMORY: '#9a6700',
+};
 
 function escape(text) {
   return String(text)
@@ -26,33 +32,49 @@ function kindOf(relative) {
   return 'page';
 }
 
-/** The waiting questions of a page, as the bar above it. */
+/** What only one variant of card shows, between its title and its choices. */
+const BODIES = {
+  choice: () => '',
+  plan: (item) =>
+    item.steps.length
+      ? `<ol class="steps">${item.steps.map((step) => `<li>${escape(step)}</li>`).join('')}</ol>`
+      : '',
+  memory: (item) =>
+    `${item.remember ? `<blockquote class="remember">${escape(item.remember)}</blockquote>` : ''}${
+      item.why ? `<p class="why"><b>Why:</b> ${escape(item.why)}</p>` : ''
+    }`,
+};
+
+/** One card: the same frame for every variant, with the variant's own body. */
+function card(item) {
+  const colour = COLOURS[item.mark] || '#57606a';
+  const options = item.options
+    .map(
+      (option, index) =>
+        `<button${index === 0 && item.variant !== 'choice' ? ' class="first"' : ''} data-item="${item.number}" data-answer="${escape(`${option.letter}. ${option.text}`)}" title="${escape(option.text)}"><b>${escape(option.letter)}</b> ${escape(option.text)}</button>`,
+    )
+    .join('');
+  const files = item.files
+    .map(
+      (file) =>
+        `<a href="#" data-open="${escape(file.target)}" title="${escape(file.target)}">${escape(file.label)}</a>`,
+    )
+    .join(' · ');
+  return `<section class="card ${escape(item.variant)}" style="border-left-color:${colour}">
+<p class="kind" style="color:${colour}">${escape(item.label || item.mark)}</p>
+<h3>${item.number}. ${escape(item.title)}</h3>
+${item.summary ? `<p class="summary">${escape(item.summary)}</p>` : ''}
+${(BODIES[item.variant] || BODIES.choice)(item)}
+${files ? `<p class="files">${files}</p>` : ''}
+<div class="options">${options}<button class="own" data-item="${item.number}" data-own="1">Say it in my own words…</button></div>
+</section>`;
+}
+
+/** The waiting cards of a page, as the bar above it. */
 function answerBar(page) {
   const waiting = page.items.filter((item) => item.waiting);
   if (waiting.length === 0) return '';
-  const cards = waiting
-    .map((item) => {
-      const colour = COLOURS[item.mark] || '#57606a';
-      const options = item.options
-        .map(
-          (option) =>
-            `<button data-item="${item.number}" data-answer="${escape(`${option.letter}. ${option.text}`)}" title="${escape(option.text)}"><b>${escape(option.letter)}</b> ${escape(option.text)}</button>`,
-        )
-        .join('');
-      const files = item.files
-        .map(
-          (file) =>
-            `<a href="#" data-open="${escape(file.target)}" title="${escape(file.target)}">${escape(file.label)}</a>`,
-        )
-        .join(' · ');
-      return `<section class="card" style="border-left-color:${colour}">
-<h3><span class="mark" style="color:${colour}">${escape(item.mark)}</span> ${item.number}. ${escape(item.title)}</h3>
-${files ? `<p class="files">${files}</p>` : ''}
-<div class="options">${options}<button class="own" data-item="${item.number}" data-own="1">Type my own answer…</button></div>
-</section>`;
-    })
-    .join('\n');
-  return `<header class="bar"><h2>${waiting.length} waiting for your answer</h2>${cards}</header>`;
+  return `<header class="bar"><h2>${waiting.length} waiting for your answer</h2>${waiting.map(card).join('\n')}</header>`;
 }
 
 /**
@@ -61,7 +83,8 @@ ${files ? `<p class="files">${files}</p>` : ''}
  */
 function pageHtml({ relative, text, body, nonce, cspSource }) {
   const kind = kindOf(relative);
-  const page = kind === 'questions' ? model.parseQuestionPage(text) : { items: [] };
+  // A card may sit on any page: a plan can carry its own approval.
+  const page = model.parseQuestionPage(text);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -76,12 +99,17 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); 
 .bar h2 { font-size: 14px; margin: 0 0 8px; }
 .card { border-left: 4px solid; padding: 6px 12px; margin: 8px 0; background: var(--vscode-editorWidget-background); }
 .card h3 { font-size: 13px; margin: 0 0 4px; }
-.mark { font-weight: 700; letter-spacing: .04em; }
+.kind { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; margin: 0; }
+.summary { margin: 0 0 6px; }
+.steps { margin: 0 0 6px; padding-left: 22px; }
+.remember { margin: 0 0 6px; padding: 4px 10px; border-left: 3px solid var(--vscode-textBlockQuote-border); background: var(--vscode-textBlockQuote-background); }
+.why { font-size: 12px; margin: 0 0 6px; }
+button.first { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
 .files { font-size: 12px; margin: 0 0 6px; }
 .options { display: flex; flex-direction: column; gap: 4px; }
 button { text-align: left; color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); border: 0; padding: 5px 10px; cursor: pointer; font: inherit; border-radius: 2px; }
 button:hover { background: var(--vscode-button-secondaryHoverBackground); }
-button.own { color: var(--vscode-button-foreground); background: var(--vscode-button-background); align-self: flex-start; }
+button.own { background: transparent; color: var(--vscode-textLink-foreground); align-self: flex-start; }
 table { border-collapse: collapse; } td, th { border: 1px solid var(--vscode-panel-border); padding: 4px 8px; vertical-align: top; }
 code { font-family: var(--vscode-editor-font-family); }
 </style>
@@ -119,4 +147,4 @@ function waitingCount(texts) {
   );
 }
 
-module.exports = { kindOf, answerBar, pageHtml, waitingCount };
+module.exports = { kindOf, card, answerBar, pageHtml, waitingCount };
