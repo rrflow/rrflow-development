@@ -29,11 +29,24 @@ A plan or a question page is put in front of you in a window of its own, separat
 | A notice | when a page gains a question that was not there before |
 | A session, from the command line | `code --open-url "vscode://rrflow.rrflow/present?path=.ai/plans/agents-md.md"`. Only a `.md` page under `.ai/` is accepted |
 
+## Pointing at a section of the editor
+
+A session can bring one section of the editor, or one line of one file of the project, in front of you with a sentence saying why:
+
+```
+code --open-url "vscode://rrflow.rrflow/point?place=changes&say=Two%20files%20changed"
+code --open-url "vscode://rrflow.rrflow/point?file=.ai/docs/pattern.toml&line=4&say=The%20three%20required%20files"
+```
+
+The sections are a fixed list in `model.js`: `files`, `search`, `changes`, `run`, `extensions`, `terminal`, `problems`, `settings`, `commands`, `rrflow`. Anything else is refused, and so is a file outside the project. By hand: **RRFlow: Show me a section of the editor…**.
+
+This is not the editor's own spotlight (the window dimming and one element lit, as at first start). That effect is inside the editor and an extension cannot draw it; where it gets built is [an open question](../questions/2026-12-23-editor-spotlight.md).
+
 ## Written for a reader who is not technical
 
 Every name on screen is a plain word, an empty view says what it is for, and **RRFlow: start here** (Help, Get Started) explains the panel in four steps. Two settings, under **RRFlow** in the editor's Settings: where a page opens, and whether a new question raises a notice.
 
-What the editor offers an extension, and what this one uses: the side panel and its views, welcome text in a view, the palette, key bindings, settings, the start-here guide, the status bar, notices, a quick search box, a page in its own window, and a link that opens a page. Not used yet: a badge with a count on the panel's icon, comment threads on a file, and the editor's sign-in for roles.
+What the editor offers an extension, and what this one uses: the side panel and its views, welcome text in a view, the palette, key bindings, settings, the start-here guide, the status bar, notices, a quick search box, a page in its own window, and a link that opens a page or points at a section. Not used yet: a badge with a count on the panel's icon, comment threads on a file, and the editor's sign-in for roles.
 
 ## Run it
 
