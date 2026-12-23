@@ -21,6 +21,7 @@ When a plan or a question page is ready for the owner, put it in front of them; 
 
 ```
 code --open-url "vscode://rrflow.rrflow/present?path=.ai/questions/<page>.md"
+code --open-url "vscode://rrflow.rrflow/point?place=<section>&say=<one sentence>"
 ```
 
 Without it, open the file in the editor and say that its preview shows the colours.

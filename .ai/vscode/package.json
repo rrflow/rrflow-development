@@ -86,9 +86,13 @@
         "title": "RRFlow: Show what is waiting for my answer"
       },
       {
-        "command": "rrflowAi.spotlight",
+        "command": "rrflowAi.find",
         "title": "RRFlow: Find anything\u2026",
         "icon": "$(search)"
+      },
+      {
+        "command": "rrflowAi.point",
+        "title": "RRFlow: Show me a section of the editor\u2026"
       }
     ],
     "menus": {
@@ -99,7 +103,7 @@
           "group": "navigation"
         },
         {
-          "command": "rrflowAi.spotlight",
+          "command": "rrflowAi.find",
           "when": "view =~ /^rrflowAi\\./",
           "group": "navigation"
         }
@@ -124,7 +128,7 @@
     },
     "keybindings": [
       {
-        "command": "rrflowAi.spotlight",
+        "command": "rrflowAi.find",
         "key": "ctrl+alt+r",
         "mac": "cmd+alt+r"
       },
@@ -160,7 +164,7 @@
     "viewsWelcome": [
       {
         "view": "rrflowAi.questions",
-        "contents": "Nothing is waiting for your answer.\n[Find anything](command:rrflowAi.spotlight)"
+        "contents": "Nothing is waiting for your answer.\n[Find anything](command:rrflowAi.find)"
       },
       {
         "view": "rrflowAi.agents",
@@ -184,7 +188,7 @@
           {
             "id": "find",
             "title": "Find anything",
-            "description": "One search box for every question, plan, part of RRFlow, decision and record of work.\n[Find anything](command:rrflowAi.spotlight)",
+            "description": "One search box for every question, plan, part of RRFlow, decision and record of work.\n[Find anything](command:rrflowAi.find)",
             "media": {
               "markdown": "walkthrough/find.md"
             }

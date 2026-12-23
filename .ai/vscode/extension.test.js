@@ -283,7 +283,7 @@ test('a page opens in a window of its own unless the owner chose beside, and any
   load(vscode).activate({ subscriptions: [] });
 
   // The search lists what waits first, under its own heading, then the rest.
-  await commands['rrflowAi.spotlight']();
+  await commands['rrflowAi.find']();
   const listed = state.picks.at(-1);
   assert.equal(listed[0].label, 'Waiting for your answer');
   assert.match(listed[1].label, /A phrase/);
@@ -296,5 +296,27 @@ test('a page opens in a window of its own unless the owner chose beside, and any
   await commands['rrflowAi.waiting']();
   assert.equal(panels.length, 2);
   assert.equal(moved(), 1, 'beside, when the owner chose so');
+  fs.rmSync(base, { recursive: true, force: true });
+});
+
+test('a session points the owner at a listed section or a file of the project, and at nothing else', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'rrflow-ai-'));
+  fs.mkdirSync(path.join(base, '.ai'), { recursive: true });
+  fs.writeFileSync(path.join(base, '.ai', 'README.md'), '# .ai\n');
+  const { vscode, state, shown } = standIn(base);
+  load(vscode).activate({ subscriptions: [] });
+
+  assert.equal(await state.uri.handleUri({ path: '/point', query: 'place=changes&say=Two%20files%0Achanged' }), true);
+  assert.ok(state.ran.includes('workbench.view.scm'));
+  assert.equal(shown.at(-1), 'RRFlow, Changes (source control): Two files changed');
+
+  const before = state.ran.length;
+  assert.equal(await state.uri.handleUri({ path: '/point', query: 'place=workbench.action.closeWindow' }), false);
+  assert.equal(await state.uri.handleUri({ path: '/point', query: 'place=constructor' }), false);
+  assert.equal(state.ran.length, before, 'nothing ran for a section that is not listed');
+  assert.match(shown.at(-1), /^warning: .*not a section/);
+
+  assert.equal(await state.uri.handleUri({ path: '/point', query: 'file=.ai/README.md&line=1&say=here' }), true);
+  assert.equal(await state.uri.handleUri({ path: '/point', query: 'file=../outside.txt' }), false);
   fs.rmSync(base, { recursive: true, force: true });
 });

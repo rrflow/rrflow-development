@@ -470,7 +470,7 @@ async function pickPage(base) {
  * One search over everything in `.ai/`, in plain words, with what waits for
  * the owner first.
  */
-async function spotlight(base, refresh) {
+async function findAnything(base, refresh) {
   const separator = (label) => ({ label, kind: vscode.QuickPickItemKind.Separator });
   const entries = [];
   const waiting = [];
@@ -536,6 +536,38 @@ async function spotlight(base, refresh) {
   if (picked && picked.file) await presentPage(picked.file, base, refresh);
 }
 
+/**
+ * Bring one section of the editor, or one line of one file, in front of the
+ * owner, with a sentence saying why. The section is one of a fixed list.
+ */
+async function pointAt(base, request) {
+  const say = model.pointText(request.say);
+  if (request.file) {
+    const file = path.resolve(base, request.file);
+    if (!file.startsWith(base + path.sep) || !fs.existsSync(file)) {
+      vscode.window.showWarningMessage('RRFlow: only a file of this project can be pointed at.');
+      return false;
+    }
+    const line = Math.max(1, Number.parseInt(request.line, 10) || 1) - 1;
+    const options = vscode.Range ? { selection: new vscode.Range(line, 0, line, 0) } : undefined;
+    await vscode.window.showTextDocument(vscode.Uri.file(file), options);
+    if (say) vscode.window.showInformationMessage(`RRFlow: ${say}`);
+    return true;
+  }
+  const place = Object.hasOwn(model.EDITOR_PLACES, request.place || '')
+    ? model.EDITOR_PLACES[request.place]
+    : undefined;
+  if (!place) {
+    vscode.window.showWarningMessage(
+      `RRFlow: "${model.pointText(request.place)}" is not a section that can be pointed at.`,
+    );
+    return false;
+  }
+  await vscode.commands.executeCommand(place.command);
+  vscode.window.showInformationMessage(`RRFlow, ${place.label}: ${say || 'look here.'}`);
+  return true;
+}
+
 function activate(context) {
   const base = root();
   if (!base) return;
@@ -595,7 +627,14 @@ function activate(context) {
         typeof target === 'string' ? target : target && target.page ? target.page : await pickPage(base);
       if (file) await presentPage(path.resolve(base, file), base, refresh);
     }),
-    vscode.commands.registerCommand('rrflowAi.spotlight', () => spotlight(base, refresh)),
+    vscode.commands.registerCommand('rrflowAi.point', async () => {
+      const picked = await vscode.window.showQuickPick(
+        Object.entries(model.EDITOR_PLACES).map(([place, entry]) => ({ label: entry.label, place })),
+        { title: 'RRFlow: show me a section of the editor' },
+      );
+      if (picked) await pointAt(base, { place: picked.place });
+    }),
+    vscode.commands.registerCommand('rrflowAi.find', () => findAnything(base, refresh)),
     vscode.commands.registerCommand('rrflowAi.waiting', async () => {
       const first = markdownFiles(path.join(base, '.ai', 'questions'))
         .reverse()
@@ -612,6 +651,14 @@ function activate(context) {
         const query = new URLSearchParams(uri.query);
         const relative = query.get('path');
         if (uri.path === '/waiting') return vscode.commands.executeCommand('rrflowAi.waiting');
+        if (uri.path === '/point') {
+          return pointAt(base, {
+            place: query.get('place'),
+            file: query.get('file'),
+            line: query.get('line'),
+            say: query.get('say'),
+          });
+        }
         if (uri.path !== '/present' || !relative) return undefined;
         const file = path.resolve(base, relative);
         // Only a page of this repository's `.ai/` is presented.

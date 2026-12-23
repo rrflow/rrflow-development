@@ -25,10 +25,12 @@ Moved: `turso-capability-inventory.md` and `project-data-separation-architecture
 
 Later the same day, at the owner's word: the extension was installed and named RRFlow (`rrflow.rrflow`, engine 660, merged); then tailored to a reader who is not technical: plain view names, a start-here guide, one search box, pages in a window of their own, two settings (`.ai/vscode/package.json`, `.ai/vscode/extension.js`, `.ai/vscode/walkthrough/`).
 
+The owner then corrected two words I had read wrongly: the "spotlight" is the editor's own focus effect at first start, to be extended so the editor's functions are easy for AI. Built: a session can point the owner at a listed section or a line (`.ai/vscode/model.js`, `.ai/vscode/extension.js`). The real effect cannot be drawn by an extension; `.ai/questions/2026-12-23-editor-spotlight.md` asks where it is built.
+
 ## Proven
 
 - `check_documentation.py` reads the boundary folders: 1,542 records checked. With `status.md` taken away it failed ("required by the pattern and missing"); with an undeclared folder added it failed ("not in the pattern; declare it"); with both put right it passed.
-- The extension: `node --test model.test.js present.test.js extension.test.js`, 16 passed, two of them on this repository's own pattern and folders.
+- The extension: `node --test model.test.js present.test.js extension.test.js`, 17 passed, two of them on this repository's own pattern and folders.
 
 ## Not proven
 

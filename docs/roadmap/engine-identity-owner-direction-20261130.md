@@ -1241,10 +1241,27 @@ What was done, in [`.ai/vscode/`](../../.ai/vscode/README.md):
 | "list it as rrflow" | named **RRFlow**, identifier `rrflow.rrflow` |
 | "the non technical user" | the views are named in plain words (Questions for you, What was done, The parts of RRFlow, Helpers, Decisions made); a "RRFlow: start here" guide of four steps; an empty view says what it is for |
 | "separate clear popup windows" | a plan or a question page opens in a window of its own; a setting puts it beside the editor instead |
-| "spotlight" | read as one search box over everything: **RRFlow: Find anything** (Ctrl+Alt+R), what waits for the owner listed first |
-| "contributor" | read as the editor's own places an extension can add to; in use now: the side panel, its views and their welcome text, the palette, key bindings, settings, the start-here guide, the status bar, notices, the link that opens a page |
+| "spotlight" and "contributor" | **read wrongly at first**, as a search box and as the places an extension can add to. The owner corrected both; see below. The search box stays, named **RRFlow: Find anything** (Ctrl+Alt+R), and is not what the owner meant |
 
-Two readings above are mine, not the owner's: "spotlight" and "contributor". The owner's editor fork was searched in its documents and its first-party extensions for either word used as a name, and nothing was found; the rest of that fork was not read. The owner has not confirmed either reading. Whether the two example folders are the pattern is asked as question 5 of [the question page](../../.ai/questions/2026-12-23-boundary-pattern.md).
+Whether the two example folders are the pattern is asked as question 5 of [the question page](../../.ai/questions/2026-12-23-boundary-pattern.md).
+
+### The same day: the spotlight is the editor's own focus effect, to be extended so the editor's functions are easy for AI
+
+The owner, correcting the two readings above:
+
+> wrong the internal UI effects like when you first start vscode it had focus effects for sections of VSCODE we want to extend and build off that to have vscode funationality exposed and made available easily for AI
+
+Read in the editor installed on the owner's machine (version 1.151.0, its built program text, which is minified, so names of its inner parts are not readable):
+
+| What | What was found |
+|---|---|
+| The focus effect | the editor's own onboarding: a "spotlight" that dims the window and highlights one element, with a title, a description and a placement. Its settings are `onboarding.spotlight.backdrop` and `onboarding.spotlight.closeButton` |
+| Where it lives | inside the editor, as parts the editor registers for itself (`workbench.contrib.onboarding`, `workbench.contrib.chatInputSpotlightTour`, `workbench.contrib.agentPickerSpotlight`). This is the likely meaning of "contributor"; **the owner has not confirmed that word** |
+| Whether an extension can show one | **no way was found.** The list of things an extension may add (55 kinds read) has none for onboarding or a spotlight. The command `workbench.action.onboarding.tryFeature` starts only a tour the editor already holds, by its name |
+| The owner's own editor fork | its source has no spotlight; it was searched under `src` and `extensions` |
+| What an extension can add for AI | tools an AI in the editor can call (`languageModelTools`), tool servers (`mcpServerDefinitionProviders`), and a link that an AI outside the editor can call |
+
+Built the same day, as the part that needs no decision: a session can **point the owner at a section of the editor** (files, search, changes, run, extensions, terminal, problems, settings, all commands, RRFlow) or at one line of one file of the project, with a sentence saying why. The section comes from a fixed list; a link naming anything else is refused. It brings the section forward and shows the sentence in a notice. **It does not dim the window or draw a highlight: that is the editor's own effect and is not reachable from an extension.** Where the real effect is built is asked on [a question page](../../.ai/questions/2026-12-23-editor-spotlight.md).
 
 ## Records changed with this record
 

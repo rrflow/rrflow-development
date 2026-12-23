@@ -244,7 +244,35 @@ function boundaryStates(pattern, entries) {
     });
 }
 
+/**
+ * The sections of the editor an AI session may point the owner at. A fixed
+ * list: a link from outside can name one of these and nothing else.
+ */
+const EDITOR_PLACES = {
+  files: { label: 'Files', command: 'workbench.view.explorer' },
+  search: { label: 'Search', command: 'workbench.view.search' },
+  changes: { label: 'Changes (source control)', command: 'workbench.view.scm' },
+  run: { label: 'Run and debug', command: 'workbench.view.debug' },
+  extensions: { label: 'Extensions', command: 'workbench.view.extensions' },
+  terminal: { label: 'Terminal', command: 'workbench.action.terminal.focus' },
+  problems: { label: 'Problems', command: 'workbench.actions.view.problems' },
+  settings: { label: 'Settings', command: 'workbench.action.openSettings' },
+  commands: { label: 'All commands', command: 'workbench.action.showCommands' },
+  rrflow: { label: 'RRFlow', command: 'workbench.view.extension.rrflowAi' },
+};
+
+/** What to say beside a place: plain text, one line, at most 300 characters. */
+function pointText(text) {
+  return String(text || '')
+    .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 300);
+}
+
 module.exports = {
+  EDITOR_PLACES,
+  pointText,
   parsePattern,
   boundaryStates,
   WAITING,
