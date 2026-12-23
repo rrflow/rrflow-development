@@ -1,6 +1,8 @@
-# RRFlow: AI work (the internal editor extension)
+# RRFlow (the internal editor extension)
 
 A side panel in the editor that shows the files of [`.ai/`](../README.md) and [`.ai/decisions/`](../decisions/README.md). It is a view of those files and holds no state of its own. Its place and shape are in [the development framework, 1.7](../../docs/architecture/code-structure-and-conventions.md#17-entry-points-at-a-boundary).
+
+The editor lists it as **RRFlow**, with the identifier `rrflow.rrflow` (owner, 2026-12-23: "vscode should list it as rrflow").
 
 ## What it shows
 
@@ -24,7 +26,7 @@ A plan or a question page is put in front of you in a panel of its own, beside w
 | The palette: **RRFlow: Show what is waiting for my answer** | opens the newest page that has a waiting question |
 | The status bar, bottom left | how many questions wait; a click opens them |
 | A notice | when a page gains a question that was not there before |
-| A session, from the command line | `code --open-url "vscode://rrflow-internal.rrflow-ai-work/present?path=.ai/plans/agents-md.md"`. Only a `.md` page under `.ai/` is accepted |
+| A session, from the command line | `code --open-url "vscode://rrflow.rrflow/present?path=.ai/plans/agents-md.md"`. Only a `.md` page under `.ai/` is accepted |
 
 ## Run it
 
@@ -34,7 +36,7 @@ It is not installed for you. Two ways:
 code --extensionDevelopmentPath=.ai/vscode .        # try it in a second window, nothing installed
 ```
 
-or copy this folder into the editor's extensions folder as `rrflow-internal.rrflow-ai-work-0.0.1` and restart the editor.
+or copy this folder into the editor's extensions folder as `rrflow.rrflow-0.0.1` and restart the editor.
 
 ## Its parts
 

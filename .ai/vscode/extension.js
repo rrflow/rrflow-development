@@ -525,7 +525,7 @@ function activate(context) {
       if (first) await presentPage(first, base, refresh);
       else vscode.window.showInformationMessage('RRFlow: no question is waiting for your answer.');
     }),
-    // vscode://rrflow-internal.rrflow-ai-work/present?path=.ai/plans/agents-md.md
+    // vscode://rrflow.rrflow/present?path=.ai/plans/agents-md.md
     // lets a session put a page in front of the owner from the command line.
     vscode.window.registerUriHandler({
       handleUri(uri) {
