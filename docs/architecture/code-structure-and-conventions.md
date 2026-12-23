@@ -191,6 +191,11 @@ AGENTS.md    what an AI working inside reads and runs: the records that govern t
   decisions/    NNNN-<subject>.md, the decision records, and their index. They moved here from
                 docs/ on the owner's order (2026-12-22: "yes move it"); they are checked and
                 indexed as every record of docs/ is, and docs/decisions/ keeps a pointer
+  docs/         <boundary>/, one folder for each code boundary, named as the product names it
+                (rrflowdb, rrflowlsm), holding that boundary's records under fixed names, with
+                warp points to its code and back (owner, 2026-12-23). Its fixed names and how
+                a boundary adds to them are proposed in plans/boundary-docs.md and are not yet
+                the rule: the owner confirms them first
   notes/        <subject>.md: raw notes, the history and reasons behind a rule (owner, 2026-12-22:
                 "extra context properly organized under .ai whether its just raw notes or part of
                 an ADR"). A note decides nothing and may be rough; what it explains links to it
