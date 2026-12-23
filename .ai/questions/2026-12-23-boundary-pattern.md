@@ -4,10 +4,10 @@ These come from your message of 23 December. The proposal they belong to is [the
 
 | # | Mark | In one line | State |
 |---|---|---|---|
-| 1 | <span style="color:#0969da"><b>UNCLEAR</b></span> | What a boundary's folder is called | <span style="color:#8250df"><b>waiting for your answer</b></span> |
-| 2 | <span style="color:#0969da"><b>UNCLEAR</b></span> | The three files every boundary must have | <span style="color:#8250df"><b>waiting for your answer</b></span> |
-| 3 | <span style="color:#d1242f"><b>CONFLICT</b></span> | What rrflowDB is | <span style="color:#8250df"><b>waiting for your answer</b></span> |
-| 4 | <span style="color:#bc4c00"><b>OVERLAP</b></span> | Whether the records that exist move into the new folders | <span style="color:#8250df"><b>waiting for your answer</b></span> |
+| 1 | <span style="color:#0969da"><b>UNCLEAR</b></span> | What a boundary's folder is called | <span style="color:#1a7f37"><b>answered 2026-12-23: A</b></span> (asked as a choice) |
+| 2 | <span style="color:#0969da"><b>UNCLEAR</b></span> | The three files every boundary must have | <span style="color:#1a7f37"><b>answered 2026-12-23: A</b></span> (asked as a choice) |
+| 3 | <span style="color:#d1242f"><b>CONFLICT</b></span> | What rrflowDB is | <span style="color:#1a7f37"><b>answered 2026-12-23: A</b></span> (asked as a choice) |
+| 4 | <span style="color:#bc4c00"><b>OVERLAP</b></span> | Whether the records that exist move into the new folders | <span style="color:#1a7f37"><b>answered 2026-12-23: A</b></span> (asked as a choice) |
 
 ---
 
@@ -27,7 +27,7 @@ These come from your message of 23 December. The proposal they belong to is [the
 
 What I would choose: **A**. It is what you wrote, and it is the name used everywhere else in the records.
 
-**Your answer:** <span style="color:#8250df"><b>waiting for your answer</b></span>
+**Your answer:** <span style="color:#1a7f37"><b>A, the product's name: `.ai/docs/rrflowdb`</b></span> (2026-12-23, asked as a choice).
 
 ---
 
@@ -47,7 +47,7 @@ What I would choose: **A**. It is what you wrote, and it is the name used everyw
 
 What I would choose: **A**. A short `README.md` is what an agent reads first; the plumbing and the status change at different speeds and are read for different reasons.
 
-**Your answer:** <span style="color:#8250df"><b>waiting for your answer</b></span>
+**Your answer:** <span style="color:#1a7f37"><b>A, three files: `README.md`, `boundary.md`, `status.md`</b></span> (2026-12-23, asked as a choice).
 
 ---
 
@@ -75,7 +75,7 @@ So before its folder is written: what is inside the line called rrflowDB?
 
 What I would choose: **A**. It matches your table, and it gives one owner to the things that need more than one store to be right.
 
-**Your answer:** <span style="color:#8250df"><b>waiting for your answer</b></span>
+**Your answer:** <span style="color:#1a7f37"><b>A, rrflowDB is the database as a whole</b></span> (2026-12-23, asked as a choice).
 
 ---
 
@@ -95,4 +95,4 @@ What I would choose: **A**. It matches your table, and it gives one owner to the
 
 What I would choose: **A**, after you have confirmed the pattern on the two example boundaries.
 
-**Your answer:** <span style="color:#8250df"><b>waiting for your answer</b></span>
+**Your answer:** <span style="color:#1a7f37"><b>A, move them in stages</b></span> (2026-12-23, asked as a choice).

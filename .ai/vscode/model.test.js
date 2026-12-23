@@ -147,3 +147,52 @@ test('the files of this repository are read as the extension expects', () => {
     assert.ok(fs.existsSync(path.join(root, '.ai/decisions', decision.file)), decision.file);
   }
 });
+
+test('the pattern file is read, and each boundary is held against it', () => {
+  const pattern = model.parsePattern(
+    [
+      '# a comment',
+      'version = 1',
+      '[fixed]',
+      'required = ["README.md", "boundary.md", "status.md"]',
+      'optional = ["research", "notes"]',
+      '[meaning]',
+      '"README.md" = "what it is"',
+      '[boundaries.alpha]',
+      'code = "rrflow/alpha"',
+      'component = "rrflowAlpha"',
+      'extra = ["benchmarks"]',
+      '[boundaries.beta]',
+      'code = "rrflow/beta"',
+    ].join('\n'),
+  );
+  assert.equal(pattern.version, 1);
+  assert.deepEqual(pattern.fixed.required, ['README.md', 'boundary.md', 'status.md']);
+  assert.equal(pattern.meaning['README.md'], 'what it is');
+  const folders = {
+    alpha: ['README.md', 'boundary.md', 'status.md', 'research', 'benchmarks', 'stray.txt'],
+    beta: ['README.md'],
+  };
+  const [alpha, beta] = model.boundaryStates(pattern, (name) => folders[name]);
+  assert.deepEqual([alpha.component, alpha.code], ['rrflowAlpha', 'rrflow/alpha']);
+  assert.ok(alpha.required.every((item) => item.present));
+  assert.deepEqual([alpha.optional, alpha.extra, alpha.undeclared], [['research'], ['benchmarks'], ['stray.txt']]);
+  assert.deepEqual(
+    beta.required.filter((item) => !item.present).map((item) => item.file),
+    ['boundary.md', 'status.md'],
+  );
+  assert.throws(() => model.parsePattern('not a line'), /cannot read/);
+});
+
+test('the pattern of this repository is read, and its boundaries are whole', () => {
+  const pattern = model.parsePattern(read('.ai/docs/pattern.toml'));
+  const states = model.boundaryStates(pattern, (name) =>
+    fs.readdirSync(path.join(root, '.ai/docs', name)),
+  );
+  assert.ok(states.length >= 2);
+  for (const state of states) {
+    assert.ok(state.required.every((item) => item.present), `${state.name} has its fixed files`);
+    assert.deepEqual(state.undeclared, [], `${state.name} holds nothing undeclared`);
+    assert.ok(fs.existsSync(path.join(root, state.code)), `${state.name}: ${state.code} exists`);
+  }
+});

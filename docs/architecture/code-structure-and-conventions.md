@@ -192,10 +192,11 @@ AGENTS.md    what an AI working inside reads and runs: the records that govern t
                 docs/ on the owner's order (2026-12-22: "yes move it"); they are checked and
                 indexed as every record of docs/ is, and docs/decisions/ keeps a pointer
   docs/         <boundary>/, one folder for each code boundary, named as the product names it
-                (rrflowdb, rrflowlsm), holding that boundary's records under fixed names, with
-                warp points to its code and back (owner, 2026-12-23). Its fixed names and how
-                a boundary adds to them are proposed in plans/boundary-docs.md and are not yet
-                the rule: the owner confirms them first
+                (rrflowdb, rrflowlsm), holding that boundary's records with warp points to its
+                code and back. Every one has README.md, boundary.md and status.md; decisions.md,
+                research/, plans/ and notes/ are fixed names present when needed; anything else
+                is declared in docs/pattern.toml, which the check enforces (owner, 2026-12-23).
+                Two are written as the example; existing records move in stages
   notes/        <subject>.md: raw notes, the history and reasons behind a rule (owner, 2026-12-22:
                 "extra context properly organized under .ai whether its just raw notes or part of
                 an ADR"). A note decides nothing and may be rough; what it explains links to it
@@ -253,7 +254,8 @@ Other products are not sources of this layout or of code (owner, 2026-11-30, [ow
 | `README.md` and `AGENTS.md` at every boundary, within their limits; a crate's generated and current (1.7) | **not enforced**; only the repository root has them, at 519 and 282 lines | **not enforced** |
 | A session's record in `.ai/sessions/` in the pull request of its work (1.7) | **not enforced** | n/a |
 | A conflict, overlap or unclear point is on a page in `.ai/questions/` before work proceeds on a guess (1.7) | **not enforced** | n/a |
-| A specialist agent's file within its limit, with its four parts (1.7) | **not enforced**; none exists | n/a |
+| A boundary's folder under `.ai/docs/` has its three fixed files, names its code, and holds nothing undeclared (1.7) | hard (`check_documentation.py`, from `.ai/docs/pattern.toml`); two boundaries written | n/a |
+| A specialist agent's file within its limit, with its four parts (1.7) | **not enforced** | n/a |
 | The editor extension's modules pass their tests (1.7) | **not enforced**; it does not exist | n/a |
 | The target layout of 1.5 | n/a | **not built**: `components/`, `hooks/`, `providers/`, `screens/`, `shell/`, `spokes/`, `stores/` and `modals/` still stand beside `features/` |
 

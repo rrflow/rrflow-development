@@ -134,6 +134,7 @@ test('every view builds from the files of this repository', () => {
   load(vscode).activate({ subscriptions: [] });
   assert.deepEqual(Object.keys(providers).sort(), [
     'rrflowAi.agents',
+    'rrflowAi.boundaries',
     'rrflowAi.decisions',
     'rrflowAi.questions',
     'rrflowAi.sessions',
@@ -151,6 +152,21 @@ test('every view builds from the files of this repository', () => {
   assert.ok(providers['rrflowAi.sessions'].getChildren(parts.at(-1)).length > 0);
   assert.ok(providers['rrflowAi.decisions'].getChildren().length >= 9);
   assert.ok(providers['rrflowAi.agents'].getChildren().length >= 1);
+  const shown = providers['rrflowAi.boundaries'].getChildren();
+  assert.match(shown[0].label, /pattern/);
+  const database = shown.find((node) => node.label === 'rrflowDB');
+  assert.ok(database, 'rrflowDB is a boundary');
+  const inside = providers['rrflowAi.boundaries'].getChildren(database);
+  assert.deepEqual(
+    inside.slice(0, 3).map((node) => [node.label, node.iconPath.id]),
+    [
+      ['README.md', 'pass-filled'],
+      ['boundary.md', 'pass-filled'],
+      ['status.md', 'pass-filled'],
+    ],
+  );
+  assert.ok(inside.some((node) => node.label === 'research/' && node.children.length === 2));
+  assert.equal(inside.at(-1).label, 'code: rrflow/db/');
 });
 
 test('answering a question by choice writes it into a copy of the page', async () => {

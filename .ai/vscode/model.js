@@ -181,7 +181,72 @@ function parseAgent(text) {
   };
 }
 
+/**
+ * The pattern file: the subset of TOML it uses. Tables `[a]` and `[a.b]`,
+ * and keys whose value is a string, a number or a list of strings.
+ */
+function parsePattern(text) {
+  const pattern = {};
+  let table = pattern;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const header = /^\[([^\]]+)\]$/.exec(line);
+    if (header) {
+      table = pattern;
+      for (const part of header[1].split('.')) {
+        const key = part.trim().replace(/^"|"$/g, '');
+        table[key] = table[key] || {};
+        table = table[key];
+      }
+      continue;
+    }
+    const pair = /^("[^"]+"|[A-Za-z0-9_-]+)\s*=\s*(.+)$/.exec(line);
+    if (!pair) throw new Error(`pattern.toml: cannot read "${line}"`);
+    const key = pair[1].replace(/^"|"$/g, '');
+    const value = pair[2].trim();
+    if (value.startsWith('[')) {
+      table[key] = (value.match(/"[^"]*"/g) || []).map((item) => item.slice(1, -1));
+    } else if (value.startsWith('"')) {
+      table[key] = value.slice(1, value.lastIndexOf('"'));
+    } else {
+      table[key] = Number(value);
+    }
+  }
+  return pattern;
+}
+
+/**
+ * Each declared boundary against the pattern: which fixed files it has, which
+ * it lacks, and what else is in its folder. `entries` gives the names in a
+ * boundary's folder.
+ */
+function boundaryStates(pattern, entries) {
+  const fixed = pattern.fixed || {};
+  const required = fixed.required || [];
+  const optional = fixed.optional || [];
+  return Object.entries(pattern.boundaries || {})
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([name, entry]) => {
+      const present = entries(name);
+      const extra = entry.extra || [];
+      return {
+        name,
+        component: entry.component || name,
+        code: entry.code || '',
+        required: required.map((file) => ({ file, present: present.includes(file) })),
+        optional: optional.filter((file) => present.includes(file)),
+        extra: extra.filter((file) => present.includes(file)),
+        undeclared: present.filter(
+          (file) => ![...required, ...optional, ...extra].includes(file),
+        ),
+      };
+    });
+}
+
 module.exports = {
+  parsePattern,
+  boundaryStates,
   WAITING,
   MARKS,
   plain,

@@ -9,6 +9,7 @@ import json
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -132,13 +133,18 @@ def header_field(source: str, name: str) -> str | None:
 # The decision records are one of the canonical kinds and live under `.ai/`
 # (owner, 2026-12-22); `docs/decisions/` keeps a pointer to them.
 DECISIONS = ROOT / ".ai" / "decisions"
+# One folder of records for each code boundary, to the pattern of its
+# `pattern.toml` (owner, 2026-12-23).
+BOUNDARIES = ROOT / ".ai" / "docs"
+AI_RECORD_ROOTS = (DECISIONS, BOUNDARIES)
 
 
 def canonical_records() -> list[Path]:
     records: list[Path] = []
     for directory in CANONICAL_DIRECTORIES:
         records.extend(sorted((ROOT / "docs" / directory).rglob("*.md")))
-    records.extend(sorted(DECISIONS.rglob("*.md")))
+    for directory in AI_RECORD_ROOTS:
+        records.extend(sorted(directory.rglob("*.md")))
     return records
 
 
@@ -149,6 +155,8 @@ def index_links_record(record: Path) -> bool:
         parent_index = (
             ROOT / "docs" / "README.md"
             if record.parent == DECISIONS
+            else ROOT / ".ai" / "README.md"
+            if record.parent == BOUNDARIES
             else record.parent.parent / "README.md"
         )
         accepted_targets = {record.resolve(), record.parent.resolve()}
@@ -173,6 +181,7 @@ def supporting_documents() -> list[Path]:
         ROOT / "SPEC.md",
         *sorted((ROOT / "docs").rglob("*.md")),
         *sorted(DECISIONS.rglob("*.md")),
+        *sorted(BOUNDARIES.rglob("*.md")),
     ]
 
 
@@ -634,8 +643,63 @@ def knowledge_package_drift_failures(root: Path) -> list[str]:
     return failures
 
 
+def boundary_pattern_failures(root: Path = ROOT) -> list[str]:
+    """Every boundary folder follows `.ai/docs/pattern.toml`, and nothing is undeclared.
+
+    The pattern is opinionated and extended by declaration: a file or folder a
+    boundary has beyond the fixed names is named under that boundary's `extra`.
+    """
+    boundaries = root / ".ai" / "docs"
+    pattern_path = boundaries / "pattern.toml"
+    if not boundaries.is_dir():
+        return []
+    if not pattern_path.is_file():
+        return [".ai/docs/pattern.toml is missing"]
+    try:
+        pattern = tomllib.loads(pattern_path.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError as error:
+        return [f".ai/docs/pattern.toml does not parse: {error}"]
+    fixed = pattern.get("fixed", {})
+    required = list(fixed.get("required", []))
+    optional = list(fixed.get("optional", []))
+    declared = pattern.get("boundaries", {})
+    failures: list[str] = []
+    if not required:
+        failures.append(".ai/docs/pattern.toml names no required file")
+    for name in (*required, *optional):
+        if name not in pattern.get("meaning", {}):
+            failures.append(f".ai/docs/pattern.toml gives no meaning for {name}")
+    folders = sorted(path.name for path in boundaries.iterdir() if path.is_dir())
+    for name in folders:
+        if name not in declared:
+            failures.append(f".ai/docs/{name}/ is not declared in pattern.toml")
+    for name, entry in sorted(declared.items()):
+        folder = boundaries / name
+        if not folder.is_dir():
+            failures.append(f"pattern.toml declares {name}, and .ai/docs/{name}/ does not exist")
+            continue
+        code = entry.get("code")
+        if not code or not (root / code).is_dir():
+            failures.append(f"pattern.toml: boundary {name} names no code folder that exists")
+        allowed = {*required, *optional, *entry.get("extra", [])}
+        for item in required:
+            if not (folder / item).is_file():
+                failures.append(f".ai/docs/{name}/{item} is required by the pattern and missing")
+        for path in sorted(folder.iterdir()):
+            if path.name not in allowed:
+                failures.append(
+                    f".ai/docs/{name}/{path.name} is not in the pattern; "
+                    f"declare it under [boundaries.{name}] extra with what it is"
+                )
+        readme = folder / "README.md"
+        if code and readme.is_file() and f"`{code}/`" not in readme.read_text(encoding="utf-8"):
+            failures.append(f".ai/docs/{name}/README.md does not name its code, `{code}/`")
+    return failures
+
+
 def main() -> int:
     failures: list[str] = []
+    failures.extend(boundary_pattern_failures())
     readme = README.read_text(encoding="utf-8")
     ownership_contract = (
         "This README is the bootstrap product entry point and knowledge map. It owns\n"

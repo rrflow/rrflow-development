@@ -32,7 +32,7 @@ The scope was already written as a contract, [the PostgreSQL core profile](../..
 
 ## What was learned from Turso
 
-From [the research record](../../docs/research/turso-capability-inventory.md): Turso put a PostgreSQL front end, announced as "a foundation, not a finished product", over the compiler, virtual machine and storage of its SQLite-compatible engine, with the wire protocol, an emulated catalogue, and unsupported syntax refused. That is the shape of points 2 and 3. Its storage, file format and dependencies are not taken.
+From [the research record](../docs/rrflowdb/research/turso-capability-inventory.md): Turso put a PostgreSQL front end, announced as "a foundation, not a finished product", over the compiler, virtual machine and storage of its SQLite-compatible engine, with the wire protocol, an emulated catalogue, and unsupported syntax refused. That is the shape of points 2 and 3. Its storage, file format and dependencies are not taken.
 
 ## Rejected alternatives
 
