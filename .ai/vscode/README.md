@@ -18,13 +18,15 @@ An answer is written into the question page itself, on its "Your answer" line an
 
 ## Cards
 
-Anything put to you is a card. One frame, three variants (owner, 2026-12-23: "cards that are variants"). A page asks for one with a heading `## <n>. <MARK> <title>` and a line `**Your answer:**`.
+Anything put to you is a card. One frame, five variants (owner, 2026-12-23: "cards that are variants"). A page asks for one with a heading `## <n>. <MARK> <title>` and a line `**Your answer:**`.
 
 | Mark | The card | What the page writes for it | Choices when the page lists none |
 |---|---|---|---|
 | `CONFLICT`, `OVERLAP`, `UNCLEAR` | a choice | `- **A. …**` options | none |
 | `PLAN` | a plan to approve | numbered steps `1. …` | Go ahead; Change something first; Not now |
 | `MEMORY` | something to remember | `**Remember:** …` and `**Why:** …` | Keep it; Keep it, reworded; Do not keep it |
+| `SETTING` | a setting you can switch | `**Setting:** `rrflow.<name>`` | the values the setting allows, from `package.json`; a click switches it. A setting that is not this plugin's is never written |
+| (none: made from a record under `.ai/sessions/`) | what was done | nothing; it is read from the record's sections | none; it has copy buttons |
 
 Every variant may also carry `**In plain words.** …` and a list of files. A new variant is one entry in `VARIANTS` (`model.js`) and one in `BODIES` (`present.js`). A memory card records your decision; the session that asked saves the memory.
 
@@ -58,7 +60,11 @@ This is not the editor's own spotlight (the window dimming and one element lit, 
 
 Every name on screen is a plain word, an empty view says what it is for, and **RRFlow: start here** (Help, Get Started) explains the panel in four steps. Two settings, under **RRFlow** in the editor's Settings: where a page opens, and whether a new question raises a notice.
 
-What the editor offers an extension, and what this one uses: the side panel and its views, welcome text in a view, the palette, key bindings, settings, the start-here guide, the status bar, notices, a quick search box, a page in its own window, and a link that opens a page or points at a section. Not used yet: a badge with a count on the panel's icon, comment threads on a file, and the editor's sign-in for roles.
+What the editor offers an extension, and what this one uses: the side panel and its views, welcome text in a view, the palette, key bindings, settings, the start-here guide, the status bar, notices, a quick search box, a page in its own window, and a link that opens a page or points at a section. In use since 2026-12-23: the count on the panel's icon. Not used yet: comment threads on a file, and the editor's sign-in for roles.
+
+## Its tests
+
+`node --test .ai/vscode/model.test.js .ai/vscode/present.test.js .ai/vscode/extension.test.js`, with a stand-in for the editor. The documentation job of the development gate runs them.
 
 ## Run it
 

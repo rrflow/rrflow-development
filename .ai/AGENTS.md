@@ -24,7 +24,7 @@ code --open-url "vscode://rrflow.rrflow/present?path=.ai/questions/<page>.md"
 code --open-url "vscode://rrflow.rrflow/point?place=<section>&say=<one sentence>"
 ```
 
-What is put to the owner is a card: a choice (`CONFLICT`, `OVERLAP`, `UNCLEAR`), a plan to approve (`PLAN`) or something to remember (`MEMORY`). The format of each is in [the extension's README](vscode/README.md#cards).
+What is put to the owner is a card: a choice (`CONFLICT`, `OVERLAP`, `UNCLEAR`), a plan to approve (`PLAN`), something to remember (`MEMORY`) or a setting to switch (`SETTING`). The format of each is in [the extension's README](vscode/README.md#cards).
 
 Without it, open the file in the editor and say that its preview shows the colours.
 

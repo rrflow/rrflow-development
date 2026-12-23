@@ -29,10 +29,12 @@ The owner then corrected two words I had read wrongly: the "spotlight" is the ed
 
 The owner then chose a plugin with "cards that are variants". Built: one card frame with three variants, choice, plan and memory (`.ai/vscode/model.js`, `.ai/vscode/present.js`); first used on `.ai/questions/2026-12-23-cards.md`.
 
+The owner answered the plan card with "get it done". Built: the count on the icon, the "what was done" card, the "setting" card (`.ai/vscode/model.js`, `.ai/vscode/present.js`, `.ai/vscode/extension.js`), and the plugin's tests in the gate's documentation job (`.github/workflows/ci-reusable.yml`).
+
 ## Proven
 
 - `check_documentation.py` reads the boundary folders: 1,542 records checked. With `status.md` taken away it failed ("required by the pattern and missing"); with an undeclared folder added it failed ("not in the pattern; declare it"); with both put right it passed.
-- The extension: `node --test model.test.js present.test.js extension.test.js`, 18 passed, two of them on this repository's own pattern and folders.
+- The extension: `node --test model.test.js present.test.js extension.test.js`, 19 passed, two of them on this repository's own pattern and folders.
 
 ## Not proven
 
@@ -40,6 +42,7 @@ The owner then chose a plugin with "cards that are variants". Built: one card fr
 
 ## Open
 
+- A change to `.ai/vscode/` is a path the gate's lane selector does not know, so it runs every lane and compiles the workspace. Naming `.ai/**` for the documentation lane would be cheaper; not done, because the engine's tracked-file name tests would then not run for such a change.
 - **Step 3 of the plan: the owner looks at the two folders and confirms or changes the pattern.**
 - The other boundaries are not written; about 130 records are still filed by kind under `docs/`.
 - What each folder says is short and new. The longer component pages still stand beside them until they move, so for these two boundaries the same subject is in two places.

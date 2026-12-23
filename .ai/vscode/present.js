@@ -11,6 +11,8 @@ const COLOURS = {
   UNCLEAR: '#0969da',
   PLAN: '#8250df',
   MEMORY: '#9a6700',
+  SETTING: '#1b7c83',
+  DONE: '#1a7f37',
 };
 
 function escape(text) {
@@ -35,6 +37,10 @@ function kindOf(relative) {
 /** What only one variant of card shows, between its title and its choices. */
 const BODIES = {
   choice: () => '',
+  setting: (item) =>
+    item.options.length
+      ? `<p class="why">Switches <code>${escape(item.setting)}</code> for you, in the editor's own settings.</p>`
+      : `<p class="why"><code>${escape(item.setting)}</code> is not a setting of this plugin, so it cannot be switched from here.</p>`,
   plan: (item) =>
     item.steps.length
       ? `<ol class="steps">${item.steps.map((step) => `<li>${escape(step)}</li>`).join('')}</ol>`
@@ -44,6 +50,33 @@ const BODIES = {
       item.why ? `<p class="why"><b>Why:</b> ${escape(item.why)}</p>` : ''
     }`,
 };
+
+/** A short list under a small heading, or nothing. */
+function listOf(heading, entries) {
+  return entries.length
+    ? `<p class="why"><b>${escape(heading)}</b></p><ul class="steps">${entries.map((entry) => `<li>${escape(entry)}</li>`).join('')}</ul>`
+    : '';
+}
+
+/** The card of a record of work: what was shown, what is open, and copying. */
+function doneCardHtml(done) {
+  const colour = COLOURS.DONE;
+  const files = done.files
+    .map((file) => `<a href="#" data-open-repo="${escape(file)}" title="${escape(file)}">${escape(file.split('/').pop())}</a>`)
+    .join(' · ');
+  const copies = done.sections
+    .map((heading) => `<button data-copy-section="${escape(heading)}">Copy: ${escape(heading)}</button>`)
+    .join('');
+  return `<header class="bar"><section class="card done" style="border-left-color:${colour}">
+<p class="kind" style="color:${colour}">${escape(done.label)}</p>
+<h3>${escape(done.title)}</h3>
+${listOf('Shown to work', done.proven)}
+${listOf('Not shown to work', done.notProven)}
+${listOf('Still open', done.open)}
+${files ? `<p class="files"><b>${done.files.length} files that matter:</b> ${files}</p>` : ''}
+<div class="options row"><button class="first" data-copy-files="1">Copy the list of files</button><button data-copy-all="1">Copy everything</button>${copies}</div>
+</section></header>`;
+}
 
 /** One card: the same frame for every variant, with the variant's own body. */
 function card(item) {
@@ -81,10 +114,11 @@ function answerBar(page) {
  * The whole page. `body` is the Markdown already rendered to HTML by the
  * editor; `nonce` is the one value the page's script may carry.
  */
-function pageHtml({ relative, text, body, nonce, cspSource }) {
+function pageHtml({ relative, text, body, nonce, cspSource, settings }) {
   const kind = kindOf(relative);
   // A card may sit on any page: a plan can carry its own approval.
-  const page = model.parseQuestionPage(text);
+  const page = model.parseQuestionPage(text, settings);
+  const done = kind === 'session' ? doneCardHtml(model.doneCard(text)) : '';
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -107,6 +141,7 @@ body { font-family: var(--vscode-font-family); color: var(--vscode-foreground); 
 button.first { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
 .files { font-size: 12px; margin: 0 0 6px; }
 .options { display: flex; flex-direction: column; gap: 4px; }
+.options.row { flex-direction: row; flex-wrap: wrap; }
 button { text-align: left; color: var(--vscode-button-secondaryForeground); background: var(--vscode-button-secondaryBackground); border: 0; padding: 5px 10px; cursor: pointer; font: inherit; border-radius: 2px; }
 button:hover { background: var(--vscode-button-secondaryHoverBackground); }
 button.own { background: transparent; color: var(--vscode-textLink-foreground); align-self: flex-start; }
@@ -116,7 +151,7 @@ code { font-family: var(--vscode-editor-font-family); }
 </head>
 <body>
 <p class="path">${escape(kind)} · <a href="#" data-open-self="1">${escape(relative)}</a> · <a href="#" data-copy-path="1">copy path</a></p>
-${answerBar(page)}
+${done}${answerBar(page)}
 <main>${body}</main>
 <script nonce="${nonce}">
 const editor = acquireVsCodeApi();
@@ -127,6 +162,10 @@ document.addEventListener('click', (event) => {
   if (data.answer) editor.postMessage({ type: 'answer', item: Number(data.item), answer: data.answer });
   else if (data.own) editor.postMessage({ type: 'own', item: Number(data.item) });
   else if (data.open) { event.preventDefault(); editor.postMessage({ type: 'open', target: data.open }); }
+  else if (data.openRepo) { event.preventDefault(); editor.postMessage({ type: 'openRepo', target: data.openRepo }); }
+  else if (data.copyFiles) editor.postMessage({ type: 'copyFiles' });
+  else if (data.copyAll) editor.postMessage({ type: 'copyAll' });
+  else if (data.copySection) editor.postMessage({ type: 'copySection', heading: data.copySection });
   else if (data.openSelf) { event.preventDefault(); editor.postMessage({ type: 'openSelf' }); }
   else if (data.copyPath) { event.preventDefault(); editor.postMessage({ type: 'copyPath' }); }
   else if (target.tagName === 'A' && target.getAttribute('href') && !/^[a-z]+:/i.test(target.getAttribute('href')) && !target.getAttribute('href').startsWith('#')) {
@@ -147,4 +186,4 @@ function waitingCount(texts) {
   );
 }
 
-module.exports = { kindOf, card, answerBar, pageHtml, waitingCount };
+module.exports = { kindOf, card, doneCardHtml, answerBar, pageHtml, waitingCount };

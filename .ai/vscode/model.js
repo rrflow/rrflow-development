@@ -3,7 +3,7 @@
 'use strict';
 
 const WAITING = 'waiting for your answer';
-const MARKS = ['CONFLICT', 'OVERLAP', 'UNCLEAR', 'PLAN', 'MEMORY'];
+const MARKS = ['CONFLICT', 'OVERLAP', 'UNCLEAR', 'PLAN', 'MEMORY', 'SETTING'];
 
 /**
  * A card is one thing put to the owner. Its mark names its variant: what it
@@ -23,7 +23,55 @@ const VARIANTS = {
     label: 'Something to remember',
     options: ['Keep it', 'Keep it, reworded', 'Do not keep it'],
   },
+  // Its choices are the values the setting itself allows.
+  SETTING: { variant: 'setting', label: 'A setting you can switch', options: [] },
+  // Made from a record of work, not written on a page; it asks nothing.
+  DONE: { variant: 'done', label: 'What was done', options: [] },
 };
+
+/**
+ * The choices of a setting, from its declaration in the extension's manifest:
+ * each allowed value with what it means. A setting that is on or off gives
+ * those two.
+ */
+function settingOptions(property) {
+  if (!property) return [];
+  const values =
+    property.type === 'boolean'
+      ? [
+          { value: true, text: 'On' },
+          { value: false, text: 'Off' },
+        ]
+      : (property.enum || []).map((value, index) => ({
+          value,
+          text: (property.enumDescriptions || [])[index] || String(value),
+        }));
+  return values.map((entry, index) => ({ letter: String.fromCharCode(65 + index), ...entry }));
+}
+
+/** The "what was done" card of a record of work. */
+function doneCard(text) {
+  const session = parseSession(text);
+  const short = (heading) => {
+    const section = session.sections.find((candidate) => candidate.heading === heading);
+    if (!section) return [];
+    return section.text
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith('- '))
+      .map((line) => plain(line.slice(2)).replace(/\[([^\]]+)\]\([^)]*\)/g, '$1'));
+  };
+  return {
+    variant: 'done',
+    mark: 'DONE',
+    label: VARIANTS.DONE.label,
+    title: session.title,
+    files: session.files,
+    sections: session.sections.map((section) => section.heading),
+    proven: short('Proven'),
+    notProven: short('Not proven'),
+    open: short('Open'),
+  };
+}
 
 /** The text after a bold lead such as `**Why:**`, or ''. */
 function afterLead(line, lead) {
@@ -31,10 +79,15 @@ function afterLead(line, lead) {
 }
 
 /** A card's variant, and the variant's own choices where the page gave none. */
-function finishCard(item) {
+function finishCard(item, settings) {
   const kind = VARIANTS[item.mark] || { variant: 'choice', label: '', options: [] };
   item.variant = kind.variant;
   item.label = kind.label;
+  if (item.variant === 'setting') {
+    // Only a setting the manifest declares can be switched, to a value it allows.
+    item.options = settingOptions((settings || {})[item.setting]);
+    return item;
+  }
   if (item.options.length === 0) {
     item.options = kind.options.map((text, index) => ({
       letter: String.fromCharCode(65 + index),
@@ -71,7 +124,7 @@ function fileLinks(text) {
  * The items of a question page. An item starts at `## <n>. <mark> <title>`
  * and ends at the next one. Its answer is the line `**Your answer:** ...`.
  */
-function parseQuestionPage(text) {
+function parseQuestionPage(text, settings) {
   const lines = text.split(/\r?\n/);
   const title = plain((lines.find((line) => line.startsWith('# ')) || '').slice(2));
   const items = [];
@@ -92,6 +145,7 @@ function parseQuestionPage(text) {
         summary: '',
         remember: '',
         why: '',
+        setting: '',
         answer: '',
         answerLine: -1,
         waiting: false,
@@ -120,6 +174,7 @@ function parseQuestionPage(text) {
     current.summary = current.summary || afterLead(line, '**In plain words.**');
     current.remember = current.remember || afterLead(line, '**Remember:**');
     current.why = current.why || afterLead(line, '**Why:**');
+    current.setting = current.setting || afterLead(line, '**Setting:**');
   });
   // A page with one question and no numbered heading: the whole page is it.
   if (items.length === 0) {
@@ -141,13 +196,14 @@ function parseQuestionPage(text) {
         summary: '',
         remember: '',
         why: '',
+        setting: '',
         answer,
         answerLine,
         waiting: answer.includes(WAITING),
       });
     }
   }
-  items.forEach(finishCard);
+  items.forEach((item) => finishCard(item, settings));
   return { title, items };
 }
 
@@ -332,6 +388,8 @@ module.exports = {
   WAITING,
   MARKS,
   VARIANTS,
+  settingOptions,
+  doneCard,
   plain,
   fileLinks,
   parseQuestionPage,

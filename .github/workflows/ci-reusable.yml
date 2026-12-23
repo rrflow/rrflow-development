@@ -991,8 +991,13 @@ jobs:
           persist-credentials: false
           submodules: recursive
       - uses: dtolnay/rust-toolchain@d124f86f28ff42855784ff3319f48ac182c248f8 # 1.99.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.22.0
       - name: Enforce documentation authority and local links
         run: python3 scripts/ci/check_documentation.py
+      - name: Test the editor plugin that presents the records under .ai
+        run: node --test .ai/vscode/model.test.js .ai/vscode/present.test.js .ai/vscode/extension.test.js
       - name: Check generated navigation, inventory and capacity projections
         run: |
           set -euo pipefail

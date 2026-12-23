@@ -14,7 +14,11 @@ const COLOURS = {
   UNCLEAR: 'charts.blue',
   PLAN: 'charts.purple',
   MEMORY: 'charts.yellow',
+  SETTING: 'charts.foreground',
 };
+
+/** The settings this plugin declares: the only ones a card may switch. */
+const SETTINGS = require('./package.json').contributes.configuration.properties;
 
 function root() {
   const folder = (vscode.workspace.workspaceFolders || []).find((candidate) =>
@@ -359,6 +363,7 @@ async function render(panel, file, base) {
     body,
     nonce: nonce(),
     cspSource: panel.webview.cspSource,
+    settings: SETTINGS,
   });
 }
 
@@ -402,6 +407,17 @@ async function presentPage(file, base, refresh) {
         }
         if (!words) return;
         try {
+          const item = model
+            .parseQuestionPage(fs.readFileSync(file, 'utf8'), SETTINGS)
+            .items.find((candidate) => candidate.number === message.item);
+          if (item && item.variant === 'setting') {
+            // Only a listed value of a declared setting is written.
+            const option = item.options.find((candidate) => words.startsWith(`${candidate.letter}. `));
+            if (!option) throw new Error('a setting is switched by one of its buttons');
+            await vscode.workspace
+              .getConfiguration()
+              .update(item.setting, option.value, vscode.ConfigurationTarget.Global);
+          }
           const day = new Date().toISOString().slice(0, 10);
           fs.writeFileSync(
             file,
@@ -421,6 +437,26 @@ async function presentPage(file, base, refresh) {
         } else if (fs.statSync(target).isFile()) {
           vscode.window.showTextDocument(vscode.Uri.file(target), { viewColumn: vscode.ViewColumn.One });
         }
+      } else if (message.type === 'openRepo') {
+        const target = path.resolve(base, String(message.target));
+        if (target.startsWith(base + path.sep) && fs.existsSync(target) && fs.statSync(target).isFile()) {
+          vscode.window.showTextDocument(vscode.Uri.file(target), { viewColumn: vscode.ViewColumn.One });
+        }
+      } else if (['copyFiles', 'copyAll', 'copySection'].includes(message.type)) {
+        const text = fs.readFileSync(file, 'utf8');
+        const session = model.parseSession(text);
+        const section = session.sections.find((candidate) => candidate.heading === message.heading);
+        const value =
+          message.type === 'copyFiles'
+            ? session.files.join('\n')
+            : message.type === 'copyAll'
+              ? text
+              : section
+                ? `## ${section.heading}\n\n${section.text}`
+                : '';
+        if (!value) return;
+        await vscode.env.clipboard.writeText(value);
+        vscode.window.showInformationMessage('Copied.');
       } else if (message.type === 'openSelf') {
         vscode.window.showTextDocument(vscode.Uri.file(file), { viewColumn: vscode.ViewColumn.One });
       } else if (message.type === 'copyPath') {
@@ -584,6 +620,7 @@ function activate(context) {
     agents: new Tree(() => agents(base)),
     decisions: new Tree(() => decisions(base)),
   };
+  const views = {};
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
   status.command = 'rrflowAi.waiting';
   let known = waitingNow(base);
@@ -594,6 +631,12 @@ function activate(context) {
       ? 'Questions waiting for your answer. Click to open the first.'
       : 'No question is waiting for your answer.';
     status.show();
+    // The same count sits on the RRFlow icon in the side bar.
+    if (views.questions) {
+      views.questions.badge = count
+        ? { value: count, tooltip: `${count} waiting for your answer` }
+        : undefined;
+    }
     return count;
   };
   showStatus();
@@ -614,8 +657,11 @@ function activate(context) {
     known = count;
   };
   for (const [name, tree] of Object.entries(trees)) {
-    context.subscriptions.push(vscode.window.registerTreeDataProvider(`rrflowAi.${name}`, tree));
+    views[name] = vscode.window.createTreeView(`rrflowAi.${name}`, { treeDataProvider: tree });
+    context.subscriptions.push(views[name]);
   }
+  // The views exist now, so the icon can carry the count.
+  showStatus();
   const watcher = vscode.workspace.createFileSystemWatcher(
     new vscode.RelativePattern(base, '.ai/**/*.{md,toml}'),
   );
