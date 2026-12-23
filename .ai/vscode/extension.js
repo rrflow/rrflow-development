@@ -373,6 +373,15 @@ async function presentPage(file, base, refresh) {
       { enableScripts: true, retainContextWhenHidden: true },
     );
     panels.set(file, panel);
+    // A window of its own, unless the owner chose otherwise in the settings.
+    const where = vscode.workspace.getConfiguration('rrflow').get('present.where', 'window');
+    if (where === 'window') {
+      try {
+        await vscode.commands.executeCommand('workbench.action.moveEditorToNewWindow');
+      } catch (error) {
+        // An editor that cannot open a second window keeps the page beside.
+      }
+    }
     panel.onDidDispose(() => panels.delete(file));
     panel.webview.onDidReceiveMessage(async (message) => {
       if (message.type === 'answer' || message.type === 'own') {
@@ -457,6 +466,76 @@ async function pickPage(base) {
   return picked ? picked.file : undefined;
 }
 
+/**
+ * One search over everything in `.ai/`, in plain words, with what waits for
+ * the owner first.
+ */
+async function spotlight(base, refresh) {
+  const separator = (label) => ({ label, kind: vscode.QuickPickItemKind.Separator });
+  const entries = [];
+  const waiting = [];
+  for (const file of markdownFiles(path.join(base, '.ai', 'questions')).reverse()) {
+    const page = model.parseQuestionPage(fs.readFileSync(file, 'utf8'));
+    for (const item of page.items.filter((candidate) => candidate.waiting)) {
+      waiting.push({
+        label: `$(question) ${item.title}`,
+        description: `${item.mark.toLowerCase()} · waiting for your answer`,
+        detail: page.title,
+        file,
+      });
+    }
+  }
+  if (waiting.length) entries.push(separator('Waiting for your answer'), ...waiting);
+  const groups = [
+    ['plans', 'Plans', '$(checklist)'],
+    ['questions', 'Question pages', '$(comment-discussion)'],
+    ['sessions', 'What was done', '$(history)'],
+    ['decisions', 'Decisions made', '$(law)'],
+    ['agents', 'Helpers', '$(person)'],
+  ];
+  for (const [folder, label, glyph] of groups) {
+    const files = markdownFiles(path.join(base, '.ai', folder)).reverse();
+    if (!files.length) continue;
+    entries.push(separator(label));
+    for (const file of files) {
+      const text = fs.readFileSync(file, 'utf8');
+      const title = model.plain((text.split(/\r?\n/).find((line) => line.startsWith('# ')) || '').slice(2));
+      entries.push({
+        label: `${glyph} ${title || path.basename(file)}`,
+        description: path.relative(base, file).replaceAll('\\', '/'),
+        file,
+      });
+    }
+  }
+  const docs = path.join(base, '.ai', 'docs');
+  if (fs.existsSync(docs)) {
+    const parts = fs
+      .readdirSync(docs)
+      .filter((name) => fs.existsSync(path.join(docs, name, 'README.md')))
+      .sort();
+    if (parts.length) entries.push(separator('The parts of RRFlow'));
+    for (const name of parts) {
+      for (const page of ['README.md', 'boundary.md', 'status.md']) {
+        const file = path.join(docs, name, page);
+        if (!fs.existsSync(file)) continue;
+        const what = { 'README.md': 'what it is', 'boundary.md': 'the plumbing', 'status.md': 'what is built' }[page];
+        entries.push({
+          label: `$(symbol-namespace) ${name}: ${what}`,
+          description: path.relative(base, file).replaceAll('\\', '/'),
+          file,
+        });
+      }
+    }
+  }
+  const picked = await vscode.window.showQuickPick(entries, {
+    title: 'RRFlow: find anything',
+    placeHolder: 'Type a few letters: a question, a plan, a part of RRFlow, a day…',
+    matchOnDescription: true,
+    matchOnDetail: true,
+  });
+  if (picked && picked.file) await presentPage(picked.file, base, refresh);
+}
+
 function activate(context) {
   const base = root();
   if (!base) return;
@@ -484,7 +563,7 @@ function activate(context) {
     Object.values(trees).forEach((tree) => tree.refresh());
     const count = showStatus();
     // A question that was not there before is said once, with a way to it.
-    if (count > known) {
+    if (count > known && vscode.workspace.getConfiguration('rrflow').get('notifyOnNewQuestion', true)) {
       vscode.window
         .showInformationMessage(
           `RRFlow: ${count - known} new question(s) for you (${count} waiting).`,
@@ -516,6 +595,7 @@ function activate(context) {
         typeof target === 'string' ? target : target && target.page ? target.page : await pickPage(base);
       if (file) await presentPage(path.resolve(base, file), base, refresh);
     }),
+    vscode.commands.registerCommand('rrflowAi.spotlight', () => spotlight(base, refresh)),
     vscode.commands.registerCommand('rrflowAi.waiting', async () => {
       const first = markdownFiles(path.join(base, '.ai', 'questions'))
         .reverse()

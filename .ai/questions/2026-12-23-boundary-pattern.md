@@ -8,6 +8,7 @@ These come from your message of 23 December. The proposal they belong to is [the
 | 2 | <span style="color:#0969da"><b>UNCLEAR</b></span> | The three files every boundary must have | <span style="color:#1a7f37"><b>answered 2026-12-23: A</b></span> (asked as a choice) |
 | 3 | <span style="color:#d1242f"><b>CONFLICT</b></span> | What rrflowDB is | <span style="color:#1a7f37"><b>answered 2026-12-23: A</b></span> (asked as a choice) |
 | 4 | <span style="color:#bc4c00"><b>OVERLAP</b></span> | Whether the records that exist move into the new folders | <span style="color:#1a7f37"><b>answered 2026-12-23: A</b></span> (asked as a choice) |
+| 5 | <span style="color:#0969da"><b>UNCLEAR</b></span> | Whether the two example folders are the pattern | <span style="color:#8250df"><b>waiting for your answer</b></span> |
 
 ---
 
@@ -96,3 +97,25 @@ What I would choose: **A**. It matches your table, and it gives one owner to the
 What I would choose: **A**, after you have confirmed the pattern on the two example boundaries.
 
 **Your answer:** <span style="color:#1a7f37"><b>A, move them in stages</b></span> (2026-12-23, asked as a choice).
+
+---
+
+## 5. <span style="color:#0969da"><b>UNCLEAR</b></span> Whether the two example folders are the pattern
+
+**In plain words.** Two parts of RRFlow now have a folder written the way you chose: three files each, with links to the code. Before the other parts are written the same way, you look at these two and say whether this is what you want. Nothing else is written until you answer.
+
+**The files**
+
+- [rrflowDB: what it is](../docs/rrflowdb/README.md), [its plumbing](../docs/rrflowdb/boundary.md), [what is built](../docs/rrflowdb/status.md)
+- [rrflowLSM: what it is](../docs/rrflowlsm/README.md), [its plumbing](../docs/rrflowlsm/boundary.md), [what is built](../docs/rrflowlsm/status.md)
+- [The pattern itself](../docs/pattern.toml)
+
+**The options**
+
+- **A. Yes, this is the pattern.** Write the other parts the same way, one at a time.
+- **B. Nearly. Keep the three files, but change what goes in them.** Say what in your own words.
+- **C. No. The files or their names should change.** Say what in your own words.
+
+What I would choose: this one is yours; I have no preference to offer.
+
+**Your answer:** <span style="color:#8250df"><b>waiting for your answer</b></span>
