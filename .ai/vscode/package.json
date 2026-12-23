@@ -1,10 +1,10 @@
 {
-  "name": "rrflow-ai-work",
-  "displayName": "RRFlow: AI work",
+  "name": "rrflow",
+  "displayName": "RRFlow",
   "description": "The questions, sessions, agents and decisions of this repository, from the files of .ai/. Internal to the repository.",
   "version": "0.0.1",
   "private": true,
-  "publisher": "rrflow-internal",
+  "publisher": "rrflow",
   "license": "SEE LICENSE IN ../../LICENSE",
   "type": "commonjs",
   "engines": {
@@ -23,7 +23,7 @@
       "activitybar": [
         {
           "id": "rrflowAi",
-          "title": "RRFlow: AI work",
+          "title": "RRFlow",
           "icon": "icon.svg"
         }
       ]
