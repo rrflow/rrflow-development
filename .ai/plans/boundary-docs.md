@@ -1,6 +1,6 @@
 # Plan: one folder of records for each boundary, under `.ai/docs/`
 
-**State:** a proposal. Nothing has moved. The questions it depends on are on [a question page](../questions/2026-12-23-boundary-pattern.md).
+**State:** the four questions are answered (2026-12-23, each with the first option) and step 2 is done: [`rrflowdb`](../docs/rrflowdb/README.md) and [`rrflowlsm`](../docs/rrflowlsm/README.md) are written, the two research records are in `rrflowdb/research/`, the check enforces [`pattern.toml`](../docs/pattern.toml), and the editor has a Boundaries view. **Waiting on step 3: you look at it and confirm or change it.** The questions are on [a question page](../questions/2026-12-23-boundary-pattern.md).
 
 ## What you asked, in one line each
 

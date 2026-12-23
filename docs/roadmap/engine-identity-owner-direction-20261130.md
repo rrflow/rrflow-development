@@ -932,7 +932,7 @@ Read against the repository on 2026-12-21:
 |---|---|
 | Architecture requirements link to clearly named decision records | begun the same day: [ADR-0007](../../.ai/decisions/0007-rrflowdb-postgresql-compatibility.md), [ADR-0008](../../.ai/decisions/0008-project-context-store-and-application-database.md) and [ADR-0009](../../.ai/decisions/0009-agent-branches-and-merge.md). The owner's other architecture statements since 2026-11-30 are still only in this record |
 | rrflowDB has PostgreSQL compatibility, stated clearly | [ADR-0007](../../.ai/decisions/0007-rrflowdb-postgresql-compatibility.md) says it; [the PostgreSQL core profile](../reference/protocol/postgresql.md) owns its scope and Gate H, H-08 its order. Nothing of it is built |
-| Research on what Turso does to give one store SQLite and PostgreSQL features | [the Turso capability reference](../research/turso-capability-inventory.md), read on 2026-12-21 by a delegated reader from Turso's own pages; its last section says what was not verified |
+| Research on what Turso does to give one store SQLite and PostgreSQL features | [the Turso capability reference](../../.ai/docs/rrflowdb/research/turso-capability-inventory.md), read on 2026-12-21 by a delegated reader from Turso's own pages; its last section says what was not verified |
 | Two purposes kept apart: a store for building the project (memories, notes), and a database for serving the project | [ADR-0008](../../.ai/decisions/0008-project-context-store-and-application-database.md) names them the building store and the serving database. The engine still has one store per project that holds both |
 
 And on how conflicts are put to the owner:
@@ -1074,6 +1074,17 @@ Read against the repository on 2026-12-23:
 | The boundary of rrflowDB discussed | its [component page](../reference/components/rrflowdb.md) says the layering is upside down against the owner's table; [ADR-0008](../../.ai/decisions/0008-project-context-store-and-application-database.md) adds two stores and a catalog. What rrflowDB owns after that is asked on a [question page](../../.ai/questions/2026-12-23-boundary-pattern.md) |
 
 The [plan](../../.ai/plans/boundary-docs.md) proposes the pattern; nothing is moved by it.
+
+The four questions were asked as a choice the same day, and the owner answered each with the first option:
+
+| Question | The owner's answer |
+|---|---|
+| What a boundary's folder is called | the product's name: `.ai/docs/rrflowdb`, `.ai/docs/rrflowlsm` |
+| The files every boundary must have | three: `README.md`, `boundary.md`, `status.md` |
+| What rrflowDB is | the database as a whole, as a caller sees it: the system catalog, the commit across kinds of data, backup, restore and archive, branches and their merge, later the PostgreSQL surface; not bytes, keys, time or the query language |
+| Whether existing records move | in stages, after the pattern is confirmed on two example boundaries |
+
+The example is written: [`.ai/docs/rrflowdb/`](../../.ai/docs/rrflowdb/README.md) and [`.ai/docs/rrflowlsm/`](../../.ai/docs/rrflowlsm/README.md), each with its three files and warp points to its code; the two research records of 2026-12-21 in `rrflowdb/research/`; [`pattern.toml`](../../.ai/docs/pattern.toml), which the check enforces and the editor's Boundaries view shows. The owner has not yet looked at it in the editor. The other boundaries are not written, and their records are still where they were.
 
 ## Where SurrealDB and Qdrant still appear
 

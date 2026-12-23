@@ -217,10 +217,11 @@ def _record_paths(root: Path) -> list[Path]:
         return []
     # The decision records are under `.ai/decisions/` (owner, 2026-12-22).
     decisions = root / ".ai" / "decisions"
+    boundaries = root / ".ai" / "docs"
     return sorted(
         (
             path
-            for directory in (docs, decisions)
+            for directory in (docs, decisions, boundaries)
             if directory.is_dir()
             for path in directory.rglob("*.md")
             if path.is_file()

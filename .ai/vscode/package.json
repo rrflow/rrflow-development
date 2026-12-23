@@ -39,6 +39,10 @@
           "name": "Sessions: what was done"
         },
         {
+          "id": "rrflowAi.boundaries",
+          "name": "Boundaries"
+        },
+        {
           "id": "rrflowAi.agents",
           "name": "Specialist agents"
         },

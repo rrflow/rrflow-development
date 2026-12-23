@@ -1,0 +1,33 @@
+# The pattern of a boundary's folder under .ai/docs/<boundary>/.
+# Read by: scripts/ci/check_documentation.py (the check), .ai/vscode (the Boundaries view),
+# and an agent that is given a boundary to work in.
+#
+# Opinionated, not rigid: three files are fixed for every boundary; a few more names are
+# fixed but present only when there is something in them; anything else is allowed once
+# it is declared here, under the boundary that has it, with one line saying what it is.
+# Nobody edits a checker to extend the pattern.
+
+version = 1
+
+[fixed]
+# Every boundary has these. A boundary that lacks one fails the check.
+required = ["README.md", "boundary.md", "status.md"]
+# Fixed names, present only when there is something to put in them.
+optional = ["decisions.md", "research", "plans", "notes"]
+
+[meaning]
+"README.md" = "what it is in two or three lines; warp points to its code, its tests and its neighbours"
+"boundary.md" = "the plumbing: what it owns, what it may use, what comes in, what goes out, its limits"
+"status.md" = "what is built and what is not, each with how it was shown"
+"decisions.md" = "the decision records that bind it, as links"
+"research" = "<subject>-capability-inventory.md, <subject>-architecture-research.md, <subject>-comparison.md"
+"plans" = "<subject>.md, one for each plan in progress"
+"notes" = "<subject>.md, raw notes that decide nothing"
+
+[boundaries.rrflowdb]
+code = "rrflow/db"
+component = "rrflowDB"
+
+[boundaries.rrflowlsm]
+code = "rrflow/lsm"
+component = "rrflowLSM"

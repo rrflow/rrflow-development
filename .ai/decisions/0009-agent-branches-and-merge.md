@@ -42,7 +42,7 @@ Not built: folding into a running project; a worker catching up with the project
 
 ## What was learned from Turso
 
-From [the research record](../../docs/research/turso-capability-inventory.md):
+From [the research record](../docs/rrflowdb/research/turso-capability-inventory.md):
 
 - **Taken as a direction:** a store that costs only storage when idle, and a copy that shares what it has in common with its origin until they diverge; optimistic writers in one store, checked by row at commit.
 - **Not taken:** "last push wins" as the default when two writers meet. Point 4 is the opposite.

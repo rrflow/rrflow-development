@@ -153,6 +153,85 @@ function sessions(base) {
     });
 }
 
+function boundaries(base) {
+  const folder = path.join(base, '.ai', 'docs');
+  const patternFile = path.join(folder, 'pattern.toml');
+  if (!fs.existsSync(patternFile)) {
+    const none = new vscode.TreeItem('No boundary folder is defined yet');
+    none.iconPath = icon('info');
+    return [none];
+  }
+  const pattern = model.parsePattern(fs.readFileSync(patternFile, 'utf8'));
+  const meaning = pattern.meaning || {};
+  const states = model.boundaryStates(pattern, (name) => {
+    const directory = path.join(folder, name);
+    return fs.existsSync(directory) ? fs.readdirSync(directory) : [];
+  });
+  const open = (file) =>
+    file.endsWith('.md')
+      ? { command: 'rrflowAi.present', title: 'Present', arguments: [file] }
+      : { command: 'rrflowAi.openFile', title: 'Open', arguments: [file] };
+  const nodes = states.map((state) => {
+    const directory = path.join(folder, state.name);
+    const children = [];
+    for (const item of state.required) {
+      const file = path.join(directory, item.file);
+      const node = new vscode.TreeItem(item.file);
+      node.description = item.present ? meaning[item.file] : 'required by the pattern, and missing';
+      node.iconPath = item.present ? icon('pass-filled', 'charts.green') : icon('error', 'charts.red');
+      if (item.present) node.command = open(file);
+      children.push(node);
+    }
+    for (const name of [...state.optional, ...state.extra, ...state.undeclared]) {
+      const full = path.join(directory, name);
+      const isFolder = fs.statSync(full).isDirectory();
+      const inside = isFolder ? markdownFiles(full) : [];
+      const node = new vscode.TreeItem(
+        isFolder ? `${name}/` : name,
+        isFolder && inside.length
+          ? vscode.TreeItemCollapsibleState.Collapsed
+          : vscode.TreeItemCollapsibleState.None,
+      );
+      const undeclared = state.undeclared.includes(name);
+      node.description = undeclared ? 'not in the pattern' : meaning[name] || 'declared for this boundary';
+      node.iconPath = undeclared
+        ? icon('warning', 'charts.orange')
+        : icon(isFolder ? 'folder' : 'file');
+      if (isFolder) {
+        node.children = inside.map((file) => {
+          const child = fileNode(file, path.basename(file), undefined);
+          child.command = open(file);
+          return child;
+        });
+      } else {
+        node.command = open(full);
+      }
+      children.push(node);
+    }
+    const codeFolder = path.join(base, state.code);
+    const code = new vscode.TreeItem(`code: ${state.code}/`);
+    code.iconPath = icon('code');
+    code.description = fs.existsSync(codeFolder) ? 'opens its manifest' : 'this folder does not exist';
+    const manifest = path.join(codeFolder, 'Cargo.toml');
+    if (fs.existsSync(manifest)) code.command = open(manifest);
+    children.push(code);
+    const missing = state.required.filter((item) => !item.present).length;
+    const node = group(
+      state.component,
+      children,
+      missing ? `${missing} required file(s) missing` : state.name,
+      false,
+    );
+    node.iconPath = missing ? icon('error', 'charts.red') : icon('symbol-namespace');
+    return node;
+  });
+  const patternNode = new vscode.TreeItem('The pattern (pattern.toml)');
+  patternNode.iconPath = icon('symbol-ruler');
+  patternNode.description = `${(pattern.fixed.required || []).length} required, ${(pattern.fixed.optional || []).length} optional names`;
+  patternNode.command = open(patternFile);
+  return [patternNode, ...nodes];
+}
+
 function agents(base) {
   const files = markdownFiles(path.join(base, '.ai', 'agents'));
   if (files.length === 0) {
@@ -384,6 +463,7 @@ function activate(context) {
   const trees = {
     questions: new Tree(() => questions(base)),
     sessions: new Tree(() => sessions(base)),
+    boundaries: new Tree(() => boundaries(base)),
     agents: new Tree(() => agents(base)),
     decisions: new Tree(() => decisions(base)),
   };
@@ -420,7 +500,7 @@ function activate(context) {
     context.subscriptions.push(vscode.window.registerTreeDataProvider(`rrflowAi.${name}`, tree));
   }
   const watcher = vscode.workspace.createFileSystemWatcher(
-    new vscode.RelativePattern(base, '.ai/**/*.md'),
+    new vscode.RelativePattern(base, '.ai/**/*.{md,toml}'),
   );
   watcher.onDidChange(refresh);
   watcher.onDidCreate(refresh);

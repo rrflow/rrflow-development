@@ -1,0 +1,41 @@
+# 2026-12-23: a folder of records for each boundary
+
+## Asked
+
+- "you need to have this research captured and organized under .ai folder, we then need to discuss the boundary for this rrflowdb?  so we can have the individual folders that are boring and predictable i.e .ai/docs/rrflowdb .ai/docs/rrflowlsm"
+- "default opinionated with the ability to alter and extend taking lessons learned from stacks like next.js and angular as opinionated but went too rigid"
+- "Imagine how effective and token optimized they would be with all of the paths pre-defined and plunmbing established"
+
+## Decided by the owner, each asked as a choice
+
+- A boundary's folder is named as the product names it: `.ai/docs/rrflowdb`.
+- Every boundary has three files: `README.md`, `boundary.md`, `status.md`.
+- rrflowDB is the database as a whole, as a caller sees it.
+- Existing records move in stages, after the pattern is confirmed on two example boundaries.
+
+## Changed
+
+| Pull request | State when written | What | Files that matter |
+|---|---|---|---|
+| engine 657 | merged | The extension presents a page and takes an answer from it | `.ai/vscode/present.js` |
+| engine 658 | merged | The proposal and its four questions | `.ai/plans/boundary-docs.md`, `.ai/questions/2026-12-23-boundary-pattern.md` |
+| this record's pull request | open | The example: two boundary folders, the pattern file, the check, the Boundaries view | `.ai/docs/pattern.toml`, `.ai/docs/README.md`, `.ai/docs/rrflowdb/README.md`, `.ai/docs/rrflowdb/boundary.md`, `.ai/docs/rrflowdb/status.md`, `.ai/docs/rrflowdb/decisions.md`, `.ai/docs/rrflowdb/research/README.md`, `.ai/docs/rrflowlsm/README.md`, `.ai/docs/rrflowlsm/boundary.md`, `.ai/docs/rrflowlsm/status.md`, `scripts/ci/check_documentation.py`, `scripts/knowledge/render_navigation.py`, `.ai/vscode/model.js`, `.ai/vscode/extension.js` |
+
+Moved: `turso-capability-inventory.md` and `project-data-separation-architecture-research.md`, from `docs/research/` to `.ai/docs/rrflowdb/research/`, with 20 links recomputed.
+
+## Proven
+
+- `check_documentation.py` reads the boundary folders: 1,542 records checked. With `status.md` taken away it failed ("required by the pattern and missing"); with an undeclared folder added it failed ("not in the pattern; declare it"); with both put right it passed.
+- The extension: `node --test model.test.js present.test.js extension.test.js`, 15 passed, two of them on this repository's own pattern and folders.
+
+## Not proven
+
+- The Boundaries view has not been run in the editor; the extension is not installed.
+
+## Open
+
+- **Step 3 of the plan: the owner looks at the two folders and confirms or changes the pattern.**
+- The other boundaries are not written; about 130 records are still filed by kind under `docs/`.
+- What each folder says is short and new. The longer component pages still stand beside them until they move, so for these two boundaries the same subject is in two places.
+- rrflowLSM's notes are not yet one decision record; its narrow interface is not built.
+- Still unanswered: "reserve the last few internal"; the earlier product name in quotes; what rrflowMX is. The `AGENTS.md` plan waits for a go.

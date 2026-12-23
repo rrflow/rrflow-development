@@ -8,6 +8,7 @@ A side panel in the editor that shows the files of [`.ai/`](../README.md) and [`
 |---|---|---|
 | Questions for you | `.ai/questions/*.md` | each item with its colour (red conflict, orange overlap, blue unclear, green answered) and its files; answer one by picking an option or typing; copy parts |
 | Sessions: what was done | `.ai/sessions/*.md` | what was asked, what changed, what was proven, what is open, and the files that matter, each opening on a click; copy any section or the list of files |
+| Boundaries | `.ai/docs/pattern.toml` and `.ai/docs/<boundary>/` | each boundary with its three fixed files marked present or missing, what else it holds, anything not in the pattern marked, and its code folder; every item opens on a click |
 | Specialist agents | `.ai/agents/*.md` | open an agent's instructions |
 | Decisions | `.ai/decisions/README.md` | open a decision record, with its state beside it |
 
