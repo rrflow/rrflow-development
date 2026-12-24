@@ -1310,6 +1310,19 @@ The plugin is stored at [`.ai/vscode/`](../../.ai/vscode/README.md). Read agains
 | "feeds the changes back to you on submission" | each save is recorded in `.ai/chats/edits-<day>.md` on the owner's machine with what it was and what it is; **Send my changes to the AI** marks them sent and copies one sentence for the chat. **A session is not notified by itself:** it reads that file at its next turn |
 | "we maximize machine code" | the window computes the length against the framework's limit and looks up every link's target; a link that leads nowhere is struck through |
 
+The second sentence, built the same day:
+
+| The owner's words | What it is now |
+|---|---|
+| "a non technical view of the rrflowDB rrflowLSM examples" | a window for a part declared in `.ai/docs/pattern.toml`; today those two |
+| "see the real code displayed friendly" | folders and files with what each file's own opening comment says it is for; inside a file its parts with a plain word and their own comments; the real numbered lines of a part one click further |
+| "the icon library for internal svg nodes tand folders" | `.ai/vscode/icons.js`: 18 drawings made for this plugin, for folders, kinds of file and kinds of part |
+| "dynamic and fast loading efficient" | the window is sent with the tree only; a file is read when opened and its lines sent when a part is opened. Measured: rrflowDB 29 files in a 20 KB window built in 146 ms; rrflowLSM 127 files, 64 KB, 608 ms; the largest file of each opens in 1 to 2 ms |
+
+The friendly sentences are the code's own comments; where a file has none, none is shown (18 of 29 files in `rrflow/db` and 68 of 127 in `rrflow/lsm` have one). The parts of a file are found by reading lines, not by compiling.
+
+## Records changed with this record
+
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
 
 - Thirty-second change, 2026-12-15: one main engine with projects in namespaces comes before the next subject of the conversion plan. [Server](../reference/protocol/server.md), the [installed lifecycle](../reference/deployment/installed-lifecycle.md) and [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md) say that one project is stopped alone.

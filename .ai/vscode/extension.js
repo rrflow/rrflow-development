@@ -8,6 +8,7 @@ const path = require('node:path');
 const model = require('./model.js');
 const present = require('./present.js');
 const instructions = require('./instructions.js');
+const code = require('./code.js');
 
 const COLOURS = {
   CONFLICT: 'charts.red',
@@ -220,12 +221,13 @@ function boundaries(base) {
       children.push(node);
     }
     const codeFolder = path.join(base, state.code);
-    const code = new vscode.TreeItem(`code: ${state.code}/`);
-    code.iconPath = icon('code');
-    code.description = fs.existsSync(codeFolder) ? 'opens its manifest' : 'this folder does not exist';
-    const manifest = path.join(codeFolder, 'Cargo.toml');
-    if (fs.existsSync(manifest)) code.command = open(manifest);
-    children.push(code);
+    const codeNode = new vscode.TreeItem(`code: ${state.code}/`);
+    codeNode.iconPath = icon('code');
+    codeNode.description = fs.existsSync(codeFolder) ? 'see its real code, in plain words' : 'this folder does not exist';
+    if (fs.existsSync(codeFolder)) {
+      codeNode.command = { command: 'rrflowAi.code', title: 'See the code', arguments: [state.name] };
+    }
+    children.push(codeNode);
     const missing = state.required.filter((item) => !item.present).length;
     const node = group(
       state.component,
@@ -369,6 +371,112 @@ async function render(panel, file, base) {
 }
 
 /** Presents a page of `.ai/` in a panel of its own, beside what is open. */
+const SHOWN = new Set(['.rs', '.toml', '.md', '.json']);
+const SKIPPED = new Set(['target', 'corpus', 'artifacts', 'node_modules']);
+
+/** The files of a boundary's code folder that are shown, with what each says it is for. */
+function codeFiles(folder) {
+  const files = [];
+  const head = Buffer.alloc(4096);
+  const walk = (directory) => {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      if (entry.name.startsWith('.') || files.length >= 3000) continue;
+      const full = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        if (!SKIPPED.has(entry.name)) walk(full);
+      } else if (entry.isFile() && SHOWN.has(path.extname(entry.name))) {
+        // Only the top of a file is read here; the rest waits until it is opened.
+        const handle = fs.openSync(full, 'r');
+        const read = fs.readSync(handle, head, 0, head.length, 0);
+        fs.closeSync(handle);
+        files.push({
+          path: path.relative(folder, full).replaceAll('\\', '/'),
+          bytes: fs.statSync(full).size,
+          says: code.describe(entry.name, head.toString('utf8', 0, read)),
+        });
+      }
+    }
+  };
+  walk(folder);
+  return files;
+}
+
+const codePanels = new Map();
+
+/** The code of one declared boundary, in a window of its own. */
+async function showCode(base, name, refresh) {
+  const patternFile = path.join(base, '.ai', 'docs', 'pattern.toml');
+  const pattern = fs.existsSync(patternFile) ? model.parsePattern(fs.readFileSync(patternFile, 'utf8')) : {};
+  const declared = pattern.boundaries || {};
+  if (!Object.hasOwn(declared, name || '')) {
+    vscode.window.showWarningMessage(`RRFlow: "${model.pointText(name)}" is not a part of RRFlow that has a folder of records yet.`);
+    return undefined;
+  }
+  const boundary = { name, component: declared[name].component || name, code: declared[name].code };
+  const folder = path.resolve(base, boundary.code);
+  if (!folder.startsWith(base + path.sep) || !fs.existsSync(folder)) {
+    vscode.window.showWarningMessage(`RRFlow: the code folder ${boundary.code} does not exist.`);
+    return undefined;
+  }
+  let panel = codePanels.get(name);
+  if (panel) {
+    panel.reveal(undefined, true);
+    return panel;
+  }
+  panel = vscode.window.createWebviewPanel(
+    'rrflowAi.code',
+    `Code: ${boundary.component}`,
+    { viewColumn: vscode.ViewColumn.Beside, preserveFocus: false },
+    { enableScripts: true, retainContextWhenHidden: true },
+  );
+  codePanels.set(name, panel);
+  if (vscode.workspace.getConfiguration('rrflow').get('present.where', 'window') === 'window') {
+    try {
+      await vscode.commands.executeCommand('workbench.action.moveEditorToNewWindow');
+    } catch (error) {
+      // An editor that cannot open a second window keeps the page beside.
+    }
+  }
+  panel.onDidDispose(() => codePanels.delete(name));
+  const files = codeFiles(folder);
+  const known = new Set(files.map((file) => file.path));
+  const meaning = { 'README.md': 'What it is', 'boundary.md': 'Its plumbing', 'status.md': 'What is built' };
+  const records = Object.entries(meaning)
+    .map(([file, label]) => ({ label, path: `.ai/docs/${name}/${file}` }))
+    .filter((record) => fs.existsSync(path.join(base, record.path)));
+  panel.webview.onDidReceiveMessage(async (message) => {
+    if (message.type === 'present') {
+      const record = records.find((candidate) => candidate.path === message.path);
+      if (record) await presentPage(path.join(base, record.path), base, refresh);
+      return;
+    }
+    // Only a file that was listed in this window is read or opened.
+    if (!known.has(message.file)) return;
+    const full = path.join(folder, message.file);
+    if (message.type === 'editor') {
+      const line = Math.max(1, Number(message.line) || 1) - 1;
+      const options = { viewColumn: vscode.ViewColumn.One };
+      if (vscode.Range) options.selection = new vscode.Range(line, 0, line, 0);
+      vscode.window.showTextDocument(vscode.Uri.file(full), options);
+    } else if (message.type === 'file') {
+      panel.webview.postMessage({ id: message.id, html: code.fileHtml(message.file, fs.readFileSync(full, 'utf8')) });
+    } else if (message.type === 'lines') {
+      panel.webview.postMessage({
+        id: message.id,
+        html: code.codeHtml(message.file, fs.readFileSync(full, 'utf8'), Number(message.from), Number(message.to)),
+      });
+    }
+  });
+  panel.webview.html = code.html({
+    boundary,
+    files,
+    records,
+    nonce: nonce(),
+    cspSource: panel.webview.cspSource,
+  });
+  return panel;
+}
+
 /** Whether a file may be read and edited here: a page of this project's instructions. */
 function editable(base, file) {
   const relative = path.relative(base, file).replaceAll('\\', '/');
@@ -810,6 +918,21 @@ function activate(context) {
         typeof target === 'string' ? target : target && target.page ? target.page : await pickPage(base);
       if (file) await presentPage(path.resolve(base, file), base, refresh);
     }),
+    vscode.commands.registerCommand('rrflowAi.code', async (given) => {
+      if (typeof given === 'string') return showCode(base, given, refresh);
+      const patternFile = path.join(base, '.ai', 'docs', 'pattern.toml');
+      if (!fs.existsSync(patternFile)) return undefined;
+      const declared = model.parsePattern(fs.readFileSync(patternFile, 'utf8')).boundaries || {};
+      const picked = await vscode.window.showQuickPick(
+        Object.entries(declared).map(([name, entry]) => ({
+          label: entry.component || name,
+          description: `${entry.code}/`,
+          name,
+        })),
+        { title: 'RRFlow: see the code of which part?' },
+      );
+      return picked ? showCode(base, picked.name, refresh) : undefined;
+    }),
     vscode.commands.registerCommand('rrflowAi.edit', async (given) => {
       if (typeof given === 'string') return editPage(given, base, refresh);
       const pages = [
@@ -851,6 +974,7 @@ function activate(context) {
         const query = new URLSearchParams(uri.query);
         const relative = query.get('path');
         if (uri.path === '/waiting') return vscode.commands.executeCommand('rrflowAi.waiting');
+        if (uri.path === '/code') return showCode(base, query.get('boundary'), refresh);
         if (uri.path === '/edit') {
           return editPage(path.resolve(base, relative || 'AGENTS.md'), base, refresh);
         }

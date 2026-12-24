@@ -75,7 +75,7 @@ Run the ones that read what you changed; the gate runs all of them. What each en
 - `python3 scripts/ci/check_workflow.py`: the workflows keep their policy.
 - `cargo test -p rrd-engine --test workspace_architecture`: names and tracked files. A new file is `git add`ed first.
 - `cargo test -p <crate>`, then the owning suite; `cargo clippy --workspace --exclude rrd-client --all-targets -- -D warnings`.
-- `node --test .ai/vscode/model.test.js .ai/vscode/present.test.js .ai/vscode/instructions.test.js .ai/vscode/extension.test.js`: the editor plugin.
+- `node --test .ai/vscode/model.test.js .ai/vscode/present.test.js .ai/vscode/instructions.test.js .ai/vscode/code.test.js .ai/vscode/extension.test.js`: the editor plugin.
 
 ## Structure and names
 

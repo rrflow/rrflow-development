@@ -98,6 +98,11 @@
         "command": "rrflowAi.edit",
         "title": "RRFlow: Read and edit the instructions (AGENTS.md)\u2026",
         "icon": "$(edit)"
+      },
+      {
+        "command": "rrflowAi.code",
+        "title": "RRFlow: See the real code of a part, in plain words\u2026",
+        "icon": "$(code)"
       }
     ],
     "menus": {
@@ -146,6 +151,11 @@
         "command": "rrflowAi.edit",
         "key": "ctrl+alt+e",
         "mac": "cmd+alt+e"
+      },
+      {
+        "command": "rrflowAi.code",
+        "key": "ctrl+alt+c",
+        "mac": "cmd+alt+c"
       }
     ],
     "configuration": {
