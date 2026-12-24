@@ -13,6 +13,8 @@ Nothing new was asked. Five cards were still waiting, so the work taken up was t
 | engine 664 | merged | the cards' four next steps | `.ai/vscode/extension.js` |
 | this record's pull request | open | step 1: raw notes, four rules copied to their owners, two decision records | `.ai/notes/README.md`, `.ai/notes/landing-process-history.md`, `.ai/notes/the-twelve-steps.md`, `.ai/decisions/0010-first-party-code-lives-in-this-repository.md`, `.ai/decisions/0011-generated-things-have-one-owner.md`, `docs/operations/agent-sessions.md`, `docs/README.md`, `docs/architecture/code-structure-and-conventions.md` |
 
+Stacked on it, in a second pull request: the draft of the new `AGENTS.md` (`.ai/plans/agents-md-draft.md`), 150 lines against today's 282, every link resolving, all seven fragments the documentation check reads present.
+
 `AGENTS.md` itself is unchanged.
 
 ## Proven
@@ -27,6 +29,6 @@ Nothing new was asked. Five cards were still waiting, so the work taken up was t
 ## Open
 
 - Step 2: the documentation check expects the session record where it expects the journal.
-- Step 3: the new `AGENTS.md`, written beside the old one for the owner to compare.
+- Step 3: the draft is written; the owner has not compared it, and the rules it only links to are not yet confirmed word for word against their owners.
 - Step 4: `README.md`.
 - Five cards wait for the owner: the boundary pattern (5), the editor's functions for AI (2), and three on the cards page.
