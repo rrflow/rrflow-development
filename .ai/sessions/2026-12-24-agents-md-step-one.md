@@ -17,6 +17,8 @@ Stacked on it, in a second pull request: the draft of the new `AGENTS.md` (`.ai/
 
 `AGENTS.md` itself is unchanged.
 
+Then, at the owner's word: the plugin gained a read-and-edit window for `AGENTS.md` and pages under `.ai/` (`.ai/vscode/instructions.js`, `.ai/vscode/extension.js`), with each saved change recorded in `.ai/chats/edits-<day>.md` for the session to read.
+
 ## Proven
 
 - Each copied text was taken from `AGENTS.md` by its line numbers by a script that first asserted the first and last words of every range, so the copies are the file's own words.

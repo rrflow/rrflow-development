@@ -997,7 +997,7 @@ jobs:
       - name: Enforce documentation authority and local links
         run: python3 scripts/ci/check_documentation.py
       - name: Test the editor plugin that presents the records under .ai
-        run: node --test .ai/vscode/model.test.js .ai/vscode/present.test.js .ai/vscode/extension.test.js
+        run: node --test .ai/vscode/model.test.js .ai/vscode/present.test.js .ai/vscode/instructions.test.js .ai/vscode/extension.test.js
       - name: Check generated navigation, inventory and capacity projections
         run: |
           set -euo pipefail

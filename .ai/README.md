@@ -14,7 +14,7 @@ Working records of AI-assisted engineering on this repository. They are plans, l
 | [docs/](docs/README.md) | One folder for each code boundary, holding its records under fixed names with warp points to its code: [rrflowdb](docs/rrflowdb/README.md), [rrflowlsm](docs/rrflowlsm/README.md). The pattern is [pattern.toml](docs/pattern.toml). Two written as the example; the rest follow. |
 | [decisions/](decisions/README.md) | The decision records, `NNNN-<subject>.md`, and their index. The one part of this folder that is an authority; checked and indexed by machine. |
 | `notes/` | Raw notes: the history and reasons behind a rule. They decide nothing. [The list](notes/README.md). |
-| `chats/` | Every owner prompt, one file per UTC day, written by `scripts/dev/prompt_log.py`. Not tracked: this repository is public. |
+| `chats/` | Every owner prompt, one file per UTC day, written by `scripts/dev/prompt_log.py`; and `edits-<day>.md`, each change the owner saved from the plugin's edit window. Not tracked: this repository is public. |
 
 ## Sessions
 

@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const model = require('./model.js');
 const present = require('./present.js');
+const instructions = require('./instructions.js');
 
 const COLOURS = {
   CONFLICT: 'charts.red',
@@ -368,6 +369,134 @@ async function render(panel, file, base) {
 }
 
 /** Presents a page of `.ai/` in a panel of its own, beside what is open. */
+/** Whether a file may be read and edited here: a page of this project's instructions. */
+function editable(base, file) {
+  const relative = path.relative(base, file).replaceAll('\\', '/');
+  if (relative.startsWith('..') || path.isAbsolute(relative) || !relative.endsWith('.md')) return false;
+  if (relative.startsWith('.ai/chats/')) return false;
+  return relative.startsWith('.ai/') || path.basename(relative) === 'AGENTS.md';
+}
+
+/** The length a page of instructions should have, where the framework sets one. */
+function lineLimit(relative) {
+  if (relative === 'AGENTS.md') return { least: 150, most: 175 };
+  if (path.basename(relative) === 'AGENTS.md' || relative.startsWith('.ai/agents/')) return { most: 175 };
+  return undefined;
+}
+
+const editors = new Map();
+
+async function renderEditor(panel, file, base, state) {
+  const text = fs.readFileSync(file, 'utf8');
+  const relative = path.relative(base, file).replaceAll('\\', '/');
+  const missing = [];
+  for (const group of instructions.parse(text).groups) {
+    for (const entry of group.entries) {
+      for (const link of instructions.links(entry.raw)) {
+        const target = path.resolve(path.dirname(file), link.target.split('#')[0]);
+        if (link.target.split('#')[0] && !fs.existsSync(target)) missing.push(link.target);
+      }
+    }
+  }
+  panel.webview.html = instructions.html({
+    relative,
+    text,
+    nonce: nonce(),
+    cspSource: panel.webview.cspSource,
+    missing,
+    limit: lineLimit(relative),
+    edits: state.edits,
+  });
+}
+
+/**
+ * A page of instructions in a window of its own, read as groups of entries.
+ * A saved entry is written to the file and recorded for the session to read.
+ */
+async function editPage(file, base, refresh) {
+  if (!file || !fs.existsSync(file) || !editable(base, file)) {
+    vscode.window.showWarningMessage('RRFlow: only AGENTS.md or a page under .ai/ can be read and edited here.');
+    return undefined;
+  }
+  const relative = path.relative(base, file).replaceAll('\\', '/');
+  let open = editors.get(file);
+  if (open) {
+    open.panel.reveal(undefined, true);
+    await renderEditor(open.panel, file, base, open.state);
+    return open.panel;
+  }
+  const panel = vscode.window.createWebviewPanel(
+    'rrflowAi.edit',
+    `Edit: ${path.basename(file, '.md')}`,
+    { viewColumn: vscode.ViewColumn.Beside, preserveFocus: false },
+    { enableScripts: true, retainContextWhenHidden: true },
+  );
+  const state = { edits: 0 };
+  editors.set(file, { panel, state });
+  if (vscode.workspace.getConfiguration('rrflow').get('present.where', 'window') === 'window') {
+    try {
+      await vscode.commands.executeCommand('workbench.action.moveEditorToNewWindow');
+    } catch (error) {
+      // An editor that cannot open a second window keeps the page beside.
+    }
+  }
+  panel.onDidDispose(() => editors.delete(file));
+  const log = () => path.join(base, '.ai', 'chats', `edits-${new Date().toISOString().slice(0, 10)}.md`);
+  panel.webview.onDidReceiveMessage(async (message) => {
+    if (message.type === 'saveEntry') {
+      try {
+        const before = fs.readFileSync(file, 'utf8');
+        const page = instructions.parse(before);
+        const group = page.groups.find((candidate) =>
+          candidate.entries.some((entry) => entry.start === message.start),
+        );
+        const after = instructions.applyEdit(before, message.start, message.end, message.was, message.text);
+        fs.writeFileSync(file, after);
+        fs.mkdirSync(path.dirname(log()), { recursive: true });
+        fs.appendFileSync(
+          log(),
+          instructions.editRecord({
+            stamp: new Date().toISOString(),
+            relative,
+            heading: group ? group.heading : '',
+            was: String(message.was),
+            now: String(message.text).replace(/\s+$/, ''),
+          }),
+        );
+        state.edits += 1;
+        vscode.window.showInformationMessage(`Saved in ${relative}.`);
+      } catch (error) {
+        vscode.window.showWarningMessage(`RRFlow: ${error.message}`);
+      }
+      refresh();
+      await renderEditor(panel, file, base, state);
+    } else if (message.type === 'send') {
+      if (!state.edits) return;
+      const where = path.relative(base, log()).replaceAll('\\', '/');
+      fs.appendFileSync(log(), `### ${new Date().toISOString()} sent ${relative}: ${state.edits} change(s)\n\n`);
+      await vscode.env.clipboard.writeText(
+        `I changed ${relative} in the RRFlow plugin (${state.edits} change(s)). What I changed is in ${where}. Read it and carry it through.`,
+      );
+      vscode.window.showInformationMessage(
+        `RRFlow: ${state.edits} change(s) recorded in ${where}. A sentence for the AI is copied: paste it into the chat.`,
+      );
+      state.edits = 0;
+      await renderEditor(panel, file, base, state);
+    } else if (message.type === 'open') {
+      const target = path.resolve(path.dirname(file), String(message.target).split('#')[0]);
+      if (!target.startsWith(base + path.sep) || !fs.existsSync(target)) return;
+      if (editable(base, target)) await editPage(target, base, refresh);
+      else if (fs.statSync(target).isFile()) {
+        vscode.window.showTextDocument(vscode.Uri.file(target), { viewColumn: vscode.ViewColumn.One });
+      }
+    } else if (message.type === 'openSelf') {
+      vscode.window.showTextDocument(vscode.Uri.file(file), { viewColumn: vscode.ViewColumn.One });
+    }
+  });
+  await renderEditor(panel, file, base, state);
+  return panel;
+}
+
 async function presentPage(file, base, refresh) {
   if (!file || !fs.existsSync(file)) {
     vscode.window.showWarningMessage(`RRFlow: no such page: ${file}`);
@@ -437,6 +566,8 @@ async function presentPage(file, base, refresh) {
         } else if (fs.statSync(target).isFile()) {
           vscode.window.showTextDocument(vscode.Uri.file(target), { viewColumn: vscode.ViewColumn.One });
         }
+      } else if (message.type === 'edit') {
+        await editPage(file, base, refresh);
       } else if (message.type === 'openRepo') {
         const target = path.resolve(base, String(message.target));
         if (target.startsWith(base + path.sep) && fs.existsSync(target) && fs.statSync(target).isFile()) {
@@ -679,6 +810,23 @@ function activate(context) {
         typeof target === 'string' ? target : target && target.page ? target.page : await pickPage(base);
       if (file) await presentPage(path.resolve(base, file), base, refresh);
     }),
+    vscode.commands.registerCommand('rrflowAi.edit', async (given) => {
+      if (typeof given === 'string') return editPage(given, base, refresh);
+      const pages = [
+        path.join(base, 'AGENTS.md'),
+        path.join(base, '.ai', 'AGENTS.md'),
+        ...markdownFiles(path.join(base, '.ai', 'plans')),
+        ...markdownFiles(path.join(base, '.ai', 'agents')),
+      ].filter((candidate) => fs.existsSync(candidate));
+      const picked = await vscode.window.showQuickPick(
+        pages.map((candidate) => ({
+          label: path.relative(base, candidate).replaceAll('\\', '/'),
+          file: candidate,
+        })),
+        { title: 'RRFlow: read and edit which page?' },
+      );
+      return picked ? editPage(picked.file, base, refresh) : undefined;
+    }),
     vscode.commands.registerCommand('rrflowAi.point', async () => {
       const picked = await vscode.window.showQuickPick(
         Object.entries(model.EDITOR_PLACES).map(([place, entry]) => ({ label: entry.label, place })),
@@ -703,6 +851,9 @@ function activate(context) {
         const query = new URLSearchParams(uri.query);
         const relative = query.get('path');
         if (uri.path === '/waiting') return vscode.commands.executeCommand('rrflowAi.waiting');
+        if (uri.path === '/edit') {
+          return editPage(path.resolve(base, relative || 'AGENTS.md'), base, refresh);
+        }
         if (uri.path === '/point') {
           return pointAt(base, {
             place: query.get('place'),

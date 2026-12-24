@@ -150,7 +150,7 @@ code { font-family: var(--vscode-editor-font-family); }
 </style>
 </head>
 <body>
-<p class="path">${escape(kind)} · <a href="#" data-open-self="1">${escape(relative)}</a> · <a href="#" data-copy-path="1">copy path</a></p>
+<p class="path">${escape(kind)} · <a href="#" data-open-self="1">${escape(relative)}</a> · <a href="#" data-copy-path="1">copy path</a> · <a href="#" data-edit="1">read and edit entry by entry</a></p>
 ${done}${answerBar(page)}
 <main>${body}</main>
 <script nonce="${nonce}">
@@ -167,6 +167,7 @@ document.addEventListener('click', (event) => {
   else if (data.copyAll) editor.postMessage({ type: 'copyAll' });
   else if (data.copySection) editor.postMessage({ type: 'copySection', heading: data.copySection });
   else if (data.openSelf) { event.preventDefault(); editor.postMessage({ type: 'openSelf' }); }
+  else if (data.edit) { event.preventDefault(); editor.postMessage({ type: 'edit' }); }
   else if (data.copyPath) { event.preventDefault(); editor.postMessage({ type: 'copyPath' }); }
   else if (target.tagName === 'A' && target.getAttribute('href') && !/^[a-z]+:/i.test(target.getAttribute('href')) && !target.getAttribute('href').startsWith('#')) {
     event.preventDefault();
