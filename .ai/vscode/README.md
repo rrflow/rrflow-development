@@ -65,6 +65,35 @@ Hover an entry and press **Edit**: the entry becomes a box holding it as written
 
 Only `AGENTS.md` (anywhere in the project) and pages under `.ai/` open here; `.ai/chats/` does not.
 
+## Seeing the real code of a part
+
+**RRFlow: See the real code of a part, in plain words…** (Ctrl+Alt+C), the "code:" line of a part in the panel, or from a session:
+
+```
+code --open-url "vscode://rrflow.rrflow/code?boundary=rrflowdb"
+```
+
+A window of its own, three steps deep:
+
+1. **Folders and files.** Each file has an icon for what it is (the way in, code, tests, settings, a page), its size, and the first sentence of what its own opening comment says it is for.
+2. **Inside a file,** when you open it: its parts in order, each with an icon and a plain word (does something; a record with named parts; one of several named cases; a promise other code keeps; a fixed value), what its own comment says, a mark when other code may use it, and its line.
+3. **The real lines** of a part, when you open it: numbered, at most 80 at a time, with a link that opens the file in the editor at that line.
+
+Nothing here is written for the view: every sentence is the code's own comment. A file with no opening comment shows none.
+
+**Fast by doing little.** The window is sent with the tree only: for each file its name, its size and the first 4 KB read for its comment. A file is read whole only when you open it, and its lines are sent only when you open a part. Measured on 2026-12-24 on this machine, first run:
+
+| Part | Files shown | Code | The window | Built in | Its largest file opens in |
+|---|---|---|---|---|---|
+| rrflowDB (`rrflow/db`) | 29 | 353 KB | 20 KB | 146 ms | 2 ms |
+| rrflowLSM (`rrflow/lsm`) | 127 | 1,403 KB | 64 KB | 608 ms | 1 ms |
+
+Only a part declared in `.ai/docs/pattern.toml` opens, and only a file listed in its window is ever read. What a build made (`target/`), test inputs (`corpus/`) and files other than `.rs`, `.toml`, `.md` and `.json` are not shown. The parts of a file are found by reading its lines, not by compiling it, so an unusual layout can be missed.
+
+### The icons
+
+`icons.js` holds the plugin's own drawings: 18 of them, 24 by 24, one stroke weight, coloured by the text around them. A window carries the set once and shows an icon by name, so a row costs one reference. A new icon is one entry there.
+
 ## Pointing at a section of the editor
 
 A session can bring one section of the editor, or one line of one file of the project, in front of you with a sentence saying why:
@@ -86,7 +115,7 @@ What the editor offers an extension, and what this one uses: the side panel and 
 
 ## Its tests
 
-`node --test .ai/vscode/model.test.js .ai/vscode/present.test.js .ai/vscode/instructions.test.js .ai/vscode/extension.test.js`, with a stand-in for the editor. The documentation job of the development gate runs them.
+`node --test .ai/vscode/model.test.js .ai/vscode/present.test.js .ai/vscode/instructions.test.js .ai/vscode/code.test.js .ai/vscode/extension.test.js`, with a stand-in for the editor. The documentation job of the development gate runs them.
 
 ## Run it
 
@@ -103,6 +132,8 @@ or copy this folder into the editor's extensions folder as `rrflow.rrflow-0.0.1`
 | File | What it is |
 |---|---|
 | `model.js` | what a page means: plain functions over text, with no editor |
+| `code.js` | the code of a part as a tree of files, a file as its parts, a part as its lines |
+| `icons.js` | the plugin's own icons |
 | `instructions.js` | a page of instructions as groups of editable entries, and the window that shows them |
 | `extension.js` | the wiring to the editor, and nothing else |
 | `present.js` | the page a panel shows: the page's rendering with the bar of waiting questions |

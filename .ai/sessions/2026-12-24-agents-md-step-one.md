@@ -19,6 +19,10 @@ Stacked on it, in a second pull request: the draft of the new `AGENTS.md` (`.ai/
 
 Then, at the owner's word: the plugin gained a read-and-edit window for `AGENTS.md` and pages under `.ai/` (`.ai/vscode/instructions.js`, `.ai/vscode/extension.js`), with each saved change recorded in `.ai/chats/edits-<day>.md` for the session to read.
 
+Then the next view the owner asked for: the real code of a part in plain words, with the plugin's own icon library (`.ai/vscode/code.js`, `.ai/vscode/icons.js`, `.ai/vscode/extension.js`).
+
+A mistake of this session, repaired in the same pull request as the code view: the edit that recorded the owner's words of 2026-12-24 replaced the heading "Records changed with this record" in the owner direction record instead of writing before it. The pull request for the edit window carried that; the heading is back. The cause was a scripted replacement that left out the text it matched.
+
 ## Proven
 
 - Each copied text was taken from `AGENTS.md` by its line numbers by a script that first asserted the first and last words of every range, so the copies are the file's own words.

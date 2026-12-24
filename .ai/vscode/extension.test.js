@@ -102,6 +102,10 @@ function standIn(base, pick) {
             onDidReceiveMessage(listener) {
               panel.send = listener;
             },
+            postMessage(message) {
+              panel.posted = panel.posted || [];
+              panel.posted.push(message);
+            },
           },
           onDidDispose() {},
           reveal() {
@@ -422,5 +426,50 @@ test('the instructions open in a window of their own, an entry is saved to the f
   assert.match(fs.readFileSync(log, 'utf8'), /sent AGENTS\.md: 1 change\(s\)/);
   assert.ok(shown.some((text) => /^I changed AGENTS\.md in the RRFlow plugin \(1 change\(s\)\)\. What I changed is in \.ai\/chats\/edits-/.test(text)));
   assert.match(panel.webview.html, /0 change\(s\) saved here/);
+  fs.rmSync(base, { recursive: true, force: true });
+});
+
+test('the code of a declared part opens in a window of its own, and a file is read only when it is opened', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'rrflow-ai-'));
+  fs.mkdirSync(path.join(base, '.ai', 'docs', 'alpha'), { recursive: true });
+  fs.mkdirSync(path.join(base, 'parts', 'alpha', 'src'), { recursive: true });
+  fs.mkdirSync(path.join(base, 'parts', 'alpha', 'target'), { recursive: true });
+  fs.writeFileSync(path.join(base, '.ai', 'README.md'), '# .ai\n');
+  fs.writeFileSync(path.join(base, '.ai', 'docs', 'alpha', 'README.md'), '# Alpha\n');
+  fs.writeFileSync(
+    path.join(base, '.ai', 'docs', 'pattern.toml'),
+    '[fixed]\nrequired = ["README.md"]\noptional = []\n[boundaries.alpha]\ncode = "parts/alpha"\ncomponent = "rrflowAlpha"\n',
+  );
+  fs.writeFileSync(path.join(base, 'parts', 'alpha', 'Cargo.toml'), '[package]\n');
+  fs.writeFileSync(path.join(base, 'parts', 'alpha', 'target', 'built.rs'), 'fn built() {}\n');
+  fs.writeFileSync(
+    path.join(base, 'parts', 'alpha', 'src', 'merge.rs'),
+    '//! Brings a branch back.\n\n/// Merges one branch.\npub fn merge() {\n    let secret = "<b>";\n}\n',
+  );
+  const { vscode, panels, state, shown } = standIn(base);
+  load(vscode).activate({ subscriptions: [] });
+
+  await state.uri.handleUri({ path: '/code', query: 'boundary=../../etc' });
+  assert.equal(panels.length, 0);
+  assert.match(shown.at(-1), /^warning: .*not a part of RRFlow/);
+
+  await state.uri.handleUri({ path: '/code', query: 'boundary=alpha' });
+  const panel = panels.at(-1);
+  assert.equal(panel.type, 'rrflowAi.code');
+  assert.ok(state.ran.includes('workbench.action.moveEditorToNewWindow'));
+  assert.match(panel.webview.html, /rrflowAlpha/);
+  assert.match(panel.webview.html, /data-load="src\/merge\.rs"[\s\S]*Brings a branch back\./);
+  assert.match(panel.webview.html, /data-present="\.ai\/docs\/alpha\/README\.md"/);
+  assert.doesNotMatch(panel.webview.html, /built\.rs/, 'what the build made is not shown');
+  assert.doesNotMatch(panel.webview.html, /Merges one branch/, 'the inside of a file is not sent with the page');
+
+  await panel.send({ type: 'file', id: 'a', file: 'src/merge.rs' });
+  assert.match(panel.posted.at(-1).html, /Merges one branch\.[\s\S]*line 4/);
+  await panel.send({ type: 'lines', id: 'b', file: 'src/merge.rs', from: 4, to: 6 });
+  assert.match(panel.posted.at(-1).html, /let secret = &quot;&lt;b&gt;&quot;;/);
+  const before = panel.posted.length;
+  await panel.send({ type: 'file', id: 'c', file: '../../.ai/README.md' });
+  await panel.send({ type: 'file', id: 'd', file: 'target/built.rs' });
+  assert.equal(panel.posted.length, before, 'a file that was not listed is never read');
   fs.rmSync(base, { recursive: true, force: true });
 });
