@@ -380,3 +380,47 @@ test('the icon carries the count, a setting card switches only a declared settin
   assert.equal(shown.at(-2), '## Open\n\n- One thing.');
   fs.rmSync(base, { recursive: true, force: true });
 });
+
+test('the instructions open in a window of their own, an entry is saved to the file, and the change is recorded and sent', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'rrflow-ai-'));
+  fs.mkdirSync(path.join(base, '.ai'), { recursive: true });
+  fs.writeFileSync(path.join(base, '.ai', 'README.md'), '# .ai\n');
+  fs.writeFileSync(path.join(base, 'notes.md'), '# not instructions\n');
+  const file = path.join(base, 'AGENTS.md');
+  fs.writeFileSync(file, '# Instructions\n\n## Never\n\n- Force push. [Rule](docs/ci.md)\n- Park work.\n');
+  const { vscode, panels, state, shown } = standIn(base);
+  load(vscode).activate({ subscriptions: [] });
+
+  await state.uri.handleUri({ path: '/edit', query: 'path=notes.md' });
+  await state.uri.handleUri({ path: '/edit', query: 'path=../outside/AGENTS.md' });
+  assert.equal(panels.length, 0, 'only instructions are opened');
+  assert.match(shown.at(-1), /^warning: .*only AGENTS\.md/);
+
+  await state.uri.handleUri({ path: '/edit', query: '' });
+  const panel = panels.at(-1);
+  assert.equal(panel.type, 'rrflowAi.edit');
+  assert.ok(state.ran.includes('workbench.action.moveEditorToNewWindow'), 'in a window of its own');
+  assert.match(panel.webview.html, /6 lines: under the 150 to 175/);
+  assert.match(panel.webview.html, /1 link\(s\) lead nowhere/);
+
+  await panel.send({ type: 'saveEntry', start: 5, end: 5, was: '- Park work.', text: '- Park no work outside a branch.\n' });
+  assert.equal(
+    fs.readFileSync(file, 'utf8'),
+    '# Instructions\n\n## Never\n\n- Force push. [Rule](docs/ci.md)\n- Park no work outside a branch.\n',
+  );
+  const day = new Date().toISOString().slice(0, 10);
+  const log = path.join(base, '.ai', 'chats', `edits-${day}.md`);
+  assert.match(fs.readFileSync(log, 'utf8'), /edited AGENTS\.md\n\nUnder "Never"\.\n\nWas:\n\n    - Park work\.\n\nNow:\n\n    - Park no work outside a branch\./);
+  assert.match(panel.webview.html, /1 change\(s\) saved here/);
+
+  // An entry that moved since it was shown is refused, and the file is as it was.
+  await panel.send({ type: 'saveEntry', start: 5, end: 5, was: '- Park work.', text: '- x' });
+  assert.match(shown.at(-1), /^warning: .*changed since/);
+  assert.match(fs.readFileSync(file, 'utf8'), /Park no work outside a branch/);
+
+  await panel.send({ type: 'send' });
+  assert.match(fs.readFileSync(log, 'utf8'), /sent AGENTS\.md: 1 change\(s\)/);
+  assert.ok(shown.some((text) => /^I changed AGENTS\.md in the RRFlow plugin \(1 change\(s\)\)\. What I changed is in \.ai\/chats\/edits-/.test(text)));
+  assert.match(panel.webview.html, /0 change\(s\) saved here/);
+  fs.rmSync(base, { recursive: true, force: true });
+});

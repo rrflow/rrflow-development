@@ -1292,7 +1292,23 @@ The owner then answered the plan card on that page with "get it done", recorded 
 
 A setting card is answered once, like any card; to switch again the owner uses the editor's Settings. The cards page now also asks the plugin's two settings as cards 3 and 4.
 
-## Records changed with this record
+## 2026-12-24: the plugin reads and edits the instructions, and shows the code of a boundary
+
+The owner:
+
+> where is our plugin stored under .ai that allows us to have new vscode windows appear with the agents.md dynamically parsed and displayed for non technical users so i can easily read and then edit and save if necessary and it feeds the changes back to you on submission we maximize machine code
+
+> and then the next tool/UI should be a non technical view of the rrflowDB rrflowLSM examples that allow me to see the real code displayed friendly where we take the time to create the icon library for internal svg nodes tand folders to make it friendly and dynamic and fast loading efficient
+
+The plugin is stored at [`.ai/vscode/`](../../.ai/vscode/README.md). Read against it on 2026-12-24, before this work: it presented only pages under `.ai/`, so the repository's `AGENTS.md` was refused; nothing parsed a page into parts; nothing could be edited from it; and the only thing that came back to a session was an answer written into a question page.
+
+| The owner's words | What it is now |
+|---|---|
+| "new vscode windows appear with the agents.md dynamically parsed" | a read-and-edit window for `AGENTS.md` and any page under `.ai/`: groups by heading, one entry for each list item or paragraph |
+| "displayed for non technical users" | each entry in plain form, bold and links only; the markup is seen only in the box while editing |
+| "edit and save" | **Edit** on an entry, **Save** replaces exactly that entry in the file; refused if the file moved meanwhile |
+| "feeds the changes back to you on submission" | each save is recorded in `.ai/chats/edits-<day>.md` on the owner's machine with what it was and what it is; **Send my changes to the AI** marks them sent and copies one sentence for the chat. **A session is not notified by itself:** it reads that file at its next turn |
+| "we maximize machine code" | the window computes the length against the framework's limit and looks up every link's target; a link that leads nowhere is struck through |
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
 

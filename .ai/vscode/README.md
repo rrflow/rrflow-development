@@ -43,6 +43,28 @@ A plan or a question page is put in front of you in a window of its own, separat
 | A notice | when a page gains a question that was not there before |
 | A session, from the command line | `code --open-url "vscode://rrflow.rrflow/present?path=.ai/plans/agents-md.md"`. Only a `.md` page under `.ai/` is accepted |
 
+## Reading and editing the instructions
+
+**RRFlow: Read and edit the instructions (AGENTS.md)…** (Ctrl+Alt+E), or "read and edit entry by entry" at the top of any presented page, or from a session:
+
+```
+code --open-url "vscode://rrflow.rrflow/edit?path=AGENTS.md"
+```
+
+The page opens in a window of its own, read by the machine into groups (one for each heading) of short entries (one for each list item or paragraph), in plain form: bold, code and links, no markup.
+
+| What the machine says at the top | From |
+|---|---|
+| the length, against the limit where the framework sets one (150 to 175 lines for the repository's `AGENTS.md`, at most 175 for another `AGENTS.md` or an agent's file) | a count |
+| how many links lead nowhere; each is struck through in red | every link's target looked up on disk |
+| how many changes you saved here | this window |
+
+Hover an entry and press **Edit**: the entry becomes a box holding it as written. **Save** replaces exactly that entry's lines in the file. If the file changed since the window drew it, the save is refused and the window reloads. An empty entry is not saved.
+
+**What goes back to the session.** Every save is added to `.ai/chats/edits-<day>.md` on your machine: the page, the group, what the entry was, what it is now. **Send my changes to the AI** marks them sent and copies one sentence to paste into the chat. Nothing reaches a session by itself: it reads that file when you next write to it. The edited file is changed on disk like any other edit and lands through a pull request.
+
+Only `AGENTS.md` (anywhere in the project) and pages under `.ai/` open here; `.ai/chats/` does not.
+
 ## Pointing at a section of the editor
 
 A session can bring one section of the editor, or one line of one file of the project, in front of you with a sentence saying why:
@@ -64,7 +86,7 @@ What the editor offers an extension, and what this one uses: the side panel and 
 
 ## Its tests
 
-`node --test .ai/vscode/model.test.js .ai/vscode/present.test.js .ai/vscode/extension.test.js`, with a stand-in for the editor. The documentation job of the development gate runs them.
+`node --test .ai/vscode/model.test.js .ai/vscode/present.test.js .ai/vscode/instructions.test.js .ai/vscode/extension.test.js`, with a stand-in for the editor. The documentation job of the development gate runs them.
 
 ## Run it
 
@@ -81,6 +103,7 @@ or copy this folder into the editor's extensions folder as `rrflow.rrflow-0.0.1`
 | File | What it is |
 |---|---|
 | `model.js` | what a page means: plain functions over text, with no editor |
+| `instructions.js` | a page of instructions as groups of editable entries, and the window that shows them |
 | `extension.js` | the wiring to the editor, and nothing else |
 | `present.js` | the page a panel shows: the page's rendering with the bar of waiting questions |
 | `model.test.js`, `present.test.js`, `extension.test.js` | `node --test model.test.js present.test.js extension.test.js`; the last loads the wiring with a stand-in for the editor |

@@ -93,6 +93,11 @@
       {
         "command": "rrflowAi.point",
         "title": "RRFlow: Show me a section of the editor\u2026"
+      },
+      {
+        "command": "rrflowAi.edit",
+        "title": "RRFlow: Read and edit the instructions (AGENTS.md)\u2026",
+        "icon": "$(edit)"
       }
     ],
     "menus": {
@@ -136,6 +141,11 @@
         "command": "rrflowAi.waiting",
         "key": "ctrl+alt+q",
         "mac": "cmd+alt+q"
+      },
+      {
+        "command": "rrflowAi.edit",
+        "key": "ctrl+alt+e",
+        "mac": "cmd+alt+e"
       }
     ],
     "configuration": {
