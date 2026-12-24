@@ -30,6 +30,30 @@ exploratory AI reasoning.
 
 [Open the pull request and CI binding](rrflow-1.0-execution/change-authoring.md#pull-request-and-ci-binding).
 
+From [`AGENTS.md`](../../AGENTS.md) (the change routine; lines 189 to 209 on 2026-12-24), word for word; only the targets of links are repointed:
+
+> Every code-bearing or structural package must execute the
+> [codebase-grounded change-authoring routine](../../docs/roadmap/rrflow-1.0-execution-map.md#codebase-grounded-change-authoring-routine).
+> Complete its auditable change checklist in the package journal; an unrecorded
+> private or chat checklist is not evidence. This is a repository engineering
+> procedure, not an RRFlow runtime routine, hook, trigger, skill, or lifecycle.
+> It governs repository effects and claimed evidence, not exploratory reasoning
+> or private analysis.
+> Each bounded package lands as one pull request. Its journal carries the
+> change brief: owning outcome and roadmap item, current and target behavior,
+> exact scope, failure oracle, acceptance commands, research and
+> trace/resource/debug decisions, and stop conditions. The development gate in
+> `docs/operations/ci.md` runs once on every candidate.
+> An open `merge-blocked` or `Main is red` issue means a candidate or `main` is
+> failing its gate; repair it before starting new work.
+> Derive mechanical baseline and navigation facts with repository tooling; authors
+> own intent, risk, evidence, and stop decisions rather than a duplicate prose
+> inventory. This repository-owned pull-request and candidate-CI gate cannot be
+> replaced by a Git, editor, provider, prompt, or session hook. The planning-only
+> commit and `docs/roadmap/rrflow-1.0-active-change.json` record were retired on
+> 2026-10-16; that file stays unchanged as historical evidence linked from
+> earlier journals.
+
 ## Product terms versus implementation packages
 
 [Open the canonical component and authority map](../architecture/system-overview.md#canonical-component-terminology),

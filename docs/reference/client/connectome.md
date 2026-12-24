@@ -67,6 +67,14 @@ offering. Hosted project execution, previews, web launch, account creation,
 and synchronization are product targets requiring their own public-contract
 integration and proof; this source registration supplies none of those effects.
 
+From [`AGENTS.md`](../../../AGENTS.md) (the Connectome checkout; lines 128 to 132 on 2026-12-24), word for word; only the targets of links are repointed:
+
+> The optional Connectome UI is pinned at `connectome/` to the separate
+> `rrflow/connectome-development` repository. It must not supply engine or
+> bundled-adapter source, build inputs, installation, or default readiness.
+> Its checkout and public-engine boundary are owned by
+> `docs/reference/client/connectome.md#repository-checkout`.
+
 ### Nested repository choice
 
 When the engine supplies a repository-discovery preview, Connectome presents

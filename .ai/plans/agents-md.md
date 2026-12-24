@@ -2,7 +2,7 @@
 
 Open in the editor's preview (Ctrl+Shift+V) for the colours.
 
-**State:** approved by the owner on 2026-12-21 ("Go ahead as shown"). **Step 1 is done (2026-12-24):** the two raw notes are under [`.ai/notes/`](../notes/README.md); the four texts marked "move first" are in their owning records word for word; decision records [0010](../decisions/0010-first-party-code-lives-in-this-repository.md) and [0011](../decisions/0011-generated-things-have-one-owner.md) are written. Nothing in [AGENTS.md](../../AGENTS.md) has been changed. **Step 3 has its draft (2026-12-24):** [the new file, beside the old one](agents-md-draft.md), waiting for you to compare; it replaces nothing. Step 2 (the check) and step 4 (`README.md`) are not done.
+**State:** approved by the owner on 2026-12-21 ("Go ahead as shown"). **Step 1 is done (2026-12-24):** the two raw notes are under [`.ai/notes/`](../notes/README.md); the four texts marked "move first" are in their owning records word for word; decision records [0010](../decisions/0010-first-party-code-lives-in-this-repository.md) and [0011](../decisions/0011-generated-things-have-one-owner.md) are written. Nothing in [AGENTS.md](../../AGENTS.md) has been changed. **Step 3 has its draft (2026-12-24):** [the new file, beside the old one](agents-md-draft.md), waiting for you to compare; it replaces nothing. **Nothing is lost if it replaces the file:** on 2026-12-24 every paragraph of `AGENTS.md` that was not already in its owning record word for word was copied there, and a line-by-line comparison found all 256 non-blank lines elsewhere except a pointer (72 to 74) and one paragraph that stands joined on one line (180 to 187). Step 2 (the check) and step 4 (`README.md`) are not done.
 
 ## What you asked
 

@@ -25,6 +25,8 @@ A mistake of this session, repaired in the same pull request as the code view: t
 
 The owner then reported that neither key opened a window. Cause: the plugin had never loaded. It was copied into the extensions folder on 2026-12-23, which registers it for the default profile, and the project's window uses the profile "Dev". Repaired with `scripts/dev/install_editor_plugin.py`, which packs the plugin and installs it into a named profile; the editor's log then showed it activated in six windows with no error. Written up in `.ai/lessons.md`.
 
+Last: the rules the draft only links to were compared with their owning records. Twelve more paragraphs of `AGENTS.md` were copied word for word into their owners (`docs/operations/ci.md`, `docs/reference/agent-bootstrap.md`, `docs/roadmap/rrflow-1.0-execution-map.md`, `docs/roadmap/rrflow-1.0.md`, `docs/reference/client/connectome.md`, `docs/README.md`, `.ai/decisions/0002-adaptive-reasoning-governed-effects.md`, the framework).
+
 ## Proven
 
 - Each copied text was taken from `AGENTS.md` by its line numbers by a script that first asserted the first and last words of every range, so the copies are the file's own words.
@@ -33,7 +35,7 @@ The owner then reported that neither key opened a window. Cause: the plugin had 
 ## Not proven
 
 - That a window appears on the owner's screen for Ctrl+Alt+E or Ctrl+Alt+C. The log shows the plugin activated; it does not show a window.
-- That every rule of `AGENTS.md` marked "link only" in the plan really stands in its owning record word for word. The plan says so from a search; it is confirmed line by line in step 3.
+- (Now shown, see above: a line-by-line comparison found every non-blank line of `AGENTS.md` in an owner or a note, except a pointer and one paragraph that stands joined on one line.)
 
 ## Open
 

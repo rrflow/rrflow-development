@@ -4,6 +4,15 @@
 **Coordinate:** `rrflow://rrflow-instance/data/roadmap/rrflow-1.0`
 **Owner:** release planning; linked from the repository root `README.md`
 
+## The version stays 1.0.0
+
+From [`AGENTS.md`](../../AGENTS.md) (the version; lines 94 to 97 on 2026-12-24), word for word; only the targets of links are repointed:
+
+> The product version is frozen at `1.0.0` during pre-release convergence. Do
+> not use version changes as progress markers. A later version change requires
+> the repository owner's explicit instruction after the alpha objective, release
+> gates, optimization evidence, and release decision are complete.
+
 ## Product delivery path
 
 Build one configurable engine that opens a real project, constructs and
