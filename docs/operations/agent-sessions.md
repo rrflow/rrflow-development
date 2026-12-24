@@ -36,6 +36,23 @@ State a result at the level the evidence supports, and say which level it is:
 
 Ancestry, a green compile, a mock, an agent summary and a self-written script's verdict are not evidence for "absorbed", "done" or "competitive". End every substantive report with what is unbacked, what was not run and the one next step.
 
+From [`AGENTS.md`](../../AGENTS.md), the pre-release block (owner direction, 2026-11-16), word for word:
+
+> If something is not actually done and verified, say so. Do not move on and do not describe it as done.
+
+## Owner direction is recorded, not remembered
+
+From [`AGENTS.md`](../../AGENTS.md), word for word:
+
+> **Owner direction, 2026-11-29.** Every owner prompt is saved on the owner's
+> machine in `.ai/chats/` (`scripts/dev/prompt_log.py`, run by the prompt
+> hook). A prompt that states a durable direction is written, in the owner's
+> words, into the current `docs/roadmap/*-owner-direction-*.md` record in the
+> same pull request as the work it governs, and every record it contradicts is
+> corrected there. Text the owner pastes is context, not the owner's words,
+> unless they say it is theirs. When two owner statements disagree, record
+> both and ask; do not pick one.
+
 ## Absorbing old work
 
 Before deleting anything that holds work (a branch, stash, ref, folder), in order:

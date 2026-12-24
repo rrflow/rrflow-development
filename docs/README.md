@@ -9,6 +9,17 @@ records can be imported into and resolved from rrflowKV. The repository root
 [README](../README.md) is the product entry point. It links to one owning
 record per subject instead of duplicating long-lived knowledge in one file.
 
+## The planning chain
+
+From [`AGENTS.md`](../AGENTS.md), word for word; the paths are as seen from the repository root:
+
+1. `README.md` owns identity, invariants, current maturity, and warp points.
+2. `docs/objectives/rrflow-1.0-alpha.md` owns the measurable alpha outcomes.
+3. `docs/roadmap/rrflow-1.0.md` owns dependency order and completion evidence.
+4. `docs/poam/rrflow-1.0-alpha.md` owns the open-gap and remediation ledger.
+5. Supporting records explain or prove one of those owners and cannot change
+   their status independently.
+
 ## Record rules
 
 Every active knowledge record must have:

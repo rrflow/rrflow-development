@@ -1,0 +1,32 @@
+# 2026-12-24: step 1 of the `AGENTS.md` plan, nothing removed
+
+## Asked
+
+- "resume"
+
+Nothing new was asked. Five cards were still waiting, so the work taken up was the approved plan that depends on none of them: [the `AGENTS.md` plan](../plans/agents-md.md), step 1.
+
+## Changed
+
+| Pull request | State when written | What | Files that matter |
+|---|---|---|---|
+| engine 664 | merged | the cards' four next steps | `.ai/vscode/extension.js` |
+| this record's pull request | open | step 1: raw notes, four rules copied to their owners, two decision records | `.ai/notes/README.md`, `.ai/notes/landing-process-history.md`, `.ai/notes/the-twelve-steps.md`, `.ai/decisions/0010-first-party-code-lives-in-this-repository.md`, `.ai/decisions/0011-generated-things-have-one-owner.md`, `docs/operations/agent-sessions.md`, `docs/README.md`, `docs/architecture/code-structure-and-conventions.md` |
+
+`AGENTS.md` itself is unchanged.
+
+## Proven
+
+- Each copied text was taken from `AGENTS.md` by its line numbers by a script that first asserted the first and last words of every range, so the copies are the file's own words.
+- The repository checks and the structure tests passed; the commands and counts are in the pull request.
+
+## Not proven
+
+- That every rule of `AGENTS.md` marked "link only" in the plan really stands in its owning record word for word. The plan says so from a search; it is confirmed line by line in step 3.
+
+## Open
+
+- Step 2: the documentation check expects the session record where it expects the journal.
+- Step 3: the new `AGENTS.md`, written beside the old one for the owner to compare.
+- Step 4: `README.md`.
+- Five cards wait for the owner: the boundary pattern (5), the editor's functions for AI (2), and three on the cards page.

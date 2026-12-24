@@ -2,7 +2,7 @@
 
 Open in the editor's preview (Ctrl+Shift+V) for the colours.
 
-**State:** a plan. Nothing in [AGENTS.md](../../AGENTS.md) has been changed. Nothing is removed before you have seen this and said go.
+**State:** approved by the owner on 2026-12-21 ("Go ahead as shown"). **Step 1 is done (2026-12-24):** the two raw notes are under [`.ai/notes/`](../notes/README.md); the four texts marked "move first" are in their owning records word for word; decision records [0010](../decisions/0010-first-party-code-lives-in-this-repository.md) and [0011](../decisions/0011-generated-things-have-one-owner.md) are written. Nothing in [AGENTS.md](../../AGENTS.md) has been changed. Steps 2 to 4 are not done.
 
 ## What you asked
 
