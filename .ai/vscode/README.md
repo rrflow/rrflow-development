@@ -117,15 +117,19 @@ What the editor offers an extension, and what this one uses: the side panel and 
 
 `node --test .ai/vscode/model.test.js .ai/vscode/present.test.js .ai/vscode/instructions.test.js .ai/vscode/code.test.js .ai/vscode/extension.test.js`, with a stand-in for the editor. The documentation job of the development gate runs them.
 
-## Run it
-
-It is not installed for you. Two ways:
+## Install it
 
 ```
-code --extensionDevelopmentPath=.ai/vscode .        # try it in a second window, nothing installed
+python scripts/dev/install_editor_plugin.py --profile Dev     # the profile the project's window uses
+python scripts/dev/install_editor_plugin.py                   # the default profile
+code --extensionDevelopmentPath=.ai/vscode .                  # try it in a second window, nothing installed
 ```
 
-or copy this folder into the editor's extensions folder as `rrflow.rrflow-0.0.1` and restart the editor.
+The script packs this folder, without its tests, and hands the package to the editor's own installer. Open windows of that profile load it at once; after a change to the plugin, run it again.
+
+**Do not copy the folder into the editor's extensions folder.** That registers it for the default profile only: a window that uses another profile never loads it, while `code --list-extensions` still lists it. That is how it was "installed" from 2026-12-23 to 2026-12-24 without ever running. Whether it loaded is in the editor's own log: a line `_doActivateExtension rrflow.rrflow` in `%APPDATA%\Code\logs\<run>\window<n>\exthost\exthost.log`.
+
+It activates in any folder that has `.ai/README.md`, so it also loads in other projects laid out that way and shows their `.ai/`.
 
 ## Its parts
 

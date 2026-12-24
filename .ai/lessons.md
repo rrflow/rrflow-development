@@ -2,6 +2,18 @@
 
 Each entry is something that cost the owner time, what the repository shows about it, and the rule that replaces it. Newest first.
 
+## 2026-12-24: the plugin was called installed for a day and had never run
+
+1. **A listing was taken for proof.** On 2026-12-23 the editor plugin was copied into the editor's extensions folder, and `code --list-extensions` listed it. The owner was told it was installed and to reload the window, four times over two days.
+2. **It never loaded.** The project's window uses a profile named "Dev". A copied folder is registered for the default profile only. The editor's log held no activation of it in any window, and one line saying it "cannot be installed because it was not found", written each time a session called its link.
+3. **The owner found it,** by pressing a key and seeing nothing.
+
+**Rules that replace it**
+
+- "Installed" is claimed from the running program's own record that it loaded the thing, not from a listing: for the editor, `_doActivateExtension` in the window's `exthost.log`.
+- The plugin is installed by `scripts/dev/install_editor_plugin.py` into a named profile, never by copying.
+- A step the owner is asked to repeat twice without effect is investigated before it is asked a third time.
+
 ## 2026-11-27: a rename broke a digest, and a suite that was not run hid three failures
 
 1. **A rename rewrote history.** Pull request 519 replaced folder paths inside `eval/lab/tasks/rrflow-package-planning.json`. Each task there names a repository revision, and its file list is the paths at that revision. A study pins the catalog's SHA-256, so the nightly on `main` went red (issue 520). The same pass on 2026-11-27 first rewrote `eval/inputs`, `eval/results`, `docs/history` and `docs/research` before they were restored.

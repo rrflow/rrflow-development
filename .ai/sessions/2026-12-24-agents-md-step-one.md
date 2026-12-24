@@ -23,6 +23,8 @@ Then the next view the owner asked for: the real code of a part in plain words, 
 
 A mistake of this session, repaired in the same pull request as the code view: the edit that recorded the owner's words of 2026-12-24 replaced the heading "Records changed with this record" in the owner direction record instead of writing before it. The pull request for the edit window carried that; the heading is back. The cause was a scripted replacement that left out the text it matched.
 
+The owner then reported that neither key opened a window. Cause: the plugin had never loaded. It was copied into the extensions folder on 2026-12-23, which registers it for the default profile, and the project's window uses the profile "Dev". Repaired with `scripts/dev/install_editor_plugin.py`, which packs the plugin and installs it into a named profile; the editor's log then showed it activated in six windows with no error. Written up in `.ai/lessons.md`.
+
 ## Proven
 
 - Each copied text was taken from `AGENTS.md` by its line numbers by a script that first asserted the first and last words of every range, so the copies are the file's own words.
@@ -30,6 +32,7 @@ A mistake of this session, repaired in the same pull request as the code view: t
 
 ## Not proven
 
+- That a window appears on the owner's screen for Ctrl+Alt+E or Ctrl+Alt+C. The log shows the plugin activated; it does not show a window.
 - That every rule of `AGENTS.md` marked "link only" in the plan really stands in its owning record word for word. The plan says so from a search; it is confirmed line by line in step 3.
 
 ## Open
