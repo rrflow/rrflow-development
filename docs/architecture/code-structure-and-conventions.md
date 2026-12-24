@@ -230,6 +230,10 @@ What it shows is what section 1 fixes: a folder per component named for its subj
 
 Other products are not sources of this layout or of code (owner, 2026-11-30, [owner direction](../roadmap/engine-identity-owner-direction-20261130.md)). SurrealDB is the competitor: RRFlow must have its capabilities and be faster, with the same deep reasoning. Qdrant is the reference for search capabilities (HNSW, BM25, filtered and hybrid search), which RRFlow authors itself on rrflowLSM, rrflowCLD, rrflowMX and rrflowQL. Neither is a model, and none of their code, dependencies or names enters RRFlow's code or Connectome's; `check_architecture.py` fails an engine product file that names one (`rules.reference_products`). PostgreSQL is what RRFlow deconstructs: its capabilities are the transaction bar the components together must meet, and rrflowDB's [PostgreSQL core profile](../reference/protocol/postgresql.md) (H-08) lets RRFlow work as PostgreSQL, optimized for AI and SQL scripts, properly ACID (owner, 2026-12-02). RRFlow authors that profile itself: no PostgreSQL code or dependency enters, only the protocol and SQL it implements.
 
+**How an upstream library may be adapted** (from [`AGENTS.md`](../../AGENTS.md), word for word):
+
+> Upstream Rust libraries are reference inputs, not architecture. Before adapting code from Lance, Fjall, or another library, map the useful behavior, algorithm, failure semantics, and provenance to one canonical RRFlow boundary and its owning roadmap gate. Adapt it to RRFlow naming, types, transaction authority, physical model, budgets, and tests. Do not copy an upstream crate tree, public model, compatibility surface, or hidden runtime and rename it RRFlow.
+
 ## 3. What a machine enforces today
 
 "Hard" fails any violation. "Ratchet" lists the violations that existed when the rule landed and fails a new one or a growing one.
