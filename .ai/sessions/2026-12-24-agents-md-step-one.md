@@ -25,6 +25,8 @@ A mistake of this session, repaired in the same pull request as the code view: t
 
 The owner then reported that neither key opened a window. Cause: the plugin had never loaded. It was copied into the extensions folder on 2026-12-23, which registers it for the default profile, and the project's window uses the profile "Dev". Repaired with `scripts/dev/install_editor_plugin.py`, which packs the plugin and installs it into a named profile; the editor's log then showed it activated in six windows with no error. Written up in `.ai/lessons.md`.
 
+Then, at the owner's word: `/clyffy show agents` and `/clyffy show agents all` (`.claude/commands/clyffy.md`, `scripts/dev/clyffy.py`, `.ai/vscode/extension.js`), with batches above 20 pages.
+
 ## Proven
 
 - Each copied text was taken from `AGENTS.md` by its line numbers by a script that first asserted the first and last words of every range, so the copies are the file's own words.

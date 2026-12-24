@@ -380,7 +380,33 @@ function pointText(text) {
     .slice(0, 300);
 }
 
+/** Above this many pages, the owner is asked how many to open at a time. */
+const MANY_PAGES = 20;
+
+/**
+ * How to open `count` pages: nothing to ask at or under the limit; above it,
+ * the sizes offered, the last being all of them at once.
+ */
+function batchChoices(count) {
+  if (count <= MANY_PAGES) return [];
+  return [
+    { label: '10 at a time', size: 10 },
+    { label: '5 at a time', size: 5 },
+    { label: '20 at a time', size: 20 },
+    { label: `All ${count} at once`, description: 'memory may be affected', size: count },
+  ];
+}
+
+/** The size a link asked for: 5, 10, 20 or all; anything else is not a size. */
+function batchSize(asked, count) {
+  if (asked === 'all') return count;
+  return ['5', '10', '20'].includes(String(asked)) ? Number(asked) : 0;
+}
+
 module.exports = {
+  MANY_PAGES,
+  batchChoices,
+  batchSize,
   EDITOR_PLACES,
   pointText,
   parsePattern,
