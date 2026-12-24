@@ -1321,6 +1321,26 @@ The second sentence, built the same day:
 
 The friendly sentences are the code's own comments; where a file has none, none is shown (18 of 29 files in `rrflow/db` and 68 of 127 in `rrflow/lsm` have one). The parts of a file are found by reading lines, not by compiling.
 
+### The same day: it had never loaded, and a short command to show the agents' instructions
+
+The owner:
+
+> ctrl alt c or e is not showing me a popup window to easily focus on
+
+Read in the editor's own logs: no window had ever loaded the plugin. It had been copied into the extensions folder, which registers it for the default profile, and the project's window uses a profile named "Dev". It is now installed into that profile by [`scripts/dev/install_editor_plugin.py`](../../scripts/dev/install_editor_plugin.py), and the log shows it loaded. [The lesson](../../.ai/lessons.md) is written.
+
+The owner:
+
+> also can i have a better way of trigger /clyffy show agents and it will show the last agents.md edited, or /clyffy show agents all to trigger all agents.md to have their own windows and have a trigger more then 20 would you like to see them in batches of 10, 5, 20, all, (memory may be impacted)
+
+| The owner's words | What it is now |
+|---|---|
+| "/clyffy show agents ... the last agents.md edited" | `/clyffy show agents` in a Claude Code chat, or `python scripts/dev/clyffy.py show agents`: the page edited last opens in its own window |
+| "/clyffy show agents all ... their own windows" | `/clyffy show agents all`: every `AGENTS.md` and every file under `.ai/agents/`, each in a window of its own |
+| "more then 20 would you like to see them in batches of 10, 5, 20, all, (memory may be impacted)" | above 20 the plugin asks exactly that, in that order, the last marked "memory may be affected"; a notice after each batch offers the next |
+
+Whether the files under `.ai/agents/` count as "agents.md" is my reading. The repository holds two files named `AGENTS.md` and four specialists' files today, so the question of batches does not arise here yet; it was shown on 23 files in a test.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.

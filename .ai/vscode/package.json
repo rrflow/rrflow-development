@@ -103,6 +103,11 @@
         "command": "rrflowAi.code",
         "title": "RRFlow: See the real code of a part, in plain words\u2026",
         "icon": "$(code)"
+      },
+      {
+        "command": "rrflowAi.showAgents",
+        "title": "RRFlow: Show the instructions for agents (AGENTS.md)\u2026",
+        "icon": "$(person)"
       }
     ],
     "menus": {
@@ -156,6 +161,11 @@
         "command": "rrflowAi.code",
         "key": "ctrl+alt+c",
         "mac": "cmd+alt+c"
+      },
+      {
+        "command": "rrflowAi.showAgents",
+        "key": "ctrl+alt+a",
+        "mac": "cmd+alt+a"
       }
     ],
     "configuration": {

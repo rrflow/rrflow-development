@@ -605,6 +605,74 @@ async function editPage(file, base, refresh) {
   return panel;
 }
 
+/**
+ * Every page of instructions for an agent: each `AGENTS.md` of the project
+ * and each specialist's file under `.ai/agents/`, the last edited first.
+ */
+function agentPages(base) {
+  const pages = [];
+  const walk = (directory, depth) => {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const full = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        const hidden = entry.name.startsWith('.') && entry.name !== '.ai';
+        if (!hidden && !SKIPPED.has(entry.name) && depth < 6) walk(full, depth + 1);
+      } else if (entry.name === 'AGENTS.md') {
+        pages.push(full);
+      }
+    }
+  };
+  walk(base, 0);
+  pages.push(...markdownFiles(path.join(base, '.ai', 'agents')).filter((file) => path.basename(file) !== 'README.md'));
+  return [...new Set(pages)]
+    .map((file) => ({ file, edited: fs.statSync(file).mtimeMs }))
+    .sort((left, right) => right.edited - left.edited)
+    .map((page) => page.file);
+}
+
+/**
+ * Shows the instructions for agents: the last one edited, or all of them, each
+ * in a window of its own. Above the limit the owner chooses how many at a time.
+ */
+async function showAgents(base, which, asked, refresh) {
+  const pages = agentPages(base);
+  if (pages.length === 0) {
+    vscode.window.showWarningMessage('RRFlow: this project has no AGENTS.md.');
+    return 0;
+  }
+  if (which !== 'all') {
+    await editPage(pages[0], base, refresh);
+    return 1;
+  }
+  let size = pages.length;
+  const choices = model.batchChoices(pages.length);
+  if (choices.length) {
+    size = model.batchSize(asked, pages.length);
+    if (!size) {
+      const picked = await vscode.window.showQuickPick(choices, {
+        title: `RRFlow: ${pages.length} pages of instructions. How many would you like to see at a time?`,
+      });
+      if (!picked) return 0;
+      size = picked.size;
+    }
+  }
+  let shown = 0;
+  while (shown < pages.length) {
+    for (const file of pages.slice(shown, shown + size)) await editPage(file, base, refresh);
+    shown = Math.min(pages.length, shown + size);
+    if (shown >= pages.length) break;
+    const left = pages.length - shown;
+    const next = `Show the next ${Math.min(size, left)}`;
+    const choice = await vscode.window.showInformationMessage(
+      `RRFlow: ${shown} of ${pages.length} pages are open; ${left} left.`,
+      next,
+      'Stop here',
+    );
+    if (choice !== next) break;
+  }
+  return shown;
+}
+
 async function presentPage(file, base, refresh) {
   if (!file || !fs.existsSync(file)) {
     vscode.window.showWarningMessage(`RRFlow: no such page: ${file}`);
@@ -918,6 +986,17 @@ function activate(context) {
         typeof target === 'string' ? target : target && target.page ? target.page : await pickPage(base);
       if (file) await presentPage(path.resolve(base, file), base, refresh);
     }),
+    vscode.commands.registerCommand('rrflowAi.showAgents', async (given) => {
+      if (typeof given === 'string') return showAgents(base, given, undefined, refresh);
+      const picked = await vscode.window.showQuickPick(
+        [
+          { label: 'The one edited last', which: 'last' },
+          { label: 'All of them, each in its own window', which: 'all' },
+        ],
+        { title: 'RRFlow: show the instructions for agents' },
+      );
+      return picked ? showAgents(base, picked.which, undefined, refresh) : undefined;
+    }),
     vscode.commands.registerCommand('rrflowAi.code', async (given) => {
       if (typeof given === 'string') return showCode(base, given, refresh);
       const patternFile = path.join(base, '.ai', 'docs', 'pattern.toml');
@@ -974,6 +1053,9 @@ function activate(context) {
         const query = new URLSearchParams(uri.query);
         const relative = query.get('path');
         if (uri.path === '/waiting') return vscode.commands.executeCommand('rrflowAi.waiting');
+        if (uri.path === '/agents') {
+          return showAgents(base, query.get('which'), query.get('batch'), refresh);
+        }
         if (uri.path === '/code') return showCode(base, query.get('boundary'), refresh);
         if (uri.path === '/edit') {
           return editPage(path.resolve(base, relative || 'AGENTS.md'), base, refresh);
