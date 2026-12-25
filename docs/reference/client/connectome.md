@@ -272,6 +272,8 @@ The driver starts the app, adds the project the way a person does (Start local R
 
 It goes on only when the window's title says the app is a preview build, so it writes to `RRFlow/ConnectomePreview` and never to a person's own `RRFlow/Connectome`; the engine copy, the instance registry and the browser profile live in the output directory. It stops only the app it started. The clone keeps the installed project and its local operator credential.
 
+With `--edit <a Rust source file in the project>`, once the first files are read the driver appends one function with a name of its own to that file, and the run has finished only when the engine also answers for that name. The driver takes the reading as finished when Home says so at two looks in a row. It reads Home and never navigates, because a person may be using the window; if they leave Home, each look records where the window is and the run ends by its minutes.
+
 What the runs of 2026-12-24 and 2026-12-25 did is in [POAM-105](../../poam/rrflow-1.0-alpha/poam-105.md#development-version-run-on-a-clone-2026-12-24).
 
 Two limits are stated rather than hidden:
