@@ -31,6 +31,8 @@ Last: the rules the draft only links to were compared with their owning records.
 
 Then the owner said what the file must be: links, by taxonomy, one shape, a short summary for each section, nothing dumped, each section leading to its domain's records. The draft (`.ai/plans/agents-md-draft.md`) was rewritten to that: 152 lines, 18 domains in five groups, after the limits, each a summary of at most three sentences, one **Go to** and at most five more links. Taken out: the twelve steps, the checks' commands, the decisions and the component pages one by one. `AGENTS.md` is still unchanged. Open: whether "engram for that domain" means the index record (my reading) or the running engine's store.
 
+Then the owner asked to move toward a development version that runs. The engine of this checkout was built in debug, the preview app was built, and both were run on a fresh clone of this repository by a new script, `scripts/dev/real_project/app_run.mjs`: plan shown in 54 s, installed and opened in 113 s, 519 files, 22,214 symbols and 5,097 chunks after 507 s, and a text search that returned the right files. Three faults found are in POAM-105 as items 25 to 27. A mistake on the way: the script's first safety check read the page's title, not the window's, and stopped a run that was in fact a preview; the owner's own Connectome folder was looked at afterwards and had not been written since 2026-11-22.
+
 ## Proven
 
 - Each copied text was taken from `AGENTS.md` by its line numbers by a script that first asserted the first and last words of every range, so the copies are the file's own words.

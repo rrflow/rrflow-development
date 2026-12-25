@@ -252,6 +252,21 @@ node scripts/dev/schema_journey.mjs connectome/src-tauri/target/debug/connectome
 
 Use the actual binary paths printed by the builds when using custom Cargo targets. Close a running preview before starting the driver. Playwright attaches to the new preview's WebView2 profile, adds a scratch project and opens it through the installation review. It runs an invalid schema edit and a corrected edit in Query Lab, reloads Parameters and reads the saved value. The driver prints the temporary directory containing the screenshots and forgets its scratch connection through Project engines. The screenshots contain synthetic project data. The temporary project also contains local operator credentials, so share only the screenshots.
 
+### Run the development version on a real project
+
+The same preview app and staged engine, driven on a project of real size:
+
+```powershell
+git clone --no-hardlinks . D:/scratch/rrflow-clone
+node scripts/dev/real_project/app_run.mjs --app connectome/src-tauri/target/debug/connectome.exe --engine target/dev-loop/rrflow.exe --project D:/scratch/rrflow-clone --output D:/scratch/run-1 --minutes 20
+```
+
+The driver starts the app, adds the project the way a person does (Start local RRFlow, Add project, Install and open RRFlow), then asks the engine every 20 seconds how many files it has read, until that count holds still over three looks or the minutes run out. It then asks for the counts of files, symbols and chunks and runs one text search, and writes `report.json`, `plan.png` and `home.png` into the output directory, which must not exist.
+
+It goes on only when the window's title says the app is a preview build, so it writes to `RRFlow/ConnectomePreview` and never to a person's own `RRFlow/Connectome`; the engine copy, the instance registry and the browser profile live in the output directory. It stops only the app it started. The clone keeps the installed project and its local operator credential.
+
+What the run of 2026-12-24 did is in [POAM-105](../../poam/rrflow-1.0-alpha/poam-105.md#development-version-run-on-a-clone-2026-12-24).
+
 Two limits are stated rather than hidden:
 
 - An installation records the SHA-256 of the executable that applied it, and
