@@ -62,6 +62,11 @@ authorized catalogue discovery, bulk transfer, vector SQL, source-exit import
 and installed-profile qualification remain open. No required profile case is
 currently accepted as a PostgreSQL compatibility pass.
 
+Measured on 2026-12-25 with [the profile's executable specification](../../reference/protocol/postgresql.md#the-executable-specification):
+of 234 case identities, a served rrflowDB at `88beae4d4` passes 0. 179 are
+unimplemented because no PostgreSQL listener exists, and 55 cannot yet be run
+by the harness. The locked PostgreSQL 18.6 reference answers all 179.
+
 The requested DevPulse/shippin.cloud account synchronization path is absent:
 repository inspection finds no account binding, consent activation or
 cross-instance reconciliation implementation. Native changefeeds and local

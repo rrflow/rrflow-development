@@ -1,0 +1,105 @@
+[[case]]
+id = "PG1-COPY-001"
+cell = "copy_from_text"
+title = "COPY FROM STDIN in text form reads tabs, \\N for NULL and escapes"
+setup = ["CREATE TABLE t (id int4, name text, note text)"]
+step = [
+  { kind = "copy_in", sql = "COPY t FROM STDIN", data = "1\tAda\tfirst\n2\t\\N\ta\\tb\n3\tCy\t\n" },
+  { sql = "SELECT id, name, note, note IS NULL AS note_missing FROM t ORDER BY id" },
+]
+
+[[case]]
+id = "PG1-COPY-002"
+cell = "copy_from_text"
+title = "COPY FROM STDIN into named columns fills the others by default"
+setup = ["CREATE TABLE t (id int4, name text, state text DEFAULT 'new')"]
+step = [
+  { kind = "copy_in", sql = "COPY t (name, id) FROM STDIN", data = "Ada\t1\nBo\t2\n" },
+  { sql = "SELECT id, name, state FROM t ORDER BY id" },
+]
+
+[[case]]
+id = "PG1-COPY-003"
+cell = "copy_from_csv"
+title = "COPY FROM STDIN in CSV form reads a header, quotes, embedded commas and newlines, and empty as NULL"
+setup = ["CREATE TABLE t (id int4, name text, note text)"]
+step = [
+  { kind = "copy_in", sql = "COPY t FROM STDIN WITH (FORMAT csv, HEADER true)", data = "id,name,note\n1,\"Hall, Ada\",\"said \"\"hi\"\"\"\n2,,\"two\nlines\"\n3,\"\",plain\n" },
+  { sql = "SELECT id, name, name IS NULL AS name_missing, note FROM t ORDER BY id" },
+]
+
+[[case]]
+id = "PG1-COPY-004"
+cell = "copy_to_text"
+title = "COPY TO STDOUT in text form writes what COPY FROM reads"
+setup = ["CREATE TABLE t (id int4, name text, note text)", "INSERT INTO t VALUES (1, 'Ada', 'a	b'), (2, NULL, E'two\\nlines'), (3, 'back\\slash', '')"]
+step = [
+  { kind = "copy_out", sql = "COPY (SELECT id, name, note FROM t ORDER BY id) TO STDOUT" },
+]
+
+[[case]]
+id = "PG1-COPY-005"
+cell = "copy_to_csv"
+title = "COPY TO STDOUT in CSV form quotes only what needs it"
+setup = ["CREATE TABLE t (id int4, name text, note text)", "INSERT INTO t VALUES (1, 'Hall, Ada', 'said \"hi\"'), (2, NULL, E'two\\nlines'), (3, '', 'plain')"]
+step = [
+  { kind = "copy_out", sql = "COPY (SELECT id, name, note FROM t ORDER BY id) TO STDOUT WITH (FORMAT csv, HEADER true)" },
+]
+
+[[case]]
+id = "PG1-COPY-006"
+cell = "copy_rollback"
+title = "A COPY that fails on its second line leaves no row"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY, name text)"]
+step = [
+  { kind = "copy_in", sql = "COPY t FROM STDIN", data = "1\tAda\nnot-a-number\tBo\n3\tCy\n" },
+  { sql = "SELECT count(*) FROM t" },
+]
+
+[[case]]
+id = "PG1-COPY-007"
+cell = "copy_rollback"
+title = "A COPY that breaks a constraint or has the wrong number of columns leaves no row"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY, name text)"]
+step = [
+  { kind = "copy_in", sql = "COPY t FROM STDIN", data = "1\tAda\n1\tAgain\n" },
+  { kind = "copy_in", sql = "COPY t FROM STDIN", data = "2\tBo\textra\n" },
+  { kind = "copy_in", sql = "COPY t FROM STDIN", data = "3\n" },
+  { sql = "SELECT count(*) FROM t" },
+]
+
+[[case]]
+id = "PG1-COPY-008"
+cell = "copy_cancellation"
+title = "A COPY the client abandons or cancels leaves no row and holds no memory beyond its buffer"
+needs = ["a client that fails a COPY part-way and reads the server's buffer use (H-08e)"]
+
+[[case]]
+id = "PG1-COPY-009"
+cell = "binary_copy"
+title = "Binary COPY is refused"
+profile_sqlstate = "0A000"
+setup = ["CREATE TABLE t (id int4)"]
+step = [
+  { kind = "copy_out", sql = "COPY t TO STDOUT WITH (FORMAT binary)", denied = true },
+]
+
+[[case]]
+id = "PG1-COPY-010"
+cell = "server_file"
+title = "COPY to or from a file on the server is refused"
+profile_sqlstate = "0A000"
+setup = ["CREATE TABLE t (id int4)"]
+step = [
+  { sql = "COPY t TO '/tmp/profile-case-copy-out'", denied = true },
+]
+
+[[case]]
+id = "PG1-COPY-011"
+cell = "copy_program"
+title = "COPY PROGRAM is refused"
+profile_sqlstate = "0A000"
+setup = ["CREATE TABLE t (id int4)"]
+step = [
+  { sql = "COPY t TO PROGRAM 'cat > /dev/null'", denied = true },
+]

@@ -1,0 +1,20 @@
+# The resources the listener bounds: the default and the most an operator may
+# set. Each has a case below, at and over its bound; their statements are
+# written with the listener (H-08e), because the reference has no such bounds.
+limit = [
+  { id = "connections", text = "Open connections", unit = "connections", default = 64, hard_cap = 1024, below = "PG1-LIMIT-001", at = "PG1-LIMIT-002", over = "PG1-LIMIT-003" },
+  { id = "frame_bytes", text = "One protocol frame", unit = "bytes", default = 16777216, hard_cap = 268435456, below = "PG1-LIMIT-004", at = "PG1-LIMIT-005", over = "PG1-LIMIT-006" },
+  { id = "statement_bytes", text = "One statement's text", unit = "bytes", default = 1048576, hard_cap = 16777216, below = "PG1-LIMIT-007", at = "PG1-LIMIT-008", over = "PG1-LIMIT-009" },
+  { id = "parse_depth", text = "Nesting depth of one statement", unit = "levels", default = 64, hard_cap = 256, below = "PG1-LIMIT-010", at = "PG1-LIMIT-011", over = "PG1-LIMIT-012" },
+  { id = "ast_nodes", text = "Nodes of one parsed statement", unit = "nodes", default = 10000, hard_cap = 100000, below = "PG1-LIMIT-013", at = "PG1-LIMIT-014", over = "PG1-LIMIT-015" },
+  { id = "prepared_statements", text = "Prepared statements of one session", unit = "statements", default = 256, hard_cap = 4096, below = "PG1-LIMIT-016", at = "PG1-LIMIT-017", over = "PG1-LIMIT-018" },
+  { id = "portals", text = "Open portals of one session", unit = "portals", default = 64, hard_cap = 1024, below = "PG1-LIMIT-019", at = "PG1-LIMIT-020", over = "PG1-LIMIT-021" },
+  { id = "transaction_seconds", text = "How long one transaction stays open", unit = "seconds", default = 300, hard_cap = 3600, below = "PG1-LIMIT-022", at = "PG1-LIMIT-023", over = "PG1-LIMIT-024" },
+  { id = "write_set_bytes", text = "What one transaction writes", unit = "bytes", default = 67108864, hard_cap = 1073741824, below = "PG1-LIMIT-025", at = "PG1-LIMIT-026", over = "PG1-LIMIT-027" },
+  { id = "lock_wait_milliseconds", text = "One wait for a lock", unit = "milliseconds", default = 5000, hard_cap = 60000, below = "PG1-LIMIT-028", at = "PG1-LIMIT-029", over = "PG1-LIMIT-030" },
+  { id = "scan_bytes", text = "What one statement reads", unit = "bytes", default = 1073741824, hard_cap = 68719476736, below = "PG1-LIMIT-031", at = "PG1-LIMIT-032", over = "PG1-LIMIT-033" },
+  { id = "query_memory_bytes", text = "Memory of one statement", unit = "bytes", default = 268435456, hard_cap = 8589934592, below = "PG1-LIMIT-034", at = "PG1-LIMIT-035", over = "PG1-LIMIT-036" },
+  { id = "spill_bytes", text = "What one statement spills to disk", unit = "bytes", default = 1073741824, hard_cap = 68719476736, below = "PG1-LIMIT-037", at = "PG1-LIMIT-038", over = "PG1-LIMIT-039" },
+  { id = "statement_milliseconds", text = "How long one statement runs", unit = "milliseconds", default = 30000, hard_cap = 3600000, below = "PG1-LIMIT-040", at = "PG1-LIMIT-041", over = "PG1-LIMIT-042" },
+  { id = "result_bytes", text = "One statement's result", unit = "bytes", default = 268435456, hard_cap = 17179869184, below = "PG1-LIMIT-043", at = "PG1-LIMIT-044", over = "PG1-LIMIT-045" },
+]

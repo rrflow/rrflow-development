@@ -1,0 +1,1149 @@
+{
+  "reference": "postgres@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42",
+  "reports": "18.6 (Debian 18.6-1.pgdg13+2)",
+  "cases": {
+    "PG1-TRANSACTIONS-001": [
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id"
+            ],
+            "rows": [
+              [
+                "1"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-TRANSACTIONS-002": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "count"
+            ],
+            "rows": [
+              [
+                "0"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "count"
+            ],
+            "rows": [
+              [
+                "1"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "count"
+            ],
+            "rows": [
+              [
+                "1"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-TRANSACTIONS-003": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-TRANSACTIONS-004": [
+      {
+        "results": [
+          {
+            "columns": [
+              "transaction_isolation"
+            ],
+            "rows": [
+              [
+                "read committed"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "count"
+            ],
+            "rows": [
+              [
+                "1"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "count"
+            ],
+            "rows": [
+              [
+                "2"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-TRANSACTIONS-005": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "transaction_isolation"
+            ],
+            "rows": [
+              [
+                "repeatable read"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "count"
+            ],
+            "rows": [
+              [
+                "1"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "count"
+            ],
+            "rows": [
+              [
+                "1"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "count"
+            ],
+            "rows": [
+              [
+                "2"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-TRANSACTIONS-006": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "v"
+            ],
+            "rows": [
+              [
+                "0"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "40001",
+          "message": "could not serialize access due to concurrent update"
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "v"
+            ],
+            "rows": [
+              [
+                "10"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-TRANSACTIONS-007": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "v"
+            ],
+            "rows": [
+              [
+                "0"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "v"
+            ],
+            "rows": [
+              [
+                "11"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-TRANSACTIONS-008": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "v"
+            ],
+            "rows": [
+              [
+                "1",
+                "mine"
+              ],
+              [
+                "2",
+                "new"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "v"
+            ],
+            "rows": [
+              [
+                "1",
+                "old"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "count"
+            ],
+            "rows": [
+              [
+                "1"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-TRANSACTIONS-009": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "23505",
+          "schema": "public",
+          "table": "t",
+          "constraint": "t_pkey",
+          "message": "duplicate key value violates unique constraint \"t_pkey\""
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id"
+            ],
+            "rows": [
+              [
+                "2"
+              ],
+              [
+                "5"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id"
+            ],
+            "rows": [
+              [
+                "2"
+              ],
+              [
+                "5"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      }
+    ],
+    "PG1-TRANSACTIONS-010": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id"
+            ],
+            "rows": [
+              [
+                "1"
+              ],
+              [
+                "2"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id"
+            ],
+            "rows": [
+              [
+                "1"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "3B001",
+          "message": "savepoint \"two\" does not exist"
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-TRANSACTIONS-011": [
+      {
+        "error": {
+          "sqlstate": "25P01",
+          "message": "SAVEPOINT can only be used in transaction blocks"
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "3B001",
+          "message": "savepoint \"one\" does not exist"
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "count"
+            ],
+            "rows": [
+              [
+                "0"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-TRANSACTIONS-012": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id"
+            ],
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "42P01",
+          "position": 15,
+          "message": "relation \"dropped\" does not exist"
+        }
+      }
+    ],
+    "PG1-TRANSACTIONS-013": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "22012",
+          "message": "division by zero"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "25P02",
+          "message": "current transaction is aborted, commands ignored until end of transaction block"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "25P02",
+          "message": "current transaction is aborted, commands ignored until end of transaction block"
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "count"
+            ],
+            "rows": [
+              [
+                "0"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-TRANSACTIONS-014": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "22012",
+          "message": "division by zero"
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id"
+            ],
+            "rows": [
+              [
+                "1"
+              ],
+              [
+                "2"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      }
+    ],
+    "PG1-TRANSACTIONS-015": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "rows": [
+              [
+                "connected"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "count"
+            ],
+            "rows": [
+              [
+                "0"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-TRANSACTIONS-016": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "55P03",
+          "message": "canceling statement due to lock timeout"
+        }
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "v"
+            ],
+            "rows": [
+              [
+                "0"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "v"
+            ],
+            "rows": [
+              [
+                "2"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-TRANSACTIONS-017": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "55P03",
+          "message": "canceling statement due to lock timeout"
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-TRANSACTIONS-019": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-TRANSACTIONS-020": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-TRANSACTIONS-021": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "55000",
+          "message": "prepared transactions are disabled"
+        }
+      }
+    ]
+  }
+}

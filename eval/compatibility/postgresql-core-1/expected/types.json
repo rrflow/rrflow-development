@@ -1,0 +1,948 @@
+{
+  "reference": "postgres@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42",
+  "reports": "18.6 (Debian 18.6-1.pgdg13+2)",
+  "cases": {
+    "PG1-TYPES-001": [
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "v"
+            ],
+            "rows": [
+              [
+                "1",
+                "t"
+              ],
+              [
+                "2",
+                "f"
+              ],
+              [
+                "3",
+                "t"
+              ],
+              [
+                "4",
+                "f"
+              ],
+              [
+                "5",
+                null
+              ]
+            ],
+            "affected": 5
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "v"
+            ],
+            "types": [
+              "bool"
+            ],
+            "rows": [
+              [
+                "01"
+              ],
+              [
+                "00"
+              ],
+              [
+                "01"
+              ],
+              [
+                "00"
+              ],
+              [
+                null
+              ]
+            ],
+            "affected": 5
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "22P02",
+          "position": 8,
+          "message": "invalid input syntax for type boolean: \"maybe\""
+        }
+      }
+    ],
+    "PG1-TYPES-002": [
+      {
+        "results": [
+          {
+            "columns": [
+              "a",
+              "b",
+              "c"
+            ],
+            "rows": [
+              [
+                "-32768",
+                "-2147483648",
+                "-9223372036854775808"
+              ],
+              [
+                "32767",
+                "2147483647",
+                "9223372036854775807"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "a",
+              "b",
+              "c"
+            ],
+            "types": [
+              "int2",
+              "int4",
+              "int8"
+            ],
+            "rows": [
+              [
+                "8000",
+                "80000000",
+                "8000000000000000"
+              ],
+              [
+                "7fff",
+                "7fffffff",
+                "7fffffffffffffff"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      }
+    ],
+    "PG1-TYPES-003": [
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "a",
+              "b"
+            ],
+            "rows": [
+              [
+                "1",
+                "0.1",
+                "0.1"
+              ],
+              [
+                "2",
+                "1e-07",
+                "1e+300"
+              ],
+              [
+                "3",
+                "1.6777216e+07",
+                "9.007199254740992e+15"
+              ],
+              [
+                "4",
+                "0",
+                "1.5"
+              ]
+            ],
+            "affected": 4
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "a",
+              "b"
+            ],
+            "types": [
+              "float4",
+              "float8"
+            ],
+            "rows": [
+              [
+                "3dcccccd",
+                "3fb999999999999a"
+              ],
+              [
+                "33d6bf95",
+                "7e37e43c8800759c"
+              ],
+              [
+                "4b800000",
+                "4340000000000000"
+              ],
+              [
+                "00000000",
+                "3ff8000000000000"
+              ]
+            ],
+            "affected": 4
+          }
+        ]
+      }
+    ],
+    "PG1-TYPES-004": [
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "wide",
+              "money",
+              "free"
+            ],
+            "rows": [
+              [
+                "1",
+                "99999999999999999999999999999999999999",
+                "1234567890.12",
+                "0.10"
+              ],
+              [
+                "2",
+                "-99999999999999999999999999999999999999",
+                "0.01",
+                "0.0000000001"
+              ],
+              [
+                "3",
+                "0",
+                "0.00",
+                "100"
+              ]
+            ],
+            "affected": 3
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "wide",
+              "money",
+              "free"
+            ],
+            "types": [
+              "numeric",
+              "numeric",
+              "numeric"
+            ],
+            "rows": [
+              [
+                "000a0009000000000063270f270f270f270f270f270f270f270f270f",
+                "0004000200000002000c0d801ed204b0",
+                "0001ffff0000000203e8"
+              ],
+              [
+                "000a0009400000000063270f270f270f270f270f270f270f270f270f",
+                "0001ffff000000020064",
+                "0001fffd0000000a0064"
+              ],
+              [
+                "0000000000000000",
+                "0000000000000002",
+                "00010000000000000064"
+              ]
+            ],
+            "affected": 3
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "one_more"
+            ],
+            "rows": [
+              [
+                "1"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-TYPES-005": [
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "a",
+              "b",
+              "c"
+            ],
+            "rows": [
+              [
+                "1",
+                "",
+                "abcde",
+                "no limit at all"
+              ],
+              [
+                "2",
+                "tab\tand 'quote'",
+                "héllo",
+                null
+              ],
+              [
+                "3",
+                "line\nbreak",
+                "ab   ",
+                "日本語"
+              ]
+            ],
+            "affected": 3
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "a",
+              "b",
+              "c"
+            ],
+            "types": [
+              "text",
+              "varchar",
+              "varchar"
+            ],
+            "rows": [
+              [
+                "",
+                "6162636465",
+                "6e6f206c696d697420617420616c6c"
+              ],
+              [
+                "74616209616e64202771756f746527",
+                "68c3a96c6c6f",
+                null
+              ],
+              [
+                "6c696e650a627265616b",
+                "6162202020",
+                "e697a5e69cace8aa9e"
+              ]
+            ],
+            "affected": 3
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "cast_truncates"
+            ],
+            "rows": [
+              [
+                "abcde"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-TYPES-006": [
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "v",
+              "bytes"
+            ],
+            "rows": [
+              [
+                "1",
+                "\\x00ff10",
+                "3"
+              ],
+              [
+                "2",
+                "\\x",
+                "0"
+              ],
+              [
+                "3",
+                null,
+                null
+              ],
+              [
+                "4",
+                "\\x706c61696e2074657874",
+                "10"
+              ]
+            ],
+            "affected": 4
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "v"
+            ],
+            "types": [
+              "bytea"
+            ],
+            "rows": [
+              [
+                "00ff10"
+              ],
+              [
+                ""
+              ],
+              [
+                null
+              ],
+              [
+                "706c61696e2074657874"
+              ]
+            ],
+            "affected": 4
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "22023",
+          "position": 8,
+          "message": "invalid hexadecimal digit: \"Z\""
+        }
+      }
+    ],
+    "PG1-TYPES-007": [
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "v"
+            ],
+            "rows": [
+              [
+                "1",
+                "123e4567-e89b-12d3-a456-426614174000"
+              ],
+              [
+                "2",
+                "123e4567-e89b-12d3-a456-426614174001"
+              ],
+              [
+                "3",
+                "123e4567-e89b-12d3-a456-426614174002"
+              ]
+            ],
+            "affected": 3
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "v"
+            ],
+            "types": [
+              "uuid"
+            ],
+            "rows": [
+              [
+                "123e4567e89b12d3a456426614174000"
+              ],
+              [
+                "123e4567e89b12d3a456426614174001"
+              ],
+              [
+                "123e4567e89b12d3a456426614174002"
+              ]
+            ],
+            "affected": 3
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "22P02",
+          "position": 8,
+          "message": "invalid input syntax for type uuid: \"not-a-uuid\""
+        }
+      }
+    ],
+    "PG1-TYPES-008": [
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "d",
+              "tm",
+              "ts",
+              "tz"
+            ],
+            "rows": [
+              [
+                "1",
+                "2026-12-25",
+                "23:59:59.999999",
+                "2026-12-25 23:59:59.999999",
+                "2026-12-25 23:59:59.999999+00"
+              ],
+              [
+                "2",
+                "0001-01-01",
+                "00:00:00",
+                "1999-12-31 00:00:00.000001",
+                "1999-12-31 18:30:00+00"
+              ],
+              [
+                "3",
+                "9999-12-31",
+                "12:00:00.5",
+                "2024-02-29 12:00:00",
+                "2024-02-29 20:00:00+00"
+              ]
+            ],
+            "affected": 3
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "d",
+              "tm",
+              "ts",
+              "tz"
+            ],
+            "types": [
+              "date",
+              "time",
+              "timestamp",
+              "timestamptz"
+            ],
+            "rows": [
+              [
+                "0000267f",
+                "000000141dd75fff",
+                "0003067ce3efffff",
+                "0003067ce3efffff"
+              ],
+              [
+                "fff4dbf9",
+                "0000000000000000",
+                "ffffffebe228a001",
+                "fffffffb63d3fa00"
+              ],
+              [
+                "002c95d3",
+                "0000000a0ef35120",
+                "0002b582c4781000",
+                "0002b58979153000"
+              ]
+            ],
+            "affected": 3
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "rounds_to_microseconds"
+            ],
+            "rows": [
+              [
+                "2026-12-25 12:00:00.123457"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-TYPES-009": [
+      {
+        "error": {
+          "sqlstate": "22008",
+          "position": 8,
+          "message": "date/time field value out of range: \"2026-02-30\""
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22008",
+          "position": 8,
+          "message": "date/time field value out of range: \"25:00:00\""
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22008",
+          "position": 8,
+          "message": "date/time field value out of range: \"2026-13-01 00:00:00\""
+        }
+      }
+    ],
+    "PG1-TYPES-010": [
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "plain",
+              "binary_form"
+            ],
+            "rows": [
+              [
+                "1",
+                "{\"b\": 1, \"a\": [true, null, \"x\"]}",
+                "{\"a\": [true, null, \"x\"], \"b\": 1}"
+              ],
+              [
+                "2",
+                "12345678901234567890.123456789",
+                "12345678901234567890.123456789"
+              ],
+              [
+                "3",
+                "\"text\"",
+                "null"
+              ]
+            ],
+            "affected": 3
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "plain",
+              "binary_form"
+            ],
+            "types": [
+              "json",
+              "jsonb"
+            ],
+            "rows": [
+              [
+                "7b2262223a20312c202261223a205b747275652c206e756c6c2c202278225d7d",
+                "017b2261223a205b747275652c206e756c6c2c202278225d2c202262223a20317d"
+              ],
+              [
+                "31323334353637383930313233343536373839302e313233343536373839",
+                "0131323334353637383930313233343536373839302e313233343536373839"
+              ],
+              [
+                "227465787422",
+                "016e756c6c"
+              ]
+            ],
+            "affected": 3
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "22P02",
+          "position": 8,
+          "message": "invalid input syntax for type json"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22P02",
+          "position": 8,
+          "message": "invalid input syntax for type json"
+        }
+      }
+    ],
+    "PG1-TYPES-011": [
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "n",
+              "s"
+            ],
+            "rows": [
+              [
+                "1",
+                "{1,2,3}",
+                "{a,b}"
+              ],
+              [
+                "2",
+                "{}",
+                "{\"with space\",\"quote \\\" here\",NULL}"
+              ],
+              [
+                "3",
+                null,
+                "{x,NULL}"
+              ],
+              [
+                "4",
+                "{10,NULL,30}",
+                "{}"
+              ]
+            ],
+            "affected": 4
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "n",
+              "s"
+            ],
+            "types": [
+              "_int4",
+              "_text"
+            ],
+            "rows": [
+              [
+                "0000000100000000000000170000000300000001000000040000000100000004000000020000000400000003",
+                "000000010000000000000019000000020000000100000001610000000162"
+              ],
+              [
+                "000000000000000000000017",
+                "00000001000000010000001900000003000000010000000a776974682073706163650000000c71756f746520222068657265ffffffff"
+              ],
+              [
+                null,
+                "00000001000000010000001900000002000000010000000178ffffffff"
+              ],
+              [
+                "0000000100000001000000170000000300000001000000040000000affffffff000000040000001e",
+                "000000000000000000000019"
+              ]
+            ],
+            "affected": 4
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "first",
+              "second",
+              "beyond"
+            ],
+            "rows": [
+              [
+                "10",
+                null,
+                null
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-TYPES-012": [
+      {
+        "error": {
+          "sqlstate": "22P02",
+          "position": 8,
+          "message": "invalid input syntax for type integer: \"two\""
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22P02",
+          "position": 17,
+          "message": "invalid input syntax for type integer: \"two\""
+        }
+      }
+    ],
+    "PG1-TYPES-013": [
+      {
+        "error": {
+          "sqlstate": "22003",
+          "message": "smallint out of range"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22003",
+          "message": "integer out of range"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22003",
+          "message": "bigint out of range"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22003",
+          "message": "integer out of range"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22003",
+          "message": "bigint out of range"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22003",
+          "message": "smallint out of range"
+        }
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "count"
+            ],
+            "rows": [
+              [
+                "0"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-TYPES-014": [
+      {
+        "error": {
+          "sqlstate": "22001",
+          "message": "value too long for type character varying(3)"
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "22003",
+          "message": "numeric field overflow"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22003",
+          "message": "numeric field overflow"
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "short",
+              "money"
+            ],
+            "rows": [
+              [
+                null,
+                "999.99"
+              ],
+              [
+                "abc",
+                null
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      }
+    ],
+    "PG1-TYPES-015": [
+      {
+        "error": {
+          "sqlstate": "22003",
+          "position": 8,
+          "message": "\"1e400\" is out of range for type double precision"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22003",
+          "position": 8,
+          "message": "\"1e40\" is out of range for type real"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22003",
+          "message": "value out of range: overflow"
+        }
+      }
+    ],
+    "PG1-TYPES-016": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-TYPES-017": [
+      {
+        "results": [
+          {
+            "columns": [
+              "int4"
+            ],
+            "rows": [
+              [
+                "{{1,2},{3,4}}"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ]
+  }
+}

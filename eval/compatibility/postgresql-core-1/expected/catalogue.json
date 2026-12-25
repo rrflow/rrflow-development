@@ -1,0 +1,528 @@
+{
+  "reference": "postgres@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42",
+  "reports": "18.6 (Debian 18.6-1.pgdg13+2)",
+  "cases": {
+    "PG1-CATALOGUE-001": [
+      {
+        "results": [
+          {
+            "columns": [
+              "nspname"
+            ],
+            "rows": [
+              [
+                "app"
+              ],
+              [
+                "information_schema"
+              ],
+              [
+                "pg_catalog"
+              ],
+              [
+                "public"
+              ]
+            ],
+            "affected": 4
+          }
+        ]
+      }
+    ],
+    "PG1-CATALOGUE-002": [
+      {
+        "results": [
+          {
+            "columns": [
+              "relname",
+              "relkind",
+              "nspname",
+              "relnatts"
+            ],
+            "rows": [
+              [
+                "item",
+                "r",
+                "app",
+                "2"
+              ],
+              [
+                "item_pkey",
+                "i",
+                "app",
+                "1"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      }
+    ],
+    "PG1-CATALOGUE-003": [
+      {
+        "results": [
+          {
+            "columns": [
+              "attname",
+              "attnum",
+              "attnotnull",
+              "atttypid",
+              "atttypmod"
+            ],
+            "rows": [
+              [
+                "id",
+                "1",
+                "t",
+                "23",
+                "-1"
+              ],
+              [
+                "name",
+                "2",
+                "t",
+                "25",
+                "-1"
+              ],
+              [
+                "note",
+                "3",
+                "f",
+                "1043",
+                "24"
+              ]
+            ],
+            "affected": 3
+          }
+        ]
+      }
+    ],
+    "PG1-CATALOGUE-004": [
+      {
+        "results": [
+          {
+            "columns": [
+              "typname",
+              "oid",
+              "typlen",
+              "typtype",
+              "typelem"
+            ],
+            "rows": [
+              [
+                "bool",
+                "16",
+                "1",
+                "b",
+                "0"
+              ],
+              [
+                "bytea",
+                "17",
+                "-1",
+                "b",
+                "0"
+              ],
+              [
+                "int8",
+                "20",
+                "8",
+                "b",
+                "0"
+              ],
+              [
+                "int2",
+                "21",
+                "2",
+                "b",
+                "0"
+              ],
+              [
+                "int4",
+                "23",
+                "4",
+                "b",
+                "0"
+              ],
+              [
+                "text",
+                "25",
+                "-1",
+                "b",
+                "0"
+              ],
+              [
+                "json",
+                "114",
+                "-1",
+                "b",
+                "0"
+              ],
+              [
+                "float4",
+                "700",
+                "4",
+                "b",
+                "0"
+              ],
+              [
+                "float8",
+                "701",
+                "8",
+                "b",
+                "0"
+              ],
+              [
+                "_int4",
+                "1007",
+                "-1",
+                "b",
+                "23"
+              ],
+              [
+                "_text",
+                "1009",
+                "-1",
+                "b",
+                "25"
+              ],
+              [
+                "varchar",
+                "1043",
+                "-1",
+                "b",
+                "0"
+              ],
+              [
+                "date",
+                "1082",
+                "4",
+                "b",
+                "0"
+              ],
+              [
+                "time",
+                "1083",
+                "8",
+                "b",
+                "0"
+              ],
+              [
+                "timestamp",
+                "1114",
+                "8",
+                "b",
+                "0"
+              ],
+              [
+                "timestamptz",
+                "1184",
+                "8",
+                "b",
+                "0"
+              ],
+              [
+                "numeric",
+                "1700",
+                "-1",
+                "b",
+                "0"
+              ],
+              [
+                "uuid",
+                "2950",
+                "16",
+                "b",
+                "0"
+              ],
+              [
+                "jsonb",
+                "3802",
+                "-1",
+                "b",
+                "0"
+              ]
+            ],
+            "affected": 19
+          }
+        ]
+      }
+    ],
+    "PG1-CATALOGUE-005": [
+      {
+        "results": [
+          {
+            "columns": [
+              "index_name",
+              "indisprimary",
+              "indisunique",
+              "indnatts"
+            ],
+            "rows": [
+              [
+                "item_code_key",
+                "f",
+                "t",
+                "1"
+              ],
+              [
+                "item_pkey",
+                "t",
+                "t",
+                "1"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      }
+    ],
+    "PG1-CATALOGUE-006": [
+      {
+        "results": [
+          {
+            "columns": [
+              "conname",
+              "contype"
+            ],
+            "rows": [
+              [
+                "item_code_once",
+                "u"
+              ],
+              [
+                "item_has_parent",
+                "f"
+              ],
+              [
+                "item_pkey",
+                "p"
+              ],
+              [
+                "item_price_positive",
+                "c"
+              ]
+            ],
+            "affected": 4
+          }
+        ]
+      }
+    ],
+    "PG1-CATALOGUE-007": [
+      {
+        "results": [
+          {
+            "columns": [
+              "this_one"
+            ],
+            "rows": [
+              [
+                "1"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-CATALOGUE-008": [
+      {
+        "results": [
+          {
+            "columns": [
+              "rolname",
+              "rolcanlogin"
+            ],
+            "rows": [
+              [
+                "profile",
+                "t"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-CATALOGUE-009": [
+      {
+        "results": [
+          {
+            "columns": [
+              "table_schema",
+              "table_name",
+              "table_type"
+            ],
+            "rows": [
+              [
+                "public",
+                "item",
+                "BASE TABLE"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "column_name",
+              "ordinal_position",
+              "is_nullable",
+              "data_type",
+              "character_maximum_length",
+              "numeric_precision",
+              "numeric_scale"
+            ],
+            "rows": [
+              [
+                "id",
+                "1",
+                "NO",
+                "integer",
+                null,
+                "32",
+                "0"
+              ],
+              [
+                "name",
+                "2",
+                "NO",
+                "text",
+                null,
+                null,
+                null
+              ],
+              [
+                "price",
+                "3",
+                "YES",
+                "numeric",
+                null,
+                "10",
+                "2"
+              ],
+              [
+                "note",
+                "4",
+                "YES",
+                "character varying",
+                "20",
+                null,
+                null
+              ]
+            ],
+            "affected": 4
+          }
+        ]
+      }
+    ],
+    "PG1-CATALOGUE-010": [
+      {
+        "results": [
+          {
+            "columns": [
+              "constraint_name",
+              "constraint_type"
+            ],
+            "rows": [
+              [
+                "item_has_parent",
+                "FOREIGN KEY"
+              ],
+              [
+                "item_key",
+                "PRIMARY KEY"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "constraint_name",
+              "column_name",
+              "ordinal_position"
+            ],
+            "rows": [
+              [
+                "item_has_parent",
+                "parent_id",
+                "1"
+              ],
+              [
+                "item_key",
+                "id",
+                "1"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      }
+    ],
+    "PG1-CATALOGUE-011": [
+      {
+        "results": [
+          {
+            "columns": [
+              "a",
+              "b",
+              "c",
+              "d",
+              "e"
+            ],
+            "rows": [
+              [
+                "integer",
+                "character varying(20)",
+                "numeric(10,2)",
+                "integer[]",
+                "timestamp with time zone"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "schema_now",
+              "stable"
+            ],
+            "rows": [
+              [
+                "public",
+                "t"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-CATALOGUE-012": [
+      {
+        "results": [
+          {
+            "columns": [
+              "extname"
+            ],
+            "rows": [
+              [
+                "plpgsql"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ]
+  }
+}

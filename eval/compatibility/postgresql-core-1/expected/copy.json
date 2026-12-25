@@ -1,0 +1,229 @@
+{
+  "reference": "postgres@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42",
+  "reports": "18.6 (Debian 18.6-1.pgdg13+2)",
+  "cases": {
+    "PG1-COPY-001": [
+      {
+        "results": [
+          {
+            "affected": 3
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "name",
+              "note",
+              "note_missing"
+            ],
+            "rows": [
+              [
+                "1",
+                "Ada",
+                "first",
+                "f"
+              ],
+              [
+                "2",
+                null,
+                "a\tb",
+                "f"
+              ],
+              [
+                "3",
+                "Cy",
+                "",
+                "f"
+              ]
+            ],
+            "affected": 3
+          }
+        ]
+      }
+    ],
+    "PG1-COPY-002": [
+      {
+        "results": [
+          {
+            "affected": 2
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "name",
+              "state"
+            ],
+            "rows": [
+              [
+                "1",
+                "Ada",
+                "new"
+              ],
+              [
+                "2",
+                "Bo",
+                "new"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      }
+    ],
+    "PG1-COPY-003": [
+      {
+        "results": [
+          {
+            "affected": 3
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "name",
+              "name_missing",
+              "note"
+            ],
+            "rows": [
+              [
+                "1",
+                "Hall, Ada",
+                "f",
+                "said \"hi\""
+              ],
+              [
+                "2",
+                null,
+                "t",
+                "two\nlines"
+              ],
+              [
+                "3",
+                "",
+                "f",
+                "plain"
+              ]
+            ],
+            "affected": 3
+          }
+        ]
+      }
+    ],
+    "PG1-COPY-004": [
+      {
+        "results": [
+          {
+            "copied_out": "1\tAda\ta\\tb\n2\t\\N\ttwo\\nlines\n3\tback\\\\slash\t\n"
+          }
+        ]
+      }
+    ],
+    "PG1-COPY-005": [
+      {
+        "results": [
+          {
+            "copied_out": "id,name,note\n1,\"Hall, Ada\",\"said \"\"hi\"\"\"\n2,,\"two\nlines\"\n3,\"\",plain\n"
+          }
+        ]
+      }
+    ],
+    "PG1-COPY-006": [
+      {
+        "error": {
+          "sqlstate": "22P02",
+          "message": "invalid input syntax for type integer: \"not-a-number\""
+        }
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "count"
+            ],
+            "rows": [
+              [
+                "0"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-COPY-007": [
+      {
+        "error": {
+          "sqlstate": "23505",
+          "schema": "public",
+          "table": "t",
+          "constraint": "t_pkey",
+          "message": "duplicate key value violates unique constraint \"t_pkey\""
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22P04",
+          "message": "extra data after last expected column"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22P04",
+          "message": "missing data for column \"name\""
+        }
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "count"
+            ],
+            "rows": [
+              [
+                "0"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-COPY-009": [
+      {
+        "results": [
+          {
+            "copied_out": ""
+          }
+        ]
+      }
+    ],
+    "PG1-COPY-010": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-COPY-011": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ]
+  }
+}

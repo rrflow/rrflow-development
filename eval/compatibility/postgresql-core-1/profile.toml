@@ -1,0 +1,230 @@
+# rrflowDB PostgreSQL core profile 1: the cells of its required matrix.
+#
+# Each cell is one clause of the "Required core profile" table in the owning
+# contract. A required cell is judged against the locked reference's answer; a
+# denied cell is judged against the SQLSTATE the profile itself names.
+id = "postgresql-core-1"
+title = "rrflowDB PostgreSQL core profile 1"
+case_prefix = "PG1"
+contract = "docs/reference/protocol/postgresql.md"
+
+[[area]]
+id = "session"
+title = "Session"
+cell = [
+  { id = "startup", kind = "required", text = "Startup database, user and options" },
+  { id = "version", kind = "required", text = "Truthful version and profile reporting" },
+  { id = "encoding", kind = "required", text = "UTF-8" },
+  { id = "application_name", kind = "required", text = "application_name" },
+  { id = "search_path", kind = "required", text = "search_path" },
+  { id = "set_show_reset", kind = "required", text = "SET, SHOW and RESET for the declared parameter set" },
+  { id = "unknown_setting", kind = "required", text = "A setting nobody knows fails" },
+  { id = "unlisted_setting", kind = "denied", text = "A setting outside the declared set is refused, never accepted and ignored" },
+]
+
+[[area]]
+id = "wire"
+title = "Wire"
+cell = [
+  { id = "simple_query", kind = "required", text = "Simple query" },
+  { id = "extended_query", kind = "required", text = "Parse, Bind, Describe, Execute, Close, Flush, Sync" },
+  { id = "prepared_statements", kind = "required", text = "Named and unnamed prepared statements" },
+  { id = "portal_suspension", kind = "required", text = "Bounded portal suspension and resume" },
+  { id = "binary_values", kind = "required", text = "Text and binary values for supported types" },
+  { id = "cancellation", kind = "required", text = "Cancellation" },
+  { id = "error_resynchronization", kind = "required", text = "Error resynchronization" },
+]
+
+[[area]]
+id = "authentication"
+title = "Authentication"
+cell = [
+  { id = "tls", kind = "required", text = "TLS on network endpoints" },
+  { id = "scram", kind = "required", text = "SCRAM-SHA-256" },
+  { id = "scram_plus", kind = "required", text = "Channel-bound SCRAM-SHA-256-PLUS where advertised" },
+  { id = "wrong_credentials", kind = "required", text = "Wrong credentials are refused" },
+  { id = "no_anonymous_user", kind = "required", text = "No default anonymous network user" },
+  { id = "no_weak_password_mode", kind = "denied", text = "No plaintext remote credentials or MD5 password mode" },
+  { id = "principal_lifecycle", kind = "required", text = "Expiry, revocation, quotas and principal isolation" },
+]
+
+[[area]]
+id = "ddl"
+title = "Schema and DDL"
+cell = [
+  { id = "schemas", kind = "required", text = "Schemas" },
+  { id = "tables", kind = "required", text = "Tables: create and drop" },
+  { id = "identifiers", kind = "required", text = "Quoted and unquoted identifiers" },
+  { id = "columns", kind = "required", text = "Add, drop and rename columns" },
+  { id = "transactional_ddl", kind = "required", text = "Transactional catalogue changes" },
+  { id = "primary_key", kind = "required", text = "Primary and composite keys" },
+  { id = "unique", kind = "required", text = "UNIQUE" },
+  { id = "not_null", kind = "required", text = "NOT NULL" },
+  { id = "check", kind = "required", text = "CHECK" },
+  { id = "foreign_key", kind = "required", text = "Immediate foreign keys with NO ACTION" },
+  { id = "deferred_constraints", kind = "denied", text = "Deferred constraints" },
+  { id = "inheritance", kind = "denied", text = "Inheritance" },
+  { id = "partitioning", kind = "denied", text = "Partitioning" },
+  { id = "generated_columns", kind = "denied", text = "Generated columns" },
+  { id = "triggers", kind = "denied", text = "Procedural triggers" },
+]
+
+[[area]]
+id = "dml"
+title = "DML"
+cell = [
+  { id = "insert_values", kind = "required", text = "INSERT with values" },
+  { id = "insert_select", kind = "required", text = "INSERT with a supported SELECT" },
+  { id = "update", kind = "required", text = "UPDATE" },
+  { id = "delete", kind = "required", text = "DELETE" },
+  { id = "returning", kind = "required", text = "RETURNING" },
+  { id = "on_conflict_do_nothing", kind = "required", text = "ON CONFLICT DO NOTHING against an explicit unique arbiter" },
+  { id = "on_conflict_do_update", kind = "required", text = "ON CONFLICT DO UPDATE against an explicit unique arbiter" },
+  { id = "statement_atomicity", kind = "required", text = "No whole-statement partial commit" },
+  { id = "unsupported_before_effects", kind = "denied", text = "Unsupported syntax fails before effects" },
+]
+
+[[area]]
+id = "select"
+title = "SELECT"
+cell = [
+  { id = "projection", kind = "required", text = "Projection and aliases" },
+  { id = "where", kind = "required", text = "WHERE" },
+  { id = "inner_join", kind = "required", text = "Inner joins" },
+  { id = "left_join", kind = "required", text = "Left joins" },
+  { id = "group_by", kind = "required", text = "GROUP BY and HAVING" },
+  { id = "aggregates", kind = "required", text = "count, sum, min, max, avg" },
+  { id = "distinct", kind = "required", text = "DISTINCT" },
+  { id = "order_by", kind = "required", text = "ORDER BY" },
+  { id = "limit_offset", kind = "required", text = "LIMIT and OFFSET" },
+  { id = "union_all", kind = "required", text = "UNION ALL" },
+  { id = "cte", kind = "required", text = "Nonrecursive CTEs" },
+  { id = "scalar_expressions", kind = "required", text = "Scalar expressions" },
+  { id = "bind_parameters", kind = "required", text = "Bind parameters" },
+  { id = "recursive_cte", kind = "denied", text = "Recursive CTEs" },
+  { id = "window_functions", kind = "denied", text = "Window functions" },
+  { id = "lateral", kind = "denied", text = "Lateral subqueries" },
+  { id = "correlated_subquery", kind = "denied", text = "Correlated subqueries" },
+  { id = "unlisted_function", kind = "denied", text = "PostgreSQL built-ins outside the allowlist" },
+]
+
+[[area]]
+id = "types"
+title = "Scalar types"
+cell = [
+  { id = "bool", kind = "required", text = "bool" },
+  { id = "integers", kind = "required", text = "int2, int4, int8" },
+  { id = "floats", kind = "required", text = "float4, float8" },
+  { id = "numeric", kind = "required", text = "numeric with precision up to 38" },
+  { id = "text", kind = "required", text = "text and varchar" },
+  { id = "bytea", kind = "required", text = "bytea" },
+  { id = "uuid", kind = "required", text = "uuid" },
+  { id = "date_time", kind = "required", text = "date, time, timestamp and timestamptz with microsecond precision" },
+  { id = "json", kind = "required", text = "json and jsonb" },
+  { id = "arrays", kind = "required", text = "One-dimensional arrays of supported scalar types" },
+  { id = "range_errors", kind = "required", text = "Explicit range and typmod errors" },
+  { id = "numeric_beyond_38", kind = "denied", text = "numeric beyond precision 38" },
+  { id = "nested_arrays", kind = "denied", text = "Arrays of more than one dimension; no silent flattening" },
+]
+
+[[area]]
+id = "type_semantics"
+title = "Type semantics"
+cell = [
+  { id = "null_logic", kind = "required", text = "Three-valued NULL logic" },
+  { id = "casts", kind = "required", text = "Casts and coercions" },
+  { id = "nan_infinity", kind = "required", text = "NaN and infinity policy per admitted type" },
+  { id = "time_zones", kind = "required", text = "Date, time zone and DST behaviour" },
+  { id = "numeric_rounding", kind = "required", text = "Numeric rounding and overflow" },
+  { id = "text_binary_parity", kind = "required", text = "Text and binary parity" },
+  { id = "json_jsonb", kind = "required", text = "JSON versus JSONB distinction" },
+  { id = "collation", kind = "required", text = "UTF-8 with C/POSIX collation" },
+  { id = "other_collations", kind = "denied", text = "Other collations" },
+  { id = "range_types", kind = "denied", text = "Range and multirange types" },
+  { id = "domain_types", kind = "denied", text = "Domain types" },
+  { id = "enum_types", kind = "denied", text = "Enum types" },
+  { id = "composite_types", kind = "denied", text = "Composite types" },
+  { id = "large_objects", kind = "denied", text = "Large objects" },
+  { id = "interval", kind = "denied", text = "Interval type" },
+]
+
+[[area]]
+id = "transactions"
+title = "Transactions"
+cell = [
+  { id = "autocommit", kind = "required", text = "Autocommit" },
+  { id = "begin_commit_rollback", kind = "required", text = "BEGIN, COMMIT, ROLLBACK" },
+  { id = "read_committed", kind = "required", text = "READ COMMITTED by default" },
+  { id = "repeatable_read", kind = "required", text = "REPEATABLE READ" },
+  { id = "read_your_writes", kind = "required", text = "Read-your-writes" },
+  { id = "statement_atomicity", kind = "required", text = "Statement atomicity" },
+  { id = "savepoints", kind = "required", text = "Savepoints" },
+  { id = "failed_transaction", kind = "required", text = "Failed-transaction state" },
+  { id = "lock_waits", kind = "required", text = "Bounded lock waits" },
+  { id = "deadlock", kind = "required", text = "Deadlock handling" },
+  { id = "serializable", kind = "denied", text = "SERIALIZABLE" },
+  { id = "two_phase_commit", kind = "denied", text = "Two-phase commit" },
+]
+
+[[area]]
+id = "catalogue"
+title = "Catalogue discovery"
+cell = [
+  { id = "pg_namespace", kind = "required", text = "pg_namespace" },
+  { id = "pg_class", kind = "required", text = "pg_class" },
+  { id = "pg_attribute", kind = "required", text = "pg_attribute" },
+  { id = "pg_type", kind = "required", text = "pg_type" },
+  { id = "pg_index", kind = "required", text = "pg_index" },
+  { id = "pg_constraint", kind = "required", text = "pg_constraint" },
+  { id = "pg_database", kind = "required", text = "pg_database" },
+  { id = "pg_roles", kind = "required", text = "pg_roles" },
+  { id = "information_schema", kind = "required", text = "information_schema tables, columns and constraints" },
+  { id = "identity_functions", kind = "required", text = "Type, identity and version functions" },
+  { id = "unlisted_catalogue", kind = "denied", text = "No fabricated extensions, roles, relations or permissions" },
+]
+
+[[area]]
+id = "copy"
+title = "Bulk transfer"
+cell = [
+  { id = "copy_from_text", kind = "required", text = "COPY FROM STDIN, text" },
+  { id = "copy_from_csv", kind = "required", text = "COPY FROM STDIN, CSV" },
+  { id = "copy_to_text", kind = "required", text = "COPY TO STDOUT, text" },
+  { id = "copy_to_csv", kind = "required", text = "COPY TO STDOUT, CSV" },
+  { id = "copy_rollback", kind = "required", text = "Full-statement rollback" },
+  { id = "copy_cancellation", kind = "required", text = "Cancellation and bounded buffers" },
+  { id = "binary_copy", kind = "denied", text = "Binary COPY" },
+  { id = "server_file", kind = "denied", text = "Server filesystem paths" },
+  { id = "copy_program", kind = "denied", text = "COPY PROGRAM" },
+]
+
+[[area]]
+id = "errors"
+title = "Errors"
+cell = [
+  { id = "syntax", kind = "required", text = "Syntax errors with statement position" },
+  { id = "undefined_object", kind = "required", text = "Undefined tables and columns" },
+  { id = "constraint_detail", kind = "required", text = "Constraint, table and column detail" },
+  { id = "data_errors", kind = "required", text = "Data errors keep their classification" },
+  { id = "authorization_errors", kind = "required", text = "Authorization errors keep their classification" },
+  { id = "unsupported_feature", kind = "denied", text = "SQLSTATE 0A000 for deliberately unsupported features" },
+]
+
+[[area]]
+id = "vector"
+title = "AI vector surface"
+cell = [
+  { id = "vector_type", kind = "required", text = "Bundled vector(n) SQL type" },
+  { id = "distance_operators", kind = "required", text = "The <->, <=> and <#> distance forms" },
+  { id = "vector_index", kind = "required", text = "Admitted vector index DDL" },
+  { id = "other_vector_types", kind = "denied", text = "pgvector types and functions outside the declared surface" },
+]
+
+[[area]]
+id = "operations"
+title = "Operations"
+cell = [
+  { id = "lifecycle", kind = "required", text = "Install, serve, readiness, inspect, cancellation, verify, backup, restore and uninstall through the primary executable" },
+  { id = "maintenance_statements", kind = "denied", text = "VACUUM and REINDEX are no success-shaped no-ops" },
+  { id = "sql_administration", kind = "denied", text = "SQL administration succeeds only where implemented and tested" },
+]

@@ -1,0 +1,63 @@
+# The reference server and the clients of rrflowDB PostgreSQL core profile 1.
+#
+# A reference is named by digest; a tag can move and cannot be an oracle. A
+# client without a digest is selected, not locked, and is not run.
+
+[reference]
+family = "PostgreSQL 18"
+version = "18.6"
+image = "postgres@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42"
+platform = "linux/amd64"
+reports = "18.6 (Debian 18.6-1.pgdg13+2)"
+source_url = "https://ftp.postgresql.org/pub/source/v18.6/postgresql-18.6.tar.bz2"
+source_sha256 = "555610c24d53e4316da5b7d3fc25c279d96856d5e0e23ee308c328c5fa881d9f"
+server_arguments = [
+  "-c", "ssl=on",
+  "-c", "ssl_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem",
+  "-c", "ssl_key_file=/etc/ssl/private/ssl-cert-snakeoil.key",
+  "-c", "timezone=UTC",
+]
+environment = [
+  "POSTGRES_USER=profile",
+  "POSTGRES_PASSWORD=reference-only",
+  "POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256 --locale=C --encoding=UTF8",
+]
+
+[[client]]
+name = "psql and libpq"
+version = "18.6"
+provenance = "https://www.postgresql.org/ftp/source/v18.6/"
+artifact = "the reference image"
+sha256 = "e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42"
+
+[[client]]
+name = "Rust tokio-postgres"
+version = "0.7.18"
+provenance = "https://github.com/rust-postgres/rust-postgres/blob/master/tokio-postgres/CHANGELOG.md"
+artifact = "crates.io tokio-postgres 0.7.18, as Cargo.lock records it"
+sha256 = "a528f7d280f6d5b9cd149635c8705b0dd049754bc67d81d31fa25169a93809d3"
+
+[[client]]
+name = "Python Psycopg"
+version = "3.3.6"
+provenance = "https://www.psycopg.org/psycopg3/docs/news.html"
+
+[[client]]
+name = "Go pgx"
+version = "5.11.0"
+provenance = "https://github.com/jackc/pgx/releases/tag/v5.11.0"
+
+[[client]]
+name = "Node pg"
+version = "8.23.0"
+provenance = "https://github.com/brianc/node-postgres/blob/master/CHANGELOG.md"
+
+[[client]]
+name = "Java pgjdbc"
+version = "42.7.14"
+provenance = "https://jdbc.postgresql.org/download/"
+
+[[client]]
+name = "NET Npgsql"
+version = "10.0.3"
+provenance = "https://github.com/npgsql/npgsql/releases/tag/v10.0.3"

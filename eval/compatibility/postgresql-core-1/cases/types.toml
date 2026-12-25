@@ -1,0 +1,184 @@
+[[case]]
+id = "PG1-TYPES-001"
+cell = "bool"
+title = "bool reads its spellings, stores three states and shows t and f"
+setup = ["CREATE TABLE t (id int4, v bool)", "INSERT INTO t VALUES (1, true), (2, 'f'), (3, 'yes'), (4, '0'), (5, NULL)"]
+step = [
+  { sql = "SELECT id, v FROM t ORDER BY id" },
+  { kind = "extended", sql = "SELECT v FROM t ORDER BY id" },
+  { sql = "SELECT 'maybe'::bool" },
+]
+
+[[case]]
+id = "PG1-TYPES-002"
+cell = "integers"
+title = "int2, int4 and int8 hold their least and greatest values"
+setup = ["CREATE TABLE t (a int2, b int4, c int8)", "INSERT INTO t VALUES (-32768, -2147483648, -9223372036854775808), (32767, 2147483647, 9223372036854775807)"]
+step = [
+  { sql = "SELECT a, b, c FROM t ORDER BY a" },
+  { kind = "extended", sql = "SELECT a, b, c FROM t ORDER BY a" },
+]
+
+[[case]]
+id = "PG1-TYPES-003"
+cell = "floats"
+title = "float4 and float8 show the shortest text that reads back the same"
+setup = ["CREATE TABLE t (id int4, a float4, b float8)", "INSERT INTO t VALUES (1, 0.1, 0.1), (2, 1e-7, 1e300), (3, 16777217, 9007199254740993), (4, -0.0, 1.5)"]
+step = [
+  { sql = "SELECT id, a, b FROM t ORDER BY id" },
+  { kind = "extended", sql = "SELECT a, b FROM t ORDER BY id" },
+]
+
+[[case]]
+id = "PG1-TYPES-004"
+cell = "numeric"
+title = "numeric keeps 38 digits and its declared scale exactly"
+setup = ["CREATE TABLE t (id int4, wide numeric(38,0), money numeric(12,2), free numeric)", "INSERT INTO t VALUES (1, 99999999999999999999999999999999999999, 1234567890.12, 0.10), (2, -99999999999999999999999999999999999999, 0.005, 1e-10), (3, 0, 0.004, 100)"]
+step = [
+  { sql = "SELECT id, wide, money, free FROM t ORDER BY id" },
+  { kind = "extended", sql = "SELECT wide, money, free FROM t ORDER BY id" },
+  { sql = "SELECT wide + 1 AS one_more FROM t WHERE id = 3" },
+]
+
+[[case]]
+id = "PG1-TYPES-005"
+cell = "text"
+title = "text and varchar keep what they are given, including the empty string and non-ASCII"
+setup = ["CREATE TABLE t (id int4, a text, b varchar(5), c varchar)", "INSERT INTO t VALUES (1, '', 'abcde', 'no limit at all'), (2, 'tab	and ''quote''', 'héllo', NULL), (3, E'line\\nbreak', 'ab   ', '日本語')"]
+step = [
+  { sql = "SELECT id, a, b, c FROM t ORDER BY id" },
+  { kind = "extended", sql = "SELECT a, b, c FROM t ORDER BY id" },
+  { sql = "SELECT 'abcdefgh'::varchar(5) AS cast_truncates" },
+]
+
+[[case]]
+id = "PG1-TYPES-006"
+cell = "bytea"
+title = "bytea keeps every byte and shows hexadecimal"
+setup = ["CREATE TABLE t (id int4, v bytea)", "INSERT INTO t VALUES (1, '\\x00ff10'), (2, ''), (3, NULL), (4, 'plain text')"]
+step = [
+  { sql = "SELECT id, v, octet_length(v) AS bytes FROM t ORDER BY id" },
+  { kind = "extended", sql = "SELECT v FROM t ORDER BY id" },
+  { sql = "SELECT '\\xZZ'::bytea" },
+]
+
+[[case]]
+id = "PG1-TYPES-007"
+cell = "uuid"
+title = "uuid reads its spellings and shows one"
+setup = ["CREATE TABLE t (id int4, v uuid)", "INSERT INTO t VALUES (1, '123e4567-e89b-12d3-a456-426614174000'), (2, '123E4567E89B12D3A456426614174001'), (3, '{123e4567-e89b-12d3-a456-426614174002}')"]
+step = [
+  { sql = "SELECT id, v FROM t ORDER BY v" },
+  { kind = "extended", sql = "SELECT v FROM t ORDER BY id" },
+  { sql = "SELECT 'not-a-uuid'::uuid" },
+]
+
+[[case]]
+id = "PG1-TYPES-008"
+cell = "date_time"
+title = "date, time, timestamp and timestamptz keep microseconds"
+setup = ["CREATE TABLE t (id int4, d date, tm time, ts timestamp, tz timestamptz)", "INSERT INTO t VALUES (1, '2026-12-25', '23:59:59.999999', '2026-12-25 23:59:59.999999', '2026-12-25 23:59:59.999999+00'), (2, '0001-01-01', '00:00:00', '1999-12-31 00:00:00.000001', '2000-01-01 00:00:00+05:30'), (3, '9999-12-31', '12:00:00.5', '2024-02-29 12:00:00', '2024-02-29 12:00:00-08')"]
+step = [
+  { sql = "SELECT id, d, tm, ts, tz FROM t ORDER BY id" },
+  { kind = "extended", sql = "SELECT d, tm, ts, tz FROM t ORDER BY id" },
+  { sql = "SELECT '2026-12-25 12:00:00.1234567'::timestamp AS rounds_to_microseconds" },
+]
+
+[[case]]
+id = "PG1-TYPES-009"
+cell = "date_time"
+title = "A date that does not exist is refused"
+step = [
+  { sql = "SELECT '2026-02-30'::date" },
+  { sql = "SELECT '25:00:00'::time" },
+  { sql = "SELECT '2026-13-01 00:00:00'::timestamp" },
+]
+
+[[case]]
+id = "PG1-TYPES-010"
+cell = "json"
+title = "json and jsonb hold documents and refuse what is not JSON"
+setup = ["CREATE TABLE t (id int4, plain json, binary_form jsonb)", '''INSERT INTO t VALUES (1, '{"b": 1, "a": [true, null, "x"]}', '{"b": 1, "a": [true, null, "x"]}'), (2, '12345678901234567890.123456789', '12345678901234567890.123456789'), (3, '"text"', 'null')''']
+step = [
+  { sql = "SELECT id, plain, binary_form FROM t ORDER BY id" },
+  { kind = "extended", sql = "SELECT plain, binary_form FROM t ORDER BY id" },
+  { sql = '''SELECT '{"open": '::json''' },
+  { sql = '''SELECT '{"open": '::jsonb''' },
+]
+
+[[case]]
+id = "PG1-TYPES-011"
+cell = "arrays"
+title = "One-dimensional arrays keep their order, their NULL elements and their emptiness"
+setup = ["CREATE TABLE t (id int4, n int4[], s text[])", '''INSERT INTO t VALUES (1, '{1,2,3}', '{a,b}'), (2, '{}', '{"with space","quote \" here",NULL}'), (3, NULL, ARRAY['x', NULL]), (4, ARRAY[10, NULL, 30], '{}')''']
+step = [
+  { sql = "SELECT id, n, s FROM t ORDER BY id" },
+  { kind = "extended", sql = "SELECT n, s FROM t ORDER BY id" },
+  { sql = "SELECT n[1] AS first, n[2] AS second, n[9] AS beyond FROM t WHERE id = 4" },
+]
+
+[[case]]
+id = "PG1-TYPES-012"
+cell = "arrays"
+title = "An array's elements must all be of its element type"
+step = [
+  { sql = "SELECT '{1,two,3}'::int4[]" },
+  { sql = "SELECT ARRAY[1, 'two']" },
+]
+
+[[case]]
+id = "PG1-TYPES-013"
+cell = "range_errors"
+title = "A value outside an integer type's range is an error, never wrapped"
+setup = ["CREATE TABLE t (a int2, b int4, c int8)"]
+step = [
+  { sql = "INSERT INTO t (a) VALUES (32768)" },
+  { sql = "INSERT INTO t (b) VALUES (2147483648)" },
+  { sql = "INSERT INTO t (c) VALUES (9223372036854775808)" },
+  { sql = "SELECT 2147483647 + 1" },
+  { sql = "SELECT 9223372036854775807 + 1" },
+  { sql = "SELECT (-32768)::int2 - 1::int2" },
+  { sql = "SELECT count(*) FROM t" },
+]
+
+[[case]]
+id = "PG1-TYPES-014"
+cell = "range_errors"
+title = "A value too long or too precise for its declared type is an error or is rounded as declared"
+setup = ["CREATE TABLE t (short varchar(3), money numeric(5,2))"]
+step = [
+  { sql = "INSERT INTO t (short) VALUES ('abcd')" },
+  { sql = "INSERT INTO t (short) VALUES ('abc   ')" },
+  { sql = "INSERT INTO t (money) VALUES (1000.00)" },
+  { sql = "INSERT INTO t (money) VALUES (999.995)" },
+  { sql = "INSERT INTO t (money) VALUES (999.994)" },
+  { sql = "SELECT short, money FROM t", compare = "multiset" },
+]
+
+[[case]]
+id = "PG1-TYPES-015"
+cell = "range_errors"
+title = "A float too large for its type is an error"
+step = [
+  { sql = "SELECT '1e400'::float8" },
+  { sql = "SELECT '1e40'::float4" },
+  { sql = "SELECT 1e300::float8 * 1e300::float8" },
+]
+
+[[case]]
+id = "PG1-TYPES-016"
+cell = "numeric_beyond_38"
+title = "A numeric declared wider than 38 digits is refused"
+profile_sqlstate = "0A000"
+step = [
+  { sql = "CREATE TABLE t (v numeric(39,0))", denied = true },
+]
+
+[[case]]
+id = "PG1-TYPES-017"
+cell = "nested_arrays"
+title = "A two-dimensional array is refused, not flattened"
+profile_sqlstate = "0A000"
+step = [
+  { sql = "SELECT '{{1,2},{3,4}}'::int4[]", denied = true },
+]

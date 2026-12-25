@@ -1,0 +1,11 @@
+# The locked reference, started in a container by `rrflow-compatibility reference start`.
+# The password guards nothing: the container holds only the cases' own tables
+# and listens on this machine alone.
+name = "reference"
+host = "127.0.0.1"
+port = 54329
+user = "profile"
+password = "reference-only"
+maintenance_database = "profile"
+provision = "create_database"
+container = "rrflow-compatibility-reference"

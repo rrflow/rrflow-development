@@ -1,0 +1,118 @@
+[[case]]
+id = "PG1-DML-001"
+cell = "insert_values"
+title = "INSERT takes several rows, a column list and DEFAULT"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY, name text, state text DEFAULT 'new')"]
+step = [
+  { sql = "INSERT INTO t VALUES (1, 'a', 'old'), (2, 'b', DEFAULT)" },
+  { sql = "INSERT INTO t (name, id) VALUES ('c', 3)" },
+  { sql = "SELECT id, name, state FROM t ORDER BY id" },
+]
+
+[[case]]
+id = "PG1-DML-002"
+cell = "insert_values"
+title = "An INSERT with too many values or an unknown column fails"
+setup = ["CREATE TABLE t (id int4, name text)"]
+step = [
+  { sql = "INSERT INTO t VALUES (1, 'a', 'extra')" },
+  { sql = "INSERT INTO t (id, missing) VALUES (1, 'a')" },
+  { sql = "SELECT count(*) FROM t" },
+]
+
+[[case]]
+id = "PG1-DML-003"
+cell = "insert_select"
+title = "INSERT takes its rows from a SELECT"
+setup = ["CREATE TABLE source (id int4, v int4)", "CREATE TABLE target (id int4, doubled int4)", "INSERT INTO source VALUES (1, 10), (2, 20), (3, 30)"]
+step = [
+  { sql = "INSERT INTO target SELECT id, v * 2 FROM source WHERE v >= 20" },
+  { sql = "SELECT id, doubled FROM target ORDER BY id" },
+]
+
+[[case]]
+id = "PG1-DML-004"
+cell = "update"
+title = "UPDATE changes the rows its WHERE names, from each row's old values"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY, a int4, b int4)", "INSERT INTO t VALUES (1, 1, 2), (2, 3, 4), (3, 5, 6)"]
+step = [
+  { sql = "UPDATE t SET a = b, b = a WHERE id <> 2" },
+  { sql = "SELECT id, a, b FROM t ORDER BY id" },
+  { sql = "UPDATE t SET a = 0 WHERE id = 99" },
+  { sql = "UPDATE t SET missing = 1" },
+]
+
+[[case]]
+id = "PG1-DML-005"
+cell = "delete"
+title = "DELETE removes the rows its WHERE names and reports how many"
+setup = ["CREATE TABLE t (id int4)", "INSERT INTO t VALUES (1), (2), (3), (4)"]
+step = [
+  { sql = "DELETE FROM t WHERE id > 2" },
+  { sql = "SELECT id FROM t ORDER BY id" },
+  { sql = "DELETE FROM t" },
+  { sql = "SELECT count(*) FROM t" },
+]
+
+[[case]]
+id = "PG1-DML-006"
+cell = "returning"
+title = "INSERT, UPDATE and DELETE return the rows they wrote"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY, v text DEFAULT 'made')"]
+step = [
+  { sql = "INSERT INTO t (id) VALUES (1), (2) RETURNING id, v" },
+  { sql = "UPDATE t SET v = 'changed' WHERE id = 2 RETURNING id, v AS now" },
+  { sql = "DELETE FROM t WHERE id = 1 RETURNING *" },
+]
+
+[[case]]
+id = "PG1-DML-007"
+cell = "on_conflict_do_nothing"
+title = "ON CONFLICT DO NOTHING skips the row that collides and keeps the others"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY, v text)", "INSERT INTO t VALUES (1, 'kept')"]
+step = [
+  { sql = "INSERT INTO t VALUES (1, 'lost'), (2, 'new') ON CONFLICT (id) DO NOTHING" },
+  { sql = "SELECT id, v FROM t ORDER BY id" },
+]
+
+[[case]]
+id = "PG1-DML-008"
+cell = "on_conflict_do_update"
+title = "ON CONFLICT DO UPDATE writes from the proposed row"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY, v text, times int4 DEFAULT 1)", "INSERT INTO t VALUES (1, 'old')"]
+step = [
+  { sql = "INSERT INTO t (id, v) VALUES (1, 'new'), (2, 'two') ON CONFLICT (id) DO UPDATE SET v = EXCLUDED.v, times = t.times + 1 RETURNING id, v, times" },
+  { sql = "SELECT id, v, times FROM t ORDER BY id" },
+]
+
+[[case]]
+id = "PG1-DML-009"
+cell = "on_conflict_do_update"
+title = "ON CONFLICT needs an arbiter that is a unique constraint"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY, v text)"]
+step = [
+  { sql = "INSERT INTO t VALUES (1, 'a') ON CONFLICT (v) DO UPDATE SET v = 'b'" },
+  { sql = "INSERT INTO t VALUES (1, 'a') ON CONFLICT DO UPDATE SET v = 'b'" },
+]
+
+[[case]]
+id = "PG1-DML-010"
+cell = "statement_atomicity"
+title = "A statement that fails on its second row leaves none of its rows"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY)", "INSERT INTO t VALUES (2)"]
+step = [
+  { sql = "INSERT INTO t VALUES (1), (2), (3)" },
+  { sql = "SELECT id FROM t ORDER BY id" },
+  { sql = "UPDATE t SET id = id + 1" },
+]
+
+[[case]]
+id = "PG1-DML-011"
+cell = "unsupported_before_effects"
+title = "MERGE is refused and changes nothing"
+profile_sqlstate = "0A000"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY, v text)", "INSERT INTO t VALUES (1, 'a'), (2, 'b')"]
+step = [
+  { sql = "MERGE INTO t USING (SELECT 1 AS id) AS s ON t.id = s.id WHEN MATCHED THEN DELETE", denied = true },
+  { sql = "SELECT count(*) FROM t", profile_rows = [["2"]] },
+]

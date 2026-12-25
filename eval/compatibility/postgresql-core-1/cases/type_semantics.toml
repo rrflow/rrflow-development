@@ -1,0 +1,199 @@
+[[case]]
+id = "PG1-TYPE-SEMANTICS-001"
+cell = "null_logic"
+title = "Comparisons with NULL are unknown, and AND, OR and NOT follow three-valued logic"
+step = [
+  { sql = "SELECT NULL = NULL AS eq, NULL <> 1 AS ne, NULL IS NULL AS is_null, 1 IS DISTINCT FROM NULL AS distinct_from, NULL IS NOT DISTINCT FROM NULL AS same" },
+  { sql = "SELECT (NULL AND false) AS and_false, (NULL AND true) AS and_true, (NULL OR true) AS or_true, (NULL OR false) AS or_false, NOT NULL::bool AS negated" },
+  { sql = "SELECT 1 + NULL AS sum, 'a' || NULL AS joined, NULL IN (1, 2) AS in_list, 1 IN (1, NULL) AS found, 3 IN (1, NULL) AS not_found" },
+]
+
+[[case]]
+id = "PG1-TYPE-SEMANTICS-002"
+cell = "null_logic"
+title = "WHERE keeps only true, and NOT IN over a NULL keeps nothing"
+setup = ["CREATE TABLE t (id int4, v int4)", "INSERT INTO t VALUES (1, 1), (2, NULL), (3, 3)"]
+step = [
+  { sql = "SELECT id FROM t WHERE v <> 1" },
+  { sql = "SELECT id FROM t WHERE NOT (v = 1)" },
+  { sql = "SELECT id FROM t WHERE v NOT IN (1, NULL)" },
+  { sql = "SELECT id FROM t WHERE v IS DISTINCT FROM 1 ORDER BY id" },
+]
+
+[[case]]
+id = "PG1-TYPE-SEMANTICS-003"
+cell = "casts"
+title = "Text casts to a number or fails; a number casts to a narrower one by rounding"
+step = [
+  { sql = "SELECT '42'::int4 AS whole, ' 42 '::int4 AS spaced, '4.5'::numeric AS exact, 42::text AS shown, 1::bool AS truth" },
+  { sql = "SELECT 'abc'::int4" },
+  { sql = "SELECT '4.5'::int4" },
+  { sql = "SELECT 1.5::int4 AS a, 2.5::int4 AS b, (-1.5)::int4 AS c, 2.5::float8::int4 AS d, 3.5::float8::int4 AS e" },
+  { sql = "SELECT CAST(7 AS float8) / 2 AS real_division, 7::numeric / 2 AS exact_division" },
+]
+
+[[case]]
+id = "PG1-TYPE-SEMANTICS-004"
+cell = "casts"
+title = "Mixed arithmetic takes the wider type, and a comparison across types that do not mix fails"
+step = [
+  { kind = "extended", sql = "SELECT 1::int2 + 1::int4 AS a, 1::int4 + 1::int8 AS b, 1::int4 + 1.5 AS c, 1::int4 + 1.5::float8 AS d, 1.5 + 1.5::float8 AS e" },
+  { sql = "SELECT 1 = 'one'" },
+  { sql = "SELECT 1 = true" },
+  { sql = "SELECT 'a' || 1 AS text_wins" },
+]
+
+[[case]]
+id = "PG1-TYPE-SEMANTICS-005"
+cell = "nan_infinity"
+title = "NaN and infinity in floats: equal to itself, sorted last, and carried through arithmetic"
+setup = ["CREATE TABLE t (v float8)", "INSERT INTO t VALUES (1), ('NaN'), ('Infinity'), ('-Infinity'), (NULL)"]
+step = [
+  { sql = "SELECT v FROM t ORDER BY v" },
+  { sql = "SELECT 'NaN'::float8 = 'NaN'::float8 AS nan_equals_nan, 'NaN'::float8 > 'Infinity'::float8 AS nan_is_greatest, 'Infinity'::float8 - 'Infinity'::float8 AS undefined" },
+  { sql = "SELECT 1::float8 / 0::float8" },
+  { sql = "SELECT max(v) AS most, min(v) AS least FROM t" },
+]
+
+[[case]]
+id = "PG1-TYPE-SEMANTICS-006"
+cell = "nan_infinity"
+title = "numeric has NaN and infinity; integers have neither"
+step = [
+  { sql = "SELECT 'NaN'::numeric AS nan, 'NaN'::numeric = 'NaN'::numeric AS nan_equals_nan, 'Infinity'::numeric AS inf, 'Infinity'::numeric > 1e30 AS above_all" },
+  { sql = "SELECT 'NaN'::int4" },
+  { sql = "SELECT 'NaN'::float8::int4" },
+  { sql = "SELECT 'NaN'::numeric(10,2) AS nan_fits, 'Infinity'::numeric(10,2)" },
+]
+
+[[case]]
+id = "PG1-TYPE-SEMANTICS-007"
+cell = "time_zones"
+title = "timestamptz is one instant shown in the session's time zone, across both DST changes"
+step = [
+  { sql = "SET TimeZone = 'America/New_York'" },
+  { sql = "SELECT '2026-03-08 06:59:59+00'::timestamptz AS before_spring, '2026-03-08 07:00:00+00'::timestamptz AS after_spring, '2026-11-01 05:59:59+00'::timestamptz AS before_autumn, '2026-11-01 06:00:00+00'::timestamptz AS after_autumn" },
+  { sql = "SELECT '2026-03-08 02:30:00'::timestamptz AS does_not_exist_locally, '2026-11-01 01:30:00'::timestamptz AS happens_twice_locally" },
+  { sql = "SET TimeZone = 'UTC'" },
+  { sql = "SELECT '2026-03-08 03:00:00-04'::timestamptz AS same_instant, '2026-07-01 12:00:00'::timestamp AT TIME ZONE 'Asia/Kolkata' AS read_as_local" },
+]
+
+[[case]]
+id = "PG1-TYPE-SEMANTICS-008"
+cell = "time_zones"
+title = "timestamp carries no zone, and the binary value of a timestamptz does not depend on the session's zone"
+setup = ["CREATE TABLE t (plain timestamp, zoned timestamptz)", "INSERT INTO t VALUES ('2026-06-01 12:00:00', '2026-06-01 12:00:00+00')"]
+step = [
+  { sql = "SET TimeZone = 'Asia/Tokyo'" },
+  { sql = "SELECT plain, zoned FROM t" },
+  { kind = "extended", sql = "SELECT plain, zoned FROM t" },
+  { sql = "SELECT '2026-06-01 12:00:00+02'::timestamp AS zone_is_dropped" },
+]
+
+[[case]]
+id = "PG1-TYPE-SEMANTICS-009"
+cell = "numeric_rounding"
+title = "numeric rounds half away from zero, keeps its scale through arithmetic, and float rounds half to even"
+step = [
+  { sql = "SELECT round(2.5) AS a, round(-2.5) AS b, round(2.5::float8) AS c, round(3.5::float8) AS d, round(1.005, 2) AS e, round(1234.5678, -2) AS f" },
+  { sql = "SELECT 1.10 + 2.205 AS added, 1.10 * 2.20 AS multiplied, 10::numeric / 3 AS divided, 0.1 + 0.2 = 0.3 AS exact, 0.1::float8 + 0.2::float8 = 0.3::float8 AS approximate" },
+  { sql = "SELECT 1 / 0" },
+  { sql = "SELECT 1.0 / 0" },
+  { sql = "SELECT 5 % 0" },
+]
+
+[[case]]
+id = "PG1-TYPE-SEMANTICS-010"
+cell = "text_binary_parity"
+title = "One row read as text and as binary holds the same values"
+setup = ["CREATE TABLE t (a int4, b int8, c float8, d numeric(10,3), e text, f bool, g date, h timestamptz, i uuid, j bytea)", "INSERT INTO t VALUES (-5, 5000000000, 2.5, 1234.500, 'x y', false, '2026-01-31', '2026-01-31 10:20:30.5+00', '123e4567-e89b-12d3-a456-426614174000', '\\x0102')"]
+step = [
+  { sql = "SELECT a, b, c, d, e, f, g, h, i, j FROM t" },
+  { kind = "extended", sql = "SELECT a, b, c, d, e, f, g, h, i, j FROM t" },
+]
+
+[[case]]
+id = "PG1-TYPE-SEMANTICS-011"
+cell = "json_jsonb"
+title = "json keeps its text as written; jsonb keeps its meaning"
+step = [
+  { sql = '''SELECT '{"b":1,  "a":2, "a":3}'::json AS as_written, '{"b":1,  "a":2, "a":3}'::jsonb AS normalised''' },
+  { sql = '''SELECT '1.10'::json AS number_as_written, '1.10'::jsonb AS number_kept, '1e2'::jsonb AS exponent''' },
+  { sql = '''SELECT '{"a":1,"b":2}'::jsonb = '{"b":2,"a":1}'::jsonb AS same_document''' },
+  { sql = '''SELECT '{"a":1}'::json = '{"a":1}'::json''' },
+]
+
+[[case]]
+id = "PG1-TYPE-SEMANTICS-012"
+cell = "collation"
+title = "Text sorts and compares by its bytes"
+setup = ["CREATE TABLE t (v text)", "INSERT INTO t VALUES ('b'), ('B'), ('a'), ('A'), ('é'), ('z'), ('Z'), ('10'), ('9'), ('')"]
+step = [
+  { sql = "SELECT v FROM t ORDER BY v" },
+  { sql = "SELECT 'B' < 'a' AS upper_first, 'a' < 'é' AS ascii_first, 'abc' < 'abd' AS by_letter, 'ab' < 'abc' AS shorter_first" },
+  { sql = "SELECT min(v) AS least, max(v) AS most FROM t" },
+]
+
+[[case]]
+id = "PG1-TYPE-SEMANTICS-013"
+cell = "other_collations"
+title = "A collation other than C is refused"
+profile_sqlstate = "0A000"
+setup = ["CREATE TABLE t (v text)"]
+step = [
+  { sql = '''SELECT v FROM t ORDER BY v COLLATE "en-x-icu"''', denied = true },
+]
+
+[[case]]
+id = "PG1-TYPE-SEMANTICS-014"
+cell = "range_types"
+title = "A range type is refused"
+profile_sqlstate = "0A000"
+step = [
+  { sql = "SELECT '[1,5)'::int4range", denied = true },
+]
+
+[[case]]
+id = "PG1-TYPE-SEMANTICS-015"
+cell = "domain_types"
+title = "A domain is refused"
+profile_sqlstate = "0A000"
+step = [
+  { sql = "CREATE DOMAIN positive AS int4 CHECK (VALUE > 0)", denied = true },
+]
+
+[[case]]
+id = "PG1-TYPE-SEMANTICS-016"
+cell = "enum_types"
+title = "An enum type is refused"
+profile_sqlstate = "0A000"
+step = [
+  { sql = "CREATE TYPE mood AS ENUM ('sad', 'ok', 'happy')", denied = true },
+]
+
+[[case]]
+id = "PG1-TYPE-SEMANTICS-017"
+cell = "composite_types"
+title = "A composite type is refused"
+profile_sqlstate = "0A000"
+step = [
+  { sql = "CREATE TYPE pair AS (a int4, b text)", denied = true },
+]
+
+[[case]]
+id = "PG1-TYPE-SEMANTICS-018"
+cell = "large_objects"
+title = "A large object is refused"
+profile_sqlstate = "0A000"
+step = [
+  { sql = "SELECT lo_create(0) > 0", denied = true },
+]
+
+[[case]]
+id = "PG1-TYPE-SEMANTICS-019"
+cell = "interval"
+title = "The interval type is refused"
+profile_sqlstate = "0A000"
+step = [
+  { sql = "SELECT '1 day'::interval", denied = true },
+]

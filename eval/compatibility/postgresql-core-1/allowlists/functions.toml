@@ -1,0 +1,23 @@
+# The functions the profile's required cases call. The pinned clients' own
+# discovery traces add theirs when those clients are run.
+entry = [
+  { name = "version", why = "identity" },
+  { name = "current_database", why = "identity" },
+  { name = "current_user", why = "identity" },
+  { name = "current_schema", why = "identity" },
+  { name = "format_type", why = "catalogue type formatting" },
+  { name = "count", why = "aggregate" },
+  { name = "sum", why = "aggregate" },
+  { name = "min", why = "aggregate" },
+  { name = "max", why = "aggregate" },
+  { name = "avg", why = "aggregate" },
+  { name = "coalesce", why = "scalar expression" },
+  { name = "nullif", why = "scalar expression" },
+  { name = "length", why = "scalar expression over text" },
+  { name = "octet_length", why = "scalar expression over text and bytea" },
+  { name = "upper", why = "scalar expression over text" },
+  { name = "lower", why = "scalar expression over text" },
+  { name = "abs", why = "scalar expression over numbers" },
+  { name = "round", why = "numeric rounding" },
+  { name = "pg_sleep", why = "the cancellation cases need a statement that runs long enough to cancel" },
+]

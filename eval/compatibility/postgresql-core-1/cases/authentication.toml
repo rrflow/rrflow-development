@@ -1,0 +1,63 @@
+[[case]]
+id = "PG1-AUTHENTICATION-001"
+cell = "tls"
+title = "A connection that requires TLS is served over TLS"
+step = [
+  { kind = "connect", connect = { tls = true } },
+  { sql = "SELECT 1 AS encrypted_session_runs" },
+]
+
+[[case]]
+id = "PG1-AUTHENTICATION-002"
+cell = "scram"
+title = "The password is proved with SCRAM-SHA-256"
+step = [
+  { kind = "connect", connect = {} },
+  { sql = "SELECT current_user" },
+]
+
+[[case]]
+id = "PG1-AUTHENTICATION-003"
+cell = "scram_plus"
+title = "A client that requires channel binding connects over TLS"
+step = [
+  { kind = "connect", connect = { tls = true, channel_binding = true } },
+  { sql = "SELECT current_user" },
+]
+
+[[case]]
+id = "PG1-AUTHENTICATION-004"
+cell = "wrong_credentials"
+title = "A wrong password is refused"
+step = [
+  { kind = "connect", connect = { password = "not-the-password" } },
+]
+
+[[case]]
+id = "PG1-AUTHENTICATION-005"
+cell = "wrong_credentials"
+title = "A user that does not exist is refused the same way"
+step = [
+  { kind = "connect", connect = { user = "nobody_here", password = "anything" } },
+]
+
+[[case]]
+id = "PG1-AUTHENTICATION-006"
+cell = "no_anonymous_user"
+title = "A client that sends no password is asked for one and gets no session"
+step = [
+  { kind = "connect", connect = { password = "" } },
+]
+
+[[case]]
+id = "PG1-AUTHENTICATION-007"
+cell = "no_weak_password_mode"
+title = "The server never asks for a cleartext or MD5 password"
+needs = ["a client that records which authentication request the server sent"]
+profile_sqlstate = "28000"
+
+[[case]]
+id = "PG1-AUTHENTICATION-008"
+cell = "principal_lifecycle"
+title = "An expired or revoked credential is refused, quotas hold, and one principal cannot act as another"
+needs = ["the listener's principals (H-08e)"]

@@ -1,0 +1,837 @@
+{
+  "reference": "postgres@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42",
+  "reports": "18.6 (Debian 18.6-1.pgdg13+2)",
+  "cases": {
+    "PG1-DDL-001": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id"
+            ],
+            "rows": [
+              [
+                "1"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "2BP01",
+          "message": "cannot drop schema app because other objects depend on it"
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "3F000",
+          "position": 14,
+          "message": "schema \"app\" does not exist"
+        }
+      }
+    ],
+    "PG1-DDL-002": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "42P06",
+          "message": "schema \"app\" already exists"
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-DDL-003": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "42P07",
+          "message": "relation \"t\" already exists"
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "42P01",
+          "position": 15,
+          "message": "relation \"t\" does not exist"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "42P01",
+          "message": "table \"t\" does not exist"
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-DDL-004": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "state",
+              "score"
+            ],
+            "rows": [
+              [
+                "1",
+                "new",
+                "10"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-DDL-005": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "Select",
+              "plain",
+              "Kept As Written"
+            ],
+            "rows": [
+              [
+                "1",
+                "2",
+                "2"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "42703",
+          "position": 8,
+          "message": "column \"select\" does not exist"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "42P01",
+          "position": 15,
+          "message": "relation \"mixed_case\" does not exist"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "42P01",
+          "position": 15,
+          "message": "relation \"mixed case\" does not exist"
+        }
+      }
+    ],
+    "PG1-DDL-006": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "note"
+            ],
+            "rows": [
+              [
+                "1",
+                "none"
+              ],
+              [
+                "2",
+                "none"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "remark"
+            ],
+            "rows": [
+              [
+                "1",
+                "none"
+              ],
+              [
+                "2",
+                "none"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "42703",
+          "position": 8,
+          "message": "column \"note\" does not exist"
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id"
+            ],
+            "rows": [
+              [
+                "1"
+              ],
+              [
+                "2"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      }
+    ],
+    "PG1-DDL-007": [
+      {
+        "error": {
+          "sqlstate": "42701",
+          "message": "column \"id\" of relation \"t\" already exists"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "42703",
+          "message": "column \"missing\" of relation \"t\" does not exist"
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-DDL-008": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "42P01",
+          "position": 15,
+          "message": "relation \"t\" does not exist"
+        }
+      }
+    ],
+    "PG1-DDL-009": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "v"
+            ],
+            "rows": [
+              [
+                "1",
+                "kept"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-DDL-010": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "42P01",
+          "position": 15,
+          "message": "relation \"t\" does not exist"
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id"
+            ],
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-DDL-011": [
+      {
+        "error": {
+          "sqlstate": "23505",
+          "schema": "public",
+          "table": "t",
+          "constraint": "t_pkey",
+          "message": "duplicate key value violates unique constraint \"t_pkey\""
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "23502",
+          "schema": "public",
+          "table": "t",
+          "column": "id",
+          "message": "null value in column \"id\" of relation \"t\" violates not-null constraint"
+        }
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "v"
+            ],
+            "rows": [
+              [
+                "1",
+                "a"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-DDL-012": [
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "23505",
+          "schema": "public",
+          "table": "t",
+          "constraint": "t_pkey",
+          "message": "duplicate key value violates unique constraint \"t_pkey\""
+        }
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "a",
+              "b",
+              "v"
+            ],
+            "rows": [
+              [
+                "1",
+                "x",
+                "first"
+              ],
+              [
+                "1",
+                "y",
+                "second"
+              ],
+              [
+                "2",
+                "x",
+                "third"
+              ]
+            ],
+            "affected": 3
+          }
+        ]
+      }
+    ],
+    "PG1-DDL-013": [
+      {
+        "error": {
+          "sqlstate": "23505",
+          "schema": "public",
+          "table": "t",
+          "constraint": "t_email_key",
+          "message": "duplicate key value violates unique constraint \"t_email_key\""
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 2
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "email"
+            ],
+            "rows": [
+              [
+                "1",
+                "a@example.test"
+              ],
+              [
+                "3",
+                null
+              ],
+              [
+                "4",
+                null
+              ]
+            ],
+            "affected": 3
+          }
+        ]
+      }
+    ],
+    "PG1-DDL-014": [
+      {
+        "error": {
+          "sqlstate": "23505",
+          "schema": "public",
+          "table": "t",
+          "constraint": "one_of_each",
+          "message": "could not create unique index \"one_of_each\""
+        }
+      }
+    ],
+    "PG1-DDL-015": [
+      {
+        "error": {
+          "sqlstate": "23502",
+          "schema": "public",
+          "table": "t",
+          "column": "v",
+          "message": "null value in column \"v\" of relation \"t\" violates not-null constraint"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "23502",
+          "schema": "public",
+          "table": "t",
+          "column": "v",
+          "message": "null value in column \"v\" of relation \"t\" violates not-null constraint"
+        }
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "v"
+            ],
+            "rows": [
+              [
+                "1",
+                "a"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-DDL-016": [
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "23514",
+          "schema": "public",
+          "table": "t",
+          "constraint": "price_is_positive",
+          "message": "new row for relation \"t\" violates check constraint \"price_is_positive\""
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "23514",
+          "schema": "public",
+          "table": "t",
+          "constraint": "price_is_positive",
+          "message": "new row for relation \"t\" violates check constraint \"price_is_positive\""
+        }
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "price"
+            ],
+            "rows": [
+              [
+                "1",
+                "5"
+              ],
+              [
+                "3",
+                null
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      }
+    ],
+    "PG1-DDL-017": [
+      {
+        "error": {
+          "sqlstate": "23503",
+          "schema": "public",
+          "table": "child",
+          "constraint": "child_has_parent",
+          "message": "insert or update on table \"child\" violates foreign key constraint \"child_has_parent\""
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "23503",
+          "schema": "public",
+          "table": "child",
+          "constraint": "child_has_parent",
+          "message": "update or delete on table \"parent\" violates foreign key constraint \"child_has_parent\" on table \"child\""
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "23503",
+          "schema": "public",
+          "table": "child",
+          "constraint": "child_has_parent",
+          "message": "update or delete on table \"parent\" violates foreign key constraint \"child_has_parent\" on table \"child\""
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "count"
+            ],
+            "rows": [
+              [
+                "0"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-DDL-018": [
+      {
+        "error": {
+          "sqlstate": "2BP01",
+          "message": "cannot drop table parent because other objects depend on it"
+        }
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-DDL-019": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-DDL-020": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-DDL-021": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-DDL-022": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-DDL-023": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ]
+  }
+}
