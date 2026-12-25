@@ -30,3 +30,17 @@ The owner sent back, with no words of their own, the end of the previous report:
 - The engine's pointer to Connectome is not moved; it moves in an engine pull request that needs the panel.
 - The "Records & relations" card on Home; a run to the last file; the release build; edits during a run; the launcher's default target directory.
 - Still the owner's: whether the draft replaces `AGENTS.md`, and the five cards.
+
+## Later the same day: the first PostgreSQL package (H-08a)
+
+Asked: "so I am truly capturing postgres/sqlite functionality under rrflowDB now so we have our vectorDB but capable of having documents, tables/columns/ for memories etc", answered from the records and the code (one store with documents, tables, relations and vectors is built; working as PostgreSQL or SQLite is not), and then "so do it" to starting H-08a. Both are in the owner direction record.
+
+Built, in one pull request: the lab crate `lab/compatibility`, the profile's definitions under `eval/compatibility/postgresql-core-1/` (137 cells, 189 cases, allowlists, 15 limits, the reference locked by digest), and the locked PostgreSQL 18.6's recorded answers to the 179 cases the harness can run.
+
+Read first: [the PostgreSQL contract](../../docs/reference/protocol/postgresql.md) whole, Gate H's H-08 and H-12 sections, sections 1.1 to 1.4 and 3 of the framework, `architecture.toml`'s lab entries, the manifests of `lab/systems`, `lab/core`, `lab/runner` and `lab/experiments`, and `rrflow/mx/src/error.rs`. Not read: the other lab crates' sources, `rrflow/cx`'s outbound PostgreSQL adapter.
+
+Proven: the reference answered 179 cases and gave the same answers twice; against itself 144 required cases pass; a served engine answers none (no listener). The crate's 22 tests pass, among them that a server with no listener never passes.
+
+Not done in H-08a: locking and running the seven clients; the `pgwire` and `sqlparser` evaluation. Four choices of mine are on [a question page](../questions/2026-12-25-postgresql-profile-cases.md).
+
+One thing to know: the `postgres` driver's two value traits require a boxed error type in their signatures. The file that implements them imports the standard error under another name, so the repository's count of boxed errors does not see it. Nothing else in the crate returns a boxed or string error.

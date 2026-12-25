@@ -1368,6 +1368,26 @@ The owner:
 
 Read as: the development version, which is Connectome over this checkout's engine ([development loop](../reference/client/connectome.md#development-loop)), shown working on a real project. It was run that day on a clone of this repository, twice, by a script that is now in the repository; what it did and the three faults it found are in [POAM-105](../poam/rrflow-1.0-alpha/poam-105.md#development-version-run-on-a-clone-2026-12-24). "This" may also mean the editor plugin and the instruction file of the same conversation; that reading is mine.
 
+## 2026-12-25: the owner asks whether rrflowDB now holds PostgreSQL and SQLite functionality
+
+> so I am truly capturing postgres/sqlite functionality under rrflowDB now so we have our vectorDB but capable of having documents, tables/columns/ for memories etc
+
+This repeats the direction of 2026-12-21 and adds nothing that contradicts it. The answer given, from the records and the code on this day:
+
+| Asked | State |
+|---|---|
+| Documents, tables with columns, relations, vectors and text search in one store | built, in rrflowDB's own language (rrflowQL), under one transaction authority |
+| Working as PostgreSQL: its protocol and its SQL | not built: H-08 is open and has no listener |
+| Working as SQLite | not built, and no package is planned for it yet |
+
+"For memories etc" is read as: memories are kept as records in those same tables. That reading is the session's.
+
+The session then offered the first PostgreSQL package, H-08a (lock the reference version and write the test cases; no listener yet), "if you want it ahead of other work". The owner:
+
+> so do it
+
+Read as: H-08a starts now, ahead of the other open work, and the run of the whole repository already under way is finished and reported first. H-08's place in the order of work was an open question since 2026-12-02; this answers it for H-08a only.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.

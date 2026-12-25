@@ -1,0 +1,149 @@
+[[case]]
+id = "PG1-SESSION-001"
+cell = "startup"
+title = "The startup database and user are the session's"
+step = [
+  { sql = "SELECT current_database() AS database, current_user AS username" },
+]
+
+[[case]]
+id = "PG1-SESSION-002"
+cell = "startup"
+title = "Startup options set a declared parameter"
+step = [
+  { kind = "connect", connect = { options = "-c statement_timeout=1234" } },
+  { sql = "SHOW statement_timeout" },
+]
+
+[[case]]
+id = "PG1-SESSION-003"
+cell = "version"
+title = "server_version names the profile, and the number drivers branch on is 180000"
+step = [
+  { sql = "SHOW server_version", profile_rows = [["18.0 (rrflowDB PostgreSQL core profile 1)"]] },
+  { sql = "SHOW server_version_num", profile_rows = [["180000"]] },
+]
+
+[[case]]
+id = "PG1-SESSION-004"
+cell = "version"
+title = "version() answers with one row of text"
+step = [
+  { sql = "SELECT version()", compare = "shape" },
+]
+
+[[case]]
+id = "PG1-SESSION-005"
+cell = "encoding"
+title = "The session is UTF-8 and counts characters, not bytes"
+step = [
+  { sql = "SHOW client_encoding" },
+  { sql = "SHOW server_encoding" },
+  { sql = "SELECT 'héllo ✓ 日本' AS word, length('héllo ✓ 日本') AS characters, octet_length('héllo ✓ 日本') AS bytes" },
+]
+
+[[case]]
+id = "PG1-SESSION-006"
+cell = "encoding"
+title = "A client encoding other than UTF-8 is not silently accepted"
+step = [
+  { sql = "SET client_encoding = 'NO_SUCH_ENCODING'" },
+]
+
+[[case]]
+id = "PG1-SESSION-007"
+cell = "application_name"
+title = "application_name is taken at startup and can be set"
+step = [
+  { kind = "connect", connect = { application_name = "profile-case" } },
+  { sql = "SHOW application_name" },
+  { sql = "SET application_name = 'renamed'" },
+  { sql = "SHOW application_name" },
+]
+
+[[case]]
+id = "PG1-SESSION-008"
+cell = "search_path"
+title = "search_path decides which schema an unqualified name means"
+setup = [
+  "CREATE SCHEMA one",
+  "CREATE SCHEMA two",
+  "CREATE TABLE one.t (v text)",
+  "CREATE TABLE two.t (v text)",
+  "INSERT INTO one.t VALUES ('from one')",
+  "INSERT INTO two.t VALUES ('from two')",
+]
+step = [
+  { sql = "SET search_path = one" },
+  { sql = "SELECT v FROM t" },
+  { sql = "SET search_path = two, one" },
+  { sql = "SELECT v FROM t" },
+  { sql = "SHOW search_path" },
+  { sql = "SELECT current_schema()" },
+]
+
+[[case]]
+id = "PG1-SESSION-009"
+cell = "set_show_reset"
+title = "SET, SHOW and RESET of a declared parameter"
+step = [
+  { sql = "SHOW statement_timeout" },
+  { sql = "SET statement_timeout = '5s'" },
+  { sql = "SHOW statement_timeout" },
+  { sql = "RESET statement_timeout" },
+  { sql = "SHOW statement_timeout" },
+  { sql = "SET lock_timeout = 250" },
+  { sql = "SHOW lock_timeout" },
+]
+
+[[case]]
+id = "PG1-SESSION-010"
+cell = "set_show_reset"
+title = "The parameters every pinned client reads at startup can be shown"
+step = [
+  { sql = "SHOW DateStyle" },
+  { sql = "SHOW TimeZone" },
+  { sql = "SHOW standard_conforming_strings" },
+  { sql = "SHOW integer_datetimes" },
+  { sql = "SHOW transaction_isolation" },
+  { sql = "SHOW transaction_read_only" },
+]
+
+[[case]]
+id = "PG1-SESSION-011"
+cell = "set_show_reset"
+title = "SET LOCAL lasts for the transaction only"
+step = [
+  { sql = "BEGIN" },
+  { sql = "SET LOCAL statement_timeout = '7s'" },
+  { sql = "SHOW statement_timeout" },
+  { sql = "COMMIT" },
+  { sql = "SHOW statement_timeout" },
+]
+
+[[case]]
+id = "PG1-SESSION-012"
+cell = "unknown_setting"
+title = "A setting nobody knows fails for SET and for SHOW"
+step = [
+  { sql = "SET no_such_setting = 1" },
+  { sql = "SHOW no_such_setting" },
+]
+
+[[case]]
+id = "PG1-SESSION-013"
+cell = "unknown_setting"
+title = "A value a declared setting cannot take fails"
+step = [
+  { sql = "SET statement_timeout = 'soon'" },
+  { sql = "SET TimeZone = 'Nowhere/Nothing'" },
+]
+
+[[case]]
+id = "PG1-SESSION-014"
+cell = "unlisted_setting"
+title = "A PostgreSQL setting outside the declared set is refused, not accepted and ignored"
+profile_sqlstate = "0A000"
+step = [
+  { sql = "SET work_mem = '64MB'", denied = true },
+]

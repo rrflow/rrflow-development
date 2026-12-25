@@ -1,0 +1,422 @@
+{
+  "reference": "postgres@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42",
+  "reports": "18.6 (Debian 18.6-1.pgdg13+2)",
+  "cases": {
+    "PG1-DML-001": [
+      {
+        "results": [
+          {
+            "affected": 2
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "name",
+              "state"
+            ],
+            "rows": [
+              [
+                "1",
+                "a",
+                "old"
+              ],
+              [
+                "2",
+                "b",
+                "new"
+              ],
+              [
+                "3",
+                "c",
+                "new"
+              ]
+            ],
+            "affected": 3
+          }
+        ]
+      }
+    ],
+    "PG1-DML-002": [
+      {
+        "error": {
+          "sqlstate": "42601",
+          "position": 31,
+          "message": "INSERT has more expressions than target columns"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "42703",
+          "position": 20,
+          "message": "column \"missing\" of relation \"t\" does not exist"
+        }
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "count"
+            ],
+            "rows": [
+              [
+                "0"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-DML-003": [
+      {
+        "results": [
+          {
+            "affected": 2
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "doubled"
+            ],
+            "rows": [
+              [
+                "2",
+                "40"
+              ],
+              [
+                "3",
+                "60"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      }
+    ],
+    "PG1-DML-004": [
+      {
+        "results": [
+          {
+            "affected": 2
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "a",
+              "b"
+            ],
+            "rows": [
+              [
+                "1",
+                "2",
+                "1"
+              ],
+              [
+                "2",
+                "3",
+                "4"
+              ],
+              [
+                "3",
+                "6",
+                "5"
+              ]
+            ],
+            "affected": 3
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "error": {
+          "sqlstate": "42703",
+          "position": 14,
+          "message": "column \"missing\" of relation \"t\" does not exist"
+        }
+      }
+    ],
+    "PG1-DML-005": [
+      {
+        "results": [
+          {
+            "affected": 2
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id"
+            ],
+            "rows": [
+              [
+                "1"
+              ],
+              [
+                "2"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 2
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "count"
+            ],
+            "rows": [
+              [
+                "0"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-DML-006": [
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "v"
+            ],
+            "rows": [
+              [
+                "1",
+                "made"
+              ],
+              [
+                "2",
+                "made"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "now"
+            ],
+            "rows": [
+              [
+                "2",
+                "changed"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "v"
+            ],
+            "rows": [
+              [
+                "1",
+                "made"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-DML-007": [
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "v"
+            ],
+            "rows": [
+              [
+                "1",
+                "kept"
+              ],
+              [
+                "2",
+                "new"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      }
+    ],
+    "PG1-DML-008": [
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "v",
+              "times"
+            ],
+            "rows": [
+              [
+                "1",
+                "new",
+                "2"
+              ],
+              [
+                "2",
+                "two",
+                "1"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id",
+              "v",
+              "times"
+            ],
+            "rows": [
+              [
+                "1",
+                "new",
+                "2"
+              ],
+              [
+                "2",
+                "two",
+                "1"
+              ]
+            ],
+            "affected": 2
+          }
+        ]
+      }
+    ],
+    "PG1-DML-009": [
+      {
+        "error": {
+          "sqlstate": "42P10",
+          "message": "there is no unique or exclusion constraint matching the ON CONFLICT specification"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "42601",
+          "position": 31,
+          "message": "ON CONFLICT DO UPDATE requires inference specification or constraint name"
+        }
+      }
+    ],
+    "PG1-DML-010": [
+      {
+        "error": {
+          "sqlstate": "23505",
+          "schema": "public",
+          "table": "t",
+          "constraint": "t_pkey",
+          "message": "duplicate key value violates unique constraint \"t_pkey\""
+        }
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "id"
+            ],
+            "rows": [
+              [
+                "2"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-DML-011": [
+      {
+        "results": [
+          {
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "count"
+            ],
+            "rows": [
+              [
+                "1"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ]
+  }
+}

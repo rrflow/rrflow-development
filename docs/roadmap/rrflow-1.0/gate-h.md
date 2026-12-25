@@ -159,6 +159,15 @@ smaller same-owner PRs if its concrete diff cannot remain reviewable.
 | H-08g: source exit and portable data | H-08f; D-06 binding and D-11 backup/restore acceptance | Existing `rrflow-cli` installed lifecycle, `rrd-engine` authorized inventory/mutation and durable job boundaries | Synthetic SQLite/libSQL/Turso-style exports expose affinities, NULLs, binary, time and vector mismatches; preview rejects loss, resumable import duplicates no rows, per-table digests/counts match, logical export and native restore reopen identically. Cutover simulation retains source and reconciles post-cutover writes before rollback; no live migration without its own binding. |
 | H-08h: installed compatibility qualification | H-08a through H-08g; H-05 evidence chain | Existing real-process/candidate-CI and release harnesses | Complete version-pinned support report on installed Linux/Windows/macOS servers, all required cases passing, native cross-surface identity, denial/resource/concurrency/fault corpus and source-exit rehearsal retained. J-02/J-03/J-05 consume these results; no mock or checkout-only proof substitutes. |
 
+H-08a was begun on 2026-12-25 at the owner's word. Landed: the profile's 137
+cells and 189 cases, the allowlists and 15 frozen limits, the reference locked
+by digest (PostgreSQL 18.6), its recorded answers to the 179 cases the harness
+can run, and the tool that checks, records and reports
+([the executable specification](../../reference/protocol/postgresql.md#the-executable-specification)).
+The current server answers 0 cases: it has no listener. Still open in H-08a:
+locking and running the seven clients, and the `pgwire` and `sqlparser`
+evaluation. H-08a is not checked off.
+
 H-08a's reference/specification work can begin immediately; runtime edits obey
 the [dependency spine](executable-dependency-spine.md). No dependency is deemed
 complete by this plan. Before each implementation PR, resolve exact symbols

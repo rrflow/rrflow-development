@@ -1,0 +1,22 @@
+# The types the profile admits, by the name PostgreSQL gives them.
+entry = [
+  { name = "bool", why = "scalar" },
+  { name = "int2", why = "scalar" },
+  { name = "int4", why = "scalar" },
+  { name = "int8", why = "scalar" },
+  { name = "float4", why = "scalar" },
+  { name = "float8", why = "scalar" },
+  { name = "numeric", why = "scalar, precision up to 38" },
+  { name = "text", why = "scalar" },
+  { name = "varchar", why = "scalar" },
+  { name = "bytea", why = "scalar" },
+  { name = "uuid", why = "scalar" },
+  { name = "date", why = "scalar" },
+  { name = "time", why = "scalar, microseconds" },
+  { name = "timestamp", why = "scalar, microseconds" },
+  { name = "timestamptz", why = "scalar, microseconds" },
+  { name = "json", why = "scalar" },
+  { name = "jsonb", why = "scalar" },
+  { name = "one-dimensional arrays of the above", why = "arrays" },
+  { name = "vector", why = "the bundled vector(n) type" },
+]

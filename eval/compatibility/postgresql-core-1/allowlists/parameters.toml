@@ -1,0 +1,17 @@
+# The settings the profile declares. A setting outside this list is refused.
+entry = [
+  { name = "server_version", why = "drivers parse it; the profile reports 18.0 (rrflowDB PostgreSQL core profile 1)" },
+  { name = "server_version_num", why = "drivers branch on it; the profile reports 180000" },
+  { name = "server_encoding", why = "sent at startup; UTF8" },
+  { name = "client_encoding", why = "sent at startup and set by drivers; UTF8 only" },
+  { name = "DateStyle", why = "sent at startup; drivers parse dates by it" },
+  { name = "TimeZone", why = "sent at startup; fixes how timestamptz is shown" },
+  { name = "integer_datetimes", why = "sent at startup; binary timestamps depend on it" },
+  { name = "standard_conforming_strings", why = "sent at startup; fixes string escaping" },
+  { name = "application_name", why = "set by every pinned client" },
+  { name = "search_path", why = "schema resolution" },
+  { name = "transaction_isolation", why = "shown by clients and set per transaction" },
+  { name = "transaction_read_only", why = "shown by clients" },
+  { name = "statement_timeout", why = "bounds a statement" },
+  { name = "lock_timeout", why = "bounds a lock wait" },
+]

@@ -1,0 +1,215 @@
+{
+  "reference": "postgres@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42",
+  "reports": "18.6 (Debian 18.6-1.pgdg13+2)",
+  "cases": {
+    "PG1-ERRORS-001": [
+      {
+        "error": {
+          "sqlstate": "42601",
+          "position": 1,
+          "message": "syntax error at or near \"SELEC\""
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "42601",
+          "position": 14,
+          "message": "syntax error at end of input"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "42601",
+          "position": 14,
+          "message": "syntax error at end of input"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "42601",
+          "position": 8,
+          "message": "unterminated quoted string at or near \"'unterminated\""
+        }
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "ok"
+            ],
+            "rows": [
+              [
+                "1"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-ERRORS-002": [
+      {
+        "error": {
+          "sqlstate": "42P01",
+          "position": 15,
+          "message": "relation \"missing_table\" does not exist"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "42703",
+          "position": 8,
+          "message": "column \"missing_column\" does not exist"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "42P01",
+          "position": 15,
+          "message": "relation \"missing_schema.t\" does not exist"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "42883",
+          "position": 8,
+          "message": "function missing_function(integer) does not exist"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "42702",
+          "position": 8,
+          "message": "column reference \"id\" is ambiguous"
+        }
+      }
+    ],
+    "PG1-ERRORS-003": [
+      {
+        "error": {
+          "sqlstate": "23505",
+          "schema": "public",
+          "table": "child",
+          "constraint": "child_key",
+          "message": "duplicate key value violates unique constraint \"child_key\""
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "23502",
+          "schema": "public",
+          "table": "child",
+          "column": "name",
+          "message": "null value in column \"name\" of relation \"child\" violates not-null constraint"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "23514",
+          "schema": "public",
+          "table": "child",
+          "constraint": "child_price_positive",
+          "message": "new row for relation \"child\" violates check constraint \"child_price_positive\""
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "23503",
+          "schema": "public",
+          "table": "child",
+          "constraint": "child_has_parent",
+          "message": "insert or update on table \"child\" violates foreign key constraint \"child_has_parent\""
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "23503",
+          "schema": "public",
+          "table": "child",
+          "constraint": "child_has_parent",
+          "message": "update or delete on table \"parent\" violates foreign key constraint \"child_has_parent\" on table \"child\""
+        }
+      }
+    ],
+    "PG1-ERRORS-004": [
+      {
+        "error": {
+          "sqlstate": "22012",
+          "message": "division by zero"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22P02",
+          "position": 8,
+          "message": "invalid input syntax for type integer: \"abc\""
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22003",
+          "message": "integer out of range"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22012",
+          "message": "division by zero"
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22008",
+          "position": 8,
+          "message": "date/time field value out of range: \"2026-02-30\""
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22P02",
+          "message": "invalid input syntax for type integer: \"ab\""
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22P02",
+          "position": 8,
+          "message": "invalid input syntax for type json"
+        }
+      }
+    ],
+    "PG1-ERRORS-005": [
+      {
+        "error": {
+          "sqlstate": "22P02",
+          "position": 8,
+          "message": "invalid input syntax for type integer: \"abc\""
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22P02",
+          "message": "invalid input syntax for type integer: \"abc\""
+        }
+      }
+    ],
+    "PG1-ERRORS-007": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-ERRORS-008": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ]
+  }
+}

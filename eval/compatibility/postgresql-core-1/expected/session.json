@@ -1,0 +1,552 @@
+{
+  "reference": "postgres@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42",
+  "reports": "18.6 (Debian 18.6-1.pgdg13+2)",
+  "cases": {
+    "PG1-SESSION-001": [
+      {
+        "results": [
+          {
+            "columns": [
+              "database",
+              "username"
+            ],
+            "rows": [
+              [
+                "c_pg1_session_001",
+                "profile"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-SESSION-002": [
+      {
+        "results": [
+          {
+            "rows": [
+              [
+                "connected"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "statement_timeout"
+            ],
+            "rows": [
+              [
+                "1234ms"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-SESSION-003": [
+      {
+        "results": [
+          {
+            "columns": [
+              "server_version"
+            ],
+            "rows": [
+              [
+                "18.6 (Debian 18.6-1.pgdg13+2)"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "server_version_num"
+            ],
+            "rows": [
+              [
+                "180006"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-SESSION-004": [
+      {
+        "results": [
+          {
+            "columns": [
+              "version"
+            ],
+            "rows": [
+              [
+                "1 rows"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-SESSION-005": [
+      {
+        "results": [
+          {
+            "columns": [
+              "client_encoding"
+            ],
+            "rows": [
+              [
+                "UTF8"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "server_encoding"
+            ],
+            "rows": [
+              [
+                "UTF8"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "word",
+              "characters",
+              "bytes"
+            ],
+            "rows": [
+              [
+                "héllo ✓ 日本",
+                "10",
+                "17"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-SESSION-006": [
+      {
+        "error": {
+          "sqlstate": "22023",
+          "message": "invalid value for parameter \"client_encoding\": \"NO_SUCH_ENCODING\""
+        }
+      }
+    ],
+    "PG1-SESSION-007": [
+      {
+        "results": [
+          {
+            "rows": [
+              [
+                "connected"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "application_name"
+            ],
+            "rows": [
+              [
+                "profile-case"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "application_name"
+            ],
+            "rows": [
+              [
+                "renamed"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-SESSION-008": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "v"
+            ],
+            "rows": [
+              [
+                "from one"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "v"
+            ],
+            "rows": [
+              [
+                "from two"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "search_path"
+            ],
+            "rows": [
+              [
+                "two, one"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "current_schema"
+            ],
+            "rows": [
+              [
+                "two"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-SESSION-009": [
+      {
+        "results": [
+          {
+            "columns": [
+              "statement_timeout"
+            ],
+            "rows": [
+              [
+                "0"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "statement_timeout"
+            ],
+            "rows": [
+              [
+                "5s"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "statement_timeout"
+            ],
+            "rows": [
+              [
+                "0"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "lock_timeout"
+            ],
+            "rows": [
+              [
+                "250ms"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-SESSION-010": [
+      {
+        "results": [
+          {
+            "columns": [
+              "DateStyle"
+            ],
+            "rows": [
+              [
+                "ISO, MDY"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "TimeZone"
+            ],
+            "rows": [
+              [
+                "UTC"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "standard_conforming_strings"
+            ],
+            "rows": [
+              [
+                "on"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "integer_datetimes"
+            ],
+            "rows": [
+              [
+                "on"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "transaction_isolation"
+            ],
+            "rows": [
+              [
+                "read committed"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "transaction_read_only"
+            ],
+            "rows": [
+              [
+                "off"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-SESSION-011": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "statement_timeout"
+            ],
+            "rows": [
+              [
+                "7s"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "statement_timeout"
+            ],
+            "rows": [
+              [
+                "0"
+              ]
+            ],
+            "affected": 0
+          }
+        ]
+      }
+    ],
+    "PG1-SESSION-012": [
+      {
+        "error": {
+          "sqlstate": "42704",
+          "message": "unrecognized configuration parameter \"no_such_setting\""
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "42704",
+          "message": "unrecognized configuration parameter \"no_such_setting\""
+        }
+      }
+    ],
+    "PG1-SESSION-013": [
+      {
+        "error": {
+          "sqlstate": "22023",
+          "message": "invalid value for parameter \"statement_timeout\": \"soon\""
+        }
+      },
+      {
+        "error": {
+          "sqlstate": "22023",
+          "message": "invalid value for parameter \"TimeZone\": \"Nowhere/Nothing\""
+        }
+      }
+    ],
+    "PG1-SESSION-014": [
+      {
+        "results": [
+          {
+            "affected": 0
+          }
+        ]
+      }
+    ]
+  }
+}

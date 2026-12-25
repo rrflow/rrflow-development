@@ -1,0 +1,227 @@
+[[case]]
+id = "PG1-SELECT-001"
+cell = "projection"
+title = "Columns are projected, renamed and computed"
+setup = ["CREATE TABLE emp (id int4 PRIMARY KEY, name text, dept_id int4, salary int4)", "INSERT INTO emp VALUES (1, 'Ada', 10, 300), (2, 'Bo', 10, 200), (3, 'Cy', 20, 100), (4, 'Di', NULL, 150)"]
+step = [
+  { sql = "SELECT name AS who, salary * 2 AS doubled, 'x' AS marker FROM emp ORDER BY id" },
+  { sql = "SELECT * FROM emp ORDER BY id" },
+  { sql = "SELECT emp.* , id AS again FROM emp ORDER BY id LIMIT 1" },
+]
+
+[[case]]
+id = "PG1-SELECT-002"
+cell = "where"
+title = "WHERE with comparison, AND, OR, NOT, IN, BETWEEN, LIKE and IS NULL"
+setup = ["CREATE TABLE emp (id int4 PRIMARY KEY, name text, dept_id int4, salary int4)", "INSERT INTO emp VALUES (1, 'Ada', 10, 300), (2, 'Bo', 10, 200), (3, 'Cy', 20, 100), (4, 'Di', NULL, 150)"]
+step = [
+  { sql = "SELECT id FROM emp WHERE salary > 150 AND dept_id = 10 ORDER BY id" },
+  { sql = "SELECT id FROM emp WHERE salary < 150 OR NOT (dept_id = 10) ORDER BY id" },
+  { sql = "SELECT id FROM emp WHERE id IN (1, 4, 9) ORDER BY id" },
+  { sql = "SELECT id FROM emp WHERE salary BETWEEN 150 AND 200 ORDER BY id" },
+  { sql = "SELECT id FROM emp WHERE name LIKE '_o' OR name LIKE 'A%' ORDER BY id" },
+  { sql = "SELECT id FROM emp WHERE dept_id IS NULL" },
+  { sql = "SELECT id FROM emp WHERE dept_id IS NOT NULL ORDER BY id" },
+]
+
+[[case]]
+id = "PG1-SELECT-003"
+cell = "inner_join"
+title = "An inner join keeps the rows that match on both sides"
+setup = ["CREATE TABLE dept (id int4 PRIMARY KEY, name text)", "CREATE TABLE emp (id int4 PRIMARY KEY, name text, dept_id int4)", "INSERT INTO dept VALUES (10, 'Build'), (20, 'Run'), (30, 'Empty')", "INSERT INTO emp VALUES (1, 'Ada', 10), (2, 'Bo', 10), (3, 'Cy', 20), (4, 'Di', NULL)"]
+step = [
+  { sql = "SELECT e.name, d.name AS dept FROM emp e JOIN dept d ON d.id = e.dept_id ORDER BY e.id" },
+  { sql = "SELECT e.name, d.name AS dept FROM emp AS e INNER JOIN dept AS d ON d.id = e.dept_id AND d.name <> 'Run'", compare = "multiset" },
+  { sql = "SELECT name FROM emp JOIN dept ON dept.id = emp.dept_id" },
+]
+
+[[case]]
+id = "PG1-SELECT-004"
+cell = "left_join"
+title = "A left join keeps every left row and fills the right side with NULL"
+setup = ["CREATE TABLE dept (id int4 PRIMARY KEY, name text)", "CREATE TABLE emp (id int4 PRIMARY KEY, name text, dept_id int4)", "INSERT INTO dept VALUES (10, 'Build'), (20, 'Run'), (30, 'Empty')", "INSERT INTO emp VALUES (1, 'Ada', 10), (2, 'Bo', 10), (3, 'Cy', 20), (4, 'Di', NULL)"]
+step = [
+  { sql = "SELECT e.name, d.name AS dept FROM emp e LEFT JOIN dept d ON d.id = e.dept_id ORDER BY e.id" },
+  { sql = "SELECT d.name, e.name AS member FROM dept d LEFT JOIN emp e ON e.dept_id = d.id WHERE e.id IS NULL" },
+]
+
+[[case]]
+id = "PG1-SELECT-005"
+cell = "group_by"
+title = "GROUP BY makes one row per group and HAVING filters the groups"
+setup = ["CREATE TABLE emp (id int4 PRIMARY KEY, dept_id int4, salary int4)", "INSERT INTO emp VALUES (1, 10, 300), (2, 10, 200), (3, 20, 100), (4, NULL, 150)"]
+step = [
+  { sql = "SELECT dept_id, count(*) AS members, sum(salary) AS paid FROM emp GROUP BY dept_id", compare = "multiset" },
+  { sql = "SELECT dept_id FROM emp GROUP BY dept_id HAVING count(*) > 1" },
+  { sql = "SELECT dept_id, salary FROM emp GROUP BY dept_id" },
+]
+
+[[case]]
+id = "PG1-SELECT-006"
+cell = "aggregates"
+title = "count, sum, min, max and avg, over rows and over nothing"
+setup = ["CREATE TABLE n (v int4)", "INSERT INTO n VALUES (1), (2), (4), (NULL)"]
+step = [
+  { sql = "SELECT count(*) AS rows, count(v) AS present, sum(v) AS total, min(v) AS least, max(v) AS most, avg(v) AS mean FROM n" },
+  { sql = "SELECT count(*) AS rows, count(v) AS present, sum(v) AS total, min(v) AS least, avg(v) AS mean FROM n WHERE v > 100" },
+  { sql = "SELECT count(DISTINCT v) AS different FROM n" },
+]
+
+[[case]]
+id = "PG1-SELECT-007"
+cell = "aggregates"
+title = "An aggregate's result type follows its input type"
+setup = ["CREATE TABLE n (small int2, whole int4, big int8, real8 float8, exact numeric(10,2))", "INSERT INTO n VALUES (1, 2, 3, 0.5, 1.25), (2, 3, 4, 1.5, 2.75)"]
+step = [
+  { kind = "extended", sql = "SELECT sum(small) AS a, sum(whole) AS b, sum(big) AS c, sum(real8) AS d, sum(exact) AS e, avg(whole) AS f, avg(real8) AS g FROM n" },
+]
+
+[[case]]
+id = "PG1-SELECT-008"
+cell = "distinct"
+title = "DISTINCT removes duplicate rows and treats NULLs as one"
+setup = ["CREATE TABLE t (a int4, b text)", "INSERT INTO t VALUES (1, 'x'), (1, 'x'), (1, 'y'), (NULL, 'x'), (NULL, 'x')"]
+step = [
+  { sql = "SELECT DISTINCT a, b FROM t", compare = "multiset" },
+  { sql = "SELECT DISTINCT a FROM t", compare = "multiset" },
+]
+
+[[case]]
+id = "PG1-SELECT-009"
+cell = "order_by"
+title = "ORDER BY sorts by several keys, by direction, by position, and places NULLs"
+setup = ["CREATE TABLE t (id int4, grp int4, v text)", "INSERT INTO t VALUES (1, 2, 'b'), (2, 1, 'b'), (3, 1, 'a'), (4, NULL, 'c')"]
+step = [
+  { sql = "SELECT id FROM t ORDER BY grp, v" },
+  { sql = "SELECT id FROM t ORDER BY grp DESC, id DESC" },
+  { sql = "SELECT id FROM t ORDER BY grp NULLS FIRST, id" },
+  { sql = "SELECT v, id FROM t ORDER BY 1 DESC, 2" },
+  { sql = "SELECT id, grp * 10 AS weight FROM t ORDER BY weight DESC NULLS LAST, id" },
+]
+
+[[case]]
+id = "PG1-SELECT-010"
+cell = "limit_offset"
+title = "LIMIT and OFFSET page through an ordered result"
+setup = ["CREATE TABLE t (id int4)", "INSERT INTO t VALUES (1), (2), (3), (4), (5)"]
+step = [
+  { sql = "SELECT id FROM t ORDER BY id LIMIT 2" },
+  { sql = "SELECT id FROM t ORDER BY id LIMIT 2 OFFSET 2" },
+  { sql = "SELECT id FROM t ORDER BY id OFFSET 4" },
+  { sql = "SELECT id FROM t ORDER BY id LIMIT 0" },
+  { sql = "SELECT id FROM t ORDER BY id LIMIT -1" },
+]
+
+[[case]]
+id = "PG1-SELECT-011"
+cell = "union_all"
+title = "UNION ALL keeps every row of both sides and needs matching columns"
+setup = ["CREATE TABLE a (v int4)", "CREATE TABLE b (v int4)", "INSERT INTO a VALUES (1), (2)", "INSERT INTO b VALUES (2), (3)"]
+step = [
+  { sql = "SELECT v FROM a UNION ALL SELECT v FROM b", compare = "multiset" },
+  { sql = "SELECT v FROM a UNION ALL SELECT v FROM b ORDER BY v DESC" },
+  { sql = "SELECT v FROM a UNION ALL SELECT v, v FROM b" },
+  { sql = "SELECT v FROM a UNION ALL SELECT 'text' FROM b" },
+]
+
+[[case]]
+id = "PG1-SELECT-012"
+cell = "cte"
+title = "A nonrecursive WITH names a query and is used more than once"
+setup = ["CREATE TABLE emp (id int4, dept_id int4, salary int4)", "INSERT INTO emp VALUES (1, 10, 300), (2, 10, 200), (3, 20, 100)"]
+step = [
+  { sql = "WITH paid AS (SELECT dept_id, sum(salary) AS total FROM emp GROUP BY dept_id) SELECT dept_id, total FROM paid WHERE total > 150" },
+  { sql = "WITH a AS (SELECT id FROM emp WHERE salary > 150), b AS (SELECT id FROM a WHERE id > 1) SELECT (SELECT count(*) FROM a) AS first, (SELECT count(*) FROM b) AS second" },
+]
+
+[[case]]
+id = "PG1-SELECT-013"
+cell = "scalar_expressions"
+title = "Arithmetic, string, comparison and CASE expressions"
+step = [
+  { sql = "SELECT 7 / 2 AS whole, 7 % 2 AS rest, 7.0 / 2 AS exact, -7 / 2 AS toward_zero, 2 + 3 * 4 AS precedence" },
+  { sql = "SELECT 'a' || 'b' AS joined, upper('abc') AS up, lower('ABC') AS low, length('abc') AS n, abs(-3) AS magnitude" },
+  { sql = "SELECT CASE WHEN 1 > 2 THEN 'no' WHEN 2 > 1 THEN 'yes' ELSE 'other' END AS chosen, CASE 3 WHEN 1 THEN 'one' ELSE 'many' END AS simple_case, CASE WHEN false THEN 1 END AS missing" },
+  { sql = "SELECT coalesce(NULL, NULL, 3) AS first_present, nullif(1, 1) AS same, nullif(1, 2) AS different" },
+  { sql = "SELECT 1 < 2 AS less, 'a' < 'b' AS text_less, 1 = 1.0 AS mixed, (1, 'a') = (1, 'a') AS row_equal" },
+]
+
+[[case]]
+id = "PG1-SELECT-014"
+cell = "scalar_expressions"
+title = "A scalar subquery returns one value and fails on more than one row"
+setup = ["CREATE TABLE t (id int4)", "INSERT INTO t VALUES (1), (2)"]
+step = [
+  { sql = "SELECT (SELECT max(id) FROM t) AS most, (SELECT id FROM t WHERE id > 5) AS none" },
+  { sql = "SELECT (SELECT id FROM t) AS too_many" },
+  { sql = "SELECT id FROM t WHERE id IN (SELECT max(id) FROM t)" },
+  { sql = "SELECT EXISTS (SELECT 1 FROM t WHERE id = 2) AS found" },
+]
+
+[[case]]
+id = "PG1-SELECT-015"
+cell = "bind_parameters"
+title = "Parameters bind into WHERE, the select list and LIMIT"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY, name text)", "INSERT INTO t VALUES (1, 'a'), (2, 'b'), (3, 'c')"]
+step = [
+  { kind = "extended", sql = "SELECT id, name, $1 AS tag FROM t WHERE id >= $2 AND name <> $3 ORDER BY id LIMIT $4", params = [{ type = "text", value = "seen" }, { type = "int4", value = "1" }, { type = "text", value = "b" }, { type = "int8", value = "5" }] },
+  { kind = "extended", sql = "SELECT id FROM t WHERE name = $1", params = [{ type = "text" }] },
+]
+
+[[case]]
+id = "PG1-SELECT-016"
+cell = "bind_parameters"
+title = "A parameter's declared type decides the type of what is computed from it"
+step = [
+  { kind = "extended", sql = "SELECT $1 + 1 AS n", params = [{ type = "int8", value = "9" }] },
+  { kind = "extended", sql = "SELECT $1 + 1 AS n", params = [{ type = "int2", value = "9" }] },
+  { kind = "extended", sql = "SELECT $1 AS kept, $1 || '!' AS used", params = [{ type = "text", value = "x" }] },
+]
+
+[[case]]
+id = "PG1-SELECT-017"
+cell = "recursive_cte"
+title = "WITH RECURSIVE is refused"
+profile_sqlstate = "0A000"
+step = [
+  { sql = "WITH RECURSIVE up (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM up WHERE n < 3) SELECT n FROM up", denied = true },
+]
+
+[[case]]
+id = "PG1-SELECT-018"
+cell = "window_functions"
+title = "A window function is refused"
+profile_sqlstate = "0A000"
+setup = ["CREATE TABLE t (id int4)", "INSERT INTO t VALUES (1), (2)"]
+step = [
+  { sql = "SELECT id, count(*) OVER () AS total FROM t", denied = true },
+]
+
+[[case]]
+id = "PG1-SELECT-019"
+cell = "lateral"
+title = "A LATERAL subquery is refused"
+profile_sqlstate = "0A000"
+setup = ["CREATE TABLE t (id int4)", "INSERT INTO t VALUES (1), (2)"]
+step = [
+  { sql = "SELECT t.id, s.twice FROM t, LATERAL (SELECT t.id * 2 AS twice) AS s", denied = true },
+]
+
+[[case]]
+id = "PG1-SELECT-020"
+cell = "correlated_subquery"
+title = "A subquery that refers to the outer row is refused"
+profile_sqlstate = "0A000"
+setup = ["CREATE TABLE t (id int4, grp int4)", "INSERT INTO t VALUES (1, 1), (2, 1)"]
+step = [
+  { sql = "SELECT id FROM t AS o WHERE id = (SELECT max(id) FROM t AS i WHERE i.grp = o.grp)", denied = true },
+]
+
+[[case]]
+id = "PG1-SELECT-021"
+cell = "unlisted_function"
+title = "A PostgreSQL built-in outside the allowlist is refused, not approximated"
+profile_sqlstate = "0A000"
+step = [
+  { sql = "SELECT pg_backend_pid()", denied = true },
+]

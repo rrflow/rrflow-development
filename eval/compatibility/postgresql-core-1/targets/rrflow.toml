@@ -1,0 +1,9 @@
+# An rrflowDB server's PostgreSQL listener. No listener exists yet (H-08e), so
+# a run against this target reports every case as unimplemented.
+name = "rrflow"
+host = "127.0.0.1"
+port = 55432
+user = "profile"
+password = "set-by-the-installation"
+maintenance_database = "profile"
+provision = "create_database"

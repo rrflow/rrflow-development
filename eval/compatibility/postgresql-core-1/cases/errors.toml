@@ -1,0 +1,89 @@
+[[case]]
+id = "PG1-ERRORS-001"
+cell = "syntax"
+title = "A statement that does not parse fails with the position of the fault"
+step = [
+  { sql = "SELEC 1" },
+  { sql = "SELECT 1 FROM" },
+  { sql = "SELECT (1 + 2" },
+  { sql = "SELECT 'unterminated" },
+  { sql = "SELECT 1 AS ok" },
+]
+
+[[case]]
+id = "PG1-ERRORS-002"
+cell = "undefined_object"
+title = "A table, column, schema or function that does not exist is named as such, with its position"
+setup = ["CREATE TABLE t (id int4)"]
+step = [
+  { sql = "SELECT * FROM missing_table" },
+  { sql = "SELECT missing_column FROM t" },
+  { sql = "SELECT * FROM missing_schema.t" },
+  { sql = "SELECT missing_function(1)" },
+  { sql = "SELECT id FROM t AS a, t AS b" },
+]
+
+[[case]]
+id = "PG1-ERRORS-003"
+cell = "constraint_detail"
+title = "A constraint violation names its schema, table, column and constraint"
+setup = [
+  "CREATE TABLE parent (id int4 CONSTRAINT parent_key PRIMARY KEY)",
+  "CREATE TABLE child (id int4 CONSTRAINT child_key PRIMARY KEY, name text NOT NULL, price int4 CONSTRAINT child_price_positive CHECK (price > 0), parent_id int4 CONSTRAINT child_has_parent REFERENCES parent (id))",
+  "INSERT INTO parent VALUES (1)",
+  "INSERT INTO child VALUES (1, 'a', 5, 1)",
+]
+step = [
+  { sql = "INSERT INTO child VALUES (1, 'b', 5, 1)" },
+  { sql = "INSERT INTO child VALUES (2, NULL, 5, 1)" },
+  { sql = "INSERT INTO child VALUES (3, 'c', 0, 1)" },
+  { sql = "INSERT INTO child VALUES (4, 'd', 5, 9)" },
+  { sql = "DELETE FROM parent WHERE id = 1" },
+]
+
+[[case]]
+id = "PG1-ERRORS-004"
+cell = "data_errors"
+title = "Each kind of bad value keeps its own SQLSTATE"
+step = [
+  { sql = "SELECT 1 / 0" },
+  { sql = "SELECT 'abc'::int4" },
+  { sql = "SELECT 2147483647 + 1" },
+  { sql = "SELECT 'x'::varchar(1) || 1 / 0" },
+  { sql = "SELECT '2026-02-30'::date" },
+  { sql = "SELECT 'abcd'::varchar(2)::int4" },
+  { sql = "SELECT '{bad json'::jsonb" },
+]
+
+[[case]]
+id = "PG1-ERRORS-005"
+cell = "data_errors"
+title = "An error in the extended protocol carries the same SQLSTATE as in the simple one"
+step = [
+  { sql = "SELECT 'abc'::int4" },
+  { kind = "extended", sql = "SELECT $1::int4", params = [{ type = "text", value = "abc" }] },
+]
+
+[[case]]
+id = "PG1-ERRORS-006"
+cell = "authorization_errors"
+title = "A principal without the right is refused with an authorization SQLSTATE and learns nothing of the object"
+needs = ["a second principal with fewer rights (H-08e)"]
+
+[[case]]
+id = "PG1-ERRORS-007"
+cell = "unsupported_feature"
+title = "A PostgreSQL statement the profile does not offer is refused as unsupported, not as a syntax error"
+profile_sqlstate = "0A000"
+step = [
+  { sql = "LISTEN profile_channel", denied = true },
+]
+
+[[case]]
+id = "PG1-ERRORS-008"
+cell = "unsupported_feature"
+title = "A procedural block is refused as unsupported"
+profile_sqlstate = "0A000"
+step = [
+  { sql = "DO $$ BEGIN NULL; END $$", denied = true },
+]

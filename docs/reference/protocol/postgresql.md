@@ -144,6 +144,75 @@ behaviour. The bounded choices in this table are RRFlow design decisions.
 The [pgvector project](https://github.com/pgvector/pgvector) is the vector SQL
 comparison input; RRFlow retains its own storage and native vector execution.
 
+## The executable specification
+
+The table above exists as definitions a machine reads, in
+[`eval/compatibility/postgresql-core-1/`](../../../eval/compatibility/postgresql-core-1/profile.toml)
+(H-08a, begun 2026-12-25):
+
+| File | Holds |
+|---|---|
+| `profile.toml` | The 14 areas of the table and their 137 cells. A cell is `required` (the reference's answer is the oracle) or `denied` (the SQLSTATE the profile names is the oracle). |
+| `cases/<area>.toml` | 189 cases, each named `PG1-<AREA>-NNN` and covering one cell: setup statements, then steps over the simple or extended protocol, a portal, COPY, a cancel or a connection, on one or more sessions. |
+| `allowlists/` | The declared settings, functions and types, and the 15 resource limits with a default, a hard cap and three case identities each (below, at and over the bound). |
+| `reference.lock.toml` | The reference by digest: the PostgreSQL 18.6 image, what its server reports, the source archive's SHA-256, and the seven clients. |
+| `expected/<area>.json` | What the locked reference answered to each step of each case the harness can run. |
+| `targets/` | The reference container and an rrflowDB listener. |
+
+The tool is the lab crate [`lab/compatibility`](../../../lab/compatibility/src/lib.rs)
+(`rrflow-lab-compatibility`, command `rrflow-compatibility`). It is outside the
+product and uses the `postgres` client already in the lockfile; no dependency
+was added.
+
+```text
+rrflow-compatibility check --profile eval/compatibility/postgresql-core-1
+rrflow-compatibility reference start --profile <profile> --target <profile>/targets/reference.toml
+rrflow-compatibility record --profile <profile> --target <profile>/targets/reference.toml
+rrflow-compatibility run --profile <profile> --target <target file> --out <new folder>
+rrflow-compatibility reference stop --profile <profile> --target <profile>/targets/reference.toml
+```
+
+`check` refuses a profile in which a cell has no case, a case is misnamed or
+defined twice, a denied case names no SQLSTATE, a limit's default exceeds its
+cap, or the reference is named by a tag. `record` refuses a server that does not
+report the locked version. `run` writes `report.json` and `report.md` and
+succeeds only when every case passed. A case reports one of five states:
+
+| State | Means |
+|---|---|
+| pass | The server answered every step as the oracle requires. |
+| fail | A step differed; the report shows both answers. |
+| unimplemented | Nothing at the target's address speaks the protocol. |
+| not run | The harness or the reference lacks what the case names in `needs`. |
+| not recorded | The reference's answer to the case is missing. |
+
+Two answers agree when their result sets, columns, types, rows, affected counts
+and portal fetch sizes are equal, or their errors carry the same SQLSTATE,
+position, schema, table, column and constraint. An error's message is kept for
+the reader and is not compared. A step may ask for rows as a multiset, or for
+its shape only where values change between runs.
+
+Measured on 2026-12-25, Windows host, reference in Docker:
+
+| Run | Result |
+|---|---|
+| `record` against the locked reference | 179 cases answered in 18 s; a second recording gave the same answers |
+| `run` against the reference itself | 144 pass; 35 fail, which are the one case whose rows the profile sets itself (`server_version`) and the 34 denied cases, which the reference performs or answers with another code; 55 not run |
+| `run` against a served rrflowDB (engine `88beae4d4`, its HTTP port) | 0 pass; 179 unimplemented ("no PostgreSQL listener"); 55 not run |
+
+Not run, 55 cases: the 45 limit cases, whose statements are written with the
+listener; 4 vector cases, which need a locked reference that has the vector
+type; and 6 that need a second principal, the listener's lifecycle, concurrent
+steps of two sessions, or a client that reports the authentication request it
+was sent. Each blocks qualification.
+
+H-08a is not complete. Open in it: five of the seven clients are selected and
+not locked by digest, and none of the seven is run as a client program; the
+`pgwire` and `sqlparser` evaluation is not written; the functions allowlist is
+not checked against the cases by a machine. Choices made while writing the
+cases that are the owner's to confirm are on
+[a question page](../../../.ai/questions/2026-12-25-postgresql-profile-cases.md).
+
 ## Required semantic work before a compatible listener
 
 **Relational identity and types.** Map a SQL table to one canonical logical
