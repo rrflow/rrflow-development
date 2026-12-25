@@ -1388,6 +1388,25 @@ The session then offered the first PostgreSQL package, H-08a (lock the reference
 
 Read as: H-08a starts now, ahead of the other open work, and the run of the whole repository already under way is finished and reported first. H-08's place in the order of work was an open question since 2026-12-02; this answers it for H-08a only.
 
+### The same day: the 64 MiB limit, and a layer that links into shards
+
+The owner, after looking at the Storage view of the development version while it read a clone of this repository:
+
+> why a 64MB hardcap?  shouldnt we allow that to be configurable and little more realistic for large projects while also working on an internal system for cycling where we have a layer that symlinks into shards for reasoning?
+
+What the code says on this day (`rrd/contract/src/deployment/storage_limits.rs`, `rrd/engine/src/engine/installation/records.rs`, `connectome/src/rrflow/configuration.ts`):
+
+| Asked | State |
+|---|---|
+| Is 64 MiB a hard cap | No. It is the default of the page cache, of the write-ahead log's flush target and of four other storage limits. The ceiling the engine accepts for a byte limit is 1 TiB |
+| Is it configurable | In the stored configuration, yes: the limits are a field of the installation's record and apply when storage is opened. For a person, no: Connectome's settings list does not include them. Whether an install option sets them was not found in the command-line code |
+| Is it realistic for a large project | Not measured beyond one run: on a clone of this repository (275 MiB on disk in 160 segments) the cache was full at 64 of 64 MiB and answered 98.2% of 212 million lookups from memory |
+
+Read as two directions, both the session's reading until the owner confirms:
+
+1. The storage limits become operator settings a person changes in Connectome, with defaults that suit a large project. This agrees with the direction of 2026-12-20 that product choices are operator settings in the UI.
+2. "An internal system for cycling where we have a layer that symlinks into shards for reasoning" is new. Read as: the data is kept in shards; a thin layer of links names the shards a piece of reasoning needs; shards are brought into memory and let go in turn, so memory holds what is being reasoned over and not the whole project. Asked of the owner the same day; nothing is built on this reading.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.

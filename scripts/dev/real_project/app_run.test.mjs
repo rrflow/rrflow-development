@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { countOf, isPreviewTitle, parseArguments, settled } from "./app_run.mjs";
+import { countOf, finishedReading, isPreviewTitle, parseArguments, probe } from "./app_run.mjs";
 
 test("only a window that names itself a preview is driven", () => {
 	assert.equal(isPreviewTitle("Connectome Preview"), true);
@@ -10,11 +10,20 @@ test("only a window that names itself a preview is driven", () => {
 	assert.equal(isPreviewTitle(undefined), false);
 });
 
-test("reading has finished when the count held still over three looks", () => {
-	assert.equal(settled([10, 20, 20]), false);
-	assert.equal(settled([10, 20, 20, 20]), true);
-	assert.equal(settled([0, 0, 0]), false);
-	assert.equal(settled([{ refused: "x" }, { refused: "x" }, { refused: "x" }]), false);
+test("reading has finished when Home said so twice in a row with files read", () => {
+	const done = { parsed: 20, shown: "Reading this project FINISHED Open runs The last reading pass finished." };
+	const working = { parsed: 20, shown: "Reading this project WORKING Open runs Listing the project's files." };
+	assert.equal(finishedReading([working, done]), false);
+	assert.equal(finishedReading([done, done]), true);
+	assert.equal(finishedReading([done, working]), false, "a count that holds still while files are listed again");
+	assert.equal(finishedReading([{ ...done, parsed: 0 }, { ...done, parsed: 0 }]), false);
+	assert.equal(finishedReading([{ ...done, parsed: { refused: "x" } }, done]), false);
+});
+
+test("the edit is one Rust function with a name of its own", () => {
+	const { name, text } = probe(1798000000000);
+	assert.equal(name, "rrflow_dev_run_probe_1798000000000");
+	assert.ok(text.endsWith(`fn ${name}() {}\n`));
 });
 
 test("a count is read from the engine's answer, and a refusal is kept as it is", () => {

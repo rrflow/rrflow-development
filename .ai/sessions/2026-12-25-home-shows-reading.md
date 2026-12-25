@@ -44,3 +44,11 @@ Proven: the reference answered 179 cases and gave the same answers twice; agains
 Not done in H-08a: locking and running the seven clients; the `pgwire` and `sqlparser` evaluation. Four choices of mine are on [a question page](../questions/2026-12-25-postgresql-profile-cases.md).
 
 One thing to know: the `postgres` driver's two value traits require a boxed error type in their signatures. The file that implements them imports the standard error under another name, so the repository's count of boxed errors does not see it. Nothing else in the crate returns a boxed or string error.
+
+## Later still: the whole repository, and the owner on the 64 MiB limit
+
+The 90-minute run ended: 1,617 source files read at about 25 minutes, an edit made during the run learned 941 s later, and two new items in [POAM-105](../../docs/poam/rrflow-1.0-alpha/poam-105.md#the-whole-repository-with-an-edit-during-the-run-2026-12-25). Connectome 197 (the panel keeps its last answer through a refused refresh) and engine 675 (H-08a, first part) merged. The engine's pointer to Connectome moved with the run's pull request.
+
+The owner asked why 64 MB is a hard cap and named "a layer that symlinks into shards for reasoning". Answered from the code: it is a default, set in the installation's record, with no way for a person to change it. The words and that answer are in the owner direction record. The shards idea was asked back and nothing is built on it.
+
+A mistake of this session: a check of a merge conflict was written to read files from a path the Windows Python could not open, failed, and the merge was committed by the same command before the check had run. The check was run again properly afterwards and showed the resolved file equal to main's plus the one new section.

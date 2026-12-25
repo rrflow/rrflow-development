@@ -187,3 +187,30 @@ Seen in this run and not seen before:
 The development launcher gained `--preview` the same day: `python scripts/dev/connectome_dev.py --preview` opened a window titled "Connectome Preview" over the staged engine, and the newest file in the person's own `RRFlow/Connectome` was the same before and after (2026-11-22). It was run with `--connectome-target-dir connectome/src-tauri/target`; the default target directory, last built on 2026-11-22, was not built.
 
 The engine's pointer to Connectome is not moved by this record. Still not run: the release build, a run to the end of the repository, and edits during a run.
+
+## The whole repository, with an edit during the run, 2026-12-25
+
+The same debug engine (`88beae4d4`) under the preview app built from Connectome `a4e6316f`, on a fourth fresh clone, for 90 minutes, with `--edit rrflow/mx/src/lib.rs`: once the first files were read the driver appended one Rust function with a name of its own to that file.
+
+| What | Result |
+|---|---|
+| Installed and opened | 94 s |
+| First files read | 53 at 194 s |
+| The edit made | 194 s |
+| The engine answers for the new function's name | 1,135 s, 941 s after the edit |
+| The count of files read stops rising | 1,617 at 1,497 s, and the same at every look for the next 67 minutes |
+| Chunks at the end | 14,892 |
+| `text MATCH "attunement follow"` | 5 rows, among them `rrd/engine/src/engine/attunement/follow.rs` |
+| A count of the symbol records at the end | refused: "RRD request timed out" |
+
+So the engine read every source file its parse policy binds to a grammar, 1,617 of the clone's 4,017 tracked files, in about 25 minutes in debug (about 65 files a minute over the whole run), and learned an edit made while it read.
+
+- **Item 27 is wider than recorded.** The plain count of symbol records timed out through the app too, with the engine at rest and nothing being read. The driver now also asks the grouped totals Home uses.
+- **The script could not see the end.** A person moved the window from Home to the Storage view at about 300 s, so the driver, which reads Home and does not navigate, recorded where the window was and ran out its minutes. That the reading had finished is taken from the count holding for 67 minutes, not from Home's word.
+
+Seen in this run and not seen before:
+
+29. An edit made while the engine reads is learned only late: 941 s here. Whether the engine finishes the pass under way first, or relearns only at the next pass, was not looked into.
+30. While the engine wrote, a read of the job list was refused once with "409 Conflict: storage conflict: control state changed during attunement discovery; read a new page". Connectome's Home panel keeps its last answer through such a refusal since its pull request 197. The refusal itself is unchanged.
+
+The engine's pointer to Connectome moves to `54f9d78a` with this record: the driver reads the panel that commit has. Still not run: the release build; the launcher's default target directory.

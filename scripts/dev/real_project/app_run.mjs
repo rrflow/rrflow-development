@@ -3,14 +3,23 @@
 //
 //   node scripts/dev/real_project/app_run.mjs --app <connectome executable> \
 //       --engine <rrflow executable> --project <directory> --output <new directory> \
-//       [--minutes 20]
+//       [--minutes 20] [--edit <file in the project, a Rust source>]
 //
 // It starts the Connectome desktop app with the given engine, adds the project
 // the way a person does (Start local RRFlow, Add project, Install and open),
-// waits while the engine reads the project (until the count of files read holds
-// still over three looks, or the minutes run out), asks it for its counts and
-// one text search, and writes
-// `report.json` and two screenshots into the output directory.
+// waits while the engine reads the project (until Home says the reading pass
+// finished, with files read, at two looks in a row, or the minutes run out),
+// asks it for its counts and one text search, and writes `report.json` and
+// screenshots into the output directory.
+//
+// The script reads Home and never navigates: a person may be using the window.
+// If they leave Home, each look records where the window is, and the run ends
+// by its minutes.
+//
+// With `--edit`, once the engine has read its first files the script appends
+// one function with a name of its own to that file, and the run has finished
+// only when the engine also answers for that name: an edit made while the
+// engine reads is learned.
 //
 // It goes on only in a preview build, which keeps its data in
 // `RRFlow/ConnectomePreview` and never in a person's own `RRFlow/Connectome`.
@@ -22,7 +31,7 @@
 // It stops only the app it started.
 import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -49,11 +58,22 @@ export function isPreviewTitle(title) {
 	return typeof title === "string" && title.includes("Connectome Preview");
 }
 
-/** The engine has finished reading when the count stopped moving over three looks. */
-export function settled(counts) {
-	if (counts.length < 3) return false;
-	const [a, b, c] = counts.slice(-3);
-	return typeof c === "number" && c > 0 && a === b && b === c;
+/**
+ * The engine has finished reading when Home said so at the last two looks and
+ * files are read. A count that only holds still is not enough: it also holds
+ * still while the engine lists the files again.
+ */
+export function finishedReading(looks) {
+	if (looks.length < 2) return false;
+	return looks.slice(-2).every(
+		(look) => typeof look.parsed === "number" && look.parsed > 0 && /\bfinished\b/i.test(look.shown),
+	);
+}
+
+/** One Rust function nobody else has named, to append to a source file. */
+export function probe(now) {
+	const name = `rrflow_dev_run_probe_${now}`;
+	return { name, text: `\n#[allow(dead_code)]\nfn ${name}() {}\n` };
 }
 
 /** The number a `COUNT(*) AS n` answer holds, or the answer itself when it holds none. */
@@ -85,6 +105,13 @@ async function run(options) {
 		WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`,
 	};
 	const report = { app, engine, project, started: new Date().toISOString(), steps: [], counts: [], answers: {} };
+	const looks = [];
+	let edit = null;
+	if (options.edit) {
+		edit = { file: join(project, options.edit), ...probe(Date.now()), made_at_seconds: null, learned_at_seconds: null };
+		if (!existsSync(edit.file)) throw new Error(`${edit.file} does not exist`);
+		report.edit = edit;
+	}
 	const step = (name, extra = {}) => {
 		const entry = { name, seconds: Math.round((Date.now() - began) / 1000), ...extra };
 		report.steps.push(entry);
@@ -149,14 +176,34 @@ async function run(options) {
 				.getByRole("region", { name: "Reading this project" })
 				.innerText({ timeout: 5000 })
 				.then((text) => text.replace(/\s+/g, " ").trim())
-				.catch((error) => `not shown: ${String(error.message).slice(0, 200)}`);
+				.catch(() => `not shown: the window is at ${new URL(page.url()).pathname}`);
 			if (report.counts.length === 1) await page.screenshot({ path: join(output, "home-early.png") });
+			looks.push({ parsed, shown });
 			step("files read", { parsed, shown });
-			if (settled(report.counts)) break;
+			const seconds = Math.round((Date.now() - began) / 1000);
+			if (edit && edit.made_at_seconds === null && typeof parsed === "number" && parsed > 0) {
+				appendFileSync(edit.file, edit.text);
+				edit.made_at_seconds = seconds;
+				step("edit made", { file: options.edit, symbol: edit.name });
+			} else if (edit && edit.made_at_seconds !== null && edit.learned_at_seconds === null) {
+				const found = await ask(
+					`FROM record:source-symbol AT VALID ${Date.now()} KNOWN HEAD WHERE name = "${edit.name}" PROJECT path LIMIT 1`,
+				);
+				if (found.rows?.length === 1) {
+					edit.learned_at_seconds = seconds;
+					step("edit learned", { path: found.rows[0].path });
+				}
+			}
+			if (finishedReading(looks) && (!edit || edit.learned_at_seconds !== null)) break;
 		}
-		report.finished_reading = settled(report.counts);
+		report.finished_reading = finishedReading(looks);
 		report.answers.files = await count("source-parse");
 		report.answers.symbols = await count("source-symbol");
+		// The totals Home shows: one grouped read of the per-file records, which
+		// answers where a count of every symbol record may not.
+		report.answers.totals = await ask(
+			`FROM record:source-parse AT VALID ${Date.now()} KNOWN HEAD PROJECT status, COUNT(*) AS files, SUM(symbols) AS symbols, SUM(chunks) AS chunks GROUP BY status`,
+		);
 		report.answers.chunks = await count("source-chunk");
 		report.answers.text_search = await ask(
 			`FROM record:source-chunk AT VALID ${Date.now()} KNOWN HEAD WHERE text MATCH "attunement follow" PROJECT path LIMIT 5`,
