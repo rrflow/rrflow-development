@@ -180,7 +180,13 @@ test('every view builds from the files of this repository', () => {
       ['status.md', 'pass-filled'],
     ],
   );
-  assert.ok(inside.some((node) => node.label === 'research/' && node.children.length === 2));
+  // Every research record of the boundary is listed, however many there are.
+  const records = fs
+    .readdirSync(path.join(__dirname, '..', 'docs', 'rrflowdb', 'research'))
+    .filter((name) => name.endsWith('.md') && name !== 'README.md');
+  assert.ok(records.length >= 2);
+  const research = inside.find((node) => node.label === 'research/');
+  assert.deepEqual(research.children.map((node) => node.label).sort(), records.sort());
   assert.equal(inside.at(-1).label, 'code: rrflow/db/');
 });
 
