@@ -12,6 +12,10 @@
 // asks it for its counts and one text search, and writes `report.json` and
 // screenshots into the output directory.
 //
+// The script reads Home and never navigates: a person may be using the window.
+// If they leave Home, each look records where the window is, and the run ends
+// by its minutes.
+//
 // With `--edit`, once the engine has read its first files the script appends
 // one function with a name of its own to that file, and the run has finished
 // only when the engine also answers for that name: an edit made while the
@@ -172,7 +176,7 @@ async function run(options) {
 				.getByRole("region", { name: "Reading this project" })
 				.innerText({ timeout: 5000 })
 				.then((text) => text.replace(/\s+/g, " ").trim())
-				.catch((error) => `not shown: ${String(error.message).slice(0, 200)}`);
+				.catch(() => `not shown: the window is at ${new URL(page.url()).pathname}`);
 			if (report.counts.length === 1) await page.screenshot({ path: join(output, "home-early.png") });
 			looks.push({ parsed, shown });
 			step("files read", { parsed, shown });
@@ -180,7 +184,7 @@ async function run(options) {
 			if (edit && edit.made_at_seconds === null && typeof parsed === "number" && parsed > 0) {
 				appendFileSync(edit.file, edit.text);
 				edit.made_at_seconds = seconds;
-				step("edit made", { file: options.edit, name: edit.name });
+				step("edit made", { file: options.edit, symbol: edit.name });
 			} else if (edit && edit.made_at_seconds !== null && edit.learned_at_seconds === null) {
 				const found = await ask(
 					`FROM record:source-symbol AT VALID ${Date.now()} KNOWN HEAD WHERE name = "${edit.name}" PROJECT path LIMIT 1`,
@@ -195,6 +199,11 @@ async function run(options) {
 		report.finished_reading = finishedReading(looks);
 		report.answers.files = await count("source-parse");
 		report.answers.symbols = await count("source-symbol");
+		// The totals Home shows: one grouped read of the per-file records, which
+		// answers where a count of every symbol record may not.
+		report.answers.totals = await ask(
+			`FROM record:source-parse AT VALID ${Date.now()} KNOWN HEAD PROJECT status, COUNT(*) AS files, SUM(symbols) AS symbols, SUM(chunks) AS chunks GROUP BY status`,
+		);
 		report.answers.chunks = await count("source-chunk");
 		report.answers.text_search = await ask(
 			`FROM record:source-chunk AT VALID ${Date.now()} KNOWN HEAD WHERE text MATCH "attunement follow" PROJECT path LIMIT 5`,
