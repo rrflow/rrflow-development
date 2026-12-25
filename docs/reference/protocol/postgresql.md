@@ -208,8 +208,11 @@ was sent. Each blocks qualification.
 
 H-08a is not complete. Open in it: five of the seven clients are selected and
 not locked by digest, and none of the seven is run as a client program; the
-`pgwire` and `sqlparser` evaluation is not written; the functions allowlist is
-not checked against the cases by a machine. Choices made while writing the
+functions allowlist is not checked against the cases by a machine. The
+`pgwire` and `sqlparser` evaluation is
+[a research record](../../../.ai/docs/rrflowdb/research/postgresql-wire-and-parser-comparison.md):
+the parser in the lockfile reads 730 of the cases' 738 statements, and the wire
+library was read from its own records, not compiled or run. Choices made while writing the
 cases that are the owner's to confirm are on
 [a question page](../../../.ai/questions/2026-12-25-postgresql-profile-cases.md).
 

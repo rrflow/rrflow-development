@@ -164,9 +164,10 @@ cells and 189 cases, the allowlists and 15 frozen limits, the reference locked
 by digest (PostgreSQL 18.6), its recorded answers to the 179 cases the harness
 can run, and the tool that checks, records and reports
 ([the executable specification](../../reference/protocol/postgresql.md#the-executable-specification)).
-The current server answers 0 cases: it has no listener. Still open in H-08a:
-locking and running the seven clients, and the `pgwire` and `sqlparser`
-evaluation. H-08a is not checked off.
+The current server answers 0 cases: it has no listener. The `pgwire` and `sqlparser` evaluation is
+[written](../../../.ai/docs/rrflowdb/research/postgresql-wire-and-parser-comparison.md)
+and adds no dependency. Still open in H-08a: locking and running the seven
+clients. H-08a is not checked off.
 
 H-08a's reference/specification work can begin immediately; runtime edits obey
 the [dependency spine](executable-dependency-spine.md). No dependency is deemed
