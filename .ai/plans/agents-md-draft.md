@@ -1,11 +1,14 @@
 # Draft: the new `AGENTS.md`, for the owner to compare
 
-**State:** a draft (step 3 of [the plan](agents-md.md)). [`AGENTS.md`](../../AGENTS.md) is unchanged. It replaces that file only when the owner says so.
+**State:** a draft (step 3 of [the plan](agents-md.md)), rewritten on 2026-12-24 to the owner's direction of that day: links, organized by taxonomy, every section in one shape. [`AGENTS.md`](../../AGENTS.md) is unchanged. It replaces that file only when the owner says so.
 
-- **Length:** 150 lines, within the 150 to 175 the owner set. Today's file is 282.
+- **Length:** 152 lines, within the 150 to 175 the owner set. Today's file is 282.
+- **One shape for every domain:** a summary of at most three sentences, **Go to** (the index of that domain's records), **Then** (at most five deeper links). Only **Limits** is a list, because each of its lines is a rule that holds everywhere.
+- **The taxonomy is the one the records already have:** the groups follow the classes in the records' own coordinates (operations, architecture, boundary, decision, reference, objective, roadmap, evidence, research) and each **Go to** is that class's index record.
+- **Taken out since the first draft, because they were lists copied from their owners:** the twelve steps, the commands of the checks, the eleven decisions one by one, the ten component pages one by one. Each is one link now.
 - **Links:** written here so that they open from this folder (`../../`); in the real file that prefix is dropped and nothing else changes.
 - **What the documentation check reads in `AGENTS.md`:** all seven fragments are present, including the journal folder, which stays until step 2 changes the check.
-- **Confirmed by machine on 2026-12-24:** of the 256 non-blank lines of today's `AGENTS.md`, every one but two runs also stands, word for word, in the record that owns it or in a note. The two: lines 72 to 74, a pointer that stays as a link here; and lines 180 to 187, which stand in the framework joined into one line.
+- **Nothing is lost:** confirmed by machine on 2026-12-24, of the 256 non-blank lines of today's `AGENTS.md` every one but two runs also stands, word for word, in the record that owns it or in a note. The two: lines 72 to 74, a pointer that stays as a link here; and lines 180 to 187, which stand in the framework joined into one line.
 
 Everything below the line is the file.
 
@@ -13,151 +16,153 @@ Everything below the line is the file.
 
 # RRFlow engineering instructions
 
-The one instruction entry point for work in this repository, for any AI provider. It holds no rule of its own: each line is a few words and a link to the record that owns the rule. If a line here and its owner disagree, the owner is right and this file is corrected. Pre-release: there is one implementation, no compatibility, no legacy path and no fallback.
+The one instruction entry point for work in this repository, for any AI provider. It holds no rule of its own. Every section is one domain and has the same three parts: a summary of at most three sentences written for the AI that reads it, **Go to** (the index of that domain's records), and **Then** (at most five deeper links). If a line here and the record it links disagree, the record is right and this file is corrected.
 
-## Never
+## Limits
 
-- **Force push or rewrite history.** [Repository enforcement](../../docs/operations/ci.md#repository-enforcement)
-- **Push anywhere but `rrflow/rrflow-development`** (remote `development`). `origin` is the official repository and is not pushed until [Gate J](../../docs/roadmap/rrflow-1.0/gate-j.md) passes and the owner authorizes that exact promotion. State the destination URL before every push.
-- **Push directly to `main`.** Work lands as a pull request merged on a green gate. [Pull request limits](../../docs/operations/ci.md#pull-request-limits)
-- **Stash, archive or park work** outside a branch with an open pull request. [Session end](../../docs/operations/agent-sessions.md#end)
-- **Call work done that is not done and verified.** Say what passed, what failed and what was not run. [Claims](../../docs/operations/agent-sessions.md#claims)
-- **Remove or weaken a failing check or test,** or re-run a failure away. [Merge alarms](../../docs/operations/ci.md#merge-alarms)
-- **Print or commit a secret.**
-- **Bring in another product's code, dependency or name.** [Where the pattern comes from](../../docs/architecture/code-structure-and-conventions.md#2-where-the-pattern-comes-from)
-- **Change the version** from `1.0.0`. [Roadmap](../../docs/roadmap/rrflow-1.0.md)
+Pre-release: one implementation, no compatibility, no legacy path, no fallback. These hold in every domain below, and nothing below loosens them.
 
-## Read first
+- **Never force push or rewrite history.** [Repository enforcement](../../docs/operations/ci.md#repository-enforcement)
+- **Never push anywhere but `rrflow/rrflow-development`** (remote `development`); `origin` is the official repository. State the destination URL before every push. [Gate J](../../docs/roadmap/rrflow-1.0/gate-j.md)
+- **Never push to `main`.** Work lands as a pull request merged on a green gate. [Pull request limits](../../docs/operations/ci.md#pull-request-limits)
+- **Never stash, archive or park work** outside a branch with an open pull request. [End](../../docs/operations/agent-sessions.md#end)
+- **Never call work done that is not done and verified.** [Claims](../../docs/operations/agent-sessions.md#claims)
+- **Never remove or weaken a failing check or test,** or re-run a failure away. [Merge alarms](../../docs/operations/ci.md#merge-alarms)
+- **Never print or commit a secret.**
+- **Never bring in another product's code, dependency or name.** [Where the pattern comes from](../../docs/architecture/code-structure-and-conventions.md#2-where-the-pattern-comes-from)
+- **Never change the version** from `1.0.0`. [Roadmap](../../docs/roadmap/rrflow-1.0.md)
 
-- [The development framework](../../docs/architecture/code-structure-and-conventions.md), sections 1 and 3, before creating, moving or naming any file.
-- [The workspace map](../../docs/architecture/workspace-map.md): what exists and where.
-- [The last session record](../../.ai/README.md): what was asked, changed, proven and left open.
-- [The questions waiting for the owner](../../.ai/questions/): do not build past one.
-- [The lessons](../../.ai/lessons.md): mistakes that became rules.
-- [The session standard](../../docs/operations/agent-sessions.md): how a session starts, claims results, uses the machine and ends.
+## Work
 
-## How to work
+### Session
 
-The steps as they stood are kept in [a note](../../.ai/notes/the-twelve-steps.md). Each is owned by the [change-authoring routine](../../docs/roadmap/rrflow-1.0-execution-map.md#codebase-grounded-change-authoring-routine) or the [session standard](../../docs/operations/agent-sessions.md).
+Start from the last session record, the questions waiting for the owner and the lessons; do not build past an open question. Say what was read and what was not; a claim about code names the file. A session ends only when `python3 scripts/ci/check_session_end.py` passes.
 
-1. Read `README.md`, its owner link, then the worktree, the code, the tests and the diff.
-2. Keep unrelated changes of the owner's; keep each change coherent.
-3. Build on the `rrd-engine` composition boundary; no provider-specific state. [ADR-0001](../../.ai/decisions/0001-single-engine-authority.md)
-4. Keep every build, install and run dependency in the repository. [ADR-0010](../../.ai/decisions/0010-first-party-code-lives-in-this-repository.md)
-5. Before touching installation, attunement, scaffolding or an adapter: [independent engine and project integration](../../docs/reference/agent-bootstrap.md#independent-engine-and-project-integration).
-6. Write the change brief in the pull request description before the work.
-7. Record the work: one linked record under `docs/evidence/change-journals/`, then `python3 scripts/knowledge/render_navigation.py`. [Evidence-record template](../../docs/roadmap/rrflow-1.0-execution-map.md#evidence-record-template)
-8. Verify with the smallest test first, then the owning suite.
-9. Report what passed, what failed and what was not run.
-10. Existing types, files and mocks are inventory, not proof.
-11. Before deleting, moving or rewriting code: [implementation traceability](../../docs/roadmap/rrflow-1.0-execution-map.md#implementation-requirements-traceability).
-12. One implementation: carry behavior and tests to the canonical boundary, then remove the other path.
+- **Go to:** [operations](../../docs/operations/README.md)
+- **Then:** [session standard](../../docs/operations/agent-sessions.md) · [claims](../../docs/operations/agent-sessions.md#claims) · [machine resources](../../docs/operations/agent-sessions.md#machine-resources) · [end](../../docs/operations/agent-sessions.md#end)
 
-## Process and checks
+### Change
 
-- **One package, one short-lived branch, one pull request,** merged when `pipeline / ci-gate` is green: `gh pr merge <n> --auto --merge`. [CI and runner operations](../../docs/operations/ci.md)
-- **The gate is the process.** This repository-owned pull-request and candidate-CI gate cannot be replaced by a Git, editor, provider, prompt or session hook. [Development gate](../../docs/operations/ci.md#development-gate-and-qualification-matrix)
-- **A failure is loud.** An open `merge-blocked` or `Main is red` issue is repaired before new work. [Merge alarms](../../docs/operations/ci.md#merge-alarms)
-- **What a machine checks on a pull request.** [Pull request limits](../../docs/operations/ci.md#pull-request-limits)
-- **A session ends** only when `python3 scripts/ci/check_session_end.py` passes. [End](../../docs/operations/agent-sessions.md#end)
-- **Owner direction is recorded, not remembered.** [The rule](../../docs/operations/agent-sessions.md#owner-direction-is-recorded-not-remembered); [the current record](../../docs/roadmap/engine-identity-owner-direction-20261130.md)
-- **Why the process is this strict.** [A note](../../.ai/notes/landing-process-history.md)
+Read the code, the tests and the diff first, and write the change brief in the pull request description before the work. Verify with the smallest test first, then the owning suite, and report what passed, what failed and what was not run. Record the work as one linked record under `docs/evidence/change-journals/`, then run `python3 scripts/knowledge/render_navigation.py`.
 
-## Checks to run before a pull request
+- **Go to:** [change-authoring routine](../../docs/roadmap/rrflow-1.0-execution-map.md#codebase-grounded-change-authoring-routine)
+- **Then:** [the twelve steps as they stood](../../.ai/notes/the-twelve-steps.md) · [evidence-record template](../../docs/roadmap/rrflow-1.0-execution-map.md#evidence-record-template) · [implementation traceability](../../docs/roadmap/rrflow-1.0-execution-map.md#implementation-requirements-traceability)
 
-Run the ones that read what you changed; the gate runs all of them. What each enforces: [framework, section 3](../../docs/architecture/code-structure-and-conventions.md#3-what-a-machine-enforces-today).
+### Landing
 
-- `python3 scripts/ci/check_documentation.py`: record headers, owners, links, the boundary pattern.
-- `python3 scripts/knowledge/render_navigation.py`: the generated indexes.
-- `python3 scripts/ci/check_architecture.py`: crates, layers, forbidden names.
-- `python3 scripts/ci/check_code_shape.py` and `check_read_closure.py`: file size and listed patterns, none grown.
-- `python3 scripts/ci/check_selected_tests.py`: every test the gate selects by name still exists.
-- `python3 scripts/ci/check_workflow.py`: the workflows keep their policy.
-- `cargo test -p rrd-engine --test workspace_architecture`: names and tracked files. A new file is `git add`ed first.
-- `cargo test -p <crate>`, then the owning suite; `cargo clippy --workspace --exclude rrd-client --all-targets -- -D warnings`.
-- `node --test .ai/vscode/model.test.js .ai/vscode/present.test.js .ai/vscode/instructions.test.js .ai/vscode/code.test.js .ai/vscode/extension.test.js`: the editor plugin.
+One package is one short-lived branch and one pull request, merged when `pipeline / ci-gate` is green: `gh pr merge <n> --auto --merge`. This repository-owned pull-request and candidate-CI gate cannot be replaced by a Git, editor, provider, prompt or session hook. An open `merge-blocked` or `Main is red` issue is repaired before new work.
 
-## Structure and names
+- **Go to:** [CI and runner operations](../../docs/operations/ci.md)
+- **Then:** [development gate](../../docs/operations/ci.md#development-gate-and-qualification-matrix) · [pull request limits](../../docs/operations/ci.md#pull-request-limits) · [merge alarms](../../docs/operations/ci.md#merge-alarms) · [why the process is this strict](../../.ai/notes/landing-process-history.md)
 
-- **Where a file goes, and what it is called.** [Framework, section 1](../../docs/architecture/code-structure-and-conventions.md#1-the-pattern)
-- **What a machine enforces.** [Framework, section 3](../../docs/architecture/code-structure-and-conventions.md#3-what-a-machine-enforces-today)
-- **A file with no place** means the framework is extended first, in its own pull request.
-- **The crate to copy** is `rrflow/mx`. [Workspace map](../../docs/architecture/workspace-map.md)
-- **The adopted words:** agent, branch, merge, system catalog, project context store, application database. [ADR-0008](../../.ai/decisions/0008-project-context-store-and-application-database.md), [ADR-0009](../../.ai/decisions/0009-agent-branches-and-merge.md)
-- **A folder of records for each boundary.** [The pattern](../../.ai/docs/README.md), enforced from [`pattern.toml`](../../.ai/docs/pattern.toml)
-- **An upstream library is a reference input, not architecture.** Map its behavior to one RRFlow boundary; do not copy its tree and rename it. [How it may be adapted](../../docs/architecture/code-structure-and-conventions.md#2-where-the-pattern-comes-from)
+### Checks
 
-## Decisions
+Before a pull request, run the checks that read what you changed; the gate runs all of them. They are the scripts under `scripts/ci/`, the structure test of `rrd-engine`, the crate's own tests, and the editor plugin's tests. A new file is `git add`ed first, because the structure test reads tracked files.
 
-The list with each record's state: [decision records](../../.ai/decisions/README.md).
+- **Go to:** [what a machine enforces today](../../docs/architecture/code-structure-and-conventions.md#3-what-a-machine-enforces-today)
+- **Then:** [development gate](../../docs/operations/ci.md#development-gate-and-qualification-matrix) · [the plugin's tests](../../.ai/vscode/README.md)
 
-- [0001](../../.ai/decisions/0001-single-engine-authority.md): one engine authority, `RrdEngine`.
-- [0002](../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md): reasoning is free; a closed contract begins where state is saved or an outside effect happens. No schema of thought.
-- [0003](../../.ai/decisions/0003-configurable-engram-organisation.md): how engrams are organised is configurable.
-- [0004](../../.ai/decisions/0004-host-hooks-as-alias-stubs.md): an editor's or provider's hook is a thin stub onto one RRFlow command.
-- [0005](../../.ai/decisions/0005-second-brain-personal-and-org-engrams.md): the second brain lives in personal and organisation engrams.
-- [0006](../../.ai/decisions/0006-scoped-policies-and-preferences.md): policies and preferences are scoped.
-- [0007](../../.ai/decisions/0007-rrflowdb-postgresql-compatibility.md): rrflowDB is PostgreSQL-compatible.
-- [0008](../../.ai/decisions/0008-project-context-store-and-application-database.md): a project has a context store and an application database.
-- [0009](../../.ai/decisions/0009-agent-branches-and-merge.md): agents write in branches, and a branch is merged.
-- [0010](../../.ai/decisions/0010-first-party-code-lives-in-this-repository.md): everything first-party lives in this repository.
-- [0011](../../.ai/decisions/0011-generated-things-have-one-owner.md): generated things have one owner and are never an authority.
+### Owner direction
 
-## Product and direction
+A durable direction of the owner's is written in their words into the current direction record, in the same pull request as the work it governs, and every record it contradicts is corrected there. Text the owner pastes is context, not their words. When two of their statements disagree, record both and ask.
 
-- [`README.md`](../../README.md): identity, invariants, current maturity, and the link to each subject's owner.
-- [Alpha objective](../../docs/objectives/rrflow-1.0-alpha.md): the measurable outcomes.
-- [Roadmap](../../docs/roadmap/rrflow-1.0.md): dependency order, completion evidence, the release checklist.
-- [Open gaps](../../docs/poam/rrflow-1.0-alpha.md): the remediation ledger. A verified new deficiency goes here.
-- [The planning chain](../../docs/README.md#the-planning-chain): which of these owns what.
-- [Owner direction, current record](../../docs/roadmap/engine-identity-owner-direction-20261130.md): the owner's words, by day.
-- **What RRFlow is measured against:** one product is the competitor, one the search reference, and PostgreSQL is what RRFlow deconstructs; none is a model. [Framework, section 2](../../docs/architecture/code-structure-and-conventions.md#2-where-the-pattern-comes-from)
+- **Go to:** [the current direction record](../../docs/roadmap/engine-identity-owner-direction-20261130.md)
+- **Then:** [the rule](../../docs/operations/agent-sessions.md#owner-direction-is-recorded-not-remembered) · [questions waiting for the owner](../../.ai/questions/)
 
-## Components
+## Code
 
-Records for a component are moving to [`.ai/docs/<component>/`](../../.ai/docs/README.md); two are written.
+### Structure and names
 
-- rrflowDB, the database as a whole: [records](../../.ai/docs/rrflowdb/README.md), [page](../../docs/reference/components/rrflowdb.md)
-- rrflowLSM, bytes on disk: [records](../../.ai/docs/rrflowlsm/README.md), [page](../../docs/reference/components/rrflowlsm.md)
-- rrflowKV, keys and records: [page](../../docs/reference/components/rrflowkv.md)
-- rrflowTX, time and transactions: [page](../../docs/reference/components/rrflowtx.md)
-- rrflowMX, the in-memory leaf: [page](../../docs/reference/components/rrflowmx.md)
-- rrflowCLD, cold columnar storage: [page](../../docs/reference/components/rrflowcld.md)
-- rrflowQL, the query language: [page](../../docs/reference/components/rrflowql.md)
-- rrflowCX, connectors to outside systems: [page](../../docs/reference/components/rrflowcx.md)
-- rrflowDS, documents: [page](../../docs/reference/components/rrflowds.md)
-- Vector search: [page](../../docs/reference/components/vector-search.md)
-- How they run as one engine: [one engine](../../docs/reference/components/one-engine.md); [all components](../../docs/reference/components/README.md)
+Before creating, moving or naming a file, read sections 1 and 3 of the framework and put the file where section 1 puts it. A file with no place means the framework is extended first, in its own pull request. `rrflow/mx` is the crate to copy.
 
-## Running and installing
+- **Go to:** [architecture](../../docs/architecture/README.md)
+- **Then:** [the pattern](../../docs/architecture/code-structure-and-conventions.md#1-the-pattern) · [workspace map](../../docs/architecture/workspace-map.md) · [the adopted words](../../.ai/decisions/0009-agent-branches-and-merge.md)
 
-- **The development build** is Connectome over this checkout's engine: `python scripts/dev/connectome_dev.py`. [Development loop](../../docs/reference/client/connectome.md#development-loop)
-- **Install, upgrade, back up, restore:** plan, then apply by digest. [Installed lifecycle](../../docs/reference/deployment/installed-lifecycle.md)
-- **Installation and attunement** preview everything and switch nothing on without authorisation. [Agent bootstrap](../../docs/reference/agent-bootstrap.md#installation-and-attunement)
-- **Proof is the installed product run on this repository itself,** not a small fixture. [Owner direction, 2026-12-17](../../docs/roadmap/engine-identity-owner-direction-20261130.md#2026-12-17-the-product-runs-on-the-rrflow-project-itself)
-- **Machine limits** for builds and tests. [Machine resources](../../docs/operations/agent-sessions.md#machine-resources)
+### Components
 
-## Connectome
+Each part of the engine is a boundary with a folder of records: what it is, where its code is, and its state. Two folders are written, rrflowDB and rrflowLSM; every other part has one page. An upstream library is a reference input: map its behavior to one boundary, and do not copy its tree.
 
-- **A separate repository,** pinned at `connectome/`; it supplies nothing the engine needs. [Checkout and boundary](../../docs/reference/client/connectome.md)
-- **Its work** goes through its own repository's pull requests.
-- **The engine's pointer to it** never gets a pull request of its own. [The rule](../../docs/operations/ci.md#the-connectome-pointer-has-no-pull-requests-of-its-own)
-- **A view that needs something the engine lacks** means the engine changes first.
+- **Go to:** [boundaries](../../.ai/docs/README.md)
+- **Then:** [rrflowDB](../../.ai/docs/rrflowdb/README.md) · [rrflowLSM](../../.ai/docs/rrflowlsm/README.md) · [every component page](../../docs/reference/components/README.md) · [one engine](../../docs/reference/components/one-engine.md) · [the folder pattern](../../.ai/docs/pattern.toml)
+
+### Decisions
+
+A settled architecture question is a decision record; read the one that covers your change before proposing another design. Two govern all work: one engine authority, `RrdEngine`, and free reasoning with a closed contract only where state is saved or an outside effect happens.
+
+- **Go to:** [decisions](../../.ai/decisions/README.md)
+- **Then:** [0001, one engine authority](../../.ai/decisions/0001-single-engine-authority.md) · [0002, reasoning and effects](../../.ai/decisions/0002-adaptive-reasoning-governed-effects.md) · [0010, first-party code](../../.ai/decisions/0010-first-party-code-lives-in-this-repository.md) · [0011, generated things](../../.ai/decisions/0011-generated-things-have-one-owner.md)
+
+### Contracts
+
+The stable contracts of the product are reference records, grouped by subject. Durable recall, routine state, outside effects and permission to change something are explicit capabilities composed through `rrd-engine`. A hook or a client holds no rule, state or authority of its own.
+
+- **Go to:** [reference](../../docs/reference/README.md)
+- **Then:** [security](../../docs/reference/security/README.md) · [storage](../../docs/reference/storage/README.md) · [query](../../docs/reference/query/README.md) · [data](../../docs/reference/data/README.md) · [protocol](../../docs/reference/protocol/README.md)
+
+## Product
+
+### Identity and plan
+
+`README.md` owns identity, invariants and current maturity; the objective owns the measurable outcomes; the roadmap owns order and completion evidence; the list of open gaps owns what is missing. A supporting record cannot change their status. A verified new deficiency goes into the list of open gaps.
+
+- **Go to:** [the planning chain](../../docs/README.md#the-planning-chain)
+- **Then:** [`README.md`](../../README.md) · [objective](../../docs/objectives/rrflow-1.0-alpha.md) · [roadmap](../../docs/roadmap/rrflow-1.0.md) · [open gaps](../../docs/poam/rrflow-1.0-alpha.md)
+
+### Evidence
+
+Existing types, files, compilation and mocks are inventory, not proof. A status changes only with the acceptance evidence its owning record names. Proof of the product is the installed product run on this repository itself.
+
+- **Go to:** [evidence](../../docs/evidence/README.md)
+- **Then:** [the owner's direction of 2026-12-17](../../docs/roadmap/engine-identity-owner-direction-20261130.md#2026-12-17-the-product-runs-on-the-rrflow-project-itself)
+
+### Other products
+
+One product is the competitor, one is the search reference, and PostgreSQL is what RRFlow deconstructs. None is a model, and none of their code, dependencies or names enters the engine or Connectome; a check fails an engine product file that names one.
+
+- **Go to:** [research](../../docs/research/README.md)
+- **Then:** [where the pattern comes from](../../docs/architecture/code-structure-and-conventions.md#2-where-the-pattern-comes-from) · [0007, PostgreSQL compatibility](../../.ai/decisions/0007-rrflowdb-postgresql-compatibility.md)
+
+## Running
+
+### Install and run
+
+Install, upgrade, back up and restore are a plan and then an apply by digest. Installation and attunement preview everything and switch nothing on without authorisation. The development build is Connectome over this checkout's engine: `python scripts/dev/connectome_dev.py`.
+
+- **Go to:** [deployment](../../docs/reference/deployment/README.md)
+- **Then:** [installed lifecycle](../../docs/reference/deployment/installed-lifecycle.md) · [installation and attunement](../../docs/reference/agent-bootstrap.md#installation-and-attunement) · [independent engine](../../docs/reference/agent-bootstrap.md#independent-engine-and-project-integration) · [development loop](../../docs/reference/client/connectome.md#development-loop)
+
+### Connectome
+
+Connectome is the optional UI, a separate repository pinned at `connectome/`; it supplies nothing the engine needs. Its work goes through its own repository's pull requests, and the engine's pointer to it never gets a pull request of its own. A view that needs something the engine lacks means the engine changes first.
+
+- **Go to:** [client](../../docs/reference/client/README.md)
+- **Then:** [checkout and boundary](../../docs/reference/client/connectome.md) · [the pointer rule](../../docs/operations/ci.md#the-connectome-pointer-has-no-pull-requests-of-its-own)
 
 ## `.ai`
 
-- [What each folder is](../../.ai/README.md); [how a session uses it](../../.ai/AGENTS.md)
-- [Sessions](../../.ai/README.md): one record a day of work.
-- [Questions](../../.ai/questions/): what is put to the owner, as cards.
-- [Plans](../../.ai/plans/); [notes](../../.ai/notes/README.md); [lessons](../../.ai/lessons.md)
-- Specialist agents, each with what it owns, what it does not touch and what it runs:
-  - [warden](../../.ai/agents/warden.md): structure, names, checks and gates.
-  - [security](../../.ai/agents/security.md): who may do what: principals, grants, credentials, the audit chain.
-  - [UI](../../.ai/agents/ui.md): Connectome and the editor plugin.
-  - [normalization](../../.ai/agents/normalization.md): one word for one thing: the adopted terms, names, records that do not repeat each other.
-- [The editor plugin](../../.ai/vscode/README.md): shows all of it and takes the owner's answers.
+### Records of the work
 
-## Provider files and hooks
+`.ai` holds what a session reads first and writes last: one session record for a day of work, the questions put to the owner as cards, plans, raw notes, and lessons. Read what the owner changed in the plugin at the start of a turn.
 
-- `CLAUDE.md` and `GEMINI.md` are one-line forwards to this file and hold no rule.
-- A hook holds no rule, state or authority. [Host hooks](../../docs/reference/agent-bootstrap.md#host-hooks)
+- **Go to:** [what each folder is](../../.ai/README.md)
+- **Then:** [how a session uses it](../../.ai/AGENTS.md) · [questions](../../.ai/questions/) · [plans](../../.ai/plans/) · [notes](../../.ai/notes/README.md) · [lessons](../../.ai/lessons.md)
+
+### Specialist agents
+
+Four specialists, each a file that says what it owns, what it does not touch and what it runs.
+
+- **Go to:** [how a session uses `.ai`](../../.ai/AGENTS.md)
+- **Then:** [warden](../../.ai/agents/warden.md) · [security](../../.ai/agents/security.md) · [UI](../../.ai/agents/ui.md) · [normalization](../../.ai/agents/normalization.md)
+
+### Editor plugin
+
+The plugin under `.ai/vscode/` shows the owner the cards, the instructions and the code of a boundary in windows of their own, and takes their answers and edits. `/clyffy show ...` opens a page from a chat.
+
+- **Go to:** [the editor plugin](../../.ai/vscode/README.md)
+
+### Provider files and hooks
+
+`CLAUDE.md` and `GEMINI.md` are one-line forwards to this file and hold no rule. A hook is a thin stub onto one RRFlow command.
+
+- **Go to:** [host hooks](../../docs/reference/agent-bootstrap.md#host-hooks)
+- **Then:** [0004, hooks as stubs](../../.ai/decisions/0004-host-hooks-as-alias-stubs.md)

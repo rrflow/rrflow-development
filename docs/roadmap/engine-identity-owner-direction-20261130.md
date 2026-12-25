@@ -1341,6 +1341,25 @@ The owner:
 
 Whether the files under `.ai/agents/` count as "agents.md" is my reading. The repository holds two files named `AGENTS.md` and four specialists' files today, so the question of batches does not arise here yet; it was shown on 23 files in a test.
 
+### The same day: the instruction file is links by domain, each with a short summary
+
+The owner:
+
+> agents.md need to be links that are concise organized by taxonomy and normalized.  We are suppose to have concise written for AI summaries for each section and never dump that information but keep it controlled concise and then takes the AI to whatever engram for that domain
+
+| The owner's words | What the draft is now |
+|---|---|
+| "links that are concise" | every section ends in links; no rule is written out in the file except the nine limits |
+| "organized by taxonomy" | the groups follow the classes the records already carry in their coordinates: operations, architecture, boundary, decision, reference, objective, roadmap, evidence, research |
+| "normalized" | every domain has the same three parts: a summary, **Go to**, **Then** (at most five links) |
+| "concise written for AI summaries for each section" | at most three sentences a section, saying what holds there and what to do |
+| "never dump that information" | four lists copied from their owners were taken out of the first draft: the twelve steps, the commands of the checks, the eleven decisions, the ten component pages |
+| "takes the AI to whatever engram for that domain" | **Go to** is the index record of that domain |
+
+This is [the draft](../../.ai/plans/agents-md-draft.md), 152 lines; [`AGENTS.md`](../../AGENTS.md) itself is not replaced by this change.
+
+Two readings here are mine and not the owner's. "The engram for that domain" is read as the index record of that domain's records in this repository, which is also the record's coordinate once the engine holds the repository; if the owner means the running engine's own store, the link becomes a coordinate and the draft changes. The nine limits are kept as a list of rules, not as a summary and a link, because each holds in every domain.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.

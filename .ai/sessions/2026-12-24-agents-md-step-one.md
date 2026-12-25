@@ -29,6 +29,8 @@ Then, at the owner's word: `/clyffy show agents` and `/clyffy show agents all` (
 
 Last: the rules the draft only links to were compared with their owning records. Twelve more paragraphs of `AGENTS.md` were copied word for word into their owners (`docs/operations/ci.md`, `docs/reference/agent-bootstrap.md`, `docs/roadmap/rrflow-1.0-execution-map.md`, `docs/roadmap/rrflow-1.0.md`, `docs/reference/client/connectome.md`, `docs/README.md`, `.ai/decisions/0002-adaptive-reasoning-governed-effects.md`, the framework).
 
+Then the owner said what the file must be: links, by taxonomy, one shape, a short summary for each section, nothing dumped, each section leading to its domain's records. The draft (`.ai/plans/agents-md-draft.md`) was rewritten to that: 152 lines, 18 domains in five groups, after the limits, each a summary of at most three sentences, one **Go to** and at most five more links. Taken out: the twelve steps, the checks' commands, the decisions and the component pages one by one. `AGENTS.md` is still unchanged. Open: whether "engram for that domain" means the index record (my reading) or the running engine's store.
+
 ## Proven
 
 - Each copied text was taken from `AGENTS.md` by its line numbers by a script that first asserted the first and last words of every range, so the copies are the file's own words.
