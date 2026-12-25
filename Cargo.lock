@@ -6030,6 +6030,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "rrflow-lab-compatibility"
+version = "1.0.0"
+dependencies = [
+ "native-tls",
+ "postgres",
+ "postgres-native-tls",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "toml",
+]
+
+[[package]]
 name = "rrflow-lab-console"
 version = "1.0.0"
 dependencies = [

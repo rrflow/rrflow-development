@@ -1,0 +1,148 @@
+[[case]]
+id = "PG1-WIRE-001"
+cell = "simple_query"
+title = "One simple query carries several statements and returns each result"
+step = [
+  { sql = "SELECT 1 AS a; SELECT 'x' AS b, NULL AS c; SELECT 2 + 2 AS d" },
+]
+
+[[case]]
+id = "PG1-WIRE-002"
+cell = "simple_query"
+title = "A failure in a multi-statement simple query undoes the statements before it"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY)"]
+step = [
+  { sql = "INSERT INTO t VALUES (1); INSERT INTO t VALUES (1)" },
+  { sql = "SELECT count(*) FROM t" },
+]
+
+[[case]]
+id = "PG1-WIRE-003"
+cell = "extended_query"
+title = "Parse, Bind, Describe and Execute a statement with a parameter"
+step = [
+  { kind = "extended", sql = "SELECT $1 + 1 AS next", params = [{ type = "int4", value = "41" }] },
+]
+
+[[case]]
+id = "PG1-WIRE-004"
+cell = "extended_query"
+title = "Describe reports each column's name and type"
+setup = ["CREATE TABLE t (id int8 PRIMARY KEY, name text NOT NULL, weight float8, seen timestamptz)", "INSERT INTO t VALUES (1, 'a', 1.5, '2026-01-02 03:04:05.678901+00')"]
+step = [
+  { kind = "extended", sql = "SELECT id, name, weight, seen FROM t WHERE id = $1", params = [{ type = "int8", value = "1" }] },
+]
+
+[[case]]
+id = "PG1-WIRE-005"
+cell = "extended_query"
+title = "An extended statement that returns no rows reports how many it changed"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY, v text)", "INSERT INTO t VALUES (1, 'a'), (2, 'b'), (3, 'c')"]
+step = [
+  { kind = "extended", sql = "UPDATE t SET v = $1 WHERE id >= $2", params = [{ type = "text", value = "z" }, { type = "int4", value = "2" }] },
+  { sql = "SELECT id, v FROM t ORDER BY id" },
+]
+
+[[case]]
+id = "PG1-WIRE-006"
+cell = "prepared_statements"
+title = "A named statement is prepared, executed twice, and gone after DEALLOCATE"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY, v text)", "INSERT INTO t VALUES (1, 'a'), (2, 'b')"]
+step = [
+  { sql = "PREPARE pick (int4) AS SELECT v FROM t WHERE id = $1" },
+  { sql = "EXECUTE pick (1)" },
+  { sql = "EXECUTE pick (2)" },
+  { sql = "DEALLOCATE pick" },
+  { sql = "EXECUTE pick (1)" },
+]
+
+[[case]]
+id = "PG1-WIRE-007"
+cell = "prepared_statements"
+title = "A statement prepared before a column is dropped is not run stale"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY, v text)", "INSERT INTO t VALUES (1, 'a')"]
+step = [
+  { sql = "PREPARE pick AS SELECT id, v FROM t" },
+  { sql = "EXECUTE pick" },
+  { sql = "ALTER TABLE t DROP COLUMN v" },
+  { sql = "EXECUTE pick" },
+]
+
+[[case]]
+id = "PG1-WIRE-008"
+cell = "portal_suspension"
+title = "A portal fetched two rows at a time suspends and resumes until it is drained"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY)", "INSERT INTO t VALUES (1), (2), (3), (4), (5)"]
+step = [
+  { kind = "portal", max_rows = 2, sql = "SELECT id FROM t WHERE id >= $1 ORDER BY id", params = [{ type = "int4", value = "1" }] },
+]
+
+[[case]]
+id = "PG1-WIRE-009"
+cell = "portal_suspension"
+title = "A portal over fewer rows than one fetch completes at once"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY)", "INSERT INTO t VALUES (1)"]
+step = [
+  { kind = "portal", max_rows = 10, sql = "SELECT id FROM t ORDER BY id" },
+]
+
+[[case]]
+id = "PG1-WIRE-010"
+cell = "binary_values"
+title = "Binary parameters come back as the same binary values"
+step = [
+  { kind = "extended", sql = "SELECT $1 AS a, $2 AS b, $3 AS c, $4 AS d, $5 AS e, $6 AS f, $7 AS g, $8 AS h", params = [
+    { type = "int2", value = "-7" },
+    { type = "int4", value = "2147483647" },
+    { type = "int8", value = "-9223372036854775808" },
+    { type = "float8", value = "0.1" },
+    { type = "bool", value = "true" },
+    { type = "text", value = "héllo" },
+    { type = "bytea", value = "00ff10" },
+    { type = "uuid", value = "123e4567-e89b-12d3-a456-426614174000" },
+  ] },
+]
+
+[[case]]
+id = "PG1-WIRE-011"
+cell = "binary_values"
+title = "A NULL parameter is NULL in binary"
+step = [
+  { kind = "extended", sql = "SELECT $1 AS a, $1 IS NULL AS missing", params = [{ type = "int4" }] },
+]
+
+[[case]]
+id = "PG1-WIRE-012"
+cell = "cancellation"
+title = "A running statement is cancelled from a second connection and the session goes on"
+step = [
+  { kind = "cancel", sql = "SELECT pg_sleep(20)" },
+  { sql = "SELECT 1 AS alive" },
+]
+
+[[case]]
+id = "PG1-WIRE-013"
+cell = "error_resynchronization"
+title = "After an error in the extended protocol the next statement runs"
+step = [
+  { kind = "extended", sql = "SELECT 1 / $1 AS q", params = [{ type = "int4", value = "0" }] },
+  { kind = "extended", sql = "SELECT 6 / $1 AS q", params = [{ type = "int4", value = "3" }] },
+]
+
+[[case]]
+id = "PG1-WIRE-014"
+cell = "error_resynchronization"
+title = "A statement that does not parse fails at Parse and the session goes on"
+step = [
+  { kind = "extended", sql = "SELEC 1" },
+  { kind = "extended", sql = "SELECT 1 AS one" },
+]
+
+[[case]]
+id = "PG1-WIRE-015"
+cell = "error_resynchronization"
+title = "A parameter of the wrong binary length is refused, not misread"
+step = [
+  { kind = "extended", sql = "SELECT $1 AS a", params = [{ type = "int4", hex = "0001" }] },
+  { sql = "SELECT 1 AS alive" },
+]

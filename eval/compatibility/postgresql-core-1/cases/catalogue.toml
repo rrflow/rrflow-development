@@ -1,0 +1,106 @@
+[[case]]
+id = "PG1-CATALOGUE-001"
+cell = "pg_namespace"
+title = "pg_namespace lists the schemas a session made, and the standard ones"
+setup = ["CREATE SCHEMA app"]
+step = [
+  { sql = "SELECT nspname FROM pg_namespace WHERE nspname IN ('app', 'public', 'pg_catalog', 'information_schema') ORDER BY nspname" },
+]
+
+[[case]]
+id = "PG1-CATALOGUE-002"
+cell = "pg_class"
+title = "pg_class lists a table and its key's index, with their kinds and schema"
+setup = ["CREATE SCHEMA app", "CREATE TABLE app.item (id int4 PRIMARY KEY, name text)"]
+step = [
+  { sql = "SELECT c.relname, c.relkind, n.nspname, c.relnatts FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'app' ORDER BY c.relname" },
+]
+
+[[case]]
+id = "PG1-CATALOGUE-003"
+cell = "pg_attribute"
+title = "pg_attribute lists a table's columns in order, with nullability and without dropped ones"
+setup = ["CREATE TABLE item (id int4 PRIMARY KEY, name text NOT NULL, note varchar(20), gone int4)", "ALTER TABLE item DROP COLUMN gone"]
+step = [
+  { sql = "SELECT a.attname, a.attnum, a.attnotnull, a.atttypid, a.atttypmod FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid WHERE c.relname = 'item' AND a.attnum > 0 AND NOT a.attisdropped ORDER BY a.attnum" },
+]
+
+[[case]]
+id = "PG1-CATALOGUE-004"
+cell = "pg_type"
+title = "pg_type gives every admitted type its PostgreSQL identity"
+step = [
+  { sql = "SELECT typname, oid, typlen, typtype, typelem FROM pg_type WHERE typname IN ('bool', 'int2', 'int4', 'int8', 'float4', 'float8', 'numeric', 'text', 'varchar', 'bytea', 'uuid', 'date', 'time', 'timestamp', 'timestamptz', 'json', 'jsonb', '_int4', '_text') ORDER BY oid" },
+]
+
+[[case]]
+id = "PG1-CATALOGUE-005"
+cell = "pg_index"
+title = "pg_index says which index is the primary key and which is unique"
+setup = ["CREATE TABLE item (id int4 PRIMARY KEY, code text UNIQUE)"]
+step = [
+  { sql = "SELECT i.relname AS index_name, x.indisprimary, x.indisunique, x.indnatts FROM pg_index x JOIN pg_class i ON i.oid = x.indexrelid JOIN pg_class t ON t.oid = x.indrelid WHERE t.relname = 'item' ORDER BY i.relname" },
+]
+
+[[case]]
+id = "PG1-CATALOGUE-006"
+cell = "pg_constraint"
+title = "pg_constraint lists each constraint with its kind"
+setup = ["CREATE TABLE parent (id int4 PRIMARY KEY)", "CREATE TABLE item (id int4 PRIMARY KEY, code text CONSTRAINT item_code_once UNIQUE, price int4 CONSTRAINT item_price_positive CHECK (price > 0), parent_id int4 CONSTRAINT item_has_parent REFERENCES parent (id))"]
+step = [
+  { sql = "SELECT k.conname, k.contype FROM pg_constraint k JOIN pg_class t ON t.oid = k.conrelid WHERE t.relname = 'item' AND k.contype <> 'n' ORDER BY k.conname" },
+]
+
+[[case]]
+id = "PG1-CATALOGUE-007"
+cell = "pg_database"
+title = "pg_database names the database the session is in"
+step = [
+  { sql = "SELECT count(*) AS this_one FROM pg_database WHERE datname = current_database()" },
+]
+
+[[case]]
+id = "PG1-CATALOGUE-008"
+cell = "pg_roles"
+title = "pg_roles names the session's own role and that it may log in"
+step = [
+  { sql = "SELECT rolname, rolcanlogin FROM pg_roles WHERE rolname = current_user" },
+]
+
+[[case]]
+id = "PG1-CATALOGUE-009"
+cell = "information_schema"
+title = "information_schema.tables and columns describe a table"
+setup = ["CREATE TABLE item (id int4 PRIMARY KEY, name text NOT NULL, price numeric(10,2) DEFAULT 0, note varchar(20))"]
+step = [
+  { sql = "SELECT table_schema, table_name, table_type FROM information_schema.tables WHERE table_name = 'item'" },
+  { sql = "SELECT column_name, ordinal_position, is_nullable, data_type, character_maximum_length, numeric_precision, numeric_scale FROM information_schema.columns WHERE table_name = 'item' ORDER BY ordinal_position" },
+]
+
+[[case]]
+id = "PG1-CATALOGUE-010"
+cell = "information_schema"
+title = "information_schema.table_constraints and key_column_usage describe a table's keys"
+setup = ["CREATE TABLE parent (id int4 PRIMARY KEY)", "CREATE TABLE item (id int4, parent_id int4, CONSTRAINT item_key PRIMARY KEY (id), CONSTRAINT item_has_parent FOREIGN KEY (parent_id) REFERENCES parent (id))"]
+step = [
+  { sql = "SELECT constraint_name, constraint_type FROM information_schema.table_constraints WHERE table_name = 'item' AND constraint_type IN ('PRIMARY KEY', 'FOREIGN KEY') ORDER BY constraint_name" },
+  { sql = "SELECT constraint_name, column_name, ordinal_position FROM information_schema.key_column_usage WHERE table_name = 'item' ORDER BY constraint_name, ordinal_position" },
+]
+
+[[case]]
+id = "PG1-CATALOGUE-011"
+cell = "identity_functions"
+title = "format_type names a type from its identity and modifier"
+step = [
+  { sql = "SELECT format_type(23, NULL) AS a, format_type(1043, 24) AS b, format_type(1700, 655366) AS c, format_type(1007, NULL) AS d, format_type(1184, NULL) AS e" },
+  { sql = "SELECT current_schema() AS schema_now, current_database() = current_database() AS stable" },
+]
+
+[[case]]
+id = "PG1-CATALOGUE-012"
+cell = "unlisted_catalogue"
+title = "A catalogue the profile does not promise is unknown, not an invented empty table"
+profile_sqlstate = "42P01"
+step = [
+  { sql = "SELECT extname FROM pg_extension", denied = true },
+]

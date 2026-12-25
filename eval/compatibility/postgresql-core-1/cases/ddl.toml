@@ -1,0 +1,270 @@
+[[case]]
+id = "PG1-DDL-001"
+cell = "schemas"
+title = "A schema holds tables, refuses to be dropped while it holds one, and is dropped when empty"
+step = [
+  { sql = "CREATE SCHEMA app" },
+  { sql = "CREATE TABLE app.t (id int4)" },
+  { sql = "INSERT INTO app.t VALUES (1)" },
+  { sql = "SELECT id FROM app.t" },
+  { sql = "DROP SCHEMA app" },
+  { sql = "DROP TABLE app.t" },
+  { sql = "DROP SCHEMA app" },
+  { sql = "CREATE TABLE app.t (id int4)" },
+]
+
+[[case]]
+id = "PG1-DDL-002"
+cell = "schemas"
+title = "A schema that exists is not created twice"
+step = [
+  { sql = "CREATE SCHEMA app" },
+  { sql = "CREATE SCHEMA app" },
+  { sql = "CREATE SCHEMA IF NOT EXISTS app" },
+]
+
+[[case]]
+id = "PG1-DDL-003"
+cell = "tables"
+title = "A table is created, refused a second time, dropped, and then unknown"
+step = [
+  { sql = "CREATE TABLE t (id int4, name text)" },
+  { sql = "CREATE TABLE t (id int4)" },
+  { sql = "CREATE TABLE IF NOT EXISTS t (id int4)" },
+  { sql = "DROP TABLE t" },
+  { sql = "SELECT * FROM t" },
+  { sql = "DROP TABLE t" },
+  { sql = "DROP TABLE IF EXISTS t" },
+]
+
+[[case]]
+id = "PG1-DDL-004"
+cell = "tables"
+title = "A column default fills a column an INSERT leaves out"
+step = [
+  { sql = "CREATE TABLE t (id int4, state text DEFAULT 'new', score int4 DEFAULT 10 NOT NULL)" },
+  { sql = "INSERT INTO t (id) VALUES (1)" },
+  { sql = "SELECT id, state, score FROM t" },
+]
+
+[[case]]
+id = "PG1-DDL-005"
+cell = "identifiers"
+title = "Unquoted names fold to lower case and quoted names keep theirs"
+step = [
+  { sql = '''CREATE TABLE "Mixed Case" ("Select" int4, Plain int4)''' },
+  { sql = '''INSERT INTO "Mixed Case" VALUES (1, 2)''' },
+  { sql = '''SELECT "Select", PLAIN, plain AS "Kept As Written" FROM "Mixed Case"''' },
+  { sql = '''SELECT "select" FROM "Mixed Case"''' },
+  { sql = "SELECT * FROM mixed_case" },
+  { sql = '''SELECT * FROM "mixed case"''' },
+]
+
+[[case]]
+id = "PG1-DDL-006"
+cell = "columns"
+title = "A column is added with a default, renamed and dropped"
+setup = ["CREATE TABLE t (id int4)", "INSERT INTO t VALUES (1), (2)"]
+step = [
+  { sql = "ALTER TABLE t ADD COLUMN note text DEFAULT 'none'" },
+  { sql = "SELECT id, note FROM t ORDER BY id" },
+  { sql = "ALTER TABLE t RENAME COLUMN note TO remark" },
+  { sql = "SELECT id, remark FROM t ORDER BY id" },
+  { sql = "SELECT note FROM t" },
+  { sql = "ALTER TABLE t DROP COLUMN remark" },
+  { sql = "SELECT * FROM t ORDER BY id" },
+]
+
+[[case]]
+id = "PG1-DDL-007"
+cell = "columns"
+title = "A column that exists is not added twice, and a missing one is not dropped"
+setup = ["CREATE TABLE t (id int4)"]
+step = [
+  { sql = "ALTER TABLE t ADD COLUMN id int4" },
+  { sql = "ALTER TABLE t DROP COLUMN missing" },
+  { sql = "ALTER TABLE t ADD COLUMN strict int4 NOT NULL" },
+]
+
+[[case]]
+id = "PG1-DDL-008"
+cell = "transactional_ddl"
+title = "A table created in a transaction that rolls back never existed"
+step = [
+  { sql = "BEGIN" },
+  { sql = "CREATE TABLE t (id int4)" },
+  { sql = "INSERT INTO t VALUES (1)" },
+  { sql = "ROLLBACK" },
+  { sql = "SELECT * FROM t" },
+]
+
+[[case]]
+id = "PG1-DDL-009"
+cell = "transactional_ddl"
+title = "A column dropped in a transaction that rolls back is still there with its values"
+setup = ["CREATE TABLE t (id int4, v text)", "INSERT INTO t VALUES (1, 'kept')"]
+step = [
+  { sql = "BEGIN" },
+  { sql = "ALTER TABLE t DROP COLUMN v" },
+  { sql = "ROLLBACK" },
+  { sql = "SELECT id, v FROM t" },
+]
+
+[[case]]
+id = "PG1-DDL-010"
+cell = "transactional_ddl"
+title = "Another session sees a new table only after the commit"
+step = [
+  { session = "a", sql = "BEGIN" },
+  { session = "a", sql = "CREATE TABLE t (id int4)" },
+  { session = "b", sql = "SELECT * FROM t" },
+  { session = "a", sql = "COMMIT" },
+  { session = "b", sql = "SELECT * FROM t" },
+]
+
+[[case]]
+id = "PG1-DDL-011"
+cell = "primary_key"
+title = "A primary key refuses a duplicate and a NULL"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY, v text)", "INSERT INTO t VALUES (1, 'a')"]
+step = [
+  { sql = "INSERT INTO t VALUES (1, 'again')" },
+  { sql = "INSERT INTO t VALUES (NULL, 'none')" },
+  { sql = "SELECT id, v FROM t" },
+]
+
+[[case]]
+id = "PG1-DDL-012"
+cell = "primary_key"
+title = "A composite key is unique as a pair"
+setup = ["CREATE TABLE t (a int4, b text, v text, PRIMARY KEY (a, b))", "INSERT INTO t VALUES (1, 'x', 'first')"]
+step = [
+  { sql = "INSERT INTO t VALUES (1, 'y', 'second')" },
+  { sql = "INSERT INTO t VALUES (2, 'x', 'third')" },
+  { sql = "INSERT INTO t VALUES (1, 'x', 'again')" },
+  { sql = "SELECT a, b, v FROM t ORDER BY a, b" },
+]
+
+[[case]]
+id = "PG1-DDL-013"
+cell = "unique"
+title = "UNIQUE refuses a duplicate and admits any number of NULLs"
+setup = ["CREATE TABLE t (id int4, email text UNIQUE)", "INSERT INTO t VALUES (1, 'a@example.test')"]
+step = [
+  { sql = "INSERT INTO t VALUES (2, 'a@example.test')" },
+  { sql = "INSERT INTO t VALUES (3, NULL), (4, NULL)" },
+  { sql = "SELECT id, email FROM t ORDER BY id" },
+]
+
+[[case]]
+id = "PG1-DDL-014"
+cell = "unique"
+title = "A unique constraint cannot be added over existing duplicates"
+setup = ["CREATE TABLE t (v int4)", "INSERT INTO t VALUES (1), (1)"]
+step = [
+  { sql = "ALTER TABLE t ADD CONSTRAINT one_of_each UNIQUE (v)" },
+]
+
+[[case]]
+id = "PG1-DDL-015"
+cell = "not_null"
+title = "NOT NULL refuses a NULL on insert and on update"
+setup = ["CREATE TABLE t (id int4, v text NOT NULL)", "INSERT INTO t VALUES (1, 'a')"]
+step = [
+  { sql = "INSERT INTO t VALUES (2, NULL)" },
+  { sql = "UPDATE t SET v = NULL WHERE id = 1" },
+  { sql = "SELECT id, v FROM t" },
+]
+
+[[case]]
+id = "PG1-DDL-016"
+cell = "check"
+title = "CHECK refuses a false row and admits one whose condition is unknown"
+setup = ["CREATE TABLE t (id int4, price int4 CONSTRAINT price_is_positive CHECK (price > 0))"]
+step = [
+  { sql = "INSERT INTO t VALUES (1, 5)" },
+  { sql = "INSERT INTO t VALUES (2, 0)" },
+  { sql = "INSERT INTO t VALUES (3, NULL)" },
+  { sql = "UPDATE t SET price = -1 WHERE id = 1" },
+  { sql = "SELECT id, price FROM t ORDER BY id" },
+]
+
+[[case]]
+id = "PG1-DDL-017"
+cell = "foreign_key"
+title = "A foreign key refuses a child without its parent and a parent's removal under a child"
+setup = [
+  "CREATE TABLE parent (id int4 PRIMARY KEY)",
+  "CREATE TABLE child (id int4 PRIMARY KEY, parent_id int4 CONSTRAINT child_has_parent REFERENCES parent (id))",
+  "INSERT INTO parent VALUES (1), (2)",
+  "INSERT INTO child VALUES (10, 1)",
+]
+step = [
+  { sql = "INSERT INTO child VALUES (11, 99)" },
+  { sql = "INSERT INTO child VALUES (12, NULL)" },
+  { sql = "DELETE FROM parent WHERE id = 1" },
+  { sql = "UPDATE parent SET id = 7 WHERE id = 1" },
+  { sql = "DELETE FROM parent WHERE id = 2" },
+  { sql = "DELETE FROM child WHERE id = 10" },
+  { sql = "DELETE FROM parent WHERE id = 1" },
+  { sql = "SELECT count(*) FROM parent" },
+]
+
+[[case]]
+id = "PG1-DDL-018"
+cell = "foreign_key"
+title = "A referenced table cannot be dropped while a foreign key points at it"
+setup = ["CREATE TABLE parent (id int4 PRIMARY KEY)", "CREATE TABLE child (parent_id int4 REFERENCES parent (id))"]
+step = [
+  { sql = "DROP TABLE parent" },
+  { sql = "DROP TABLE child" },
+  { sql = "DROP TABLE parent" },
+]
+
+[[case]]
+id = "PG1-DDL-019"
+cell = "deferred_constraints"
+title = "A deferrable constraint is refused"
+profile_sqlstate = "0A000"
+setup = ["CREATE TABLE parent (id int4 PRIMARY KEY)"]
+step = [
+  { sql = "CREATE TABLE child (parent_id int4 REFERENCES parent (id) DEFERRABLE INITIALLY DEFERRED)", denied = true },
+]
+
+[[case]]
+id = "PG1-DDL-020"
+cell = "inheritance"
+title = "A table that inherits from another is refused"
+profile_sqlstate = "0A000"
+setup = ["CREATE TABLE parent (id int4)"]
+step = [
+  { sql = "CREATE TABLE child (extra text) INHERITS (parent)", denied = true },
+]
+
+[[case]]
+id = "PG1-DDL-021"
+cell = "partitioning"
+title = "A partitioned table is refused"
+profile_sqlstate = "0A000"
+step = [
+  { sql = "CREATE TABLE measurements (taken date, v int4) PARTITION BY RANGE (taken)", denied = true },
+]
+
+[[case]]
+id = "PG1-DDL-022"
+cell = "generated_columns"
+title = "A generated column is refused"
+profile_sqlstate = "0A000"
+step = [
+  { sql = "CREATE TABLE t (a int4, twice int4 GENERATED ALWAYS AS (a * 2) STORED)", denied = true },
+]
+
+[[case]]
+id = "PG1-DDL-023"
+cell = "triggers"
+title = "A trigger is refused"
+profile_sqlstate = "0A000"
+setup = ["CREATE TABLE t (id int4)"]
+step = [
+  { sql = "CREATE TRIGGER quiet BEFORE UPDATE ON t FOR EACH ROW EXECUTE FUNCTION suppress_redundant_updates_trigger()", denied = true },
+]

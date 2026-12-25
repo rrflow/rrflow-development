@@ -1,0 +1,114 @@
+{
+  "reference": "postgres@sha256:e3d24f6906d0760bf4da0dae872415391ededefad23fd471c47dc53b0ddf3c42",
+  "reports": "18.6 (Debian 18.6-1.pgdg13+2)",
+  "cases": {
+    "PG1-AUTHENTICATION-001": [
+      {
+        "results": [
+          {
+            "rows": [
+              [
+                "connected"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "encrypted_session_runs"
+            ],
+            "rows": [
+              [
+                "1"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-AUTHENTICATION-002": [
+      {
+        "results": [
+          {
+            "rows": [
+              [
+                "connected"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "current_user"
+            ],
+            "rows": [
+              [
+                "profile"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-AUTHENTICATION-003": [
+      {
+        "results": [
+          {
+            "rows": [
+              [
+                "connected"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "results": [
+          {
+            "columns": [
+              "current_user"
+            ],
+            "rows": [
+              [
+                "profile"
+              ]
+            ],
+            "affected": 1
+          }
+        ]
+      }
+    ],
+    "PG1-AUTHENTICATION-004": [
+      {
+        "error": {
+          "sqlstate": "28P01",
+          "message": "password authentication failed for user \"profile\""
+        }
+      }
+    ],
+    "PG1-AUTHENTICATION-005": [
+      {
+        "error": {
+          "sqlstate": "28P01",
+          "message": "password authentication failed for user \"nobody_here\""
+        }
+      }
+    ],
+    "PG1-AUTHENTICATION-006": [
+      {
+        "error": {
+          "sqlstate": "connection",
+          "message": "invalid configuration"
+        }
+      }
+    ]
+  }
+}

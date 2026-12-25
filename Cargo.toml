@@ -36,6 +36,7 @@ members = [
     "lab/experiments",
     "lab/qualification-storage",
     "lab/console",
+    "lab/compatibility",
 ]
 
 # Storage and query consume the engine-owned kernel. RrdEngine composes both.

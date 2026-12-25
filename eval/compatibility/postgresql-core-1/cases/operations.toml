@@ -1,0 +1,43 @@
+[[case]]
+id = "PG1-OPERATIONS-001"
+cell = "lifecycle"
+title = "The listener is installed, served, inspected, verified, backed up, restored and removed through the primary executable"
+needs = ["the installed lifecycle of the listener (H-08e, H-08h)"]
+
+[[case]]
+id = "PG1-OPERATIONS-002"
+cell = "maintenance_statements"
+title = "VACUUM is refused rather than answered with an empty success"
+profile_sqlstate = "0A000"
+setup = ["CREATE TABLE t (id int4)"]
+step = [
+  { sql = "VACUUM t", denied = true },
+]
+
+[[case]]
+id = "PG1-OPERATIONS-003"
+cell = "maintenance_statements"
+title = "REINDEX is refused rather than answered with an empty success"
+profile_sqlstate = "0A000"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY)"]
+step = [
+  { sql = "REINDEX TABLE t", denied = true },
+]
+
+[[case]]
+id = "PG1-OPERATIONS-004"
+cell = "sql_administration"
+title = "A database is not created by SQL: an engram is installed, not conjured"
+profile_sqlstate = "0A000"
+step = [
+  { sql = "CREATE DATABASE conjured", denied = true },
+]
+
+[[case]]
+id = "PG1-OPERATIONS-005"
+cell = "sql_administration"
+title = "A role is not created by SQL: principals belong to the installation"
+profile_sqlstate = "0A000"
+step = [
+  { sql = "CREATE ROLE conjured LOGIN", denied = true },
+]

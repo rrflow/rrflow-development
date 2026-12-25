@@ -1,0 +1,286 @@
+[[case]]
+id = "PG1-TRANSACTIONS-001"
+cell = "autocommit"
+title = "A statement outside a transaction is committed when it returns"
+setup = ["CREATE TABLE t (id int4)"]
+step = [
+  { session = "a", sql = "INSERT INTO t VALUES (1)" },
+  { session = "b", sql = "SELECT id FROM t" },
+]
+
+[[case]]
+id = "PG1-TRANSACTIONS-002"
+cell = "begin_commit_rollback"
+title = "COMMIT publishes a transaction's writes and ROLLBACK discards them"
+setup = ["CREATE TABLE t (id int4)"]
+step = [
+  { session = "a", sql = "BEGIN" },
+  { session = "a", sql = "INSERT INTO t VALUES (1)" },
+  { session = "b", sql = "SELECT count(*) FROM t" },
+  { session = "a", sql = "COMMIT" },
+  { session = "b", sql = "SELECT count(*) FROM t" },
+  { session = "a", sql = "BEGIN" },
+  { session = "a", sql = "INSERT INTO t VALUES (2)" },
+  { session = "a", sql = "ROLLBACK" },
+  { session = "b", sql = "SELECT count(*) FROM t" },
+]
+
+[[case]]
+id = "PG1-TRANSACTIONS-003"
+cell = "begin_commit_rollback"
+title = "COMMIT and ROLLBACK outside a transaction succeed, and BEGIN inside one changes nothing"
+step = [
+  { sql = "COMMIT" },
+  { sql = "ROLLBACK" },
+  { sql = "BEGIN" },
+  { sql = "BEGIN" },
+  { sql = "COMMIT" },
+  { sql = "START TRANSACTION" },
+  { sql = "END" },
+]
+
+[[case]]
+id = "PG1-TRANSACTIONS-004"
+cell = "read_committed"
+title = "The default is READ COMMITTED: each statement sees what was committed before it began"
+setup = ["CREATE TABLE t (id int4)", "INSERT INTO t VALUES (1)"]
+step = [
+  { session = "a", sql = "SHOW transaction_isolation" },
+  { session = "a", sql = "BEGIN" },
+  { session = "a", sql = "SELECT count(*) FROM t" },
+  { session = "b", sql = "INSERT INTO t VALUES (2)" },
+  { session = "a", sql = "SELECT count(*) FROM t" },
+  { session = "a", sql = "COMMIT" },
+]
+
+[[case]]
+id = "PG1-TRANSACTIONS-005"
+cell = "repeatable_read"
+title = "REPEATABLE READ sees one snapshot for the whole transaction"
+setup = ["CREATE TABLE t (id int4)", "INSERT INTO t VALUES (1)"]
+step = [
+  { session = "a", sql = "BEGIN ISOLATION LEVEL REPEATABLE READ" },
+  { session = "a", sql = "SHOW transaction_isolation" },
+  { session = "a", sql = "SELECT count(*) FROM t" },
+  { session = "b", sql = "INSERT INTO t VALUES (2)" },
+  { session = "a", sql = "SELECT count(*) FROM t" },
+  { session = "a", sql = "COMMIT" },
+  { session = "a", sql = "SELECT count(*) FROM t" },
+]
+
+[[case]]
+id = "PG1-TRANSACTIONS-006"
+cell = "repeatable_read"
+title = "REPEATABLE READ refuses to update a row another transaction changed after the snapshot"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY, v int4)", "INSERT INTO t VALUES (1, 0)"]
+step = [
+  { session = "a", sql = "BEGIN ISOLATION LEVEL REPEATABLE READ" },
+  { session = "a", sql = "SELECT v FROM t WHERE id = 1" },
+  { session = "b", sql = "UPDATE t SET v = 10 WHERE id = 1" },
+  { session = "a", sql = "UPDATE t SET v = v + 1 WHERE id = 1" },
+  { session = "a", sql = "ROLLBACK" },
+  { session = "a", sql = "SELECT v FROM t WHERE id = 1" },
+]
+
+[[case]]
+id = "PG1-TRANSACTIONS-007"
+cell = "read_committed"
+title = "READ COMMITTED applies an update to the row as another transaction committed it"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY, v int4)", "INSERT INTO t VALUES (1, 0)"]
+step = [
+  { session = "a", sql = "BEGIN" },
+  { session = "a", sql = "SELECT v FROM t WHERE id = 1" },
+  { session = "b", sql = "UPDATE t SET v = 10 WHERE id = 1" },
+  { session = "a", sql = "UPDATE t SET v = v + 1 WHERE id = 1 RETURNING v" },
+  { session = "a", sql = "COMMIT" },
+]
+
+[[case]]
+id = "PG1-TRANSACTIONS-008"
+cell = "read_your_writes"
+title = "A transaction sees its own writes before it commits; nobody else does"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY, v text)", "INSERT INTO t VALUES (1, 'old')"]
+step = [
+  { session = "a", sql = "BEGIN" },
+  { session = "a", sql = "UPDATE t SET v = 'mine' WHERE id = 1" },
+  { session = "a", sql = "INSERT INTO t VALUES (2, 'new')" },
+  { session = "a", sql = "SELECT id, v FROM t ORDER BY id" },
+  { session = "b", sql = "SELECT id, v FROM t ORDER BY id" },
+  { session = "a", sql = "DELETE FROM t WHERE id = 2" },
+  { session = "a", sql = "SELECT count(*) FROM t" },
+  { session = "a", sql = "COMMIT" },
+]
+
+[[case]]
+id = "PG1-TRANSACTIONS-009"
+cell = "statement_atomicity"
+title = "In a transaction, a statement that fails part-way has written nothing once it is rolled back to a savepoint"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY)", "INSERT INTO t VALUES (2)"]
+step = [
+  { sql = "BEGIN" },
+  { sql = "INSERT INTO t VALUES (5)" },
+  { sql = "SAVEPOINT before_bad" },
+  { sql = "INSERT INTO t VALUES (1), (2), (3)" },
+  { sql = "ROLLBACK TO SAVEPOINT before_bad" },
+  { sql = "SELECT id FROM t ORDER BY id" },
+  { sql = "COMMIT" },
+  { sql = "SELECT id FROM t ORDER BY id" },
+]
+
+[[case]]
+id = "PG1-TRANSACTIONS-010"
+cell = "savepoints"
+title = "Savepoints nest: rolling back to one undoes what came after it and keeps what came before"
+setup = ["CREATE TABLE t (id int4)"]
+step = [
+  { sql = "BEGIN" },
+  { sql = "INSERT INTO t VALUES (1)" },
+  { sql = "SAVEPOINT one" },
+  { sql = "INSERT INTO t VALUES (2)" },
+  { sql = "SAVEPOINT two" },
+  { sql = "INSERT INTO t VALUES (3)" },
+  { sql = "ROLLBACK TO SAVEPOINT two" },
+  { sql = "SELECT id FROM t ORDER BY id" },
+  { sql = "ROLLBACK TO SAVEPOINT one" },
+  { sql = "SELECT id FROM t ORDER BY id" },
+  { sql = "ROLLBACK TO SAVEPOINT two" },
+  { sql = "ROLLBACK" },
+]
+
+[[case]]
+id = "PG1-TRANSACTIONS-011"
+cell = "savepoints"
+title = "RELEASE keeps a savepoint's work and forgets its name; a savepoint needs a transaction"
+setup = ["CREATE TABLE t (id int4)"]
+step = [
+  { sql = "SAVEPOINT outside" },
+  { sql = "BEGIN" },
+  { sql = "SAVEPOINT one" },
+  { sql = "INSERT INTO t VALUES (1)" },
+  { sql = "RELEASE SAVEPOINT one" },
+  { sql = "ROLLBACK TO SAVEPOINT one" },
+  { sql = "ROLLBACK" },
+  { sql = "SELECT count(*) FROM t" },
+]
+
+[[case]]
+id = "PG1-TRANSACTIONS-012"
+cell = "savepoints"
+title = "A catalogue change is undone by rolling back to a savepoint"
+step = [
+  { sql = "BEGIN" },
+  { sql = "CREATE TABLE kept (id int4)" },
+  { sql = "SAVEPOINT s" },
+  { sql = "CREATE TABLE dropped (id int4)" },
+  { sql = "ROLLBACK TO SAVEPOINT s" },
+  { sql = "COMMIT" },
+  { sql = "SELECT * FROM kept" },
+  { sql = "SELECT * FROM dropped" },
+]
+
+[[case]]
+id = "PG1-TRANSACTIONS-013"
+cell = "failed_transaction"
+title = "After an error a transaction refuses every statement until it is rolled back, and COMMIT rolls it back"
+setup = ["CREATE TABLE t (id int4)"]
+step = [
+  { sql = "BEGIN" },
+  { sql = "INSERT INTO t VALUES (1)" },
+  { sql = "SELECT 1 / 0" },
+  { sql = "SELECT 1" },
+  { sql = "INSERT INTO t VALUES (2)" },
+  { sql = "COMMIT" },
+  { sql = "SELECT count(*) FROM t" },
+]
+
+[[case]]
+id = "PG1-TRANSACTIONS-014"
+cell = "failed_transaction"
+title = "A failed transaction is usable again after rolling back to a savepoint"
+setup = ["CREATE TABLE t (id int4)"]
+step = [
+  { sql = "BEGIN" },
+  { sql = "INSERT INTO t VALUES (1)" },
+  { sql = "SAVEPOINT s" },
+  { sql = "SELECT 1 / 0" },
+  { sql = "ROLLBACK TO SAVEPOINT s" },
+  { sql = "INSERT INTO t VALUES (2)" },
+  { sql = "COMMIT" },
+  { sql = "SELECT id FROM t ORDER BY id" },
+]
+
+[[case]]
+id = "PG1-TRANSACTIONS-015"
+cell = "failed_transaction"
+title = "A session that closes with an open transaction leaves nothing behind"
+setup = ["CREATE TABLE t (id int4)"]
+step = [
+  { session = "b", sql = "BEGIN" },
+  { session = "b", sql = "INSERT INTO t VALUES (1)" },
+  { session = "b", kind = "connect", connect = {} },
+  { session = "a", sql = "SELECT count(*) FROM t" },
+]
+
+[[case]]
+id = "PG1-TRANSACTIONS-016"
+cell = "lock_waits"
+title = "A wait for a row another transaction holds ends at lock_timeout"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY, v int4)", "INSERT INTO t VALUES (1, 0)"]
+step = [
+  { session = "a", sql = "BEGIN" },
+  { session = "a", sql = "UPDATE t SET v = 1 WHERE id = 1" },
+  { session = "b", sql = "SET lock_timeout = '300ms'" },
+  { session = "b", sql = "UPDATE t SET v = 2 WHERE id = 1" },
+  { session = "b", sql = "SELECT v FROM t WHERE id = 1" },
+  { session = "a", sql = "COMMIT" },
+  { session = "b", sql = "UPDATE t SET v = 2 WHERE id = 1" },
+  { session = "b", sql = "SELECT v FROM t WHERE id = 1" },
+]
+
+[[case]]
+id = "PG1-TRANSACTIONS-017"
+cell = "lock_waits"
+title = "Two transactions that insert the same key: the second waits, and fails at lock_timeout"
+setup = ["CREATE TABLE t (id int4 PRIMARY KEY)"]
+step = [
+  { session = "a", sql = "BEGIN" },
+  { session = "a", sql = "INSERT INTO t VALUES (1)" },
+  { session = "b", sql = "SET lock_timeout = '300ms'" },
+  { session = "b", sql = "INSERT INTO t VALUES (1)" },
+  { session = "a", sql = "ROLLBACK" },
+  { session = "b", sql = "INSERT INTO t VALUES (1)" },
+]
+
+[[case]]
+id = "PG1-TRANSACTIONS-018"
+cell = "deadlock"
+title = "Two transactions that wait on each other: one is ended with a deadlock error and the other goes on"
+needs = ["steps of two sessions that run at the same time"]
+
+[[case]]
+id = "PG1-TRANSACTIONS-019"
+cell = "serializable"
+title = "SERIALIZABLE is refused, never served as snapshot isolation"
+profile_sqlstate = "0A000"
+step = [
+  { sql = "BEGIN ISOLATION LEVEL SERIALIZABLE", denied = true },
+]
+
+[[case]]
+id = "PG1-TRANSACTIONS-020"
+cell = "serializable"
+title = "SERIALIZABLE is refused as a session default too"
+profile_sqlstate = "0A000"
+step = [
+  { sql = "SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE", denied = true },
+]
+
+[[case]]
+id = "PG1-TRANSACTIONS-021"
+cell = "two_phase_commit"
+title = "PREPARE TRANSACTION is refused"
+profile_sqlstate = "0A000"
+step = [
+  { sql = "BEGIN" },
+  { sql = "PREPARE TRANSACTION 'held'", denied = true },
+]

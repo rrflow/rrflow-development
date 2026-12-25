@@ -1,0 +1,22 @@
+[package]
+name = "rrflow-lab-compatibility"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "RRFlow Lab's compatibility profiles: the cases a profile requires, a locked reference's answers to them, and the report of how a server answers"
+
+[dependencies]
+native-tls = "0.2"
+postgres = "0.19.14"
+postgres-native-tls = "0.5.3"
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+
+[dev-dependencies]
+tempfile = "3"
+
+[[bin]]
+name = "rrflow-compatibility"
+path = "src/main.rs"

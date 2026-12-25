@@ -1,0 +1,43 @@
+[[case]]
+id = "PG1-VECTOR-001"
+cell = "vector_type"
+title = "vector(n) holds n numbers and refuses another dimension"
+needs = ["a locked reference that has the vector type (H-08f)"]
+setup = ["CREATE TABLE item (id int4 PRIMARY KEY, embedding vector(3))"]
+step = [
+  { sql = "INSERT INTO item VALUES (1, '[1,2,3]'), (2, '[0,0,1]')" },
+  { sql = "INSERT INTO item VALUES (3, '[1,2]')" },
+  { sql = "SELECT id, embedding FROM item ORDER BY id" },
+]
+
+[[case]]
+id = "PG1-VECTOR-002"
+cell = "distance_operators"
+title = "The <->, <=> and <#> forms return L2, cosine and negative inner-product distance"
+needs = ["a locked reference that has the vector type (H-08f)"]
+setup = ["CREATE TABLE item (id int4 PRIMARY KEY, embedding vector(3))", "INSERT INTO item VALUES (1, '[1,0,0]'), (2, '[0,1,0]'), (3, '[1,1,0]')"]
+step = [
+  { sql = "SELECT id, embedding <-> '[1,0,0]' AS l2, embedding <=> '[1,0,0]' AS cosine, embedding <#> '[1,0,0]' AS negative_inner FROM item ORDER BY id" },
+  { sql = "SELECT id FROM item ORDER BY embedding <-> '[1,0.1,0]', id LIMIT 2" },
+]
+
+[[case]]
+id = "PG1-VECTOR-003"
+cell = "vector_index"
+title = "An admitted vector index is created and the nearest rows come back in order"
+needs = ["a locked reference that has the vector type (H-08f)"]
+setup = ["CREATE TABLE item (id int4 PRIMARY KEY, embedding vector(3))", "INSERT INTO item VALUES (1, '[1,0,0]'), (2, '[0,1,0]'), (3, '[1,1,0]')"]
+step = [
+  { sql = "CREATE INDEX item_embedding ON item USING hnsw (embedding vector_l2_ops)" },
+  { sql = "SELECT id FROM item ORDER BY embedding <-> '[1,0,0]', id LIMIT 3" },
+]
+
+[[case]]
+id = "PG1-VECTOR-004"
+cell = "other_vector_types"
+title = "A pgvector type outside the declared surface is refused"
+needs = ["a locked reference that has the vector type (H-08f)"]
+profile_sqlstate = "0A000"
+step = [
+  { sql = "SELECT '[1,2,3]'::halfvec(3)", denied = true },
+]
