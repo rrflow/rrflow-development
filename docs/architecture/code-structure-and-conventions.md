@@ -218,6 +218,25 @@ The scripts that install, index and exercise a clone of this repository with a b
 
 Not built: all of 1.7. On 2026-12-21 the repository's `README.md` has 519 lines and its `AGENTS.md` 282; no crate, nor `sdks/` or `scripts/`, has either file; `.ai/` has no `sessions/` or `plans/`; the owner's architecture statements since 2026-11-30 are in one direction record and in no decision record. Section 4, packages 14 to 18.
 
+### The rule as it stood in `AGENTS.md`
+
+From [`AGENTS.md`](../../AGENTS.md) (the structure block; lines 46 to 59 on 2026-12-24), word for word; only the targets of links are repointed:
+
+> **Owner direction, 2026-11-28.** Before creating, moving or naming any file,
+> read sections 1 and 3 of
+> [the development framework](../../docs/architecture/code-structure-and-conventions.md)
+> and place the file where section 1 puts it. `rrflow/mx` is the crate to
+> copy; [the workspace map](../../docs/architecture/workspace-map.md) shows what
+> exists.
+>
+> - Boring, predictable, platform-industry names. Four fixed names per crate:
+>   `lib`, `error`, `config`, `tests`. Everything else is a subject noun.
+> - At most four folders below `src/`. Tunables in `config`. No `utils`,
+>   `common`, `helpers`, `misc`, `kernel`, `foundation`, `shared`, `base`.
+> - A file with no place in the framework means the framework is extended
+>   first, in its own pull request. Do not invent a folder.
+> - Say what was read and what was not. A claim about code names the file.
+
 ## 2. Where the pattern comes from
 
 Temporal's repository, read on GitHub on 2026-11-28 at the owner's request. No code was taken; the shape was.
@@ -229,6 +248,22 @@ Temporal's repository, read on GitHub on 2026-11-28 at the owner's request. No c
 What it shows is what section 1 fixes: a folder per component named for its subject; the running service apart from the components; one named place for configuration; subject folders inside a component. It uses `common`; this repository does not.
 
 Other products are not sources of this layout or of code (owner, 2026-11-30, [owner direction](../roadmap/engine-identity-owner-direction-20261130.md)). SurrealDB is the competitor: RRFlow must have its capabilities and be faster, with the same deep reasoning. Qdrant is the reference for search capabilities (HNSW, BM25, filtered and hybrid search), which RRFlow authors itself on rrflowLSM, rrflowCLD, rrflowMX and rrflowQL. Neither is a model, and none of their code, dependencies or names enters RRFlow's code or Connectome's; `check_architecture.py` fails an engine product file that names one (`rules.reference_products`). PostgreSQL is what RRFlow deconstructs: its capabilities are the transaction bar the components together must meet, and rrflowDB's [PostgreSQL core profile](../reference/protocol/postgresql.md) (H-08) lets RRFlow work as PostgreSQL, optimized for AI and SQL scripts, properly ACID (owner, 2026-12-02). RRFlow authors that profile itself: no PostgreSQL code or dependency enters, only the protocol and SQL it implements.
+
+The same rule as it stood in [`AGENTS.md`](../../AGENTS.md) (lines 168 to 180 on 2026-12-24), word for word:
+
+> SurrealDB is the competitor: RRFlow must have its capabilities and be faster,
+> with the same deep reasoning. Qdrant is the reference for search capabilities
+> (HNSW, BM25, filtered and hybrid search), which RRFlow authors itself on
+> rrflowLSM, rrflowCLD, rrflowMX and rrflowQL. Neither is a model, and none of
+> their code, dependencies or names enters RRFlow's code or Connectome's (owner,
+> 2026-11-30; `check_architecture.py` fails an engine product file that names
+> one; Connectome's inherited client is re-authored view by view, with no
+> regression, on capabilities the engine authors first). PostgreSQL is what
+> RRFlow deconstructs: its capabilities are the transaction bar, and rrflowDB's
+> PostgreSQL core profile (Gate H, H-08) lets RRFlow work as PostgreSQL,
+> optimized for AI and for SQL scripts, properly ACID (owner, 2026-11-30 and
+> 2026-12-02). RRFlow authors that profile itself: no PostgreSQL code or
+> dependency enters, only the protocol and SQL it implements.
 
 **How an upstream library may be adapted** (from [`AGENTS.md`](../../AGENTS.md), word for word):
 

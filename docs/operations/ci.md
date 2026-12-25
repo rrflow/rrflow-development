@@ -1068,6 +1068,73 @@ The owner, 2026-12-11, on the pull requests that only moved the `connectome/` po
 
 Not changed here: Connectome's own pin of the engine (`package.json`, `src-tauri/Cargo.toml`, two lock files and three recorded fixtures). That pin has a use while the engine's contract changes daily, and moving it is still done by hand.
 
+## The landing rule as it stood in `AGENTS.md`
+
+From [`AGENTS.md`](../../AGENTS.md) (the pre-release block; lines 5 to 35 on 2026-12-24), word for word; only the targets of links are repointed:
+
+> **Owner direction, 2026-11-16. It overrides anything below that disagrees,
+> and it replaces the 2026-11-14 "one branch, commit to `main`" block, which
+> the owner rejected on 2026-11-16 as not their rule and not best practice for
+> building a prototype.**
+>
+> - **Pre-release means no compatibility, no legacy, no migration, no fallback
+>   and no second implementation.** Replace the old path completely; carry the
+>   reusable behavior and tests into the one canonical boundary.
+> - **Every bounded package is one short-lived branch off `main`, one pull
+>   request, merged when `pipeline / ci-gate` is green.** Its checks run once:
+>   the merge queue and its second run were removed by the owner on 2026-12-09.
+>   A direct push to `main` is not a landing path. The branch is
+>   deleted when the pull request merges.
+> - **A failure is loud.** A failed candidate or a red `main` opens
+>   a `merge-blocked` or `Main is red` issue that mentions the author and
+>   assigns the owner (GitHub `EonsofStupid`). An open alarm is repaired
+>   before new work.
+> - **Never force push, and never rewrite history.** Never stash, archive or
+>   park work outside a branch with an open pull request.
+> - **The one push target is `rrflow/rrflow-development`** (remote
+>   `development`). `origin` is the official `rrflow/rrflow`; do not push it
+>   (see Gate J below). State the destination URL before every push.
+> - **The development build is Connectome over this checkout's engine:**
+>   `python scripts/dev/connectome_dev.py` (see
+>   `docs/reference/client/connectome.md#development-loop`). Connectome work
+>   happens in the `connectome/` submodule through its own repository's pull
+>   requests. The engine's pointer to Connectome never gets a pull request or a
+>   journal of its own (owner, 2026-12-11): it moves only inside an engine pull
+>   request that needs newer Connectome content.
+> - If something is not actually done and verified, say so. Do not move on and
+>   do not describe it as done.
+
+From [`AGENTS.md`](../../AGENTS.md) (the push target; lines 99 to 108 on 2026-12-24), word for word; only the targets of links are repointed:
+
+> The public `rrflow/rrflow-development` repository is the only push target for
+> incremental pre-release source, evidence, and candidate history. The private
+> `rrflow/rrflow` repository is the official promotion target, not a development
+> remote. During pre-release, a change reaches `main` only as a pull request
+> merged on a green development gate. Before every push,
+> resolve the destination URL and record its remote, ref, and exact revision. Do
+> not push a source ref, tag, binary, artifact, or release to the official
+> repository until every Gate J prerequisite passes and the repository owner
+> explicitly authorizes that exact promotion. Never use a force push or history
+> rewrite as the promotion mechanism.
+
+From [`AGENTS.md`](../../AGENTS.md) (what a machine checks on a pull request; lines 211 to 225 on 2026-12-24), word for word; only the targets of links are repointed:
+
+> Pull requests are checked by machine, not by this paragraph. The candidate
+> lane job fails a pull request that changes no files, that targets a branch
+> other than `main`, or whose merge base with `main` is older than three days;
+> a pull request over 400 hand-written lines is warned, not failed. How many
+> pull requests are open is not limited (owner, 2026-12-08). Two agents that
+> could touch the same files have the wrong task split, and a shared interface
+> lands first. A session ends only
+> when `python3 scripts/ci/check_session_end.py` passes: the worktree is clean,
+> nothing is stashed or held in an archive ref, every local branch is pushed and
+> has an open pull request, and no branch already merged into `main` is left
+> behind. Agents open pull requests and enable auto-merge (`gh pr merge <n>
+> --auto --merge`); the pull request merges when its gate is green, and the
+> owner decides everything the gate cannot. The evidence behind
+> these checks is in
+> [CI and runner operations](../../docs/operations/ci.md#pull-request-limits).
+
 ## Merge alarms
 
 `.github/workflows/merge-alarm.yml` runs `scripts/ci/merge_alarm.py` when `ci`

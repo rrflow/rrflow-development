@@ -5,7 +5,7 @@
 - **Length:** 150 lines, within the 150 to 175 the owner set. Today's file is 282.
 - **Links:** written here so that they open from this folder (`../../`); in the real file that prefix is dropped and nothing else changes.
 - **What the documentation check reads in `AGENTS.md`:** all seven fragments are present, including the journal folder, which stays until step 2 changes the check.
-- **Not yet confirmed:** that every rule this draft only links to stands in its owner word for word. That comparison is the next piece of work, before any replacement.
+- **Confirmed by machine on 2026-12-24:** of the 256 non-blank lines of today's `AGENTS.md`, every one but two runs also stands, word for word, in the record that owns it or in a note. The two: lines 72 to 74, a pointer that stays as a link here; and lines 180 to 187, which stand in the framework joined into one line.
 
 Everything below the line is the file.
 

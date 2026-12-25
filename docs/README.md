@@ -9,6 +9,21 @@ records can be imported into and resolved from rrflowKV. The repository root
 [README](../README.md) is the product entry point. It links to one owning
 record per subject instead of duplicating long-lived knowledge in one file.
 
+## Which record owns what
+
+From [`AGENTS.md`](../AGENTS.md) (lines 76 to 85 on 2026-12-24), word for word; the paths are as seen from the repository root:
+
+> `README.md` is the bootstrap product entry point and knowledge map. It owns
+> product identity and current status, and it links to the single owning memory
+> record for each detailed subject. The RRFlow 1.0 release checklist is owned by
+> `docs/roadmap/rrflow-1.0.md`. Other Markdown files are supporting design notes,
+> contracts, evidence, or history and cannot override either owning record.
+>
+> `AGENTS.md` is the provider-neutral instruction entry point for repository
+> work. Provider-specific instruction files may import or point to this file, but
+> must not copy its rules or create another product, planning, recall, or
+> lifecycle authority. The planning chain is:
+
 ## The planning chain
 
 From [`AGENTS.md`](../AGENTS.md), word for word; the paths are as seen from the repository root:

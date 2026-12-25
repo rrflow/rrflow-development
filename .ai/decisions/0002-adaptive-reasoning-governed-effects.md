@@ -19,6 +19,22 @@ routines as the shape of all reasoning, and repeated executable API and SDK
 facts in manually maintained documentation. That approach can make the system
 deterministic at the cost of making it unable to adapt.
 
+## The rule as it stood in `AGENTS.md`
+
+Lines 148 to 158 on 2026-12-24, word for word:
+
+> RRFlow uses adaptive reasoning with governed durable effects. Exploratory
+> reading, search, context selection, hypothesis formation, and private model
+> reasoning do not require a closed workflow or a complete committed project
+> snapshot. A closed contract begins when work persists canonical state, mutates
+> project-owned state, invokes an external effect, resumes or replays durable
+> work, or claims reproducible evidence. At that boundary, `RrdEngine` binds the
+> relevant source/read identity, authorization, budgets, validation, and receipt.
+> Do not build a schema of thought. Use progressively typed, versioned semantic
+> capabilities and keep unfamiliar ideas representable without allowing unknown
+> effects. Follow
+> `.ai/decisions/0002-adaptive-reasoning-governed-effects.md`.
+
 ## Decision
 
 RRFlow adopts **adaptive reasoning with governed durable effects**.

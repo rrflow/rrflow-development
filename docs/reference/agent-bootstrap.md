@@ -56,6 +56,17 @@ RRFlow adapter carries that logic behind a public operation. Gate I's I-04
 implements host bindings and I-06 their scaffolding; until then RRFlow installs
 no hook.
 
+From [`AGENTS.md`](../../AGENTS.md) (hooks; lines 275 to 282 on 2026-12-24), word for word; only the targets of links are repointed:
+
+> Editor- and provider-owned hooks are permitted as alias stubs onto one RRFlow
+> owner: each invokes a public RRFlow command or operation, or imports an owning
+> record, and holds no rules, state, or authority of its own. The
+> [host hook contract](../../docs/reference/agent-bootstrap.md#host-hooks) and ADR-0004
+> own the details. Durable recall, routine state, external effects, and mutation
+> authorization are explicit capabilities composed through `rrd-engine`; hooks
+> and clients must not create a parallel lifecycle authority. Exploratory
+> reasoning remains adaptive under ADR-0002.
+
 ## Installed specialization
 
 Installation must eventually persist one immutable, versioned specialization
@@ -191,6 +202,22 @@ this repository and ship in the self-contained RRFlow distribution. Go is an
 eligible outward SDK or explicitly installed generator, harness, or project
 capability under the adapter rules above. It is never an alternate Clyffy
 kernel, state store, router authority, or orchestration runtime.
+
+From [`AGENTS.md`](../../AGENTS.md) (the independent engine; lines 134 to 146 on 2026-12-24), word for word; only the targets of links are repointed:
+
+> RRFlow is an independently installable and operable reasoning and recall
+> engine. A project's code or schema generator, build/test/evaluation harness,
+> CI system, database, mesh, model provider, or development tool may be
+> discovered during attunement and integrated through a typed, configurable
+> adapter, but it is never an undeclared prerequisite or a second RRFlow
+> authority. Discovery does not authorize activation. Installation must expose
+> fresh-project and existing-project modes; preview the exact versioned
+> scaffolding, records, adapter bindings, commands, permissions, budgets, and
+> digests; require explicit configuration and authorization before invoking an
+> external capability; and make RRFlow-owned integration removable without
+> damaging project-owned state. Generator output must re-enter the authorized
+> project-inventory and mutation flow, and harness results are evidence rather
+> than lifecycle state.
 
 ## Installation and attunement
 
