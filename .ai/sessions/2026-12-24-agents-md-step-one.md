@@ -25,6 +25,8 @@ A mistake of this session, repaired in the same pull request as the code view: t
 
 The owner then reported that neither key opened a window. Cause: the plugin had never loaded. It was copied into the extensions folder on 2026-12-23, which registers it for the default profile, and the project's window uses the profile "Dev". Repaired with `scripts/dev/install_editor_plugin.py`, which packs the plugin and installs it into a named profile; the editor's log then showed it activated in six windows with no error. Written up in `.ai/lessons.md`.
 
+Then, at the owner's word: `/clyffy show agents` and `/clyffy show agents all` (`.claude/commands/clyffy.md`, `scripts/dev/clyffy.py`, `.ai/vscode/extension.js`), with batches above 20 pages.
+
 Last: the rules the draft only links to were compared with their owning records. Twelve more paragraphs of `AGENTS.md` were copied word for word into their owners (`docs/operations/ci.md`, `docs/reference/agent-bootstrap.md`, `docs/roadmap/rrflow-1.0-execution-map.md`, `docs/roadmap/rrflow-1.0.md`, `docs/reference/client/connectome.md`, `docs/README.md`, `.ai/decisions/0002-adaptive-reasoning-governed-effects.md`, the framework).
 
 ## Proven

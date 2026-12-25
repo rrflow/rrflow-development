@@ -78,9 +78,9 @@ function standIn(base, pick) {
         return pick(items);
       },
       showInputBox: async () => 'typed by hand',
-      showInformationMessage: (message) => {
+      showInformationMessage: (message, ...buttons) => {
         shown.push(message);
-        return Promise.resolve(undefined);
+        return Promise.resolve(state.press ? state.press(message, buttons) : undefined);
       },
       showWarningMessage: (message) => shown.push(`warning: ${message}`),
       createStatusBarItem: () => {
@@ -471,5 +471,54 @@ test('the code of a declared part opens in a window of its own, and a file is re
   await panel.send({ type: 'file', id: 'c', file: '../../.ai/README.md' });
   await panel.send({ type: 'file', id: 'd', file: 'target/built.rs' });
   assert.equal(panel.posted.length, before, 'a file that was not listed is never read');
+  fs.rmSync(base, { recursive: true, force: true });
+});
+
+test('show agents opens the one edited last; all of them are opened in the batches the owner picks', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'rrflow-ai-'));
+  fs.mkdirSync(path.join(base, '.ai', 'agents'), { recursive: true });
+  fs.writeFileSync(path.join(base, '.ai', 'README.md'), '# .ai\n');
+  fs.writeFileSync(path.join(base, 'AGENTS.md'), '# Root\n\n- One.\n');
+  fs.writeFileSync(path.join(base, '.ai', 'agents', 'warden.md'), '# Warden\n\n- Two.\n');
+  for (let part = 0; part < 21; part += 1) {
+    fs.mkdirSync(path.join(base, 'parts', `p${part}`, 'target'), { recursive: true });
+    fs.writeFileSync(path.join(base, 'parts', `p${part}`, 'AGENTS.md'), `# Part ${part}\n\n- Rule.\n`);
+    fs.writeFileSync(path.join(base, 'parts', `p${part}`, 'target', 'AGENTS.md'), '# built\n');
+  }
+  const old = new Date('2026-01-01T00:00:00Z');
+  const walk = (directory) => {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const full = path.join(directory, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else fs.utimesSync(full, old, old);
+    }
+  };
+  walk(base);
+  const latest = path.join(base, 'parts', 'p7', 'AGENTS.md');
+  fs.utimesSync(latest, new Date('2026-12-24T00:00:00Z'), new Date('2026-12-24T00:00:00Z'));
+
+  const { vscode, panels, state, shown } = standIn(base, (items) => items.find((item) => item.size === 5));
+  load(vscode).activate({ subscriptions: [] });
+
+  assert.equal(await state.uri.handleUri({ path: '/agents', query: '' }), 1);
+  assert.equal(panels.length, 1);
+  assert.match(panels[0].webview.html, /Part 7/, 'the one edited last');
+
+  // 23 pages: over the limit, so the owner is asked; the stand-in picks 5 and presses "next" once.
+  let pressed = 0;
+  state.press = (message, buttons) => (pressed++ === 0 ? buttons[0] : buttons[1]);
+  assert.equal(await state.uri.handleUri({ path: '/agents', query: 'which=all' }), 10);
+  const asked = state.picks.at(-1);
+  assert.deepEqual(asked.map((item) => item.label), ['10 at a time', '5 at a time', '20 at a time', 'All 23 at once']);
+  assert.equal(asked.at(-1).description, 'memory may be affected');
+  assert.ok(shown.includes('RRFlow: 5 of 23 pages are open; 18 left.'));
+  assert.ok(shown.includes('RRFlow: 10 of 23 pages are open; 13 left.'));
+  assert.equal(panels.length, 10, 'p7 was open already; nine more windows');
+
+  // A link that names the size asks nothing.
+  const questions = state.picks.length;
+  assert.equal(await state.uri.handleUri({ path: '/agents', query: 'which=all&batch=all' }), 23);
+  assert.equal(state.picks.length, questions);
+  assert.equal(panels.length, 23, 'every page once; what the build made is not one');
   fs.rmSync(base, { recursive: true, force: true });
 });
