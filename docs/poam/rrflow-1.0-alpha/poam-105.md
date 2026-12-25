@@ -158,3 +158,32 @@ Found, each open under this item:
 27. Over HTTP, with the Python client's own time limit, a `COUNT(*)` of the symbols timed out at 5 s in every one of eight tries while the engine was reading, and the count of chunks in four of eight. Through the app the same counts were answered. It is the reading of every version named in item 5.
 
 Not run: the release build, a run to the end of the repository, edits during the run, and the app built by `python scripts/dev/connectome_dev.py` without `--check`, which is not a preview build and uses a person's own `RRFlow/Connectome`.
+
+## Home shows the reading, 2026-12-25
+
+The same engine (`88beae4d4`, debug) under Connectome with its pull request 196 (commit `c9339446`), which adds a panel "Reading this project" to a project's Home, built as a preview app and run by the same driver on a third fresh clone for seven minutes. The driver now records what that panel says at every look.
+
+| Seconds after start | What Home said |
+|---|---|
+| 134 | installed and opened |
+| 154 | "Connecting to the project." "No file has been read yet." |
+| 174 | "Listing the project's files." |
+| 194 | "The last reading pass finished." "No file has been read yet." |
+| 214 to 234 | "Connecting to the project.", then "Listing the project's files." |
+| 254 | "Reading the files." 22 files read, 999 symbols found, 135 chunks to search |
+| 381 | 320 files read, 12,680 symbols found, 2,703 chunks to search |
+| 578 | 595 files read, 25,841 symbols found, 5,725 chunks to search |
+
+The numbers rose at 15 of the 16 looks from 254 s on.
+
+- **Item 25, what a person sees: repaired in Connectome 196.** Home names the step while the engine lists the files. The refusal a query gets in that time is unchanged, and the panel does not ask until the schema registry lists the file table.
+- **Item 26: repaired in Connectome 196** for the reading. The card "Records & relations" still says "1 records in view": it reads the diagnostic snapshot, which Connectome caches for the whole session. Open.
+- **Bearing on item 27.** The panel's numbers come from one grouped read of the per-file records (`PROJECT status, COUNT(*) AS files, SUM(symbols) AS symbols, SUM(chunks) AS chunks GROUP BY status`). Over HTTP, on the second clone with 553 files read, it answered in 0.3 to 0.4 s in three of four tries; the first try, seconds after the engine began serving, timed out at 5 s. A count of the symbol records themselves was not tried again.
+
+Seen in this run and not seen before:
+
+28. A fresh installation is read in two passes. The first only connects and lists the files and ends as succeeded; the second, started about 20 seconds later, connects and lists again and then reads. Between them the newest pass is "succeeded" with no file read. Why the first pass does not read was not looked into.
+
+The development launcher gained `--preview` the same day: `python scripts/dev/connectome_dev.py --preview` opened a window titled "Connectome Preview" over the staged engine, and the newest file in the person's own `RRFlow/Connectome` was the same before and after (2026-11-22). It was run with `--connectome-target-dir connectome/src-tauri/target`; the default target directory, last built on 2026-11-22, was not built.
+
+The engine's pointer to Connectome is not moved by this record. Still not run: the release build, a run to the end of the repository, and edits during a run.

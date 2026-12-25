@@ -63,6 +63,19 @@ class LaunchEnvironmentTests(unittest.TestCase):
             self.assertEqual(dev.engine_on_path(environment), engine.resolve())
             self.assertNotEqual(ui_target / "debug", engine.parent.parent / "debug")
 
+    def test_preview_keeps_its_data_apart_and_says_so(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            engine = fake_engine(Path(temporary) / "engine-target" / "dev-loop")
+            ui_target = Path(temporary) / "connectome-target"
+            with patch.dict(os.environ):
+                os.environ.pop(dev.PREVIEW_VARIABLE, None)
+                own = dev.connectome_environment(engine, ui_target)
+                preview = dev.connectome_environment(engine, ui_target, preview=True)
+            self.assertNotIn(dev.PREVIEW_VARIABLE, own)
+            self.assertEqual(dev.data_folder(own), "RRFlow/Connectome")
+            self.assertEqual(preview[dev.PREVIEW_VARIABLE], "true")
+            self.assertEqual(dev.data_folder(preview), "RRFlow/ConnectomePreview")
+
     def test_shared_build_target_is_rejected_before_launch(self):
         with tempfile.TemporaryDirectory() as temporary:
             engine = fake_engine(Path(temporary) / "target" / "dev-loop")

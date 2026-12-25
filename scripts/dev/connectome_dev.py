@@ -2,7 +2,13 @@
 """Start the development loop: this checkout's engine, built in debug, under Connectome.
 
     python scripts/dev/connectome_dev.py            # build the engine, then open Connectome
+    python scripts/dev/connectome_dev.py --preview  # the same, on data kept apart from your own
     python scripts/dev/connectome_dev.py --check    # build and report what would run; open nothing
+
+Connectome keeps its projects and settings in a per-user folder, `RRFlow/Connectome`.
+With `--preview` the app is built as "Connectome Preview" and keeps them in
+`RRFlow/ConnectomePreview`, so a development session neither reads nor changes
+the projects of the Connectome a person uses every day.
 
 The Connectome desktop app owns the lifecycle from there: it installs, serves and
 stops one engine process per project from its Project engines panel, through the
@@ -95,13 +101,24 @@ def path_with_engine_first(engine: Path, current: str) -> str:
     return os.pathsep.join([directory, *rest])
 
 
-def connectome_environment(engine: Path, target: Path) -> dict[str, str]:
+PREVIEW_VARIABLE = "VITE_CONNECTOME_PREVIEW"
+
+
+def connectome_environment(engine: Path, target: Path, preview: bool = False) -> dict[str, str]:
     """Keep the UI executable away from Cargo's engine binary/sidecar name."""
     target = target.resolve()
     require(target != engine.parent.parent.resolve(),
             "Connectome's Cargo target must differ from the engine target")
-    return dict(os.environ, PATH=path_with_engine_first(engine, os.environ.get("PATH", "")),
-                CARGO_TARGET_DIR=str(target), RRFLOW_DEV_ENGINE=str(engine.resolve()))
+    environment = dict(os.environ, PATH=path_with_engine_first(engine, os.environ.get("PATH", "")),
+                       CARGO_TARGET_DIR=str(target), RRFLOW_DEV_ENGINE=str(engine.resolve()))
+    if preview:
+        environment[PREVIEW_VARIABLE] = "true"
+    return environment
+
+
+def data_folder(environment: dict[str, str]) -> str:
+    """The per-user folder the app built with this environment keeps its data in."""
+    return "RRFlow/ConnectomePreview" if environment.get(PREVIEW_VARIABLE) == "true" else "RRFlow/Connectome"
 
 
 def engine_on_path(environment: dict[str, str]) -> Path | None:
@@ -135,12 +152,15 @@ def report(engine: Path, environment: dict[str, str]) -> dict[str, str]:
         "connectome_revision": revision(CONNECTOME),
         "profile": "debug",
         "connectome_target_directory": environment["CARGO_TARGET_DIR"],
+        "connectome_data_folder": data_folder(environment),
     }
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="build and report; do not open Connectome")
+    parser.add_argument("--preview", action="store_true",
+                        help="open Connectome Preview, which keeps its data apart from your own Connectome")
     parser.add_argument("--jobs", type=int, help="cargo build jobs")
     parser.add_argument("--connectome-target-dir", type=Path,
                         help="separate UI Cargo target (default: engine target/connectome)")
@@ -149,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
         connectome_ready()
         engine = build_engine(jobs=args.jobs)
         ui_target = args.connectome_target_dir or engine.parent.parent / "connectome"
-        environment = connectome_environment(engine, ui_target)
+        environment = connectome_environment(engine, ui_target, args.preview)
         print(json.dumps(report(engine, environment), indent=2), flush=True)
         if args.check:
             return 0
