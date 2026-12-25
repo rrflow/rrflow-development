@@ -144,7 +144,14 @@ async function run(options) {
 			await wait(20000);
 			const parsed = await count("source-parse");
 			report.counts.push(parsed);
-			step("files read", { parsed });
+			// What a person sees on the project's first screen at this moment.
+			const shown = await page
+				.getByRole("region", { name: "Reading this project" })
+				.innerText({ timeout: 5000 })
+				.then((text) => text.replace(/\s+/g, " ").trim())
+				.catch((error) => `not shown: ${String(error.message).slice(0, 200)}`);
+			if (report.counts.length === 1) await page.screenshot({ path: join(output, "home-early.png") });
+			step("files read", { parsed, shown });
 			if (settled(report.counts)) break;
 		}
 		report.finished_reading = settled(report.counts);
