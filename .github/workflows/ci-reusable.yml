@@ -998,6 +998,8 @@ jobs:
         run: python3 scripts/ci/check_documentation.py
       - name: Test the editor plugin that presents the records under .ai
         run: node --test .ai/vscode/model.test.js .ai/vscode/present.test.js .ai/vscode/instructions.test.js .ai/vscode/code.test.js .ai/vscode/extension.test.js
+      - name: Test the script that runs the development version on a real project
+        run: node --test scripts/dev/real_project/app_run.test.mjs
       - name: Check generated navigation, inventory and capacity projections
         run: |
           set -euo pipefail

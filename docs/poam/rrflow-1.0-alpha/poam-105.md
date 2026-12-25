@@ -135,3 +135,26 @@ Found, each open under this item:
     8388608 bytes"). The indexes there were made while the tables were empty
     and kept at each commit since, so a build at this size had not run.
     **Open.**
+
+## Development version run on a clone, 2026-12-24
+
+Engine `88beae4d4` built in debug by `python scripts/dev/connectome_dev.py --check`, Connectome `941421fe` built as a preview app in debug, a fresh clone of this repository (4,014 tracked files), driven by [`scripts/dev/real_project/app_run.mjs`](../../../scripts/dev/real_project/app_run.mjs). Run twice, each on its own clone, on Windows.
+
+| What | First run | Second run |
+|---|---|---|
+| The installation plan is shown after adding the project | 56 s | 54 s |
+| Installed, served and opened ("RRD CONNECTED") | 114 s | 113 s |
+| First answer to a count of files read | 254 s | 238 s |
+| Files read when the run ended | not read by the script | 519 after 507 s |
+| Symbols and chunks at that moment | | 22,214 and 5,097 |
+| `text MATCH "attunement follow"` over the chunks | 5 rows | 5 rows, among them `rrd/engine/src/engine/attunement/follow.rs` |
+
+Neither run waited for the whole repository: the second read about 125 files a minute and was stopped by its own limit of six minutes. After the first run the same engine served the same project from the command line and went on reading where it had stopped (615 files, then at least 1,070 six minutes later), and the text search answered in 0.06 s.
+
+Found, each open under this item:
+
+25. For about two minutes after a project is opened, a query on its source files is refused: "record type source-parse is not registered at this cursor". The engine is listing the project's files then, and nothing says so in the answer.
+26. While the engine had read 600 and more files, Connectome's Home showed "1 records in view", "0 relations" and "0 collections". Whether another view shows the reading was not looked at in these runs.
+27. Over HTTP, with the Python client's own time limit, a `COUNT(*)` of the symbols timed out at 5 s in every one of eight tries while the engine was reading, and the count of chunks in four of eight. Through the app the same counts were answered. It is the reading of every version named in item 5.
+
+Not run: the release build, a run to the end of the repository, edits during the run, and the app built by `python scripts/dev/connectome_dev.py` without `--check`, which is not a preview build and uses a person's own `RRFlow/Connectome`.

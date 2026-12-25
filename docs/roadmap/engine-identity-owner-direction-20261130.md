@@ -1360,6 +1360,14 @@ This is [the draft](../../.ai/plans/agents-md-draft.md), 152 lines; [`AGENTS.md`
 
 Two readings here are mine and not the owner's. "The engram for that domain" is read as the index record of that domain's records in this repository, which is also the record's coordinate once the engine holds the repository; if the owner means the running engine's own store, the link becomes a coordinate and the draft changes. The nine limits are kept as a list of rules, not as a summary and a link, because each holds in every domain.
 
+### The same day: toward a development version that runs
+
+The owner:
+
+> so lets continue moving towards having this properly working and hopefully soon be capable of running a dev version
+
+Read as: the development version, which is Connectome over this checkout's engine ([development loop](../reference/client/connectome.md#development-loop)), shown working on a real project. It was run that day on a clone of this repository, twice, by a script that is now in the repository; what it did and the three faults it found are in [POAM-105](../poam/rrflow-1.0-alpha/poam-105.md#development-version-run-on-a-clone-2026-12-24). "This" may also mean the editor plugin and the instruction file of the same conversation; that reading is mine.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
