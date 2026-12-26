@@ -13,6 +13,7 @@ The editor lists it as **RRFlow**, with the identifier `rrflow.rrflow` (owner, 2
 | The parts of RRFlow | `.ai/docs/pattern.toml` and `.ai/docs/<boundary>/` | each boundary with its three fixed files marked present or missing, what else it holds, anything not in the pattern marked, and its code folder; every item opens on a click |
 | Helpers (specialist agents) | `.ai/agents/*.md` | open an agent's instructions |
 | Decisions made | `.ai/decisions/README.md` | open a decision record, with its state beside it |
+| Instruction files found | the project's folders, read by `strays.js` | every file an AI reads as instructions (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, Copilot's, Claude's commands and more) and every template, in three groups: possible strays, where instructions are expected, templates. A click opens the file in a window of its own with who reads it, the folder it would govern and its text |
 
 An answer is written into the question page itself, on its "Your answer" line and in its table, with the day and whether it was a choice or typed. Nothing else in the page changes. An item already answered is changed by hand.
 
@@ -82,6 +83,24 @@ From any terminal the same words follow `python scripts/dev/clyffy.py`. In the e
 "Agents" are every `AGENTS.md` of the project and every specialist's file under `.ai/agents/` (six today). With more than 20, you are asked first: 10 at a time, 5 at a time, 20 at a time, or all at once ("memory may be affected"). After each batch a notice says how many are open and offers the next. A page that is already open is not opened twice.
 
 The chat command (`.claude/commands/clyffy.md`) only runs the script, and the script only builds a link; the plugin does the work.
+
+## Finding the instruction files and templates
+
+The view "Instruction files found" answers: what in this project does an AI read as its instructions, and is any of it somewhere it should not be.
+
+- **At once:** 14 obvious folders are read when the editor opens (the top of the project, `.ai`, `.claude`, `.github`, `.cursor` and their rule folders, and `templates`). Nothing is entered.
+- **Over time:** the rest of the project is walked a few folders at a time. Build output, dependencies, the repository's own store and `.ai/chats/` are never read. A finding shows as soon as it is made. When the walk has seen every folder it rests, then looks again, so a file that is gone leaves the list.
+- **Now:** the last line of the view says how far the walk has come; a click on it, or the search icon on the view, walks to the end at once.
+- **A possible stray** is a file an AI reads as instructions that is not in a place the framework expects: the top of the project, `.ai/AGENTS.md`, `.ai/agents/`, `.claude/commands/`, `.github/copilot-instructions.md`.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `rrflow.search.enabled` | on | whether the walk runs in the background |
+| `rrflow.search.foldersPerStep` | 20 | folders read in one step |
+| `rrflow.search.secondsBetweenSteps` | 5 | the wait between steps; applied when the editor starts |
+| `rrflow.search.minutesBetweenWalks` | 30 | the rest after a whole walk |
+
+Not built: recording which folder you decide a file governs; looking outside the project, where a client keeps instructions of its own.
 
 ## Seeing the real code of a part
 

@@ -49,6 +49,10 @@
         {
           "id": "rrflowAi.decisions",
           "name": "Decisions made"
+        },
+        {
+          "id": "rrflowAi.found",
+          "name": "Instruction files found"
         }
       ]
     },
@@ -108,6 +112,15 @@
         "command": "rrflowAi.showAgents",
         "title": "RRFlow: Show the instructions for agents (AGENTS.md)\u2026",
         "icon": "$(person)"
+      },
+      {
+        "command": "rrflowAi.viewFound",
+        "title": "RRFlow: View a found instruction file or template"
+      },
+      {
+        "command": "rrflowAi.lookNow",
+        "title": "RRFlow: Look through the whole project for instruction files now",
+        "icon": "$(search)"
       }
     ],
     "menus": {
@@ -120,6 +133,11 @@
         {
           "command": "rrflowAi.find",
           "when": "view =~ /^rrflowAi\\./",
+          "group": "navigation"
+        },
+        {
+          "command": "rrflowAi.lookNow",
+          "when": "view == rrflowAi.found",
           "group": "navigation"
         }
       ],
@@ -188,6 +206,32 @@
           "type": "boolean",
           "default": true,
           "description": "Show a notice when there is a new question for you."
+        },
+        "rrflow.search.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Look through the project for instruction files and templates in the background, a few folders at a time."
+        },
+        "rrflow.search.foldersPerStep": {
+          "type": "integer",
+          "default": 20,
+          "minimum": 1,
+          "maximum": 500,
+          "description": "How many folders the background search reads in one step."
+        },
+        "rrflow.search.secondsBetweenSteps": {
+          "type": "integer",
+          "default": 5,
+          "minimum": 1,
+          "maximum": 3600,
+          "description": "How long the background search waits between steps. Applied when the editor starts."
+        },
+        "rrflow.search.minutesBetweenWalks": {
+          "type": "integer",
+          "default": 30,
+          "minimum": 1,
+          "maximum": 10080,
+          "description": "How long the background search rests after it has looked through the whole project, before it looks again."
         }
       }
     },

@@ -1446,6 +1446,19 @@ What this settles, in the session's reading:
 
 The PostgreSQL clients that would finish H-08a are not started and are not next.
 
+### The same day: a decision record for CI, what is injected on a prompt, strays, and templates
+
+> so first.  The CI itself and tests yes we need an ADR that will ensure.  Also right now when I type a prompt, what is injected as your instructions.  Can we extend this one extension, so we can have it look in the obvious at first and then crawl over time so it does not hurt the system or bother development but then starts to put together potential strays, and their filenames so when I click I get a popup windows to view it, so we can then determine what scopes.  We need to make sure we are capturing our templates clearly and organized by taxonomy so they are properly paving the way for all future projects and development regardless of the tech stack we adapt lexicon, patterns, and structure based on the full tech stack
+
+| Asked | Done the same day | Left |
+|---|---|---|
+| A decision record so that CI and the tests answer to the end result | [ADR-0012](../../.ai/decisions/0012-ci-proves-the-end-result.md): the rule, and a table of the outcomes with what is built, proven and in CI | the file of outcomes a machine reads, the check that refuses a job naming none, and the real-project lane |
+| What is injected as instructions when a prompt is typed | answered in the session from what the session itself receives; the files of this repository among them are `CLAUDE.md` (three lines that import `AGENTS.md`), `AGENTS.md` (282 lines) and two prompt hooks | nothing in the repository lists what a client injects from outside it |
+| The extension looks in the obvious places first, then crawls over time, and lists possible strays that open in a window | a sixth view of the extension, "Instruction files found" (`.ai/vscode/strays.js`): 14 obvious folders read at once, then the project 20 folders every 5 seconds by default, all four numbers the owner's settings | recording the scope the owner decides for a file |
+| Templates captured, organized by taxonomy, for every future project and tech stack | the same view lists the templates it finds, where they are | the taxonomy, the place templates are kept, and how lexicon, patterns and structure adapt to a tech stack: not designed |
+
+"Potential strays" is read as: files an AI reads as instructions that sit outside the places the framework expects them. On this repository the search finds none: nine files where they are expected and two templates. Whether strays should also mean other files, such as documents nothing links to, was asked of the owner.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.

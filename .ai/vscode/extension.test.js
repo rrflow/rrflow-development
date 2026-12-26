@@ -151,6 +151,7 @@ test('every view builds from the files of this repository', () => {
     'rrflowAi.agents',
     'rrflowAi.boundaries',
     'rrflowAi.decisions',
+    'rrflowAi.found',
     'rrflowAi.questions',
     'rrflowAi.sessions',
   ]);
@@ -526,5 +527,70 @@ test('show agents opens the one edited last; all of them are opened in the batch
   assert.equal(await state.uri.handleUri({ path: '/agents', query: 'which=all&batch=all' }), 23);
   assert.equal(state.picks.length, questions);
   assert.equal(panels.length, 23, 'every page once; what the build made is not one');
+  fs.rmSync(base, { recursive: true, force: true });
+});
+
+test('instruction files are found in the obvious places at once, and each opens in a window of its own', async () => {
+  const { vscode, providers, commands, panels, shown } = standIn(root, () => undefined);
+  load(vscode).activate({ subscriptions: [] });
+  const [strayGroup, expected, templates, status] = providers['rrflowAi.found'].getChildren();
+  assert.equal(strayGroup.label, 'Possible strays');
+  assert.equal(templates.label, 'Templates');
+  const labels = expected.children.map((node) => node.label);
+  for (const file of ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', '.ai/AGENTS.md', '.claude/commands/clyffy.md']) {
+    assert.ok(labels.includes(file), `${file} is listed where instructions are expected`);
+  }
+  assert.match(status.label, /^Still looking: /);
+  const top = expected.children.find((node) => node.label === 'AGENTS.md');
+  assert.equal(top.description, 'read by any AI agent');
+  assert.equal(top.command.command, 'rrflowAi.viewFound');
+  const panel = await commands['rrflowAi.viewFound'](top.command.arguments[0]);
+  assert.equal(panels.at(-1), panel);
+  assert.ok(panel.webview.html.includes('read by any AI agent'));
+  assert.ok(panel.webview.html.includes('would govern the whole project'));
+  assert.ok(panel.webview.html.includes('RRFlow engineering instructions'));
+  assert.ok(panel.webview.html.includes('Read and edit in parts'));
+  // Asking for the same file again brings its window forward; it does not open a second.
+  await commands['rrflowAi.viewFound'](top.command.arguments[0]);
+  assert.equal(panels.filter((candidate) => candidate.type === 'rrflowAi.found').length, 1);
+  assert.equal(panel.revealed, 1);
+  // A file that is not instructions is not shown here.
+  await commands['rrflowAi.viewFound'](path.join(root, 'Cargo.toml'));
+  assert.ok(shown.at(-1).startsWith('warning: RRFlow: only an instruction file or a template'));
+});
+
+test('looking through everything now walks the project to its end and lists what it found', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'rrflow-found-'));
+  const write = (relative, text) => {
+    fs.mkdirSync(path.dirname(path.join(base, relative)), { recursive: true });
+    fs.writeFileSync(path.join(base, relative), text);
+  };
+  write('.ai/README.md', '# .ai\n');
+  write('AGENTS.md', '# Top\n');
+  write('services/billing/old/CLAUDE.md', 'Always deploy on Friday.\n');
+  write('services/billing/node_modules/pkg/AGENTS.md', 'not ours\n');
+  write('docs/templates/journal.md', '# Journal\n');
+  const remembered = {};
+  const { vscode, providers, commands } = standIn(base, () => undefined);
+  load(vscode).activate({
+    subscriptions: [],
+    workspaceState: { get: (key) => remembered[key], update: (key, value) => (remembered[key] = value) },
+  });
+  const before = providers['rrflowAi.found'].getChildren();
+  assert.deepEqual(before[0].children, [], 'the deep stray is not in an obvious place');
+  await commands['rrflowAi.lookNow']();
+  const [strayGroup, expected, templates, status] = providers['rrflowAi.found'].getChildren();
+  assert.deepEqual(strayGroup.children.map((node) => [node.label, node.description]), [
+    ['services/billing/old/CLAUDE.md', 'read by Claude'],
+  ]);
+  assert.match(strayGroup.children[0].tooltip, /would govern services\/billing\/old\/$/);
+  assert.deepEqual(expected.children.map((node) => node.label), ['AGENTS.md']);
+  assert.deepEqual(templates.children.map((node) => node.label), ['docs/templates/journal.md']);
+  assert.match(status.label, /^Looked through all \d+ folders at /);
+  assert.deepEqual(Object.keys(remembered['rrflowAi.found']).sort(), [
+    'AGENTS.md',
+    'docs/templates/journal.md',
+    'services/billing/old/CLAUDE.md',
+  ]);
   fs.rmSync(base, { recursive: true, force: true });
 });
