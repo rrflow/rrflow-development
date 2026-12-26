@@ -1459,6 +1459,16 @@ The PostgreSQL clients that would finish H-08a are not started and are not next.
 
 "Potential strays" is read as: files an AI reads as instructions that sit outside the places the framework expects them. On this repository the search finds none: nine files where they are expected and two templates. Whether strays should also mean other files, such as documents nothing links to, was asked of the owner.
 
+### The same day: the real-project run is optional, and the plans for memories, tables and vectors in pure Rust
+
+> it should be optional and only ran when truly necessary. I need to have the plans to have pure rust where i can have memories saved, columns and rows for my db to then work with vectorDB if research is lost or not clearly found it needs to be deep researched and planned out with strict practices
+
+| Said | Read as | Done |
+|---|---|---|
+| "it should be optional and only ran when truly necessary" | the answer to the session's question about ADR-0012's real-project lane: never part of the gate, never scheduled, started by a person | written into [ADR-0012](../../.ai/decisions/0012-ci-proves-the-end-result.md) |
+| "the plans to have pure rust where i can have memories saved, columns and rows for my db to then work with vectorDB" | one plan for three things in one pure-Rust engine: memories that are saved, tables with columns and rows, and rows that work with the vector store | begun the same day: first what the repository already holds |
+| "if research is lost or not clearly found it needs to be deep researched and planned out with strict practices" | look for the research in the repository first; where it is missing, dated or partial, research it again from primary sources, and say which it was | the same |
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
