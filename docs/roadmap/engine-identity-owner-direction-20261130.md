@@ -1407,6 +1407,23 @@ Read as two directions, both the session's reading until the owner confirms:
 1. The storage limits become operator settings a person changes in Connectome, with defaults that suit a large project. This agrees with the direction of 2026-12-20 that product choices are operator settings in the UI.
 2. "An internal system for cycling where we have a layer that symlinks into shards for reasoning" is new. Read as: the data is kept in shards; a thin layer of links names the shards a piece of reasoning needs; shards are brought into memory and let go in turn, so memory holds what is being reasoned over and not the whole project. Asked of the owner the same day; nothing is built on this reading.
 
+## 2026-12-26: SQLite functionality, natively in Rust, in rrflowDB
+
+> you understand we are building sqlite functionality natively in rust for our rrflowdb
+
+Said the day after the first PostgreSQL package (H-08a) was begun. The records already hold two readings of the owner's earlier "postgres compatible sqlite like" (2026-12-21), and this sentence fits either or both:
+
+| Reading | Where it is recorded | State |
+|---|---|---|
+| rrflowDB is used the way SQLite is: opened inside a program, from a local file-backed store, with no server | [ADR-0007](../../.ai/decisions/0007-rrflowdb-postgresql-compatibility.md), point 4 | the engine's stores are Rust and local; a program reaches them through the served engine today, not by opening them in its own process |
+| rrflowDB accepts what SQLite accepts: its SQL, its typing by affinity, its transaction behaviour, and perhaps its programming interface or its file | [Gate H, H-12](rrflow-1.0/gate-h.md#h-12-sqlite-compatibility-target) | open; no profile is written, no reference is pinned, no case exists |
+
+"Natively in Rust" is read as: no SQLite library and no other product's code is linked, which the records already require.
+
+The session did not pick one reading. Asked of the owner the same day: which of the two is meant, or both, and whether it comes before the PostgreSQL clients that would finish H-08a.
+
+One correction to the session's reading of 2026-12-25. "An internal system for cycling" was read there without the owner's direction of 2026-12-21, which the table of that day gives as "Cycling from long term like a brain: old knowledge refreshed as it comes into focus" and records as absent. The two are read together now: cycling is knowledge moving between long-term storage and what is in focus, by use. The "layer that symlinks into shards" is still not understood well enough to build on.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
