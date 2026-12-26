@@ -9,6 +9,7 @@ const model = require('./model.js');
 const present = require('./present.js');
 const instructions = require('./instructions.js');
 const code = require('./code.js');
+const strays = require('./strays.js');
 
 const COLOURS = {
   CONFLICT: 'charts.red',
@@ -259,6 +260,129 @@ function agents(base) {
     node.command = { command: 'rrflowAi.openPreview', title: 'Open', arguments: [file] };
     return node;
   });
+}
+
+/** A folder's entries for the search, or nothing when it cannot be read. */
+function listing(base) {
+  return (folder) => {
+    try {
+      return fs
+        .readdirSync(path.join(base, folder), { withFileTypes: true })
+        .map((entry) => ({ name: entry.name, directory: entry.isDirectory() }));
+    } catch (error) {
+      return undefined;
+    }
+  };
+}
+
+/**
+ * The search for instruction files and templates: the obvious places at once,
+ * then the whole project a few folders at a time, on the owner's settings.
+ * What a finished walk found is remembered for the next time the editor opens.
+ */
+function search(base, memory, changed) {
+  const read = listing(base);
+  const setting = (key, fallback) => vscode.workspace.getConfiguration('rrflow').get(key, fallback);
+  let state = strays.begin({ ...((memory && memory.get('rrflowAi.found')) || {}), ...strays.firstLook(read) });
+  const advance = (folders) => {
+    const before = state;
+    state = strays.again(state, Date.now(), setting('search.minutesBetweenWalks', 30));
+    state = strays.step(state, read, folders, Date.now());
+    if (state === before) return;
+    if (!state.pass && memory) memory.update('rrflowAi.found', state.found);
+    changed();
+  };
+  const timer = setInterval(
+    () => {
+      if (setting('search.enabled', true)) advance(setting('search.foldersPerStep', 20));
+    },
+    Math.max(1, setting('search.secondsBetweenSteps', 5)) * 1000,
+  );
+  // The search never keeps the editor's host alive on its own.
+  if (timer.unref) timer.unref();
+  return {
+    state: () => state,
+    /** Walks to the end now, when the owner asks for it. */
+    finish: () => {
+      state = strays.again(state, Date.now(), 0);
+      while (state.pass) advance(500);
+    },
+    dispose: () => clearInterval(timer),
+  };
+}
+
+function found(base, searching) {
+  const state = searching.state();
+  const sorted = strays.groups(state.found);
+  const nodes = (rows) =>
+    rows
+      .filter((row) => fs.existsSync(path.join(base, row.relative)))
+      .map((row) => {
+        const file = path.join(base, row.relative);
+        const node = fileNode(file, row.relative, row.kind === 'template' ? 'template' : `read by ${row.reader}`);
+        node.tooltip = `${row.relative}\nwould govern ${row.scope}`;
+        node.command = { command: 'rrflowAi.viewFound', title: 'View', arguments: [file] };
+        return node;
+      });
+  const [stray, expected, templates] = [nodes(sorted.strays), nodes(sorted.expected), nodes(sorted.templates)];
+  const status = new vscode.TreeItem(
+    strays.progress(state, (at) => new Date(at).toLocaleTimeString()),
+    vscode.TreeItemCollapsibleState.None,
+  );
+  status.iconPath = icon(state.pass ? 'sync' : 'check');
+  status.command = { command: 'rrflowAi.lookNow', title: 'Look through everything now' };
+  status.tooltip = 'Click to look through the whole project now.';
+  return [
+    group('Possible strays', stray, `${stray.length}`, true),
+    group('Where instructions are expected', expected, `${expected.length}`, false),
+    group('Templates', templates, `${templates.length}`, false),
+    status,
+  ];
+}
+
+const viewers = new Map();
+
+/** One found file in a window of its own, as it is written. */
+async function viewFound(file, base) {
+  const relative = file ? path.relative(base, file).replaceAll('\\', '/') : '..';
+  const what = strays.classify(relative);
+  if (relative.startsWith('..') || path.isAbsolute(relative) || !what || !fs.existsSync(file)) {
+    vscode.window.showWarningMessage('RRFlow: only an instruction file or a template of this project can be shown here.');
+    return undefined;
+  }
+  let panel = viewers.get(file);
+  if (panel) {
+    panel.reveal(undefined, true);
+  } else {
+    panel = vscode.window.createWebviewPanel(
+      'rrflowAi.found',
+      `Found: ${relative}`,
+      { viewColumn: vscode.ViewColumn.Beside, preserveFocus: false },
+      { enableScripts: true },
+    );
+    viewers.set(file, panel);
+    panel.onDidDispose(() => viewers.delete(file));
+    panel.webview.onDidReceiveMessage((message) => {
+      if (message.type === 'edit') vscode.commands.executeCommand('rrflowAi.edit', file);
+      if (message.type === 'open') vscode.commands.executeCommand('rrflowAi.openFile', file);
+    });
+    if (vscode.workspace.getConfiguration('rrflow').get('present.where', 'window') === 'window') {
+      try {
+        await vscode.commands.executeCommand('workbench.action.moveEditorToNewWindow');
+      } catch (error) {
+        // An editor that cannot open a second window keeps the page beside.
+      }
+    }
+  }
+  panel.webview.html = strays.html({
+    relative,
+    what,
+    text: fs.readFileSync(file, 'utf8'),
+    canEdit: editable(base, file),
+    nonce: nonce(),
+    cspSource: panel.webview.cspSource,
+  });
+  return panel;
 }
 
 function decisions(base) {
@@ -927,6 +1051,9 @@ function activate(context) {
     agents: new Tree(() => agents(base)),
     decisions: new Tree(() => decisions(base)),
   };
+  const searching = search(base, context.workspaceState, () => trees.found.refresh());
+  trees.found = new Tree(() => found(base, searching));
+  context.subscriptions.push(searching);
   const views = {};
   const status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
   status.command = 'rrflowAi.waiting';
@@ -1078,6 +1205,8 @@ function activate(context) {
         return presentPage(file, base, refresh);
       },
     }),
+    vscode.commands.registerCommand('rrflowAi.viewFound', (file) => viewFound(file, base)),
+    vscode.commands.registerCommand('rrflowAi.lookNow', () => searching.finish()),
     vscode.commands.registerCommand('rrflowAi.openFile', (file) =>
       vscode.window.showTextDocument(vscode.Uri.file(file)),
     ),
