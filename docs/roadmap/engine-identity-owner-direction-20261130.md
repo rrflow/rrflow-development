@@ -983,7 +983,7 @@ Read against the repository on 2026-12-21. Where the reading is not certain it s
 
 | Stated | Where it stands |
 |---|---|
-| Pure Rust is for the database's storage and query code | **answered.** Checked with `cargo tree` the same day: rrflowLSM, rrflowKV, rrflowTX, rrflowMX and rrflowDB link no C. rrflowQL does: its query library, DataFusion, brings the zstd and lzma compressors; rrflowCLD links zstd. The runtime for stored functions and the source parsers are outside storage and query. What to do about the query code is asked |
+| Pure Rust is for the database's storage and query code | **answered.** Checked with `cargo tree` the same day: rrflowLSM, rrflowKV, rrflowTX, rrflowMX and rrflowDB link no C (**wrong, corrected 2026-12-26:** rrflowLSM depends on `ring`, which compiles C and assembly, for SHA-256 and random bytes in `rrflow/lsm/src/segment/` and `manifest/open.rs`; rrflowKV, rrflowTX and rrflowDB take it through rrflowLSM). rrflowQL does: its query library, DataFusion, brings the zstd and lzma compressors; rrflowCLD links zstd. The runtime for stored functions and the source parsers are outside storage and query. What to do about the query code is asked |
 | The alpha does not spend on PostgreSQL | read as: [ADR-0007](../../.ai/decisions/0007-rrflowdb-postgresql-compatibility.md) stands and is not alpha work. Nothing of it is built, so nothing stops; the reading is asked |
 | RRFlow is first the reasoning and developer engine | this is the [project context store](../../.ai/decisions/0008-project-context-store-and-application-database.md) and what serves it. It is where everything built so far is |
 | Never rigid: a user may run 80 agents, each on its own task, under the same rules for files, folders, names and provenance | an agent has a branch and a process of its own and is merged ([ADR-0009](../../.ai/decisions/0009-agent-branches-and-merge.md)), run with two. Nothing gives an agent a task or a subject; nothing checks what it creates against the framework before the merge |
@@ -1468,6 +1468,18 @@ The PostgreSQL clients that would finish H-08a are not started and are not next.
 | "it should be optional and only ran when truly necessary" | the answer to the session's question about ADR-0012's real-project lane: never part of the gate, never scheduled, started by a person | written into [ADR-0012](../../.ai/decisions/0012-ci-proves-the-end-result.md) |
 | "the plans to have pure rust where i can have memories saved, columns and rows for my db to then work with vectorDB" | one plan for three things in one pure-Rust engine: memories that are saved, tables with columns and rows, and rows that work with the vector store | begun the same day: first what the repository already holds |
 | "if research is lost or not clearly found it needs to be deep researched and planned out with strict practices" | look for the research in the repository first; where it is missing, dated or partial, research it again from primary sources, and say which it was | the same |
+
+What the repository holds on these subjects, found the same day by three read-only searches of the source and the records (nothing was run):
+
+| Subject | In the code | Research in the repository |
+|---|---|---|
+| Memories | no operation saves, lists or recalls a memory; what the code calls a memory engram stores an identity, not a fact. A record or a claim can be written in a transaction and found by text | partial: the fields a memory needs and a separate usage log are proposed; three systems are listed as never inventoried |
+| Tables | declared with typed columns, required and unique markers and value checks; rows are written through transactions, and rrflowQL has no statement that writes a row. No defaults, declared keys, dates, floats, bytes or vector column | none of its own |
+| Rows with vectors | a row and its vector commit together; nothing makes or refreshes a vector for a row, retiring a row leaves its vectors, and no query filters a table's columns and ranks by vector | partial: principles, no layout or query design |
+| Pure Rust | the storage crates link C through `ring`; the query library brings two compressors and a stack library; the function runtime and the source parsers are C | none of its own; the row of 2026-12-21 on this was wrong and is corrected above |
+| The write-ahead log and storage | built and described | the strongest, and from September 2026 |
+
+Research from primary sources was started the same day on the four subjects that are missing or partial, and on how storage engines are proven correct.
 
 ## Records changed with this record
 
