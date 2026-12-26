@@ -1424,6 +1424,28 @@ The session did not pick one reading. Asked of the owner the same day: which of 
 
 One correction to the session's reading of 2026-12-25. "An internal system for cycling" was read there without the owner's direction of 2026-12-21, which the table of that day gives as "Cycling from long term like a brain: old knowledge refreshed as it comes into focus" and records as absent. The two are read together now: cycling is knowledge moving between long-term storage and what is in focus, by use. The "layer that symlinks into shards" is still not understood well enough to build on.
 
+### The same day: PostgreSQL is not what is being built, and the end result is the developer layer
+
+The owner's answer to the question above, then a correction when the session went on reading files instead of answering:
+
+> no postgres is absolutely fine, my problem is this.  I am realizing that CI is not being done properly, it is wrong and it is not even properly all about us having this end result where the plumbing/scaffolding was inspired by surrealDB since I have gone in 2 years of circles with AI I have to accept that I might of been first with the idea but they where first to get it actually working however I need this to be really moving towards my vision of not just some vectorDB wannabe.  The goal is to have this become the developer layer for a project so you have AI reliably working wherre we have all of the expected .md files just warp the AI to our DB which should make it incrediblyt optimized our HNSW and graph reasons that have the semantic router, and the UI and plugin for each frontier AI.  We need to have these workspaces truly defined and organized so we can truly set us ourselves up for success
+
+> but you understand that postgres is wrong in that we are not using postgres, we are building functionality inside rrflowDB where we have the vectorDB and then the actual sqlite / WAL processes in pure rust that allow us to have memories and then documents naturally become linked based on certain context.  We then eventually have data at rest that is you understand that right?  We had discussed this we researched this are you drifting?
+
+The second message stops mid-sentence at "data at rest that is"; what follows it was not said.
+
+What this settles, in the session's reading:
+
+| Point | Reading |
+|---|---|
+| PostgreSQL | Not used and not the thing being built. No PostgreSQL code or dependency is in the product, and none entered on 2026-12-25: H-08a is test definitions and a lab tool outside the product. But a day went to a compatibility surface while the core below did not move. That was a drift in priority, and the session's summaries ("working as PostgreSQL") made it read as a drift in kind |
+| What rrflowDB is | One engine in pure Rust: the vector store, and SQLite-style storage with a write-ahead log, holding memories and documents, where documents become linked by context |
+| The end result | The developer layer of a project: the expected `.md` files warp an AI to the database; HNSW and graph reasoning behind a semantic router; a UI and a plugin for each frontier AI |
+| CI | Does not prove that end result. Not yet examined against it by the session |
+| Workspaces | To be defined and organized. Not yet examined |
+
+The PostgreSQL clients that would finish H-08a are not started and are not next.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
