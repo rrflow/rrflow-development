@@ -36,3 +36,15 @@ Each is whole in [the owner direction record](../../docs/roadmap/engine-identity
 - The extension was not looked at in the editor by the session; it was installed for the owner to open.
 - The outcomes file, the check that reads it and the real-project lane of ADR-0012.
 - Where a decided scope is recorded; the templates' taxonomy.
+
+## Later the same day: the research and the plan for memories, tables and vectors
+
+Asked: "it should be optional and only ran when truly necessary. I need to have the plans to have pure rust where i can have memories saved, columns and rows for my db to then work with vectorDB if research is lost or not clearly found it needs to be deep researched and planned out with strict practices".
+
+Done, in one pull request of records: ADR-0012 now says the real-project run is started by a person and is never part of the gate; three read-only searches of the repository; five researchers on primary sources and a sixth who wrote [the research record](../docs/rrflowdb/research/memories-tables-vectors-architecture-research.md) from their notes; [the plan](../docs/rrflowdb/plans/memories-tables-vectors-pure-rust.md), proposed and waiting for the owner.
+
+A record of 2026-12-21 was wrong and is corrected: it said the storage crates link no C. rrflowLSM depends on `ring`. Checked by the session in the source and with `cargo tree`.
+
+Checked by the session on this build: the C compressor reaches the query code through `datafusion-datasource`, whose default features are on; `datafusion` itself is already built with defaults off.
+
+Not done: nothing in the plan is built. The research was read through a summarising fetcher and its quotes were not re-read at the source. The searches' findings, other than the two above, were not checked again by the session.

@@ -1479,7 +1479,7 @@ What the repository holds on these subjects, found the same day by three read-on
 | Pure Rust | the storage crates link C through `ring`; the query library brings two compressors and a stack library; the function runtime and the source parsers are C | none of its own; the row of 2026-12-21 on this was wrong and is corrected above |
 | The write-ahead log and storage | built and described | the strongest, and from September 2026 |
 
-Research from primary sources was started the same day on the four subjects that are missing or partial, and on how storage engines are proven correct.
+Research from primary sources was done the same day on the four subjects that are missing or partial, and on how storage engines are proven correct: [the research record](../../.ai/docs/rrflowdb/research/memories-tables-vectors-architecture-research.md). [The plan](../../.ai/docs/rrflowdb/plans/memories-tables-vectors-pure-rust.md) is written on it and waits for the owner: four parts in a proposed order (memories, storage and query with no C, tables whose rows carry vectors, tables that are tables), eight rules every step keeps, and four questions.
 
 ## Records changed with this record
 

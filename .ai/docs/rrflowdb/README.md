@@ -21,5 +21,6 @@
 - [status.md](status.md): what is built and what is not.
 - [decisions.md](decisions.md): the decisions that bind it.
 - [research/](research/README.md): what was learned from other systems.
+- [plans/](plans/memories-tables-vectors-pure-rust.md): the plan for memories, tables and their vectors, in pure Rust (proposed, 2026-12-26).
 
 The longer page written before this folder existed is [docs/reference/components/rrflowdb.md](../../../docs/reference/components/rrflowdb.md); it moves here in a later stage.
