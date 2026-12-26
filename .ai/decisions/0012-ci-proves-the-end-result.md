@@ -21,7 +21,7 @@ What CI is on that day (`.github/workflows/ci-reusable.yml`, 16 jobs): installed
 
 1. **The end result is written down as outcomes**, in the owner's words where they exist. A person can read each one and say whether it is true of the product.
 2. **Every check in CI answers to one outcome, or to an invariant that protects one**, and says which. A test's name already states what it proves; its job states which outcome that serves.
-3. **Every outcome has a proof on a real project**, with answers that can be checked against something outside the engine (the project's own files and history). A proof on a small made-up input counts for a part, never for an outcome.
+3. **Every outcome has a proof on a real project**, from a run a person starts when one is needed, with answers that can be checked against something outside the engine (the project's own files and history). A proof on a small made-up input counts for a part, never for an outcome.
 4. **An outcome with no proof is shown as unproven**, in the same list, not left out. Green CI then means: the outcomes listed as proven are proven. It does not mean the product is done.
 5. **A check that answers to nothing is brought to the owner**, who keeps it, moves it or removes it. Nobody removes or weakens a check to make CI pass; that rule stands.
 
@@ -51,6 +51,6 @@ The list is the session's reading of the owner's words, for the owner to correct
 ## Consequences
 
 - The outcomes move to a file a machine reads, and `check_workflow.py` refuses a job that names none. Not built with this record.
-- The real-project run becomes a lane of CI that asserts outcomes. Not built with this record. When it runs is the owner's decision: it takes about half an hour in debug, and the owner turned scheduled runs off on 2026-12-02.
+- The real-project run becomes a lane of CI that asserts outcomes. Not built with this record. The owner decided the same day when it runs: "it should be optional and only ran when truly necessary". So it is never part of the gate a pull request must pass and never on a schedule; a person starts it, and a pull request that claims an outcome as proven says which run proved it.
 - The lines marked "not examined" are examined before anything is claimed about them.
 - The 16 jobs are mapped to outcomes in a first pass, and the ones that answer to nothing are put to the owner on a question page.
