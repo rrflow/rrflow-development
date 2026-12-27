@@ -28,3 +28,4 @@ Working records of AI-assisted engineering on this repository. They are plans, l
 | [2026-12-24](sessions/2026-12-24-agents-md-step-one.md) | Step 1 of the `AGENTS.md` plan: raw notes, rules copied to their owners, two decision records; nothing removed |
 | [2026-12-25](sessions/2026-12-25-home-shows-reading.md) | Home shows the engine reading a project; `--preview` on the dev launcher; the first PostgreSQL package begun |
 | [2026-12-26](sessions/2026-12-26-ci-decision-and-instruction-search.md) | ADR-0012, CI proves the end result; the extension finds instruction files and templates |
+| [2026-12-27](sessions/2026-12-27-disk-and-parked-files.md) | 1,073 GiB freed by deleting 65 old build folders; what was parked under `target/` checked against `main` |
