@@ -128,6 +128,7 @@ pub use attunement::{
 mod invocation;
 mod knowledge;
 mod maintenance;
+mod memory;
 mod memory_engram;
 mod model;
 mod query;

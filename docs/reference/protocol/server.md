@@ -218,13 +218,41 @@ family groups operations for readers and carries no authorization meaning.
 | Knowledge | List and compare-and-swap replace the project's knowledge-tree catalogue. | `RrdEngine`; external bindings are stored configuration, not a provider connection. |
 | Prompt flights | Launch one governed prompt flight, list flight records, and read one flight with its events. | `RrdEngine`; flight rows and events are lifecycle data in the canonical runtime log. |
 | Tasks | Open and close one named task, list task records, and read one task; a flight joins an open task at launch. Configure, read, and stop a task's reasoning budget, run one budgeted embedding attempt, and read an attempt. | `RrdEngine`; task rows and task-to-flight edges are lifecycle data in the canonical runtime log. |
-| Recall | Vector collection, point, and search operations, and activation of the built-in feature-hash embedding backend. | RRFlow's vector subsystem under `RrdEngine`; never a separate database authority. |
+| Recall | Save, list, read, and close a memory. Vector collection, point, and search operations, and activation of the built-in feature-hash embedding backend. | RRFlow's vector subsystem under `RrdEngine`; never a separate database authority. |
 | Delivery | Changefeed read/follow and durable subscriptions over the generic multiplexed WebSocket. | Committed engine state and durable subscription coordinates; WebSocket connection/sequence state remains transport-local. |
 | Recovery | Logical backup catalogue, backup creation, and restore into a generated inactive root. | Engine-authorized logical recovery; no active-root switch. |
 
 Existence in this surface proves only that a typed path is callable. Native
 graph, scalar, BM25, vector, Arrow/DataFusion, and reasoning-tree execution are
 qualified by their owning Gate E through H evidence, not by the route.
+
+### Memories
+
+A memory is one `rrflow-memory` record: a kind, a body of at most 16 KiB kept
+as given, an optional one-line source, the principal that wrote it, the time
+it became true and the time it was recorded. The engine extracts nothing from
+the body and makes no vector of it.
+
+| Operation | What it does |
+|---|---|
+| `memory-save` | Commits one memory. `replaces` names an open memory that is closed in the same commit and points at the new one. |
+| `memory-list` | A page of memories in the order they were saved; open ones only unless `include_closed` is set; `kind` narrows it. |
+| `memory-read` | One memory, open or closed. |
+| `memory-close` | Writes the memory's final version with the time it closed and an optional reason. The memory is kept and stays readable. |
+
+`memory-save` and `memory-close` need the `MemoryWrite` action; the two reads
+need `MemoryContextRead`. A memory is a graph node in the scope it was saved
+in, so `context-assemble` finds it by its words and a relation can link it.
+
+A save takes the engine's one writer slot before it reads, so memories saved
+by several sessions or processes at the same moment queue behind one another:
+none is refused for having raced another writer, and each has its own place in
+the log. The slot is one for the whole engine; saves do not run in parallel.
+
+`rrflow-mcp` offers the same four as tools (`rrflow_memory_save`,
+`rrflow_memory_list`, `rrflow_memory_read`, `rrflow_memory_close`) beside
+`rrflow_context`. In its `daemon` mode several assistant processes write to
+one running engine; in `embedded` mode one process holds the installed engine.
 
 ## Idempotency and lifecycle durability
 

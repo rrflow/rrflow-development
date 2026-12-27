@@ -131,6 +131,10 @@ http_dispatch_catalogue! {
     ObservationDeliver => ("observation-deliver", RrdOperation::ObservationDeliver),
     ObservationRead => ("observation-read", RrdOperation::ObservationRead),
     TaskAttemptRead => ("task-attempt-read", RrdOperation::ReasoningRead),
+    MemoryClose => ("memory-close", RrdOperation::MemoryWrite),
+    MemoryList => ("memory-list", RrdOperation::MemoryContextRead),
+    MemoryRead => ("memory-read", RrdOperation::MemoryContextRead),
+    MemorySave => ("memory-save", RrdOperation::MemoryWrite),
     TaskClose => ("task-close", RrdOperation::TaskWrite),
     TaskList => ("task-list", RrdOperation::TaskRead),
     TaskOpen => ("task-open", RrdOperation::TaskWrite),
@@ -439,6 +443,10 @@ impl AppState {
                 self.read_task_assessment(&headers, &body, now)
             }
             Some(HttpDispatch::TaskAttemptRead) => self.read_task_attempt(&headers, &body, now),
+            Some(HttpDispatch::MemoryClose) => self.close_memory(&headers, &body, now),
+            Some(HttpDispatch::MemoryList) => self.list_memories(&headers, &body, now),
+            Some(HttpDispatch::MemoryRead) => self.read_memory(&headers, &body, now),
+            Some(HttpDispatch::MemorySave) => self.save_memory(&headers, &body, now),
             Some(HttpDispatch::TaskClose) => self.close_task(&headers, &body, now),
             Some(HttpDispatch::TaskList) => self.list_tasks(&headers, &body, now),
             Some(HttpDispatch::TaskRead) => self.read_task(&headers, &body, now),

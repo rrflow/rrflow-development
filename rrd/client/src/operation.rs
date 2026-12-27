@@ -4,6 +4,7 @@ mod attunement;
 mod configuration;
 mod data;
 mod knowledge;
+mod memories;
 mod operations;
 mod project_configuration;
 mod tasks;

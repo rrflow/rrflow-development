@@ -1,5 +1,5 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: c93f070013c13890fbad0909283cb878e09af916509b3f1b271e7524d7619629
+// OpenAPI SHA-256: be261c4dcb84e3d818f2d8d41e6f3dd292e9f6cdb17b61fe6e1b33e89c909ad9
 package io.rrflow.rrd;
 
 public enum OperationId {
@@ -51,6 +51,10 @@ public enum OperationId {
     HOST_EVENT_SUBMIT("host-event-submit", "POST", "/v1/host-events", Authentication.SESSION_BEARER, true),
     KNOWLEDGE_TREE_LIST("knowledge-tree-list", "POST", "/v1/knowledge/trees/list", Authentication.SESSION_BEARER, false),
     KNOWLEDGE_TREE_REPLACE("knowledge-tree-replace", "POST", "/v1/knowledge/trees/replace", Authentication.SESSION_BEARER, true),
+    MEMORY_CLOSE("memory-close", "POST", "/v1/memories/close", Authentication.SESSION_BEARER, true),
+    MEMORY_LIST("memory-list", "POST", "/v1/memories/list", Authentication.SESSION_BEARER, false),
+    MEMORY_READ("memory-read", "POST", "/v1/memories/read", Authentication.SESSION_BEARER, false),
+    MEMORY_SAVE("memory-save", "POST", "/v1/memories", Authentication.SESSION_BEARER, true),
     OBSERVATION_DELIVER("observation-deliver", "POST", "/v1/observations/deliver", Authentication.SESSION_BEARER, true),
     OBSERVATION_PREPARE("observation-prepare", "POST", "/v1/observations/prepare", Authentication.SESSION_BEARER, true),
     OBSERVATION_READ("observation-read", "POST", "/v1/observations/read", Authentication.SESSION_BEARER, false),
@@ -102,7 +106,7 @@ public enum OperationId {
     VECTOR_QUANTIZATION_RETIRE("vector-quantization-retire", "POST", "/v1/vector/quantizations/retire", Authentication.SESSION_BEARER, true),
     VECTOR_SEARCH("vector-search", "POST", "/v1/vector/search", Authentication.SESSION_BEARER, false);
 
-    static final String OPENAPI_DOCUMENT_SHA256 = "c93f070013c13890fbad0909283cb878e09af916509b3f1b271e7524d7619629";
+    static final String OPENAPI_DOCUMENT_SHA256 = "be261c4dcb84e3d818f2d8d41e6f3dd292e9f6cdb17b61fe6e1b33e89c909ad9";
 
     public enum Authentication { PUBLIC, API_KEY, SESSION_BEARER }
 

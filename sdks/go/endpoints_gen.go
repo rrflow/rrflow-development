@@ -2,9 +2,9 @@
 
 package rrd
 
-// OpenAPI SHA-256: c93f070013c13890fbad0909283cb878e09af916509b3f1b271e7524d7619629
+// OpenAPI SHA-256: be261c4dcb84e3d818f2d8d41e6f3dd292e9f6cdb17b61fe6e1b33e89c909ad9
 
-const EndpointOpenAPIDocumentSHA256 = "c93f070013c13890fbad0909283cb878e09af916509b3f1b271e7524d7619629"
+const EndpointOpenAPIDocumentSHA256 = "be261c4dcb84e3d818f2d8d41e6f3dd292e9f6cdb17b61fe6e1b33e89c909ad9"
 
 type OperationID string
 
@@ -57,6 +57,10 @@ const (
 	OperationHostEventSubmit              OperationID = "host-event-submit"
 	OperationKnowledgeTreeList            OperationID = "knowledge-tree-list"
 	OperationKnowledgeTreeReplace         OperationID = "knowledge-tree-replace"
+	OperationMemoryClose                  OperationID = "memory-close"
+	OperationMemoryList                   OperationID = "memory-list"
+	OperationMemoryRead                   OperationID = "memory-read"
+	OperationMemorySave                   OperationID = "memory-save"
 	OperationObservationDeliver           OperationID = "observation-deliver"
 	OperationObservationPrepare           OperationID = "observation-prepare"
 	OperationObservationRead              OperationID = "observation-read"
@@ -158,6 +162,10 @@ var endpoints = map[OperationID]Endpoint{
 	OperationHostEventSubmit:              {Method: "POST", Path: "/v1/host-events", Authentication: "session_bearer", Mutation: true},
 	OperationKnowledgeTreeList:            {Method: "POST", Path: "/v1/knowledge/trees/list", Authentication: "session_bearer", Mutation: false},
 	OperationKnowledgeTreeReplace:         {Method: "POST", Path: "/v1/knowledge/trees/replace", Authentication: "session_bearer", Mutation: true},
+	OperationMemoryClose:                  {Method: "POST", Path: "/v1/memories/close", Authentication: "session_bearer", Mutation: true},
+	OperationMemoryList:                   {Method: "POST", Path: "/v1/memories/list", Authentication: "session_bearer", Mutation: false},
+	OperationMemoryRead:                   {Method: "POST", Path: "/v1/memories/read", Authentication: "session_bearer", Mutation: false},
+	OperationMemorySave:                   {Method: "POST", Path: "/v1/memories", Authentication: "session_bearer", Mutation: true},
 	OperationObservationDeliver:           {Method: "POST", Path: "/v1/observations/deliver", Authentication: "session_bearer", Mutation: true},
 	OperationObservationPrepare:           {Method: "POST", Path: "/v1/observations/prepare", Authentication: "session_bearer", Mutation: true},
 	OperationObservationRead:              {Method: "POST", Path: "/v1/observations/read", Authentication: "session_bearer", Mutation: false},

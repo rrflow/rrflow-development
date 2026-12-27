@@ -1,5 +1,5 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: c93f070013c13890fbad0909283cb878e09af916509b3f1b271e7524d7619629
+// OpenAPI SHA-256: be261c4dcb84e3d818f2d8d41e6f3dd292e9f6cdb17b61fe6e1b33e89c909ad9
 namespace Rrflow.Rrd;
 
 public enum OperationId
@@ -52,6 +52,10 @@ public enum OperationId
     HostEventSubmit,
     KnowledgeTreeList,
     KnowledgeTreeReplace,
+    MemoryClose,
+    MemoryList,
+    MemoryRead,
+    MemorySave,
     ObservationDeliver,
     ObservationPrepare,
     ObservationRead,
@@ -120,8 +124,8 @@ public sealed record Endpoint(
 
 public static class EndpointCatalog
 {
-    public const string OpenApiDocumentSha256 = "c93f070013c13890fbad0909283cb878e09af916509b3f1b271e7524d7619629";
-    public const int Count = 98;
+    public const string OpenApiDocumentSha256 = "be261c4dcb84e3d818f2d8d41e6f3dd292e9f6cdb17b61fe6e1b33e89c909ad9";
+    public const int Count = 102;
 
     public static Endpoint Get(OperationId operation) => operation switch
     {
@@ -173,6 +177,10 @@ public static class EndpointCatalog
         OperationId.HostEventSubmit => new("host-event-submit", "POST", "/v1/host-events", Authentication.SessionBearer, true),
         OperationId.KnowledgeTreeList => new("knowledge-tree-list", "POST", "/v1/knowledge/trees/list", Authentication.SessionBearer, false),
         OperationId.KnowledgeTreeReplace => new("knowledge-tree-replace", "POST", "/v1/knowledge/trees/replace", Authentication.SessionBearer, true),
+        OperationId.MemoryClose => new("memory-close", "POST", "/v1/memories/close", Authentication.SessionBearer, true),
+        OperationId.MemoryList => new("memory-list", "POST", "/v1/memories/list", Authentication.SessionBearer, false),
+        OperationId.MemoryRead => new("memory-read", "POST", "/v1/memories/read", Authentication.SessionBearer, false),
+        OperationId.MemorySave => new("memory-save", "POST", "/v1/memories", Authentication.SessionBearer, true),
         OperationId.ObservationDeliver => new("observation-deliver", "POST", "/v1/observations/deliver", Authentication.SessionBearer, true),
         OperationId.ObservationPrepare => new("observation-prepare", "POST", "/v1/observations/prepare", Authentication.SessionBearer, true),
         OperationId.ObservationRead => new("observation-read", "POST", "/v1/observations/read", Authentication.SessionBearer, false),
