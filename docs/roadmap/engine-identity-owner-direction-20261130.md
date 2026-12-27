@@ -1605,6 +1605,24 @@ What the code held when this was said, read in the engine and in Connectome on t
 
 **Built the same day, engine side.** `developer-feature-list` and `developer-feature-set`: a feature's switch is one engine record with who changed it and when, used only with the `DeveloperFeatureUse` action and changed only with `DeveloperFeatureAdmin`, and each feature counts its uses and refusals. `project-branches-read` is the first feature behind it ([server reference](../reference/protocol/server.md#developer-features), [session record](../../.ai/sessions/2026-12-27-developer-features-and-branches.md)). Not built by it: the staff area in Connectome, a role named staff created at installation, any metric beyond the two counts, and any plugin mechanism.
 
+### The same day: research proven scaffolding and patterns for the interface, with recipe styles for each component, section and page
+
+> look there is no way it was done but you need to make sure you are properly researching proven scaffolding and patterns for this platform industry tech stack that is strict and mature and bleeding edge that allows me to truly have estalbished predictable file folder patterns well organized and nested taxonomy so i can truly extend with clear patterns and clear components, and app wide recipe styles per component, seciton, page,
+
+Said after the report that the developer area was built. "There is no way it was done" was answered with what could be checked: at that moment the engine's pull request 691 was repaired and not merged, and Connectome's was not pushed. Both stood as follows by the end of the turn: 691 merged on a green gate and alarm 692 closed; Connectome's pull request 198 open.
+
+The research is [filed](../research/connectome-scaffolding-and-style-recipes-architecture-research.md) with what it disagrees with in [the framework](../architecture/code-structure-and-conventions.md) section 1.5. Nothing in the framework is changed by it. What it found, in short:
+
+| Asked | Found | How well supported |
+|---|---|---|
+| Predictable folders in a nested taxonomy | imports run one way; a feature never imports another; one explicit index for each feature and none elsewhere; a new file's place is decided by counting which routes use it | the first three well supported; the counting rule supported by one methodology |
+| Clear components, sections and pages | no shipping application of this kind keeps a strict taxonomy; the strictness exists in two written methodologies and in checks | sourced for the applications read |
+| Recipe styles for each component, section and page | the component library Connectome already uses has every part of a recipe (base, named variants, defaults, named inner parts); no second styling system is needed. Section and page recipes are not named by any source and are assembled from documented parts | component level supported; the other two are judgement |
+| Strict | five checks hold the structure in the pull-request gate, with no new linter family | each tool's own documents; none was run on Connectome |
+| Mature and current | Connectome is one or more major versions behind on six parts (the bundler it uses is no longer supported), and the upgrade order is forced by what each part requires | well supported |
+
+Three things only the owner can decide, because the research and the framework disagree or the sources cannot settle them: whether a feature may import another through its index (the framework says yes, the sources say never); how files are named (the framework says `PascalCase.tsx` for a component, the research proposes kebab-case with a suffix for the kind); and whether the folder keeps the name `shared`, which `AGENTS.md` bans on the engine side and section 1.5 uses.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
