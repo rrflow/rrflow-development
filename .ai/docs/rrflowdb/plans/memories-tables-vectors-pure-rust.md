@@ -1,6 +1,6 @@
 # Plan: memories, tables and their vectors, in pure Rust
 
-**Status:** proposed; waiting for the owner's word. Nothing in it is built
+**Status:** proposed; the owner set its order and closed two of its questions on 2026-12-27. Nothing in it is built
 **Coordinate:** `rrflow://rrflow-instance/data/boundary/rrflowdb/plan/memories-tables-vectors-pure-rust`
 **Owner:** the order of work, and the proof of each step, for saved memories, tables with columns and rows, rows that work with the vector store, and a storage and query build with no C
 
@@ -74,7 +74,7 @@ Outside "storage and query", and left as they are unless you say otherwise: TLS,
 | 3.3 | One query that starts from a table, filters its columns, ranks by vector and returns the rows. It estimates how many rows pass the filter: few, and it measures them exactly; many, and it uses the index. It never returns fewer rows than asked for without saying so | against exact search on the same rows, for a filter that passes few rows and one that passes most |
 | 3.4 | The retrieval that fuses text and vector results, which is built and which no client can reach, becomes an operation | through the installed engine |
 
-Vectors still come from outside the engine after these steps. Making them inside it, in pure Rust, is a question below.
+Vectors come from outside the engine, always (owner, 2026-12-27).
 
 ### 4. Tables that are tables
 
@@ -87,10 +87,10 @@ Vectors still come from outside the engine after these steps. Making them inside
 
 ## What I need from you
 
-1. **The order.** Memories first, then pure Rust, then vectors with rows, then the table work. Memories are first because you named them first and the parts exist. Say if tables should come before.
+1. ~~The order.~~ **Answered 2026-12-27:** a large project loaded with vectors for its content comes before everything here. Part 3 is first, and its steps 3.1 and 3.2 change: the engine does not make a vector; it records that a row has none, and takes the float array from outside.
 2. **What "pure Rust" covers.** You said on 2026-12-21 it is for the database's storage and query code. Two edges: does Rust code that uses the processor's own instructions count as pure (the hashing library does this for speed), and are cold files part of storage?
 3. **Cold files.** They are compressed with a C library. The pure-Rust version of the same compressor reads at 1.4 to 3.5 times slower and its author says its writer does not match the C one. The other route is a different compressor that is pure Rust. Which matters more: the same format, or no C?
-4. **Vectors made inside the engine.** The usual local library is not pure Rust. Pure-Rust options exist; the fastest kind is weakest at retrieval by its own vendor's numbers. Keep vectors supplied from outside for now, or plan this too?
+4. ~~Vectors made inside the engine.~~ **Answered 2026-12-27: never.** The engine is model-free; embeddings are generated outside it and passed in as raw float arrays ([owner direction](../../../../docs/roadmap/engine-identity-owner-direction-20261130.md#2026-12-27-clear-the-old-builds-a-staff-only-ui-and-plugins-that-work-with-the-chat)).
 
 ## What is not known
 

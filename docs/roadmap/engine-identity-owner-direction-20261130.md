@@ -1514,6 +1514,25 @@ The session had answered that it would go through the parked patches "when the b
 
 Read as: the check of what is parked is done at once, not promised; and the protection on `main` goes if the session will not do it. The check was done in the same turn, so the protection was left as it is. What it found is in [the session record](../../.ai/sessions/2026-12-27-disk-and-parked-files.md): no code parked under `target/` is missing from `main`.
 
+### The same day: RRFlow is model-free; embeddings come from outside; the semantic router and the System 1 controller
+
+The session had asked where a project's vectors come from, offering a model inside the engine as two of three choices. The owner:
+
+> RRFLOW IS STRICTLY FUCKING STORAGE, INDEXING, HNSW/MTREE DISTANGE CALULATION ENGINE, EMBEDDINGS GENERATE EXTERNALLY PASS RAW FLOAT ARRAYS INTO RRFLOWDB STORE INDEX AND QUERY ALONG SIDE RECORDS AND GRAPH EDGES MOTHER FUCKER WE THEN  Storage & Vector Layer (Model-Free): Handles raw float arrays, HNSW/MTREE indexing, graph links, and deterministic metadata filtering with zero inference coupling rrflow Semantic Router: Intercepts incoming queries/intents, evaluates vector similarity and classifier signals, and routes traffic—deciding whether a request hits a fast cached/deterministic path, a lightweight classifier, or a deeper reasoning pass. • System 1 Controller Connection Points (Dual-Mode): Exposes a clean, standardized interface (e.g., gRPC/HTTP or local IPC/socket) so callers have two deployment paths without changing application logic:
+>     • Self-Hosted / Co-Located: Runs locally alongside their stack (or on their own GPU/CPU node) to eliminate network hops and hit sub-millisecond/low-millisecond System 1 reflex latency.
+>     • Managed Endpoint: Points to your hosted endpoint for zero-ops onboarding when they don't want to manage local weights or compute. none of this is hardcoded all of this is supported so it works without a system one controller regardless but is tailored to connect to one
+
+From "Storage & Vector Layer" to "local weights or compute" the text reads as a description the owner pasted; the owner gave it as the design, so it is recorded as theirs.
+
+| Decided | What it means for the code and the records |
+|---|---|
+| The engine is storage, indexing and distance calculation. No inference | the question of 2026-12-26 "where the vectors come from" is answered: from outside, always. The session's two choices that put a model inside the engine are withdrawn, and question 4 of [the plan](../../.ai/docs/rrflowdb/plans/memories-tables-vectors-pure-rust.md) is closed |
+| Embeddings are generated externally and passed in as raw float arrays, stored, indexed and queried beside records and graph edges | a project load ends with vectors only when something outside supplies them. The engine's part is to say which content has no vector yet, take the arrays, index them, and answer queries over vectors, records and edges together |
+| HNSW and M-tree indexing; deterministic metadata filtering | HNSW exists. M-tree is new on this record. Filtering inside vector search is the missing part named in the research of 2026-12-26 |
+| "Zero inference coupling" | the engine has an inference crate with a local embedding adapter behind a switch, a built-in hash embedder, an embedding task operation, and a context stage that wants a local model. Each is a coupling to remove or move outside. Not yet examined one by one |
+| A semantic router: takes a query or intent, weighs vector similarity and classifier signals, and sends it down a cached or deterministic path, a light classifier, or a deeper reasoning pass | not found in the product code by name on 2026-12-26 |
+| System 1 controller connection points in two modes (run beside the caller, or a managed endpoint), one interface, nothing hardcoded; the engine works with no controller and is tailored to connect to one | endpoint bindings and workers exist in the engine; what they cover was being read on this day |
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
