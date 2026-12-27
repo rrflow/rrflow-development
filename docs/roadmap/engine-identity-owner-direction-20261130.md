@@ -1550,6 +1550,24 @@ The session asked whether to delete six old branches on the official repository.
 
 On "you clearly have not once reacted to the alarm": one alarm fired in this period (issue 678, on pull request 677, 2026-12-25). The session repaired its cause on the branch and said so in its reply. The owner had no way to see the alarm arrive, which is the fault this change repairs.
 
+### The same day: pure Rust for memories and context, and a write-ahead log that absorbs concurrent processes
+
+> so we want pure rust capabilities for storing memories and context and enhanced WAL like features for ensuring we capture and absorb concurrent processes
+
+Said after the first run in which a loaded project took vectors from outside the engine ([POAM-105](../poam/rrflow-1.0-alpha/poam-105.md#a-loaded-project-given-vectors-from-outside-the-engine-2026-12-27)).
+
+| Said | What is there on this day | Missing |
+|---|---|---|
+| Pure Rust for storing memories and context | records and claims are stored in pure-Rust stores, except that rrflowLSM hashes and draws random bytes through a library that compiles C; `context-assemble` reads records and claims by text at one read point | any operation that saves, lists, recalls or closes a memory; the C-backed hashing replaced |
+| A write-ahead log that captures and absorbs concurrent processes | one write-ahead log per store; one commit at a time: the store takes its exclusive lock for the whole commit, and a commit whose key changed after its snapshot is refused. Two stores can be merged ([ADR-0009](../../.ai/decisions/0009-agent-branches-and-merge.md)) | many writers at once without one refusing or waiting on another; a merge into a running project |
+
+"Capture and absorb concurrent processes" has two readings in the records, and both may be meant:
+
+1. Many processes write to one store at the same moment, and the log takes all of them (the commits are grouped, none is lost or refused for being concurrent).
+2. Each process writes to a log or branch of its own, and the project absorbs them afterwards, which is the owner's direction of 2026-12-20 ("workers have their own local rrflow so they can write and then properly collapse together").
+
+The session takes both as wanted and starts with what proves either: memories saved by several processes at once, with none lost.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
