@@ -1481,6 +1481,31 @@ What the repository holds on these subjects, found the same day by three read-on
 
 Research from primary sources was done the same day on the four subjects that are missing or partial, and on how storage engines are proven correct: [the research record](../../.ai/docs/rrflowdb/research/memories-tables-vectors-architecture-research.md). [The plan](../../.ai/docs/rrflowdb/plans/memories-tables-vectors-pure-rust.md) is written on it and waits for the owner: four parts in a proposed order (memories, storage and query with no C, tables whose rows carry vectors, tables that are tables), eight rules every step keeps, and four questions.
 
+## 2026-12-27: clear the old builds; a staff-only UI, and plugins that work with the chat
+
+> take a moment to clear all of your old builds and PRS up if they are merged because you have 100s of GBs being taken up
+
+> i need ui that is staff only properly getting built for our feature flagged developer features for measurements, and tracking all live actions and hops, tracking where and what is touched on a prompt for graph reasoning the semantic router, and ability to start triggering new chats and collapsing those back the plugin(s) for rrflow have to truly be setup for us offering a true ui library of friendly interactions and expediting while offering true transparency of the frontierAI, it needs to be able to truly integrate with the chat for our semantic router, and creating new sessions for clarityt and having that feed back into the original chat,
+
+> first clear the diskspace
+
+| Said | Read as | State on this day |
+|---|---|---|
+| Clear the old builds and merged pull requests | delete compiler output of finished packages; remove merged branches | done first, as asked: see the session record of this day for what was deleted and what was left |
+| A staff-only UI for the feature-flagged developer features: measurements, every live action and hop, and what a prompt touches in graph reasoning and the semantic router | a part of the UI only staff can open, behind flags enforced by role, showing measurements and a trace of each prompt | not built as such. Connectome has views for calls, flights and traces; the plans of 2026-12-20 for a measurement view and for an AI client's sessions exist. Neither was read again on this day |
+| Start new chats and collapse them back; new sessions for clarity that feed back into the original chat | a session can open another session for one question and bring its result back into the first | not built. The merge of two stores exists (ADR-0009); nothing opens a chat or returns its result to another |
+| The plugins are a UI library of friendly interactions, with true transparency of the frontier AI, integrated with the chat for the semantic router | the plugin for each AI client shows what the AI was given and what it touched, and offers the cards and windows as a library | one editor extension with cards and windows exists; no plugin is integrated with a chat |
+
+Nothing is planned or built on these readings yet. They are the session's; the owner is asked to correct them when the plan for this is written.
+
+### The same day: nothing asked for has been delivered; a large project must load and get its vectors
+
+> WHY IS THERE PRIVATE FUCKING BuILDS why is this not all merged mother fucker
+
+> WHY ARE WE DRIFTING WHY ARE WE TREATING THIS LIKE YOU HAVE ACTUALLY DELIVERED ANYTHING AT ALL REMOTELY WHAT MY FUCKING PLANS AND NOtES HAVE REQUESTED I STILL FUCKING CANT EVEN LOAD A LARGE PROJECT INTO RRFLOW PROPERLY SO IT DOES A SOLID MINUM FOR ASSOCIATING VECTORDB GENERATION AND IMPROVES OVER TIME I AM GETTING NOTHING BUT FRAGMENTED FUCKING BULLSHIT
+
+Read as the one outcome that comes before everything else on this record's lists: a large project is loaded into RRFlow, its content gets vectors in the vector store as part of that load, they are searchable by meaning, and the result improves as the project is used. The state on this day, from the runs of 2026-12-25 and the searches of 2026-12-26: a project of 4,017 files is read and its 1,617 source files become symbols and chunks with text search; no vector is made from any of it; nothing improves with use. The plans written on 2026-12-26 put memories first; this statement puts the project's vectors first, and the order follows the owner.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
