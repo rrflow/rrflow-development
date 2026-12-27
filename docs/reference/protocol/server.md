@@ -211,7 +211,7 @@ family groups operations for readers and carries no authorization meaning.
 
 | Family | Server responsibility | Semantic authority |
 |---|---|---|
-| Inspection | Liveness, readiness, capabilities, endpoint catalogue, OpenAPI, and diagnostics. | `RrdEngine` and public contract projections. |
+| Inspection | Liveness, readiness, capabilities, endpoint catalogue, OpenAPI, diagnostics, and the installed project's Git branches. | `RrdEngine` and public contract projections. |
 | Identity and control | Session create, renew, close, engram read, audit read and export, and endpoint configuration read, preview, and apply. | RRFlow security and `RrdEngine`. |
 | Transactions | Begin, preview, commit, and abort typed mutation work. | `RrdEngine`; rrflowKV owns durable physical commit. |
 | Query and context | rrflowQL reads and Parquet export, live-query poll, index administration, and context assembly. | `RrdEngine`, rrflowQL, and the selected storage profile. |
@@ -253,6 +253,37 @@ the log. The slot is one for the whole engine; saves do not run in parallel.
 `rrflow_memory_list`, `rrflow_memory_read`, `rrflow_memory_close`) beside
 `rrflow_context`. In its `daemon` mode several assistant processes write to
 one running engine; in `embedded` mode one process holds the installed engine.
+
+### Developer features
+
+A developer feature is a capability that is switched on and off in the engine
+and may be used only by a session that holds the permission. The features are
+named in the contract (`rrd/contract/src/feature.rs`); a caller cannot invent
+one. A feature that is not general is off until someone turns it on.
+
+| Operation | What it does | Needs |
+|---|---|---|
+| `developer-feature-list` | every feature with its phase, whether it is on, its baseline, who changed it and when, and how many times it was used and refused since the engine process started | `DeveloperFeatureUse` |
+| `developer-feature-set` | turns one feature on or off; `expected_revision` must be the revision last read | `DeveloperFeatureAdmin` |
+| `project-branches-read` | the installed project's current branch and commit, local branches and the remote branch each follows, remote branches, and other worktrees the repository records | `DeveloperFeatureUse`, and the `project-branches` feature on |
+
+The switch is one `rrflow-developer-feature` record in the instance scope, so
+every client of one engine sees the same value and each change is in the log.
+The two counts are kept in the process and start at zero when it starts.
+
+"Staff" is a role that carries `DeveloperFeatureUse`; the engine checks the
+action, never a role's name. A new installation grants its operator every
+action directly, these two included, and creates no role. An installation made
+before these actions existed does not hold them until its operator grants them
+through `access-apply`.
+
+`project-branches-read` reads names and commit ids from the project's `.git`
+directory: `HEAD`, loose refs, `packed-refs`, the branch sections of `config`
+and each recorded worktree's `HEAD`. It runs no Git program and opens no
+object. A `.git` that is a file (a linked worktree) points out of the project
+and is refused; a repository that stores refs in the reftable format is
+refused. At most 4,096 branches are returned, the current one always among
+them.
 
 ## Idempotency and lifecycle durability
 

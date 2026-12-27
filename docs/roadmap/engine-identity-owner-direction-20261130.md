@@ -1584,6 +1584,27 @@ Said after memories could be saved ([session record](../../.ai/sessions/2026-12-
 
 The order of work is the [plan](../../.ai/docs/rrflowdb/plans/memories-tables-vectors-pure-rust.md): its part 2 removes the C, parts 3 and 4 are the tables.
 
+### The same day: the staff and developer UI with feature flags and measurements; load this repository and see its branches; plugins for the app and for the AI
+
+> we need the dev UI/staff/feature flags for our UI so we can have measurements, and truly get this moving where I can start to truly have this load rrflow-development and have it see its branches and have it tailored for development.  Fully UI friendly for non technical and technical via connectome, and then at runtime we have a way to extend with plugins for the app itself and then separate plugins for the AI itself and frontierAI integrating with rrflow, i mean i am realizing half my code is not even trying to capture this context and you are just working forward on bullshit why
+
+And, while the first package was being written:
+
+> this is what i am talking about so much time and zero progress with all this bullshit CI and testing
+
+This is the fourth time the staff view, flags and measurements were asked for (2026-12-21, 2026-12-23, twice on 2026-12-27). The answer to "why" that the records support: each time the words were recorded and, on 2026-12-20, a [measurement plan](engine-measurement-view-engineering-plan.md) was written; none of that plan's engine packages was built, and the sessions took up the next subject raised. The second message is a complaint about time spent on checks with nothing to see; no rule is changed by it, and the ruleset is unchanged.
+
+What the code held when this was said, read in the engine and in Connectome on this day:
+
+| Said | There | Missing |
+|---|---|---|
+| Feature flags for staff and developers | Connectome has three flags in a local file that anyone can turn on by name; the engine had none and no staff role | flags the engine holds and enforces by permission; a staff role; a staff area in Connectome |
+| Measurements | storage counters, what a read cost, and a prompt's steps are real and shown; 22 named metrics are recorded nowhere and no operation returns one | the measurement plan's packages E1 to E5 |
+| Load this repository and see its branches | a project is added from a folder and read; the engine read the Git index and ignore rules only | any read of a branch, the current branch or a worktree; a view that shows them |
+| Plugins for the app, and separate ones for the AI | engine functions (JavaScript or WebAssembly, data in and out); one editor extension; `rrflow-mcp` with five tools | a way to extend Connectome at run time; a plugin for an AI client that is integrated with its chat |
+
+**Built the same day, engine side.** `developer-feature-list` and `developer-feature-set`: a feature's switch is one engine record with who changed it and when, used only with the `DeveloperFeatureUse` action and changed only with `DeveloperFeatureAdmin`, and each feature counts its uses and refusals. `project-branches-read` is the first feature behind it ([server reference](../reference/protocol/server.md#developer-features), [session record](../../.ai/sessions/2026-12-27-developer-features-and-branches.md)). Not built by it: the staff area in Connectome, a role named staff created at installation, any metric beyond the two counts, and any plugin mechanism.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
