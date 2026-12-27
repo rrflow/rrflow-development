@@ -66,6 +66,8 @@ pub enum SecurityAction {
     EndpointPropose,
     WorkerExecute,
     ProjectSourceRead,
+    DeveloperFeatureUse,
+    DeveloperFeatureAdmin,
     ObservationPrepare,
     ObservationDeliver,
     ObservationRead,
@@ -76,7 +78,7 @@ pub enum SecurityAction {
 impl SecurityAction {
     /// Canonical policy-action catalogue. Installation profiles and other
     /// projections consume this list instead of maintaining parallel copies.
-    pub const ALL: [Self; 62] = [
+    pub const ALL: [Self; 64] = [
         Self::ServiceInspect,
         Self::UnknownRequest,
         Self::SessionCreate,
@@ -134,6 +136,8 @@ impl SecurityAction {
         Self::EndpointPropose,
         Self::WorkerExecute,
         Self::ProjectSourceRead,
+        Self::DeveloperFeatureUse,
+        Self::DeveloperFeatureAdmin,
         Self::ObservationPrepare,
         Self::ObservationDeliver,
         Self::ObservationRead,

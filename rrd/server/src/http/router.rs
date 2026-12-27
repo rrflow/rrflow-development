@@ -131,6 +131,9 @@ http_dispatch_catalogue! {
     ObservationDeliver => ("observation-deliver", RrdOperation::ObservationDeliver),
     ObservationRead => ("observation-read", RrdOperation::ObservationRead),
     TaskAttemptRead => ("task-attempt-read", RrdOperation::ReasoningRead),
+    DeveloperFeatureList => ("developer-feature-list", RrdOperation::DeveloperFeatureUse),
+    DeveloperFeatureSet => ("developer-feature-set", RrdOperation::DeveloperFeatureAdmin),
+    ProjectBranchesRead => ("project-branches-read", RrdOperation::DeveloperFeatureUse),
     MemoryClose => ("memory-close", RrdOperation::MemoryWrite),
     MemoryList => ("memory-list", RrdOperation::MemoryContextRead),
     MemoryRead => ("memory-read", RrdOperation::MemoryContextRead),
@@ -443,6 +446,15 @@ impl AppState {
                 self.read_task_assessment(&headers, &body, now)
             }
             Some(HttpDispatch::TaskAttemptRead) => self.read_task_attempt(&headers, &body, now),
+            Some(HttpDispatch::DeveloperFeatureList) => {
+                self.list_developer_features(&headers, &body, now)
+            }
+            Some(HttpDispatch::DeveloperFeatureSet) => {
+                self.set_developer_feature(&headers, &body, now)
+            }
+            Some(HttpDispatch::ProjectBranchesRead) => {
+                self.read_project_branches(&headers, &body, now)
+            }
             Some(HttpDispatch::MemoryClose) => self.close_memory(&headers, &body, now),
             Some(HttpDispatch::MemoryList) => self.list_memories(&headers, &body, now),
             Some(HttpDispatch::MemoryRead) => self.read_memory(&headers, &body, now),

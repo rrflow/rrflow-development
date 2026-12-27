@@ -89,6 +89,8 @@ pub struct RrdEngine {
     /// What the served project's files held, so that asking whether they
     /// changed reads only those that did. Not durable state.
     pub(in crate::engine) source_digests: super::installation::SourceDigests,
+    /// What this process has counted for each developer feature.
+    pub(in crate::engine) developer_feature_use: super::developer_feature::FeatureUse,
     pub(in crate::engine) installed_engram_root: Option<super::engram_layout::EngramFilesystem>,
     /// The worker whose store this engine has open, when it is not the
     /// project's own. Such an engine writes only what its callers write.
@@ -287,6 +289,7 @@ impl RrdEngine {
             installed_deployment: None,
             installed_project_root: None,
             source_digests: Default::default(),
+            developer_feature_use: Default::default(),
             installed_engram_root: None,
             worker_store: None,
             installed_storage_container: None,
@@ -339,6 +342,7 @@ impl RrdEngine {
             installed_deployment: None,
             installed_project_root: None,
             source_digests: Default::default(),
+            developer_feature_use: Default::default(),
             installed_engram_root: None,
             worker_store: None,
             installed_storage_container: None,

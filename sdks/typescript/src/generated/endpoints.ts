@@ -1,6 +1,6 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: be261c4dcb84e3d818f2d8d41e6f3dd292e9f6cdb17b61fe6e1b33e89c909ad9
-export const ENDPOINT_OPENAPI_DOCUMENT_SHA256 = "be261c4dcb84e3d818f2d8d41e6f3dd292e9f6cdb17b61fe6e1b33e89c909ad9" as const;
+// OpenAPI SHA-256: 333314034425285f158a1ddcd951644bb76d8efc70b30bd3a24648022f8f0a6b
+export const ENDPOINT_OPENAPI_DOCUMENT_SHA256 = "333314034425285f158a1ddcd951644bb76d8efc70b30bd3a24648022f8f0a6b" as const;
 
 export const endpoints = {
   "access-apply": {
@@ -186,6 +186,24 @@ export const endpoints = {
   "data-schema-read": {
     "method": "POST",
     "path": "/v1/data/schema",
+    "authentication": "session_bearer",
+    "mutation": false
+  },
+  "developer-feature-list": {
+    "method": "POST",
+    "path": "/v1/developer/features/list",
+    "authentication": "session_bearer",
+    "mutation": false
+  },
+  "developer-feature-set": {
+    "method": "POST",
+    "path": "/v1/developer/features/set",
+    "authentication": "session_bearer",
+    "mutation": true
+  },
+  "project-branches-read": {
+    "method": "POST",
+    "path": "/v1/developer/project/branches/read",
     "authentication": "session_bearer",
     "mutation": false
   },

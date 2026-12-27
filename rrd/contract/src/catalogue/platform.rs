@@ -17,6 +17,27 @@ operations! {
         AuditRead,
         ReadAudit => AuditPage,
         Read;
+    DeveloperFeatureList = "developer-feature-list",
+        Post "/v1/developer/features/list",
+        SessionBearer,
+        false,
+        DeveloperFeatureUse,
+        ListDeveloperFeatures => DeveloperFeaturePage,
+        Read;
+    DeveloperFeatureSet = "developer-feature-set",
+        Post "/v1/developer/features/set",
+        SessionBearer,
+        true,
+        DeveloperFeatureAdmin,
+        SetDeveloperFeature => DeveloperFeatureResult,
+        KeyedMutation;
+    ProjectBranchesRead = "project-branches-read",
+        Post "/v1/developer/project/branches/read",
+        SessionBearer,
+        false,
+        DeveloperFeatureUse,
+        ReadProjectBranches => ProjectBranches,
+        Read;
     CapabilitiesRead = "capabilities-read",
         Get "/v1/capabilities",
         Public,

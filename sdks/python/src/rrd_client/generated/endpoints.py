@@ -1,9 +1,9 @@
 # Generated from rrd-contract; do not edit.
-# OpenAPI SHA-256: be261c4dcb84e3d818f2d8d41e6f3dd292e9f6cdb17b61fe6e1b33e89c909ad9
+# OpenAPI SHA-256: 333314034425285f158a1ddcd951644bb76d8efc70b30bd3a24648022f8f0a6b
 from typing import Final, Literal, TypedDict
 
 ENDPOINT_OPENAPI_DOCUMENT_SHA256: Final[str] = (
-    "be261c4dcb84e3d818f2d8d41e6f3dd292e9f6cdb17b61fe6e1b33e89c909ad9"
+    "333314034425285f158a1ddcd951644bb76d8efc70b30bd3a24648022f8f0a6b"
 )
 
 OperationId = Literal[
@@ -33,6 +33,8 @@ OperationId = Literal[
     "configuration-effective-read",
     "context-assemble",
     "data-schema-read",
+    "developer-feature-list",
+    "developer-feature-set",
     "diagnostics-read",
     "diagnostics-storage-cursor",
     "diagnostics-storage-read",
@@ -63,6 +65,7 @@ OperationId = Literal[
     "observation-prepare",
     "observation-read",
     "openapi-read",
+    "project-branches-read",
     "project-configuration-apply",
     "project-configuration-preview",
     "project-configuration-read",
@@ -276,6 +279,18 @@ ENDPOINTS: Final[dict[OperationId, Endpoint]] = {
         "mutation": False,
         "path": "/v1/data/schema",
     },
+    "developer-feature-list": {
+        "authentication": "session_bearer",
+        "method": "POST",
+        "mutation": False,
+        "path": "/v1/developer/features/list",
+    },
+    "developer-feature-set": {
+        "authentication": "session_bearer",
+        "method": "POST",
+        "mutation": True,
+        "path": "/v1/developer/features/set",
+    },
     "diagnostics-read": {
         "authentication": "session_bearer",
         "method": "POST",
@@ -455,6 +470,12 @@ ENDPOINTS: Final[dict[OperationId, Endpoint]] = {
         "method": "GET",
         "mutation": False,
         "path": "/v1/schema/openapi",
+    },
+    "project-branches-read": {
+        "authentication": "session_bearer",
+        "method": "POST",
+        "mutation": False,
+        "path": "/v1/developer/project/branches/read",
     },
     "project-configuration-apply": {
         "authentication": "session_bearer",
