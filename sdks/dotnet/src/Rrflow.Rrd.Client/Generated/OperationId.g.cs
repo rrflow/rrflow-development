@@ -1,5 +1,5 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: be261c4dcb84e3d818f2d8d41e6f3dd292e9f6cdb17b61fe6e1b33e89c909ad9
+// OpenAPI SHA-256: 333314034425285f158a1ddcd951644bb76d8efc70b30bd3a24648022f8f0a6b
 namespace Rrflow.Rrd;
 
 public enum OperationId
@@ -30,6 +30,8 @@ public enum OperationId
     ConfigurationEffectiveRead,
     ContextAssemble,
     DataSchemaRead,
+    DeveloperFeatureList,
+    DeveloperFeatureSet,
     DiagnosticsRead,
     DiagnosticsStorageCursor,
     DiagnosticsStorageRead,
@@ -60,6 +62,7 @@ public enum OperationId
     ObservationPrepare,
     ObservationRead,
     OpenapiRead,
+    ProjectBranchesRead,
     ProjectConfigurationApply,
     ProjectConfigurationPreview,
     ProjectConfigurationRead,
@@ -124,8 +127,8 @@ public sealed record Endpoint(
 
 public static class EndpointCatalog
 {
-    public const string OpenApiDocumentSha256 = "be261c4dcb84e3d818f2d8d41e6f3dd292e9f6cdb17b61fe6e1b33e89c909ad9";
-    public const int Count = 102;
+    public const string OpenApiDocumentSha256 = "333314034425285f158a1ddcd951644bb76d8efc70b30bd3a24648022f8f0a6b";
+    public const int Count = 105;
 
     public static Endpoint Get(OperationId operation) => operation switch
     {
@@ -155,6 +158,8 @@ public static class EndpointCatalog
         OperationId.ConfigurationEffectiveRead => new("configuration-effective-read", "POST", "/v1/configuration/effective/read", Authentication.SessionBearer, false),
         OperationId.ContextAssemble => new("context-assemble", "POST", "/v1/context/assemble", Authentication.SessionBearer, false),
         OperationId.DataSchemaRead => new("data-schema-read", "POST", "/v1/data/schema", Authentication.SessionBearer, false),
+        OperationId.DeveloperFeatureList => new("developer-feature-list", "POST", "/v1/developer/features/list", Authentication.SessionBearer, false),
+        OperationId.DeveloperFeatureSet => new("developer-feature-set", "POST", "/v1/developer/features/set", Authentication.SessionBearer, true),
         OperationId.DiagnosticsRead => new("diagnostics-read", "POST", "/v1/diagnostics/read", Authentication.SessionBearer, false),
         OperationId.DiagnosticsStorageCursor => new("diagnostics-storage-cursor", "POST", "/v1/diagnostics/storage/cursor", Authentication.SessionBearer, false),
         OperationId.DiagnosticsStorageRead => new("diagnostics-storage-read", "POST", "/v1/diagnostics/storage/read", Authentication.SessionBearer, false),
@@ -185,6 +190,7 @@ public static class EndpointCatalog
         OperationId.ObservationPrepare => new("observation-prepare", "POST", "/v1/observations/prepare", Authentication.SessionBearer, true),
         OperationId.ObservationRead => new("observation-read", "POST", "/v1/observations/read", Authentication.SessionBearer, false),
         OperationId.OpenapiRead => new("openapi-read", "GET", "/v1/schema/openapi", Authentication.Public, false),
+        OperationId.ProjectBranchesRead => new("project-branches-read", "POST", "/v1/developer/project/branches/read", Authentication.SessionBearer, false),
         OperationId.ProjectConfigurationApply => new("project-configuration-apply", "POST", "/v1/configuration/project/apply", Authentication.SessionBearer, true),
         OperationId.ProjectConfigurationPreview => new("project-configuration-preview", "POST", "/v1/configuration/project/preview", Authentication.SessionBearer, false),
         OperationId.ProjectConfigurationRead => new("project-configuration-read", "POST", "/v1/configuration/project/read", Authentication.SessionBearer, false),

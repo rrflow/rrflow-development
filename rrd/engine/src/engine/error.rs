@@ -76,6 +76,8 @@ pub enum ServiceError {
     TaskClosed,
     MemoryNotFound,
     MemoryClosed,
+    /// A developer feature that is switched off was asked for.
+    DeveloperFeatureOff(&'static str),
     SeatNotRepresented,
     Runtime(String),
     PermissionDenied,
@@ -141,6 +143,7 @@ impl ServiceError {
             | Self::SubscriptionClosed
             | Self::TaskClosed
             | Self::MemoryClosed
+            | Self::DeveloperFeatureOff(_)
             | Self::SubscriptionConnectionReplaced
             | Self::FunctionCatalogueRevisionNotFound
             | Self::SeatNotRepresented
@@ -290,6 +293,9 @@ impl fmt::Display for ServiceError {
             Self::TaskClosed => return f.write_str("task closed"),
             Self::MemoryNotFound => return f.write_str("memory not found"),
             Self::MemoryClosed => return f.write_str("memory closed"),
+            Self::DeveloperFeatureOff(key) => {
+                return write!(f, "developer feature {key} is off")
+            }
             Self::SeatNotRepresented => return f.write_str("seat not represented"),
             Self::PermissionDenied => return f.write_str("permission denied"),
             Self::DeadlineExceeded => return f.write_str("deadline exceeded"),

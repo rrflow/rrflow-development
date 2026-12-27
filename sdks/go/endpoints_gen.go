@@ -2,9 +2,9 @@
 
 package rrd
 
-// OpenAPI SHA-256: be261c4dcb84e3d818f2d8d41e6f3dd292e9f6cdb17b61fe6e1b33e89c909ad9
+// OpenAPI SHA-256: 333314034425285f158a1ddcd951644bb76d8efc70b30bd3a24648022f8f0a6b
 
-const EndpointOpenAPIDocumentSHA256 = "be261c4dcb84e3d818f2d8d41e6f3dd292e9f6cdb17b61fe6e1b33e89c909ad9"
+const EndpointOpenAPIDocumentSHA256 = "333314034425285f158a1ddcd951644bb76d8efc70b30bd3a24648022f8f0a6b"
 
 type OperationID string
 
@@ -35,6 +35,8 @@ const (
 	OperationConfigurationEffectiveRead   OperationID = "configuration-effective-read"
 	OperationContextAssemble              OperationID = "context-assemble"
 	OperationDataSchemaRead               OperationID = "data-schema-read"
+	OperationDeveloperFeatureList         OperationID = "developer-feature-list"
+	OperationDeveloperFeatureSet          OperationID = "developer-feature-set"
 	OperationDiagnosticsRead              OperationID = "diagnostics-read"
 	OperationDiagnosticsStorageCursor     OperationID = "diagnostics-storage-cursor"
 	OperationDiagnosticsStorageRead       OperationID = "diagnostics-storage-read"
@@ -65,6 +67,7 @@ const (
 	OperationObservationPrepare           OperationID = "observation-prepare"
 	OperationObservationRead              OperationID = "observation-read"
 	OperationOpenapiRead                  OperationID = "openapi-read"
+	OperationProjectBranchesRead          OperationID = "project-branches-read"
 	OperationProjectConfigurationApply    OperationID = "project-configuration-apply"
 	OperationProjectConfigurationPreview  OperationID = "project-configuration-preview"
 	OperationProjectConfigurationRead     OperationID = "project-configuration-read"
@@ -140,6 +143,8 @@ var endpoints = map[OperationID]Endpoint{
 	OperationConfigurationEffectiveRead:   {Method: "POST", Path: "/v1/configuration/effective/read", Authentication: "session_bearer", Mutation: false},
 	OperationContextAssemble:              {Method: "POST", Path: "/v1/context/assemble", Authentication: "session_bearer", Mutation: false},
 	OperationDataSchemaRead:               {Method: "POST", Path: "/v1/data/schema", Authentication: "session_bearer", Mutation: false},
+	OperationDeveloperFeatureList:         {Method: "POST", Path: "/v1/developer/features/list", Authentication: "session_bearer", Mutation: false},
+	OperationDeveloperFeatureSet:          {Method: "POST", Path: "/v1/developer/features/set", Authentication: "session_bearer", Mutation: true},
 	OperationDiagnosticsRead:              {Method: "POST", Path: "/v1/diagnostics/read", Authentication: "session_bearer", Mutation: false},
 	OperationDiagnosticsStorageCursor:     {Method: "POST", Path: "/v1/diagnostics/storage/cursor", Authentication: "session_bearer", Mutation: false},
 	OperationDiagnosticsStorageRead:       {Method: "POST", Path: "/v1/diagnostics/storage/read", Authentication: "session_bearer", Mutation: false},
@@ -170,6 +175,7 @@ var endpoints = map[OperationID]Endpoint{
 	OperationObservationPrepare:           {Method: "POST", Path: "/v1/observations/prepare", Authentication: "session_bearer", Mutation: true},
 	OperationObservationRead:              {Method: "POST", Path: "/v1/observations/read", Authentication: "session_bearer", Mutation: false},
 	OperationOpenapiRead:                  {Method: "GET", Path: "/v1/schema/openapi", Authentication: "public", Mutation: false},
+	OperationProjectBranchesRead:          {Method: "POST", Path: "/v1/developer/project/branches/read", Authentication: "session_bearer", Mutation: false},
 	OperationProjectConfigurationApply:    {Method: "POST", Path: "/v1/configuration/project/apply", Authentication: "session_bearer", Mutation: true},
 	OperationProjectConfigurationPreview:  {Method: "POST", Path: "/v1/configuration/project/preview", Authentication: "session_bearer", Mutation: false},
 	OperationProjectConfigurationRead:     {Method: "POST", Path: "/v1/configuration/project/read", Authentication: "session_bearer", Mutation: false},

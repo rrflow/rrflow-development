@@ -1,5 +1,5 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: be261c4dcb84e3d818f2d8d41e6f3dd292e9f6cdb17b61fe6e1b33e89c909ad9
+// OpenAPI SHA-256: 333314034425285f158a1ddcd951644bb76d8efc70b30bd3a24648022f8f0a6b
 package io.rrflow.rrd;
 
 public enum OperationId {
@@ -29,6 +29,8 @@ public enum OperationId {
     CONFIGURATION_EFFECTIVE_READ("configuration-effective-read", "POST", "/v1/configuration/effective/read", Authentication.SESSION_BEARER, false),
     CONTEXT_ASSEMBLE("context-assemble", "POST", "/v1/context/assemble", Authentication.SESSION_BEARER, false),
     DATA_SCHEMA_READ("data-schema-read", "POST", "/v1/data/schema", Authentication.SESSION_BEARER, false),
+    DEVELOPER_FEATURE_LIST("developer-feature-list", "POST", "/v1/developer/features/list", Authentication.SESSION_BEARER, false),
+    DEVELOPER_FEATURE_SET("developer-feature-set", "POST", "/v1/developer/features/set", Authentication.SESSION_BEARER, true),
     DIAGNOSTICS_READ("diagnostics-read", "POST", "/v1/diagnostics/read", Authentication.SESSION_BEARER, false),
     DIAGNOSTICS_STORAGE_CURSOR("diagnostics-storage-cursor", "POST", "/v1/diagnostics/storage/cursor", Authentication.SESSION_BEARER, false),
     DIAGNOSTICS_STORAGE_READ("diagnostics-storage-read", "POST", "/v1/diagnostics/storage/read", Authentication.SESSION_BEARER, false),
@@ -59,6 +61,7 @@ public enum OperationId {
     OBSERVATION_PREPARE("observation-prepare", "POST", "/v1/observations/prepare", Authentication.SESSION_BEARER, true),
     OBSERVATION_READ("observation-read", "POST", "/v1/observations/read", Authentication.SESSION_BEARER, false),
     OPENAPI_READ("openapi-read", "GET", "/v1/schema/openapi", Authentication.PUBLIC, false),
+    PROJECT_BRANCHES_READ("project-branches-read", "POST", "/v1/developer/project/branches/read", Authentication.SESSION_BEARER, false),
     PROJECT_CONFIGURATION_APPLY("project-configuration-apply", "POST", "/v1/configuration/project/apply", Authentication.SESSION_BEARER, true),
     PROJECT_CONFIGURATION_PREVIEW("project-configuration-preview", "POST", "/v1/configuration/project/preview", Authentication.SESSION_BEARER, false),
     PROJECT_CONFIGURATION_READ("project-configuration-read", "POST", "/v1/configuration/project/read", Authentication.SESSION_BEARER, false),
@@ -106,7 +109,7 @@ public enum OperationId {
     VECTOR_QUANTIZATION_RETIRE("vector-quantization-retire", "POST", "/v1/vector/quantizations/retire", Authentication.SESSION_BEARER, true),
     VECTOR_SEARCH("vector-search", "POST", "/v1/vector/search", Authentication.SESSION_BEARER, false);
 
-    static final String OPENAPI_DOCUMENT_SHA256 = "be261c4dcb84e3d818f2d8d41e6f3dd292e9f6cdb17b61fe6e1b33e89c909ad9";
+    static final String OPENAPI_DOCUMENT_SHA256 = "333314034425285f158a1ddcd951644bb76d8efc70b30bd3a24648022f8f0a6b";
 
     public enum Authentication { PUBLIC, API_KEY, SESSION_BEARER }
 

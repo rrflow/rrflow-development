@@ -125,12 +125,14 @@ pub use attunement::{
     AttunementCommand, AttunementControlResult, AttunementReceiptView, AttunementReplanPreview,
     AttunementReplanReceiptView, AttunementReplanResult, FollowOutcome, FollowTick,
 };
+mod developer_feature;
 mod invocation;
 mod knowledge;
 mod maintenance;
 mod memory;
 mod memory_engram;
 mod model;
+mod project_branches;
 mod query;
 mod query_export;
 mod query_transaction;

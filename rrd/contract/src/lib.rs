@@ -44,6 +44,7 @@ mod flight;
 mod function;
 mod host_event;
 pub use host_event::*;
+mod feature;
 #[path = "generated/signal_catalogue.rs"]
 mod generated_signal_catalogue;
 mod inference;
@@ -135,6 +136,7 @@ pub use endpoint_configuration::{
     PreviewEndpointConfiguration, ReadEndpointConfiguration, ENDPOINT_CONFIGURATION_PREVIEW_TTL_MS,
     ENDPOINT_CONFIGURATION_VERSION, MAX_ENDPOINT_CONFIGURATION_BYTES,
 };
+pub use feature::*;
 pub use flight::*;
 pub use function::{
     validate_function_value, ExecuteFunction, FunctionArtifact, FunctionArtifactMediaType,
@@ -179,12 +181,7 @@ pub use memory_context::{
     ContextPlanStageStatus, ContextReadStamp, MAX_CONTEXT_GRAPH_DEPTH, MAX_CONTEXT_ITEMS,
     MAX_CONTEXT_OUTPUT_BYTES, MAX_CONTEXT_QUERY_BYTES, MAX_CONTEXT_SEEDS, MAX_CONTEXT_STORAGE_KEYS,
 };
-pub use memory_engram::{
-    MemoryEngramPlan, MemorySeatDefinition, MemoryWarp, PersistMemoryEngram,
-    ProviderRepresentation, ProviderRepresentationDefinition, ResolveMemoryWarp,
-    ResolveSeatIdentity, ResolvedMemoryWarp, SeatIdentity, MAX_PROVIDER_REPRESENTATIONS,
-    MEMORY_PROVIDER_IDENTITY_KIND, MEMORY_REPRESENTS_KIND, MEMORY_SEAT_KIND,
-};
+pub use memory_engram::*;
 pub use model_manifest::{
     router_model_handshake_sha256, router_model_manifest_sha256, RouterArtifactDescriptor,
     RouterGrammarBinding, RouterModelHandshake, RouterModelLimits, RouterModelManifest,

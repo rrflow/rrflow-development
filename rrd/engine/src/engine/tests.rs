@@ -85,6 +85,7 @@ mod catalogue;
 mod context;
 mod data_crud;
 mod deployment_conformance;
+mod developer_feature;
 mod endpoint_configuration;
 mod engram_control;
 mod engram_organisation;

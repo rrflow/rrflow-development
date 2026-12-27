@@ -5,6 +5,7 @@ mod backup;
 mod changefeed;
 mod context;
 mod data;
+mod developer;
 mod diagnostic;
 mod flight;
 mod function;

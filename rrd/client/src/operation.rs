@@ -3,6 +3,7 @@
 mod attunement;
 mod configuration;
 mod data;
+mod developer;
 mod knowledge;
 mod memories;
 mod operations;

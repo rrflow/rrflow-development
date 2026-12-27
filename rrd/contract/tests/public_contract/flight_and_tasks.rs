@@ -328,7 +328,7 @@ pub(super) fn prompt_flight_contract_is_bounded_strict_and_separately_authorized
         host.action.fixed_action(),
         Some(rrd_contract::SecurityAction::HostEventSubmit)
     );
-    assert_eq!(rrd_contract::SecurityAction::ALL.len(), 62);
+    assert_eq!(rrd_contract::SecurityAction::ALL.len(), 64);
 }
 
 pub(super) fn task_record() -> rrd_contract::TaskRecord {
