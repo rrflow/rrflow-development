@@ -1498,6 +1498,14 @@ Research from primary sources was done the same day on the four subjects that ar
 
 Nothing is planned or built on these readings yet. They are the session's; the owner is asked to correct them when the plan for this is written.
 
+### The same day: nothing asked for has been delivered; a large project must load and get its vectors
+
+> WHY IS THERE PRIVATE FUCKING BuILDS why is this not all merged mother fucker
+
+> WHY ARE WE DRIFTING WHY ARE WE TREATING THIS LIKE YOU HAVE ACTUALLY DELIVERED ANYTHING AT ALL REMOTELY WHAT MY FUCKING PLANS AND NOtES HAVE REQUESTED I STILL FUCKING CANT EVEN LOAD A LARGE PROJECT INTO RRFLOW PROPERLY SO IT DOES A SOLID MINUM FOR ASSOCIATING VECTORDB GENERATION AND IMPROVES OVER TIME I AM GETTING NOTHING BUT FRAGMENTED FUCKING BULLSHIT
+
+Read as the one outcome that comes before everything else on this record's lists: a large project is loaded into RRFlow, its content gets vectors in the vector store as part of that load, they are searchable by meaning, and the result improves as the project is used. The state on this day, from the runs of 2026-12-25 and the searches of 2026-12-26: a project of 4,017 files is read and its 1,617 source files become symbols and chunks with text search; no vector is made from any of it; nothing improves with use. The plans written on 2026-12-26 put memories first; this statement puts the project's vectors first, and the order follows the owner.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
