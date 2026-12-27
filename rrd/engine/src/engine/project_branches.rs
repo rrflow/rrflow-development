@@ -478,7 +478,13 @@ mod tests {
     /// Real data: the repository this code is built from.
     #[test]
     fn this_repository_has_a_checkout_and_names_its_commit() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        // Two folders up from this crate, named without `..`: the contained
+        // path type refuses a path that is not made of ordinary parts.
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .and_then(std::path::Path::parent)
+            .expect("the crate sits two folders below the repository")
+            .to_path_buf();
         if !root.join(".git").is_dir() {
             // Built from a source archive or a linked worktree: nothing to read.
             return;

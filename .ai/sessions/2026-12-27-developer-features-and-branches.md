@@ -46,6 +46,10 @@ Mine, not the owner's words: the names of the operations and actions; that a fea
 | `cargo clippy` on the four changed crates, all targets, warnings as errors | clean |
 | `cargo test -p rrd-engine --lib` (the whole suite) | not run for this package |
 
+## Surfaced
+
+- **The candidate failed its gate once (alarm 692).** `this_repository_has_a_checkout_and_names_its_commit` reached the repository with a `../..` path. The contained path type refuses a path that is not made of ordinary parts; on Linux that is an error, and on Windows, where the test had been run, the path was accepted. The fault was the test's. It now names the folder with `parent()` twice. Every other test of the engine's unit suite passed in that run (571 passed, 11 ignored). Lesson kept: a path handed to the contained type is built without `..`.
+
 ## Not done, and not claimed
 
 - No screen shows any of this yet. The Connectome side is the next package.
