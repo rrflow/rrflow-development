@@ -1533,6 +1533,23 @@ From "Storage & Vector Layer" to "local weights or compute" the text reads as a 
 | A semantic router: takes a query or intent, weighs vector similarity and classifier signals, and sends it down a cached or deterministic path, a light classifier, or a deeper reasoning pass | not found in the product code by name on 2026-12-26 |
 | System 1 controller connection points in two modes (run beside the caller, or a managed endpoint), one interface, nothing hardcoded; the engine works with no controller and is tailored to connect to one | endpoint bindings and workers exist in the engine; what they cover was being read on this day |
 
+### The same day: the alarm as machine code, nothing pushed until it is whole, and the alarm shown
+
+The session asked whether to delete six old branches on the official repository. The owner:
+
+> no i wante that alarm to be machine code that does not allow you to fucking move forward until your actually fucking done.  I do not want a pr pushed until it has the fucking full fucking code typed and implemented.  i am so tired of this fucking bullshit of hours wasted on organizing notes and fucking skills and for what none of it is used.  the fucking agents.md at root of this folder is it injected everytime i hit enter?  I want that alarm at least clearly shown when triggered because you clearly have not once reacted to the alarm or mentioned the fucking alarm i should fucking see what the fuck is coming your way so i can enhance and optimize where the fuck is my transparent UI built like a true fucking AI SME engineer would getting into the fucking how and then optimize and enhance
+
+| Said | Done the same day | Left |
+|---|---|---|
+| "no" | the six branches on the official repository are left as they are | |
+| The alarm is machine code that does not let the session move forward | [`scripts/dev/alarm_gate.py`](../../scripts/dev/alarm_gate.py), bound to three hooks: a push, a new pull request or a merge request is refused while an alarm is open | it holds pushes, not every action |
+| No pull request pushed until the code is fully written | the same gate refuses a push while work is uncommitted or added code is marked unfinished | a machine cannot tell that a subject is whole; that is still a person's judgement |
+| The alarm clearly shown when it fires | the prompt hook now shows an open alarm on the owner's screen, not only to the session | |
+| Is the root `AGENTS.md` injected on every prompt | answered in the session: yes, all of it, through `CLAUDE.md`'s import | |
+| To see what comes the session's way; a transparent UI | not built. The extension lists the instruction files; nothing shows what a hook or a client adds to a prompt | the UI the owner described earlier the same day |
+
+On "you clearly have not once reacted to the alarm": one alarm fired in this period (issue 678, on pull request 677, 2026-12-25). The session repaired its cause on the branch and said so in its reply. The owner had no way to see the alarm arrive, which is the fault this change repairs.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
