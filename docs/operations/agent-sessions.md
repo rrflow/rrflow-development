@@ -84,7 +84,7 @@ Sessions share the owner's machine with other projects. A session removes only w
 | Rule | Check |
 |---|---|
 | Clean tree, no stash or archive ref, every branch pushed with an open pull request, none merged and left behind | `scripts/ci/check_session_end.py`, tested by `scripts/ci/test_session_end.py` in the scripts lane |
-| Red candidate or red main repaired first | The `merge-alarm` workflow opens `merge-blocked` and `Main is red` issues |
+| Red candidate or red main repaired first | The `merge-alarm` workflow opens `merge-blocked` and `Main is red` issues. On a developer's machine, [`scripts/dev/alarm_gate.py`](../../scripts/dev/alarm_gate.py), run by the editor's hooks, shows an open alarm to the owner on every prompt and refuses a push, a new pull request or a merge request while one is open, while work is uncommitted, or while added code is marked unfinished ([merge alarms](ci.md#the-alarm-gate-on-a-developers-machine)) |
 | Pull request, `pipeline / ci-gate` and the merge queue required on `main`; force push and deletion denied | The `main` ruleset on `rrflow/rrflow-development` (applied 2026-11-17) |
 | Code shape does not regress | `scripts/ci/check_code_shape.py` |
 | Every crate sits in its tier, folder and name, and depends only downward | `scripts/ci/check_architecture.py` over `architecture.toml` |

@@ -1147,6 +1147,23 @@ closes. A red-`main` issue closes when `main` next passes.
 Cancelled runs, drafts and failures on a superseded commit stay quiet. An open
 `merge-blocked` issue comes before new work, for a person or an AI session.
 
+
+### The alarm gate on a developer's machine
+
+Owner, 2026-12-27: "i wante that alarm to be machine code that does not allow you to fucking move forward until your actually fucking done. I do not want a pr pushed until it has the fucking full fucking code typed and implemented. [...] I want that alarm at least clearly shown when triggered".
+
+[`scripts/dev/alarm_gate.py`](../../scripts/dev/alarm_gate.py) is run by three hooks of the editor's AI client (`.claude/settings.local.json`, which Git ignores, so each machine binds them itself):
+
+| Hook | Mode | What it does |
+|---|---|---|
+| session start | `session` | reads the open `merge-blocked` and `Main is red` issues of both repositories; when one is open, shows it to the owner and gives it to the session |
+| every owner prompt | `prompt` | the same |
+| before every shell command | `gate` | a command that pushes, opens a pull request or queues a merge is refused while an alarm is open (unless it works on the alarmed pull request's own branch), while the checkout has uncommitted changes, or while the lines the branch adds to code carry a marker of unfinished work. Any other command is not looked at. When the alarms cannot be read, the push is refused |
+
+What it cannot do: tell whether a change is complete. It refuses what a machine can see (an open alarm, uncommitted work, code marked unfinished); whether the whole subject is implemented is still judged by a person. It holds a session on the machine where the hooks are bound, and it is not the repository's gate.
+
+Shown on 2026-12-27: with one uncommitted change in the checkout, a dry-run push from the session was refused by the hook with that file named. `scripts/dev/test_alarm_gate.py`: 11 pass.
+
 ## Repository enforcement
 
 Public visibility exposes this control on the current hosting tier. `main`
