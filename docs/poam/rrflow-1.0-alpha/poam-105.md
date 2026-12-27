@@ -214,3 +214,27 @@ Seen in this run and not seen before:
 30. While the engine wrote, a read of the job list was refused once with "409 Conflict: storage conflict: control state changed during attunement discovery; read a new page". Connectome's Home panel keeps its last answer through such a refusal since its pull request 197. The refusal itself is unchanged.
 
 The engine's pointer to Connectome moves to `54f9d78a` with this record: the driver reads the panel that commit has. Still not run: the release build; the launcher's default target directory.
+
+## A loaded project given vectors from outside the engine, 2026-12-27
+
+The owner decided on this day that the engine is model-free: embeddings are generated outside it and passed in as raw float arrays ([owner direction](../../roadmap/engine-identity-owner-direction-20261130.md#2026-12-27-clear-the-old-builds-a-staff-only-ui-and-plugins-that-work-with-the-chat)). This is the first run of that path. The debug engine (`88beae4d4` build) served a fresh clone of this repository from the command line while it read it; [`scripts/dev/real_project/supply_vectors.py`](../../../scripts/dev/real_project/supply_vectors.py), a process outside the engine, wrote the vectors through the public operations as the project's operator.
+
+| Step | Result |
+|---|---|
+| A table for the vectors and a collection of 256 dimensions, cosine | accepted by the engine |
+| Float arrays written, each naming its chunk record as subject | 1,063 in a first run that the machine stopped for lack of memory, and 601 more in 325 s in a second; the first run's vectors were there when the second began |
+| HNSW index built over them | 20 s; the engine reported 1,881 indexed vectors |
+| One search, exactly and through the index | the index's ten nearest agree with the exact ten in 9 of 10; 447 ms through the index (`access_path: hnsw`), 930 ms exact; both return the chunk records' paths and lines |
+
+**What the arrays were.** No embedding model was reachable on the machine, so the arrays came from a stand-in computed in the outside process: counts of hashed words. The run shows that raw float arrays are stored beside the chunk records, indexed and searched. It shows nothing about meaning, and the ten files returned for the question asked were not the right files. A run with a real embedder needs an endpoint's address and model name; the process takes both as options.
+
+Found, each open under this item:
+
+31. No read answers "which chunks have no vector". A join is bounded at 64 rows ("join produces more than the 64-row execution bound"), so the process reads the chunks that have a vector and walks every chunk in pages of at most 256 rows.
+32. The preview of a commit answers with more than 16 MiB on a loaded project, for a schema change and for a commit of 64 vectors alike. No client of the engine accepts a response that large, so the commit's digest cannot be taken from a preview; the process computes it itself, writing each value as the engine writes a 32-bit float.
+33. Writing is slow: 601 vectors in 325 s while the engine was also reading the project. There is no bulk path; a commit is bounded by the 1 MiB request limit.
+34. The index reported 1,881 vectors where the process counted 1,063 present plus 601 written, 1,664. Not explained.
+35. Read from the source and not run: a chunk that is re-parsed is retired and its vector is not; and the index is built only when asked, by reading every vector.
+
+Not run: a real embedder; the whole repository; a filter on the chunk's columns together with the vector search; anything through Connectome.
+
