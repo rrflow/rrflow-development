@@ -2,6 +2,7 @@
 
 mod authority;
 mod config;
+mod error;
 
 use authority::RuntimeAuthority;
 use serde_json::{json, Value};
@@ -109,14 +110,26 @@ fn dispatch(authority: &mut RuntimeAuthority, id: Value, request: &Value) -> Val
                 .get("name")
                 .and_then(Value::as_str)
                 .unwrap_or("unknown");
-            if name != "rrflow_context" {
-                return rpc_error(id, -32602, &format!("unknown tool {name:?}"));
-            }
             let args = params
                 .get("arguments")
                 .cloned()
                 .unwrap_or_else(|| json!({}));
-            let result = authority.assemble_context(&args);
+            let result = match name {
+                "rrflow_context" => authority.assemble_context(&args),
+                "rrflow_memory_save" => authority
+                    .save_memory(&args)
+                    .map_err(|error| error.to_string()),
+                "rrflow_memory_list" => authority
+                    .list_memories(&args)
+                    .map_err(|error| error.to_string()),
+                "rrflow_memory_read" => authority
+                    .read_memory(&args)
+                    .map_err(|error| error.to_string()),
+                "rrflow_memory_close" => authority
+                    .close_memory(&args)
+                    .map_err(|error| error.to_string()),
+                _ => return rpc_error(id, -32602, &format!("unknown tool {name:?}")),
+            };
             match result {
                 Ok(content) => json!({
                     "jsonrpc":"2.0","id":id,
@@ -133,7 +146,7 @@ fn dispatch(authority: &mut RuntimeAuthority, id: Value, request: &Value) -> Val
 }
 
 fn tools(_authority: &RuntimeAuthority) -> Value {
-    json!([{
+    let mut tools = vec![json!({
         "name":"rrflow_context",
         "description":"Assemble bounded temporal, lexical, semantic, and graph context from the authoritative RRD engine.",
         "inputSchema":{
@@ -151,7 +164,9 @@ fn tools(_authority: &RuntimeAuthority) -> Value {
             }
         },
         "annotations":{"readOnlyHint":true,"destructiveHint":false}
-    }])
+    })];
+    tools.extend(authority::memory::tools());
+    Value::Array(tools)
 }
 
 fn rpc_error(id: Value, code: i64, message: &str) -> Value {

@@ -55,6 +55,7 @@ pub enum RrdOperation {
     TaskWrite,
     TaskRead,
     MemoryContextRead,
+    MemoryWrite,
     ReasoningRead,
     ReasoningWrite,
     EndpointPropose,
@@ -97,6 +98,7 @@ impl RrdOperation {
                 | Self::FlightLaunch
                 | Self::HostEventSubmit
                 | Self::TaskWrite
+                | Self::MemoryWrite
                 | Self::ReasoningWrite
                 | Self::EndpointPropose
                 | Self::WorkerExecute
@@ -157,6 +159,7 @@ impl RrdOperation {
             Self::TaskWrite => SecurityAction::TaskWrite,
             Self::TaskRead => SecurityAction::TaskRead,
             Self::MemoryContextRead => SecurityAction::MemoryContextRead,
+            Self::MemoryWrite => SecurityAction::MemoryWrite,
             Self::ReasoningRead => SecurityAction::ReasoningRead,
             Self::ReasoningWrite => SecurityAction::ReasoningWrite,
             Self::EndpointPropose => SecurityAction::EndpointPropose,

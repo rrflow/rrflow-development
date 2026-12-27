@@ -74,6 +74,8 @@ pub enum ServiceError {
     FlightNotFound,
     TaskNotFound,
     TaskClosed,
+    MemoryNotFound,
+    MemoryClosed,
     SeatNotRepresented,
     Runtime(String),
     PermissionDenied,
@@ -123,6 +125,7 @@ impl ServiceError {
             | Self::FunctionNotFound
             | Self::MemoryTargetNotFound
             | Self::FlightNotFound
+            | Self::MemoryNotFound
             | Self::TaskNotFound => ServiceErrorKind::NotFound,
             Self::Unauthenticated => ServiceErrorKind::Unauthenticated,
             Self::PermissionDenied => ServiceErrorKind::PermissionDenied,
@@ -137,6 +140,7 @@ impl ServiceError {
             | Self::SubscriptionLeaseExpired
             | Self::SubscriptionClosed
             | Self::TaskClosed
+            | Self::MemoryClosed
             | Self::SubscriptionConnectionReplaced
             | Self::FunctionCatalogueRevisionNotFound
             | Self::SeatNotRepresented
@@ -284,6 +288,8 @@ impl fmt::Display for ServiceError {
             Self::FlightNotFound => return f.write_str("flight not found"),
             Self::TaskNotFound => return f.write_str("task not found"),
             Self::TaskClosed => return f.write_str("task closed"),
+            Self::MemoryNotFound => return f.write_str("memory not found"),
+            Self::MemoryClosed => return f.write_str("memory closed"),
             Self::SeatNotRepresented => return f.write_str("seat not represented"),
             Self::PermissionDenied => return f.write_str("permission denied"),
             Self::DeadlineExceeded => return f.write_str("deadline exceeded"),

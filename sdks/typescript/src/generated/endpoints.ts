@@ -1,6 +1,6 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: c93f070013c13890fbad0909283cb878e09af916509b3f1b271e7524d7619629
-export const ENDPOINT_OPENAPI_DOCUMENT_SHA256 = "c93f070013c13890fbad0909283cb878e09af916509b3f1b271e7524d7619629" as const;
+// OpenAPI SHA-256: be261c4dcb84e3d818f2d8d41e6f3dd292e9f6cdb17b61fe6e1b33e89c909ad9
+export const ENDPOINT_OPENAPI_DOCUMENT_SHA256 = "be261c4dcb84e3d818f2d8d41e6f3dd292e9f6cdb17b61fe6e1b33e89c909ad9" as const;
 
 export const endpoints = {
   "access-apply": {
@@ -296,6 +296,30 @@ export const endpoints = {
     "path": "/v1/knowledge/trees/replace",
     "authentication": "session_bearer",
     "mutation": true
+  },
+  "memory-save": {
+    "method": "POST",
+    "path": "/v1/memories",
+    "authentication": "session_bearer",
+    "mutation": true
+  },
+  "memory-close": {
+    "method": "POST",
+    "path": "/v1/memories/close",
+    "authentication": "session_bearer",
+    "mutation": true
+  },
+  "memory-list": {
+    "method": "POST",
+    "path": "/v1/memories/list",
+    "authentication": "session_bearer",
+    "mutation": false
+  },
+  "memory-read": {
+    "method": "POST",
+    "path": "/v1/memories/read",
+    "authentication": "session_bearer",
+    "mutation": false
   },
   "observation-deliver": {
     "method": "POST",

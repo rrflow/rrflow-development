@@ -49,6 +49,7 @@ mod generated_signal_catalogue;
 mod inference;
 mod knowledge;
 mod knowledge_tree;
+mod memory;
 mod memory_context;
 mod memory_engram;
 mod model_manifest;
@@ -170,6 +171,7 @@ pub use knowledge_tree::{
     MAX_KNOWLEDGE_PATHS_PER_TREE, MAX_KNOWLEDGE_PATH_DEPTH,
     MAX_KNOWLEDGE_PROVIDER_IDENTIFIER_BYTES, MAX_KNOWLEDGE_TREES,
 };
+pub use memory::*;
 pub use memory_context::{
     context_packet_sha256, context_plan_sha256, context_plan_stage_sha256, context_request_sha256,
     AssembleContext, ContextAccessPath, ContextEvidence, ContextEvidenceKind, ContextItem,
@@ -236,11 +238,7 @@ pub use sdk_conformance::{
     SdkConformanceCorpus, SdkConformanceExpected, SdkConformanceIdentity, SdkConformanceSession,
     SdkConformanceTransaction, SdkConformanceVector, SDK_CONFORMANCE_FORMAT_VERSION,
 };
-pub use task::{
-    CloseTask, ListTasks, OpenTask, ReadTask, TaskPage, TaskReadResult, TaskRecord, TaskResult,
-    TaskStatus, MAX_TASK_GOAL_BYTES, MAX_TASK_OUTCOME_BYTES, MAX_TASK_PAGE, MAX_TASK_STORAGE_KEYS,
-    MAX_TASK_TITLE_BYTES, TASK_FORMAT_VERSION, TASK_INCLUDES_KIND, TASK_KIND,
-};
+pub use task::*;
 pub use websocket::{
     decode_websocket_frame, encode_websocket_frame, validate_subscription_snapshot,
     validate_websocket_cancellation_correlation, validate_websocket_response_correlation,

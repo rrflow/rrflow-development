@@ -9,6 +9,7 @@ mod diagnostic;
 mod flight;
 mod function;
 mod knowledge;
+mod memory;
 mod session;
 mod subscription;
 mod task;

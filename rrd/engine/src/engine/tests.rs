@@ -93,6 +93,7 @@ mod function;
 mod host_session;
 mod index_foundation;
 mod installation;
+mod memory;
 mod project_configuration;
 mod project_deletion;
 

@@ -104,3 +104,20 @@ before branch deletion, and alarm449 was closed after the merge. Parent status
 is Closed on this bounded Windows repair evidence. This is not a universal
 NTFS/kernel diagnosis, power-loss qualification or whole-storage acceptance;
 any recurrence reopens the same failure owner.
+
+## Observed again, 2026-12-27
+
+On branch `repo/memories-saved-20261227` (base `85bd036be`), on Windows,
+`cargo test -p rrd-engine --lib --locked` with two build jobs produced 573
+passed, one failed and 12 ignored in 78.68 seconds. The one failure was
+`a_requester_waiting_on_a_stale_record_never_sees_the_project_unserved`, in
+its reader at `serving.rs:149`: `a look found no serving record during
+replacement`. The branch changes no serving or filesystem source. The same
+test, run alone eight times straight after, passed eight times.
+
+So the false absence still happens on Windows when the whole suite runs
+beside it, about once in the nine runs seen that day. The 2026-11-20 repair
+does not hold under that load. Nothing was repaired here: the oracle is
+unchanged and the cause was not looked for. Parent status is Open again.
+See [the session record](../../../.ai/sessions/2026-12-27-memories-saved.md).
+

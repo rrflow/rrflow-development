@@ -22,7 +22,7 @@
 
 | You asked for | In the code today | Missing |
 |---|---|---|
-| Memories saved | a record or a claim can be written in a transaction and found by text (`context-assemble`). What the code calls a memory engram stores an identity, not a fact | any operation that saves, lists or recalls a memory; a way for an AI on MCP to save (its one tool reads); replacing an old memory by a new one; links from a memory to what it came from |
+| Memories saved | since 2026-12-27: `memory-save`, `memory-list`, `memory-read` and `memory-close`, the same four as MCP tools, a new memory replacing an old one in one commit, and a saved memory found by its words through `context-assemble` ([server reference](../../../../docs/reference/protocol/server.md#memories)). What the code calls a memory engram stores an identity, not a fact | recall by meaning (a memory has no vector yet); links from a memory to what it came from, checked for staleness (its source is one line of text today); a log of use |
 | Columns and rows | tables with typed columns, required and unique markers and value checks; rows written through the transaction operations | a declared key; defaults; date and time, float and bytes columns; uniqueness without scanning the table; a statement in rrflowQL that writes a row |
 | Rows that work with the vector store | a row and its vector commit together, both or neither; exact and HNSW search exist | a declared link from a table to its vectors; a vector made or refreshed when the row changes; a row's vectors retired with it; one query that filters a table's columns and ranks by vector |
 | Pure Rust | the stores are written in Rust | rrflowLSM links C through `ring`; the query path links two C compressors and a stack library; nothing checks the claim |
@@ -46,8 +46,8 @@ These are the "strict practices", from the research record's last subject and fr
 
 | Step | What it adds | Proven by |
 |---|---|---|
-| 1.1 | A memory as a record of its own: the text as written, its kind, its scope, who wrote it, what it came from, when it became true and when it was recorded, and what it replaces. Operations to save, list, read and close one. A closed memory keeps its end time and stays readable | save in one session, stop the engine, start it, recall in another; close one and see the newer one returned first |
-| 1.2 | The same four as MCP tools, so any AI client that speaks MCP can save and recall | an MCP client saves, a second client recalls |
+| 1.1 **done 2026-12-27** | A memory as a record of its own: the text as written, its kind, its scope, who wrote it, what it came from, when it became true and when it was recorded, and what it replaces. Operations to save, list, read and close one. A closed memory keeps its end time and stays readable | save in one session, stop the engine, start it, recall in another; close one and see the newer one returned first |
+| 1.2 **done 2026-12-27** | The same four as MCP tools, so any AI client that speaks MCP can save and recall | an MCP client saves, a second client recalls |
 | 1.3 | Recall by meaning as well as by words, once step 3.2 gives a memory a vector | the same memory found by a question that shares no word with it |
 | 1.4 | Links to what a memory came from (a file, a record, a session), checked before the memory is used; a stale link is shown, not hidden | edit the file a memory cites; the memory is returned marked stale |
 | 1.5 | A log of use, apart from the memory: retrieved, confirmed, refuted. Expiry is an operator setting, off by default | the log after a recall; expiry on, a memory nobody confirmed is closed, not deleted |

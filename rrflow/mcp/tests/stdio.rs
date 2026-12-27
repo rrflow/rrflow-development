@@ -93,7 +93,7 @@ fn stdio_context_flows_through_the_installed_authenticated_engine() {
         "installed_operator_api_key_session"
     );
     let tools = responses[1]["result"]["tools"].as_array().unwrap();
-    assert_eq!(tools.len(), 1);
+    assert_eq!(tools.len(), 5);
     assert_eq!(tools[0]["name"], "rrflow_context");
     assert_eq!(responses[2]["result"]["isError"], false);
     let packet_text = responses[2]["result"]["content"][0]["text"]
@@ -145,7 +145,7 @@ fn stdio_server_supports_the_stateless_2026_discovery_era() {
         responses[1]["result"]["_meta"]["io.modelcontextprotocol/serverInfo"]["name"],
         "rrflow-mcp"
     );
-    assert_eq!(responses[1]["result"]["tools"].as_array().unwrap().len(), 1);
+    assert_eq!(responses[1]["result"]["tools"].as_array().unwrap().len(), 5);
 }
 
 #[test]
@@ -163,5 +163,5 @@ fn stdio_server_rejects_absent_or_distribution_mismatched_installed_state() {
     let mismatch = invoke_embedded(installed.path(), &wrong_distribution);
     assert!(!mismatch.status.success());
     assert!(mismatch.stdout.is_empty());
-    assert!(String::from_utf8_lossy(&mismatch.stderr).contains("ProjectBindingMismatch"));
+    assert!(String::from_utf8_lossy(&mismatch.stderr).contains("project binding mismatch"));
 }

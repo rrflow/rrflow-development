@@ -1,3 +1,5 @@
+pub(crate) mod memory;
+
 use crate::config::RuntimeConfig;
 use rrd_client::{ClientConfig, RequestOptions, RrdClient, Session};
 use rrd_contract::{
@@ -292,9 +294,26 @@ const fn default_storage_keys() -> u64 {
     100_000
 }
 
+/// A name no other request has: this process's own mark, the time, and a
+/// count. The mark matters because the engine refuses a second request that
+/// carries a name already in flight, and replays a keyed write by its name:
+/// two servers started in the same millisecond must not name alike.
 fn next_coordinate() -> String {
     let sequence = REQUEST_COUNTER.fetch_add(1, Ordering::Relaxed);
-    format!("rrflow-mcp-{}-{sequence}", now())
+    format!("rrflow-mcp-{}-{}-{sequence}", process_mark(), now())
+}
+
+/// The process id and 64 bits the standard library seeds per process, so a
+/// reused process id still gives a different mark.
+fn process_mark() -> &'static str {
+    use std::hash::{BuildHasher, Hasher};
+    static MARK: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    MARK.get_or_init(|| {
+        let seed = std::collections::hash_map::RandomState::new()
+            .build_hasher()
+            .finish();
+        format!("{}-{seed:016x}", std::process::id())
+    })
 }
 
 fn now() -> u64 {
@@ -353,4 +372,20 @@ fn ensure_private(path: &Path, metadata: &std::fs::Metadata) -> std::io::Result<
 #[cfg(not(unix))]
 fn ensure_private(_path: &Path, _metadata: &std::fs::Metadata) -> std::io::Result<()> {
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_request_name_carries_this_process_and_is_never_repeated() {
+        let first = next_coordinate();
+        let second = next_coordinate();
+        assert_ne!(first, second);
+        assert!(first.starts_with(&format!("rrflow-mcp-{}-", std::process::id())));
+        assert!(first.contains(process_mark()));
+        // The longest name built from it still fits a correlation id.
+        CorrelationId::new(format!("idempotency-{first}")).unwrap();
+    }
 }

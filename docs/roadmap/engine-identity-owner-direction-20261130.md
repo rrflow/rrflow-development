@@ -1568,6 +1568,8 @@ Said after the first run in which a loaded project took vectors from outside the
 
 The session takes both as wanted and starts with what proves either: memories saved by several processes at once, with none lost.
 
+**Built the same day, for the first reading and for memories only.** `memory-save`, `memory-list`, `memory-read` and `memory-close` exist as engine operations and as `rrflow-mcp` tools ([server reference](../reference/protocol/server.md#memories), [session record](../../.ai/sessions/2026-12-27-memories-saved.md)). The table's first row is out of date in that one cell: those operations are no longer missing. Six separate tool-server processes saved 48 memories to one running engine at the same moment and all 48 were kept; 12 sessions on 12 threads saved 72 and all were kept. What that does not show: the saves queue behind the engine's one writer slot, so none is refused or lost but none runs in parallel; the write-ahead log is unchanged; the second reading (a process's own store absorbed afterwards) is untouched; the C-backed hashing in rrflowLSM is still there.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.

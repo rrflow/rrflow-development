@@ -112,7 +112,7 @@ fn daemon_mode_uses_one_authenticated_installed_authority() {
         profile["caller_authentication"],
         "principal_api_key_session"
     );
-    assert_eq!(responses[0]["result"]["tools"].as_array().unwrap().len(), 1);
+    assert_eq!(responses[0]["result"]["tools"].as_array().unwrap().len(), 5);
     assert_eq!(
         responses[1]["result"]["isError"], false,
         "unexpected daemon context response: {}",
