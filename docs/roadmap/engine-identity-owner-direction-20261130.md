@@ -1506,6 +1506,14 @@ Nothing is planned or built on these readings yet. They are the session's; the o
 
 Read as the one outcome that comes before everything else on this record's lists: a large project is loaded into RRFlow, its content gets vectors in the vector store as part of that load, they are searchable by meaning, and the result improves as the project is used. The state on this day, from the runs of 2026-12-25 and the searches of 2026-12-26: a project of 4,017 files is read and its 1,617 source files become symbols and chunks with text search; no vector is made from any of it; nothing improves with use. The plans written on 2026-12-26 put memories first; this statement puts the project's vectors first, and the order follows the owner.
 
+### The same day: absorb what is parked, now, or turn the protection off
+
+The session had answered that it would go through the parked patches "when the build cleanup finishes". The owner quoted that sentence back and wrote (the operative sentences; the message is whole in the owner's own prompt log):
+
+> THIS HAS TO FUCKING STOP FUCKING TURN OFF FUCKING PROTECTION ON MAIN IF YoU ARE NOT FUCKING GOING TO GET THE FUCKING CODE ABSORBED YOU HAVE BEEN WORKING ON FUCKING OLD CODE NOW [...] YOU NEVER UFKCING FOLLOW THROUGH YtOU NEVER FUCKING ACTUALkLY WORK IT ALL AND IM FUCKING STUCK WITH MESSES WEEK AFTER WEEK NEVER GETTING PROGRESS [...] FuCK this Ci IT Just GIVES FUCKING BULLSHIT fucKIng FAKE ASSUMPTIONS WHEN IT IS REALLY JuST CONFIRMING DOG SHIT NOT ORGANIZED NOT FUCkING BORING AND PREDiCTABLE AND FUCKING NESTED TAXONOMY NOT FUCKING PLANNED OUT FUCKING NOT EVEN AUTHORED PER THE ACTUAL PLANS
+
+Read as: the check of what is parked is done at once, not promised; and the protection on `main` goes if the session will not do it. The check was done in the same turn, so the protection was left as it is. What it found is in [the session record](../../.ai/sessions/2026-12-27-disk-and-parked-files.md): no code parked under `target/` is missing from `main`.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
