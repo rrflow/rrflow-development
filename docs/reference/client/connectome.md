@@ -274,6 +274,8 @@ It goes on only when the window's title says the app is a preview build, so it w
 
 With `--edit <a Rust source file in the project>`, once the first files are read the driver appends one function with a name of its own to that file, and the run has finished only when the engine also answers for that name. The driver takes the reading as finished when Home says so at two looks in a row. It reads Home and never navigates, because a person may be using the window; if they leave Home, each look records where the window is and the run ends by its minutes.
 
+A project that is loaded gets its vectors from outside the engine, which makes none: `python scripts/dev/real_project/supply_vectors.py --url <the served engine> --project <the installed project> --embedder openai|ollama|stand-in --endpoint <address> --model <name> --query "<a question>"` writes a float array for each source chunk that has none, builds the HNSW index and searches exactly and through the index. Its first run is in [POAM-105](../../poam/rrflow-1.0-alpha/poam-105.md#a-loaded-project-given-vectors-from-outside-the-engine-2026-12-27).
+
 What the runs of 2026-12-24 and 2026-12-25 did is in [POAM-105](../../poam/rrflow-1.0-alpha/poam-105.md#development-version-run-on-a-clone-2026-12-24).
 
 Two limits are stated rather than hidden:

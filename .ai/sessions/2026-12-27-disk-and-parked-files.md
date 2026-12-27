@@ -44,3 +44,14 @@ Not checked: about 410 scripts and about 2,600 notes, results and logs in 255 fo
 - The protection on `main` was not changed.
 - The stale part of the current build's cache was not removed.
 - Nothing under `target/` other than the 65 build folders was deleted.
+
+## Later the same day: the alarm gate, and a loaded project given vectors from outside
+
+- The owner asked for the alarm as machine code. `scripts/dev/alarm_gate.py` is bound to three hooks and merged as engine 686; it refused the session three times while being built, once for uncommitted work and twice for a fault of its own that was then corrected.
+- The owner decided the engine is model-free: embeddings come from outside as float arrays. Recorded as engine 685; the plan for memories, tables and vectors was corrected.
+- First run of that path: [POAM-105](../../docs/poam/rrflow-1.0-alpha/poam-105.md#a-loaded-project-given-vectors-from-outside-the-engine-2026-12-27). 1,664 vectors written beside the chunk records of a fresh clone by a process outside the engine, an HNSW index built, and a search answered through the index that agrees with exact search in 9 of 10. The arrays were a stand-in, not an embedding model, so the run proves storage, indexing and search and nothing about meaning.
+- Five gaps in the engine found by the run (items 31 to 35), among them: no read for "chunks without a vector", and a commit preview too large for any client.
+- The machine ran short of memory twice and stopped the engine and the process; the third run was bounded and stopped by the session itself.
+
+Read before writing the process: `lab/systems/src/adapters/rrflow.rs` (the requests), `rrd/contract/src/vector.rs`, `transaction.rs`, `commit.rs`, `data.rs`, `sdks/python/src/rrd_client/client.py`. A delegated search read the endpoint, attunement and inference code; its findings were not checked again except where the run exercised them.
+

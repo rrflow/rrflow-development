@@ -1041,6 +1041,7 @@ jobs:
           python3 scripts/dev/test_connectome_dev.py
           python3 scripts/dev/test_prompt_log.py
           python3 scripts/dev/test_alarm_gate.py
+          python3 scripts/dev/real_project/test_supply_vectors.py
       - name: Verify recovered workbench report outcomes
         shell: pwsh
         run: ./scripts/evaluation/test-workbench-report.ps1
