@@ -1570,6 +1570,20 @@ The session takes both as wanted and starts with what proves either: memories sa
 
 **Built the same day, for the first reading and for memories only.** `memory-save`, `memory-list`, `memory-read` and `memory-close` exist as engine operations and as `rrflow-mcp` tools ([server reference](../reference/protocol/server.md#memories), [session record](../../.ai/sessions/2026-12-27-memories-saved.md)). The table's first row is out of date in that one cell: those operations are no longer missing. Six separate tool-server processes saved 48 memories to one running engine at the same moment and all 48 were kept; 12 sessions on 12 threads saved 72 and all were kept. What that does not show: the saves queue behind the engine's one writer slot, so none is refused or lost but none runs in parallel; the write-ahead log is unchanged; the second reading (a process's own store absorbed afterwards) is untouched; the C-backed hashing in rrflowLSM is still there.
 
+### The same day: a graph database with tables and columns, in pure Rust
+
+> you understand that rrflow should have/be a graphDB, with sqlite/postgres capabiltiies with the tables and columns, in pure rust though
+
+Said after memories could be saved ([session record](../../.ai/sessions/2026-12-27-memories-saved.md)). It is the 2026-11-30 and 2026-12-27 direction said in one sentence: one engine that is a graph database and also has what a small SQL database and PostgreSQL have for tables, with no C in it. It names no client and no wire protocol, and the owner had said earlier that day that the PostgreSQL client surface is not next.
+
+| Said | What is there on this day | Missing |
+|---|---|---|
+| A graph database | records are graph nodes, relations are edges with their own properties, rrflowQL traverses them (`FROM traverse:...`), and `context-assemble` follows edges from what it finds. A memory is a node since this day | nothing links a memory or a table row to other nodes on its own; a traversal joined to a table filter and a vector ranking in one query |
+| Tables and columns as SQLite and PostgreSQL have them | tables with typed columns, required and unique markers and value checks; rows written through the transaction operations, all or nothing | a declared key; defaults; date and time, float and bytes columns; uniqueness without scanning the table; a statement that writes a row; several writers committing together |
+| Pure Rust | every store and the query language are written in Rust | rrflowLSM hashes and draws random bytes through a library that compiles C; the query path links two C compressors and a stack library; no check fails a build that links C |
+
+The order of work is the [plan](../../.ai/docs/rrflowdb/plans/memories-tables-vectors-pure-rust.md): its part 2 removes the C, parts 3 and 4 are the tables.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
