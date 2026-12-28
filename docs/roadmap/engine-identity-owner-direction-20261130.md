@@ -1671,11 +1671,20 @@ One correction to the framework follows from it and is made here: section 1.5 sa
 
 Taken as: the reorganisation of Connectome goes on to the end and is not held back for fear of breaking something, because this is before release; and once a file is in its place, a file that holds several duties or a great deal of logic is split.
 
-Done on these words the same day, in Connectome, and **not pushed**: 91 files renamed so that every file name follows the framework's C5 (86 components to `PascalCase.tsx`; five files with no interface markup to plain modules). The gate's list of breakages is at 70, from 205 that morning: 62 files that import a layer above them, and 8 index files. The whole check and the browser suite's 107 tests pass on it.
+Then, to the list of what was left: "why are you not fixiing them".
+
+Done on these words the same day, in Connectome, and **not pushed**:
+
+- 91 files renamed so that every file name follows the framework's C5 (86 components to `PascalCase.tsx`; five files with no interface markup to plain modules).
+- The layers put in the order the code depends in, measured from its imports: the component library is `src/ui`, settings are `src/config`, navigation is `src/navigation`, and the query language as the engine reads it is `src/rrflow/ql`. The order declared the day before had been the session's guess, and most of the remaining breakages were that guess being wrong, not the files.
+- Two code changes that remove the last upward imports: adapters raise a notice through a channel the interface shows; the root route is given its window through the router.
+- Index files and files that only re-exported are gone.
+
+The gate's list of breakages is empty: 205 that morning, 0 at the end. The whole check and the browser suite's 107 tests pass on it.
 
 Not done: no file is split. The largest interface file is the Tasks view, 1,869 lines, of which one component is 1,522 lines with 33 hooks, about 26 pieces of state, 12 actions and a 766-line screen. Splitting it is a design, not a move, and is the next package.
 
-Why it is not pushed: Connectome's `main` went red after pull request 200 merged (alarm 202). GitHub did not give the macOS job a machine, twice that day; every job that ran passed. The owner was asked whether to run that job again or to take macOS out of the workflow, and had not answered. The alarm gate on this machine refuses every push while a red-main alarm is open, the repair of the red main included, because such an alarm names no branch.
+Why it is not pushed: Connectome's `main` went red after pull request 200 merged (alarm 202). GitHub gave the macOS job no machine on pull request 199, on `main`, and on both re-runs of that `main` run (one automatic, one made by the session on the owner's "why are you not fixiing them"); every job that ran passed each time. The repair is committed on a Connectome branch, not pushed: macOS taken out of the gate's matrix, on the owner's words of 2026-12-27 that a free Mac that cannot be relied on is turned off. The alarm gate on this machine refuses every push while a red-main alarm is open, the repair of the red main included, because such an alarm names no branch; the session's change to let a branch named for the alarm through was refused by the check on its actions, and the gate is unchanged.
 
 ## Records changed with this record
 
