@@ -1700,6 +1700,16 @@ Built the same day: `scripts/dev/landing_watch.py` ([CI operations](../operation
 
 Its first real run found what the session would have missed: both Connectome pull requests pushed minutes earlier had failed their build on Linux. The cause was `index.html` naming the entry file in lower case after the file had been renamed, which Windows ignores. It was corrected and both branches pushed again.
 
+### The same day: a shell, and each part dynamic code with a first version that can be experimented on
+
+> are you properly breaking it up so we can have it so its a shell and then each is dynamic code that can provide an initial and then experiment with getting it to properly crawl and identify potential based on known practices of AI
+
+Asked while the Tasks view was being cut into components. The answer given, from the code: no. What was done is a static split: the pieces are ordinary components imported by name, compiled in, and not replaceable while the application runs. On that day Connectome loaded exactly one component on demand (`ui/geography/GeographyLink.tsx`), its router's automatic code splitting was off (`vite.config.ts`), and it had no registry of parts and no way to run two versions of one part side by side.
+
+What exists toward it: the routes are a shell in one sense, since areas and views come from the route files and nothing is listed by hand; and the engine holds switches for developer features, with a count of use for each, which is what choosing between two versions of a part would stand on.
+
+The session's reading, to be corrected by the owner: the interface is a shell that draws parts it is told about; a part is loaded when needed and declares what it is, what it needs from the engine and where it goes; a part ships with a first version, and another version of it can be tried beside the first behind an engine switch and judged by what is measured. The last clause, "properly crawl and identify potential based on known practices of AI", is not understood well enough to build on and is asked about: whether it is the engine crawling a project and proposing what to show, or an AI reading the parts' own declarations and proposing changes to them.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
