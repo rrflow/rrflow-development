@@ -60,6 +60,14 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(watch.verdict([OPEN], [elsewhere], GREEN).kind, "repair")
 
 
+    def test_an_alarm_whose_pull_request_has_merged_is_closing_not_a_repair(self):
+        blocked = gate.Alarm(UI, 207, "Merge blocked: PR #206", "https://example.test/207", "feat/x")
+        self.assertEqual(watch.verdict([], [blocked], GREEN).kind, "repair")
+        closing = watch.verdict([], [blocked], GREEN, frozenset({(UI, 206)}))
+        self.assertEqual(closing.kind, "waiting")
+        self.assertIn("the alarm is closing", closing.lines[0])
+
+
 class Stopping(unittest.TestCase):
     LINES = ("open: " + UI + " #205 Layers",)
 

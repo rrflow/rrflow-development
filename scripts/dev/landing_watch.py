@@ -104,7 +104,7 @@ def main_runs() -> list[MainRun]:
 
 
 def verdict(pull_requests: list[PullRequest], alarms: list[alarm_gate.Alarm],
-            mains: list[MainRun]) -> Verdict:
+            mains: list[MainRun], settled: frozenset[tuple[str, int]] = frozenset()) -> Verdict:
     """What the session should do now. Repair comes before waiting, and waiting before done."""
     # An alarm about a pull request whose checks no longer show a failure has had its repair
     # pushed: the alarm closes when that run passes, so it is waited on, not repaired again.
@@ -112,8 +112,12 @@ def verdict(pull_requests: list[PullRequest], alarms: list[alarm_gate.Alarm],
     repaired, repair = [], []
     for alarm in alarms:
         named = alarm_gate.ALARM_PULL_REQUEST.search(alarm.title)
-        if named and (alarm.repository, int(named.group(1))) in rerunning:
+        pull = (alarm.repository, int(named.group(1))) if named else None
+        if pull in rerunning:
             repaired.append(f"repair pushed, checks running: {alarm.title}")
+        elif pull in settled:
+            # Merged or closed: the alarm closes itself a moment later.
+            repaired.append(f"its pull request is merged or closed, the alarm is closing: {alarm.title}")
         else:
             repair.append(f"ALARM: {alarm.title} {alarm.url}")
     repair += [f"FAILED: {pull.repository} #{pull.number} ({', '.join(pull.failed_checks)})"
@@ -130,8 +134,24 @@ def verdict(pull_requests: list[PullRequest], alarms: list[alarm_gate.Alarm],
     return Verdict("landed", ("nothing is open and main is green in both repositories",))
 
 
+def settled_pull_requests(alarms: list[alarm_gate.Alarm], still_open: set[tuple[str, int]]) -> frozenset[tuple[str, int]]:
+    """The pull requests alarms name that are no longer open."""
+    found = set()
+    for alarm in alarms:
+        named = alarm_gate.ALARM_PULL_REQUEST.search(alarm.title)
+        if not named or (alarm.repository, int(named.group(1))) in still_open:
+            continue
+        state = json.loads(alarm_gate.run(["gh", "pr", "view", named.group(1), "--repo", alarm.repository,
+                                           "--json", "state"]))["state"]
+        if state != "OPEN":
+            found.add((alarm.repository, int(named.group(1))))
+    return frozenset(found)
+
+
 def look() -> Verdict:
-    return verdict(open_pull_requests(), alarm_gate.open_alarms(), main_runs())
+    pulls, alarms = open_pull_requests(), alarm_gate.open_alarms()
+    settled = settled_pull_requests(alarms, {(pull.repository, pull.number) for pull in pulls})
+    return verdict(pulls, alarms, main_runs(), settled)
 
 
 def watcher_alive(now: float, mark: Path = MARK) -> bool:
