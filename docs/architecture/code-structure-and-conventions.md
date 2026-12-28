@@ -99,7 +99,7 @@ Three kinds of code, each with one place (the owner's "golden patterns for our s
 
 ### 1.5 Connectome
 
-The UI mirrors the engine: a feature is named for the engine component or capability it shows, and holds everything it needs.
+The UI mirrors the engine: a feature is one area of a project, named for the part of the engine it shows, and holds one folder for each of its views with everything that view needs (owner, 2026-12-28: "designated nested folder structure and then colocated code with the actual feature rendering"; "connectome which should parallel the rust scaffolding"). The areas are the routes' own: `access`, `activity`, `engine`, `knowledge`, `query`, `reasoning`, `system`, `overview`, and `workspace` for the application's own pages. Below the features is `project`, the open project that two or more areas stand on. Connectome's `STRUCTURE.md` has the table of which area shows which Rust.
 
 ```
 src/
