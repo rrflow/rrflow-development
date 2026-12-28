@@ -47,6 +47,19 @@ class Verdicts(unittest.TestCase):
                 self.assertFalse(any(line.startswith("open:") for line in found.lines))
 
 
+    def test_an_alarm_whose_repair_is_pushed_and_running_is_waited_on_not_repaired_again(self):
+        blocked = gate.Alarm(UI, 207, "Merge blocked: PR #205", "https://example.test/207", "feat/x")
+        waiting = watch.verdict([OPEN], [blocked], GREEN)
+        self.assertEqual(waiting.kind, "waiting")
+        self.assertIn("repair pushed, checks running", waiting.lines[0])
+        # The same alarm while its pull request still shows a failed check is still a repair.
+        failing = watch.PullRequest(UI, 205, "Layers", True, ("ci-gate",))
+        self.assertEqual(watch.verdict([failing], [blocked], GREEN).kind, "repair")
+        # An alarm for a pull request in the other repository is not excused by this one.
+        elsewhere = gate.Alarm(ENGINE, 9, "Merge blocked: PR #205", "https://example.test/9", "repo/y")
+        self.assertEqual(watch.verdict([OPEN], [elsewhere], GREEN).kind, "repair")
+
+
 class Stopping(unittest.TestCase):
     LINES = ("open: " + UI + " #205 Layers",)
 

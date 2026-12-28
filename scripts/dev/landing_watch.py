@@ -106,13 +106,22 @@ def main_runs() -> list[MainRun]:
 def verdict(pull_requests: list[PullRequest], alarms: list[alarm_gate.Alarm],
             mains: list[MainRun]) -> Verdict:
     """What the session should do now. Repair comes before waiting, and waiting before done."""
-    repair = [f"ALARM: {alarm.title} {alarm.url}" for alarm in alarms]
+    # An alarm about a pull request whose checks no longer show a failure has had its repair
+    # pushed: the alarm closes when that run passes, so it is waited on, not repaired again.
+    rerunning = {(pull.repository, pull.number) for pull in pull_requests if not pull.failed_checks}
+    repaired, repair = [], []
+    for alarm in alarms:
+        named = alarm_gate.ALARM_PULL_REQUEST.search(alarm.title)
+        if named and (alarm.repository, int(named.group(1))) in rerunning:
+            repaired.append(f"repair pushed, checks running: {alarm.title}")
+        else:
+            repair.append(f"ALARM: {alarm.title} {alarm.url}")
     repair += [f"FAILED: {pull.repository} #{pull.number} ({', '.join(pull.failed_checks)})"
                for pull in pull_requests if pull.failed_checks]
     repair += [f"MAIN IS RED: {run.repository} {run.url}" for run in mains if run.state == "red"]
     if repair:
         return Verdict("repair", tuple(repair))
-    waiting = [f"open: {pull.repository} #{pull.number} {pull.title}"
+    waiting = repaired + [f"open: {pull.repository} #{pull.number} {pull.title}"
                + ("" if pull.auto_merge else " (auto-merge is OFF: it will not merge by itself)")
                for pull in pull_requests]
     waiting += [f"main still running: {run.repository}" for run in mains if run.state == "pending"]
