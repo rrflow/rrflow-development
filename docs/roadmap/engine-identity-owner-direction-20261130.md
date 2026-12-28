@@ -1623,6 +1623,22 @@ The research is [filed](../research/connectome-scaffolding-and-style-recipes-arc
 
 Three things only the owner can decide, because the research and the framework disagree or the sources cannot settle them: whether a feature may import another through its index (the framework says yes, the sources say never); how files are named (the framework says `PascalCase.tsx` for a component, the research proposes kebab-case with a suffix for the kind); and whether the folder keeps the name `shared`, which `AGENTS.md` bans on the engine side and section 1.5 uses.
 
+## 2026-12-28: a feature never imports another, kinds in suffixes, and cross-cutting code only when two boundaries ask
+
+> 1. research says we should not import another feature?  we can have it configurable and do never, lets add the suffixes and shared was suppose to be common and not really used until proven cross cutting boundaries of 2 or more are requesting it as we prefer clear self-describing nested by taxonomy boring and predictable
+
+The answer to the three points the [scaffolding research](../research/connectome-scaffolding-and-style-recipes-architecture-research.md) left to the owner.
+
+| Point | Decided | Where it is now |
+|---|---|---|
+| May a feature import another feature | never, and the rule is a setting | [the framework](../architecture/code-structure-and-conventions.md) C1; `features.importAnotherFeature` in Connectome's `structure.json` |
+| How a file is named | the suffixes are added to the names the framework already had | the framework, C5 |
+| The cross-cutting folder | not a starting place: used only once two or more boundaries need the same code | the framework, C9; `crossCutting.minimumBoundaries` |
+
+**Two owner statements on the folder's name disagree, and neither is picked.** On 2026-11-28 the owner's framework block said: no `utils`, `common`, `helpers`, `misc`, `kernel`, `foundation`, `shared`, `base`. That block is written for a crate's `src/`, and the same record's Connectome section names `shared/ui` and `shared/lib`. On 2026-12-28 the owner said the folder "was suppose to be common". Connectome's folder is `shared` today; its name is one value in the declaration and is left as it is until the owner says which name it carries.
+
+Built on these words the same day, in Connectome (pull request 199): one declaration of the structure, a gate that reads it, and the list of the 205 places the tree breaks it today (94 names, 80 upward imports, 23 cross-cutting files with fewer than two users, 8 index files), which may only shrink. Nothing on that list is repaired yet, and no file moved.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
