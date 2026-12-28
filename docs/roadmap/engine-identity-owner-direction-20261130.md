@@ -1665,6 +1665,18 @@ Built on these words the same day, in Connectome (pull request 200): 245 files r
 
 One correction to the framework follows from it and is made here: section 1.5 said a feature is "named for the engine component or capability it shows"; it now says a feature is an area of a project, the areas being the routes' own, each named for the part of the engine it shows, with one folder for each view inside it.
 
+### The same day: normalize and organize the files and folders now; breakage is worth it before release; then split what mixes duties
+
+> we need to get this truly normalized and folders and files truly organized the breakages are fine and worth it now during pre-release if we are truly getting these files and folders properly organized and then refractored if mixing massive logic and duties
+
+Taken as: the reorganisation of Connectome goes on to the end and is not held back for fear of breaking something, because this is before release; and once a file is in its place, a file that holds several duties or a great deal of logic is split.
+
+Done on these words the same day, in Connectome, and **not pushed**: 91 files renamed so that every file name follows the framework's C5 (86 components to `PascalCase.tsx`; five files with no interface markup to plain modules). The gate's list of breakages is at 70, from 205 that morning: 62 files that import a layer above them, and 8 index files. The whole check and the browser suite's 107 tests pass on it.
+
+Not done: no file is split. The largest interface file is the Tasks view, 1,869 lines, of which one component is 1,522 lines with 33 hooks, about 26 pieces of state, 12 actions and a 766-line screen. Splitting it is a design, not a move, and is the next package.
+
+Why it is not pushed: Connectome's `main` went red after pull request 200 merged (alarm 202). GitHub did not give the macOS job a machine, twice that day; every job that ran passed. The owner was asked whether to run that job again or to take macOS out of the workflow, and had not answered. The alarm gate on this machine refuses every push while a red-main alarm is open, the repair of the red main included, because such an alarm names no branch.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
