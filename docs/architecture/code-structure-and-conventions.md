@@ -117,14 +117,18 @@ src-tauri/src/           the same crate pattern as 1.3
 
 | Id | Rule |
 |---|---|
-| C1 | Dependencies run one way: `routes` → `features` → `shared`, `contracts`, `platform`. A feature imports another feature only through its `index.ts` |
+| C1 | Dependencies run one way, downward, through the layers Connectome's `structure.json` declares. A feature never imports another feature; what two features need together is composed above them, in a section or a route. The rule is one value in the declaration (`never`; `through-index` is the other), and it is `never` (owner, 2026-12-28: "we can have it configurable and do never") |
 | C2 | arktype is the only runtime schema library. Engine schemas are generated, never hand-copied. Every `JSON.parse`, configuration load and import is validated |
 | C3 | The configuration store has one schema with versioned migrations. A load that fails validation is reported, never silently patched |
 | C4 | TS and TSX files have at most 400 lines |
-| C5 | Feature folders are kebab-case; a component is `PascalCase.tsx`, a hook `useThing.ts`, a schema `thing.schema.ts`; one component per file; no `index.tsx` except a feature's `index.ts` |
+| C5 | Feature folders are kebab-case; a component is `PascalCase.tsx`, a hook `useThing.ts`, a schema `thing.schema.ts`; one component per file; no `index.tsx` except a feature's `index.ts`. A file's kind is in its suffix (owner, 2026-12-28: "lets add the suffixes"): `.page.tsx` for the one component a route shows, `.section.tsx` for a block that reads data, `.recipe.ts` beside the component it styles, `.queries.ts`, `.schema.ts`, `.store.ts` |
 | C6 | No screen is deleted before its replacement reproduces it (`tests/visual/PARITY.md`) |
 | C7 | Every setting is rendered from its schema: no hand-written settings form |
 | C8 | The dev UI shows measured values from the engine, never a placeholder |
+| C9 | Cross-cutting code is not a starting place. A file is in the cross-cutting folder only when two or more boundaries already use it; with one user it stays with that user (owner, 2026-12-28: "not really used until proven cross cutting boundaries of 2 or more are requesting it"). A boundary is a layer or, inside `features`, one feature |
+| C10 | Three kinds of interface code are told apart by what they do, not by size: a page is what a route shows; a section is a block that reads data; a component shows what it is given and reads nothing |
+
+Connectome's `structure.json` is the machine-readable form of C1, C5, C9 and the folder limit, `scripts/check-structure.mjs` enforces it in `pnpm check` against a list of the breakages of 2026-12-28 that may only shrink, and `STRUCTURE.md` there is how these rules read in that repository. The name of the cross-cutting folder is not settled: this section's tree says `shared`, the owner said on 2026-12-28 that it "was suppose to be common", and the rule above for engine crates bans both names; see [the owner direction](../roadmap/engine-identity-owner-direction-20261130.md).
 
 Features: `workspace`, `connections`, `knowledge`, `reasoning`, `user-configuration`, `lab`, `settings`, `guides`, `diagnostics`, `query`. Of these ten, named on 2026-11-28, `diagnostics` and `query` exist as folders on Connectome `main` at `d6a94d58`.
 
@@ -288,7 +292,7 @@ The same rule as it stood in [`AGENTS.md`](../../AGENTS.md) (lines 168 to 180 on
 | Development code in `dev/` behind a feature | **not enforced**; no crate has a `dev` folder | **not enforced** |
 | `rrflow-core` cannot grow or gain a module | hard | n/a |
 | Workspace lints, `cargo-deny` | **not enforced**; no `[workspace.lints]`, `clippy.toml` or `deny.toml` | n/a |
-| One-way imports (C1) | n/a | partly (`check-architecture.mjs`: features and routes only) |
+| One-way imports (C1) | n/a | yes, since 2026-12-28 (`check-structure.mjs`, every layer; 80 files on its shrinking list) |
 | File naming (C5) | n/a | **not enforced**; 118 files are named `index.tsx` |
 | `README.md` and `AGENTS.md` at every boundary, within their limits; a crate's generated and current (1.7) | **not enforced**; only the repository root has them, at 519 and 282 lines | **not enforced** |
 | A session's record in `.ai/sessions/` in the pull request of its work (1.7) | **not enforced** | n/a |

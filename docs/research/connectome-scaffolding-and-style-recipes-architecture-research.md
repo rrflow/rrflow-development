@@ -20,7 +20,9 @@ The framework is the owner's record and stands. The research is evidence for cha
 | The folder named `shared` | section 1.5 has `shared/ui` and `shared/lib`; the engine-side rule in `AGENTS.md` bans the name `shared` | keeps the name and says the owner decides | not a research question |
 | A layer between page and component | none | a `section`: a composed block that reads data | judgement: one methodology has such a layer under another name |
 
-Connectome also carries its own `src/features/GOVERNANCE.md`, which forbids both cross-feature imports and index files, against C1. On index files the sources side with neither as written: one explicit index for each feature and none anywhere else.
+**Answered by the owner on 2026-12-28:** a feature never imports another, as a setting; the suffixes are added to the framework's names; cross-cutting code is used only once two boundaries need it. The framework's C1, C5, C9 and C10 now say so. The table above is the state before that answer; the folder's name is still open.
+
+On the day of the research Connectome also carried its own `src/features/GOVERNANCE.md`, which forbade both cross-feature imports and index files, against C1 as it then read. On index files the sources side with neither as written: one explicit index for each feature and none anywhere else.
 
 ## Connectome on this day
 
