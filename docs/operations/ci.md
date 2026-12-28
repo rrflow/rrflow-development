@@ -1164,6 +1164,23 @@ What it cannot do: tell whether a change is complete. It refuses what a machine 
 
 Shown on 2026-12-27: with one uncommitted change in the checkout, a dry-run push from the session was refused by the hook with that file named. `scripts/dev/test_alarm_gate.py`: 11 pass.
 
+### The landing watch on a developer's machine
+
+`scripts/dev/landing_watch.py` is what brings an AI session back to work it has pushed, without
+the session spending anything while it waits (owner, 2026-12-28: "why did we not have machine
+code that poked you to get the fuck back to work"; "not wasting tokens waiting").
+
+| Mode | Run by | What it does |
+|---|---|---|
+| `wait` | the session, as a background command after a push | Every minute it reads the session's open pull requests, the merge alarms and the last run on `main` of both repositories. It exits as soon as there is something to do: `0` when nothing is open and `main` is green, `2` when a check failed, an alarm opened or `main` is red, `3` after three hours. The editor starts the session again when a background command it started exits, so the exit is the poke |
+| `stop` | the editor's Stop hook | A session with pull requests in flight or an alarm open, and no `wait` running, is told so and is not let stop. It is told once in a turn |
+| `status` | a person | Prints what is in flight, once |
+
+It reads GitHub and changes nothing. A `wait` that is running keeps a small mark in the machine's
+temporary folder; a mark older than three minutes is taken as a `wait` that died. Like the alarm
+gate, it is a hook on this machine, set in `.claude/settings.local.json`, which Git does not
+track; it is not the repository's own gate.
+
 ## Repository enforcement
 
 Public visibility exposes this control on the current hosting tier. `main`

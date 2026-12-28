@@ -1686,6 +1686,20 @@ Not done: no file is split. The largest interface file is the Tasks view, 1,869 
 
 Why it is not pushed: Connectome's `main` went red after pull request 200 merged (alarm 202). GitHub gave the macOS job no machine on pull request 199, on `main`, and on both re-runs of that `main` run (one automatic, one made by the session on the owner's "why are you not fixiing them"); every job that ran passed each time. The repair is committed on a Connectome branch, not pushed: macOS taken out of the gate's matrix, on the owner's words of 2026-12-27 that a free Mac that cannot be relied on is turned off. The alarm gate on this machine refuses every push while a red-main alarm is open, the repair of the red main included, because such an alarm names no branch; the session's change to let a branch named for the alarm through was refused by the check on its actions, and the gate is unchanged.
 
+### The same day: machine code that brings a session back to work, at no cost while it waits
+
+> why did we not have machine code that poked you to get the fuck back to work then
+
+> no i want real machine code
+
+> not wasting tokens waiting that is fucking dumb
+
+Said when the session, having pushed work, told the owner it would look again at their next message. Nothing had been set to wake it: a session runs only on a message or when a background command it started exits. The session first answered with a habit (a waiter it would start by hand), which the owner refused.
+
+Built the same day: `scripts/dev/landing_watch.py` ([CI operations](../operations/ci.md#the-landing-watch-on-a-developers-machine)). Its `wait` is a plain program that reads GitHub once a minute and exits when a check fails, an alarm opens, or everything has merged and `main` is green; its exit wakes the session, and nothing is spent while it runs. Its `stop` is the editor's Stop hook: a session with work in flight and no `wait` running is not let stop.
+
+Its first real run found what the session would have missed: both Connectome pull requests pushed minutes earlier had failed their build on Linux. The cause was `index.html` naming the entry file in lower case after the file had been renamed, which Windows ignores. It was corrected and both branches pushed again.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
