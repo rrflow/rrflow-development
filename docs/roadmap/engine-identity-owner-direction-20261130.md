@@ -1639,6 +1639,32 @@ The answer to the three points the [scaffolding research](../research/connectome
 
 Built on these words the same day, in Connectome (pull request 199): one declaration of the structure, a gate that reads it, and the list of the 205 places the tree breaks it today (94 names, 80 upward imports, 23 cross-cutting files with fewer than two users, 8 index files), which may only shrink. Nothing on that list is repaired yet, and no file moved.
 
+### The same day: proven scaffolding first, nothing cross-cutting until it is proven, and Connectome parallels the Rust
+
+Three messages, in order. The first was "so plan and get to work". Then, interrupting:
+
+> we should be first working with proven platform industry plumbing and scaffolding to get this built out, and we should not worry about share or common until we can prove we have crosscutting demands for it correct as that is true process?  we want the library to have designated nested folder structure and then colocated code with the actual feature rendering svelte is just suppose to be the ui for the rust engine
+
+And, interrupting again:
+
+> or react if its react for now that is fine but again we should have it clear where this is rust this is connectome which should parallel the rust scaffolding for understanding and align with self-describing names
+
+What is settled by them:
+
+| Said | Taken as | Where it is |
+|---|---|---|
+| Proven plumbing and scaffolding first | the structure comes from the methods and tools the [research](../research/connectome-scaffolding-and-style-recipes-architecture-research.md) found written down and maintained, before new screens | the order of work in Connectome |
+| Not to worry about share or common until cross-cutting demand is proven | yes, that is the process: nothing starts in the cross-cutting folder; a file moves there when a second boundary needs it | [the framework](../architecture/code-structure-and-conventions.md) C9; Connectome's gate |
+| A designated nested folder structure, code colocated with the feature it renders | `features/<area>/<view>/`, each view holding what it needs | Connectome's `STRUCTURE.md` |
+| Svelte, then "react if its react for now that is fine" | Connectome is React and stays React for now. No Svelte is in it, and none is planned by this record. The words leave open that it changes later | nothing changed |
+| Clear what is Rust and what is Connectome; Connectome parallels the Rust scaffolding, with self-describing names | each feature folder is named for the part of the engine it shows, and the page of rules has the table of which is which | Connectome's `STRUCTURE.md`, "Connectome mirrors the engine" |
+
+The question left open earlier that day, whether the cross-cutting folder is named `shared` or `common`, is answered by the second message in the only way that matters now: the name is not to be worried about until the demand for the folder is proven. It stays `shared`, is one value in the declaration, and is not asked again.
+
+Built on these words the same day, in Connectome (pull request 200): 245 files regrouped from one catch-all feature with 34 flat folders into nine areas that match the routes and are named for the Rust each shows, a `project` layer for what two or more areas use, 21 cross-cutting files with one user moved to that user, and the gate's list of breakages down from 205 to 164. No file was renamed and the browser suite's 107 tests pass unchanged.
+
+One correction to the framework follows from it and is made here: section 1.5 said a feature is "named for the engine component or capability it shows"; it now says a feature is an area of a project, the areas being the routes' own, each named for the part of the engine it shows, with one folder for each view inside it.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
