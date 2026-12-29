@@ -1710,6 +1710,24 @@ What exists toward it: the routes are a shell in one sense, since areas and view
 
 The session's reading, to be corrected by the owner: the interface is a shell that draws parts it is told about; a part is loaded when needed and declares what it is, what it needs from the engine and where it goes; a part ships with a first version, and another version of it can be tried beside the first behind an engine switch and judged by what is measured. The last clause, "properly crawl and identify potential based on known practices of AI", is not understood well enough to build on and is asked about: whether it is the engine crawling a project and proposing what to show, or an AI reading the parts' own declarations and proposing changes to them.
 
+### The same day: no shortcuts, no views dropped to make a build pass
+
+> are those views represented in another way?  Why are we experiencing regression?
+
+> so stop taking shortcuts and do not fucking dump views just to go green on builds how would any of this work make me happy by losing fucking features taking steps backwards when the entire purpose was to get it well organized boring and predictable proven scaffolding and plumbing while in pre-release truly getting us setup for success to evolve and grow this as a product
+
+Said while the Tasks view was being split, after the session reported three faults of that day's reorganization. The rule in it is the owner's of 2026-10-24 said again: no screen or feature is lost to a reorganization, and a passing build is not the measure.
+
+What the session had been doing wrong: it said no view was removed and offered the browser tests as the reason. It had not compared the screens. The visual baseline and its comparison tool were in Connectome's `tests/visual` the whole day and were not run before any of the day's five structural pull requests.
+
+What was then measured, against Connectome as it was before the day's reorganization (`b18115c6`): 51 route files then and 54 now, none removed; 40 menu entries then and 43 now, none removed; and every view of an open project captured on both and compared pixel by pixel, 37 of 37 identical. So no view was dropped and none changed. The capture is now part of Connectome (`tests/smoke/every-view.capture.spec.ts`, pull request 208) and is run before and after every structural change from here on.
+
+To the first question, the answer from the code: yes. One view is declared in five places kept in step by hand: its route file, the table of engine operations it needs, the recorded table of whether it is available at the pinned engine, its feature folder, and the plain paths other views and guides link to it by. One declaration for each view, read by all of those, is what the shell and its parts are to give.
+
+The three faults of the day were each the session's and each was caught before reaching `main`: an entry file renamed while `index.html` still named it in lower case, which Windows ignores (caught by the gate); one over-long browser test timing out on the gate; and an endless read on the assessment screen made by running the formatter with its unsafe fixes, which rewrote an effect's dependency list (caught by a browser test before any push). Unsafe fixes are not used again.
+
+What is still not shown by any of this: the desktop application was not opened after the reorganization; the native suite and the live engine tests were not run; and the capture shows each view as it first opens, not what is behind a click.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
