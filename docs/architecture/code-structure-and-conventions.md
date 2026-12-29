@@ -71,7 +71,8 @@ In the owner's words ([owner direction](../roadmap/engine-structure-owner-direct
       config.rs       the subject's tunables, when it has its own
       <part>.rs
       tests.rs        unit tests of the subject
-    dev/              trace, debug and inspection code, behind the `dev` feature
+    dev/              debug and inspection code used only to develop the crate, behind the
+                      `dev` feature. The trace of a request is product code (1.5, C15)
   tests/              tests that use only the public API
   benches/  examples/
 ```
@@ -87,7 +88,7 @@ In the owner's words ([owner direction](../roadmap/engine-structure-owner-direct
 Three kinds of code, each with one place (the owner's "golden patterns for our services, and utils and app wide for feature specific", 2026-11-25):
 
 - **A service** is a running process or the part of one that owns its lifecycle. It belongs to the daemon, `rrd/`, and follows 1.6.
-- **Code that more than one subject uses** lives in the lowest crate that owns its subject and is named for that subject. In Rust a crate is the unit of sharing, so no folder is named for being shared. In Connectome it lives in `shared/ui/` or `shared/lib/` (1.5), the only place the word is used.
+- **Code that more than one subject uses** lives in the lowest crate that owns its subject and is named for that subject. In Rust a crate is the unit of sharing, so no folder is named for being shared. In Connectome it lives in the `ui` or the `shared` layer (1.5), the only place the word is used.
 - **Code for one feature** stays in that feature's folder with its tests, colocated.
 
 ### 1.4 Configuration
@@ -99,54 +100,71 @@ Three kinds of code, each with one place (the owner's "golden patterns for our s
 
 ### 1.5 Connectome
 
-The UI mirrors the engine: a feature is one area of a project, named for the part of the engine it shows, and holds one folder for each of its views with everything that view needs (owner, 2026-12-28: "designated nested folder structure and then colocated code with the actual feature rendering"; "connectome which should parallel the rust scaffolding"). The areas are the routes' own: `access`, `activity`, `engine`, `knowledge`, `query`, `reasoning`, `system`, `overview`, and `workspace` for the application's own pages. Below the features is `project`, the open project that two or more areas stand on. Connectome's `STRUCTURE.md` has the table of which area shows which Rust.
+The UI mirrors the engine. A feature is one area of a project, named for the part of the engine it shows; inside it, one folder for each view, holding everything that view needs. The areas are the routes' own: `access`, `activity`, `engine`, `knowledge`, `query`, `reasoning`, `system`, `overview`, and `workspace` for the application's own pages. Below the features is `project`, the open project that two or more areas stand on. Connectome's `STRUCTURE.md` has the table of which area shows which Rust and which views each area holds.
+
+This is the one statement of a view's shape. The lists of features of 2026-11-28 and 2026-12-11 that stood here, and the rule that a subject's files sit in a feature's `components/`, `hooks/`, `services/` and `state/`, are replaced by it; they are in Git history.
 
 ```
 src/
-  app/                   entry, providers, router setup, shell layout
-  routes/                file-based routes: thin, compose features only
-  features/<feature>/    components/  hooks/  schemas/  services/  state/  index.ts
-  devkit/                the dev component library: inspectors, metric panels, trace viewer
-  shared/ui/             primitives, theme, tokens
-  shared/lib/            pure functions only
-  contracts/generated/   arktype schemas and types generated from the engine's OpenAPI
-  contracts/ipc/         types generated from the Tauri Rust structs
-  platform/              Tauri and browser adapters
-src-tauri/src/           the same crate pattern as 1.3
+  app/                        the composition root: entry, providers, the router
+  routes/                     one file for each address, generated from the views' declarations
+  sections/                   a block composed from two or more areas (C13)
+  features/<area>/
+    area.json                 the area's declaration: its place on the rail
+    <view>/
+      view.json               the view's declaration: its tab, what it needs, where it leads
+      ui/                     what renders
+        <View>.page.tsx       the entry: takes no props
+        <Part>.section.tsx    a part that reads data through the view's model
+        <Part>.tsx            a part that only renders what it is given
+        <Part>.recipe.ts      the style recipe of the component it is named for
+      model/                  state and pure logic; reads the project context
+        use<View>.ts
+      api/                    this view's calls to the engine
+        <view>.queries.ts
+  devkit/                     panels for developing Connectome itself (C15)
+  project/                    the open project every area stands on
+  shell/  navigation/         the window's frame; where the application can go
+  ui/                         the component library: one primitive for each kind of element (C12)
+  editor/  platform/          the code editor; the desktop and browser adapters
+  rrflow/                     the engine's client and its types
+  config/  shared/            settings; cross-cutting code with no subject
+src-tauri/src/                the same crate pattern as 1.3
 ```
+
+A view's `ui/`, `model/` and `api/` hold files and no folders, so a file sits at most four folders below `src/`. A view that outgrows a folder (more than 12 source files) is split into two views. `components`, `hooks`, `services` and `state` are not folder names. A view has no `index` file.
+
+**The entry contract of a view.** Inside a view, imports run `ui/` to `model/` to `api/` and never back:
+
+- The route of a view is generated from its `view.json`. It imports `ui/<View>.page.tsx` and nothing else from the view; no route file is written by hand.
+- `ui/` imports the rendering layers (`ui`, `editor`), `shared`, and its own `model/`. It never imports `rrflow` or its own `api/`, for a type either: `model/` names the shapes `ui/` renders.
+- `model/` reads the project context from `project/` (the connection, the session key, session gating), reads the address from `navigation`, and calls its own `api/`. It never imports `rrflow`.
+- `api/` is the only folder of a view that imports `rrflow`, the engine client layer. It imports nothing else of the view.
+- A page takes no props. Where one page is shown at several addresses, or reads a value from the address, its `model/` reads that value by name from the string-keyed form `navigation` gives (the address's parameters and what follows `?`), and `view.json` declares each name under `params`. A feature may not import `routes`, so a page never reads a route's own typed search.
 
 | Id | Rule |
 |---|---|
-| C1 | Dependencies run one way, downward, through the layers Connectome's `structure.json` declares. A feature never imports another feature; what two features need together is composed above them, in a section or a route. The rule is one value in the declaration (`never`; `through-index` is the other), and it is `never` (owner, 2026-12-28: "we can have it configurable and do never") |
+| C1 | Dependencies run one way, downward, through the layers Connectome's `structure.json` declares. A feature never imports another feature; what two features need together is composed above them, in a section (C13). The rule is one value in the declaration (`never`; `through-index` is the other), and it is `never` |
 | C2 | arktype is the only runtime schema library. Engine schemas are generated, never hand-copied. Every `JSON.parse`, configuration load and import is validated |
 | C3 | The configuration store has one schema with versioned migrations. A load that fails validation is reported, never silently patched |
 | C4 | TS and TSX files have at most 400 lines |
-| C5 | Feature folders are kebab-case; a component is `PascalCase.tsx`, a hook `useThing.ts`, a schema `thing.schema.ts`; one component per file; no `index.tsx` except a feature's `index.ts`. A file's kind is in its suffix (owner, 2026-12-28: "lets add the suffixes"): `.page.tsx` for the one component a route shows, `.section.tsx` for a block that reads data, `.recipe.ts` beside the component it styles, `.queries.ts`, `.schema.ts`, `.store.ts` |
+| C5 | Area and view folders are kebab-case; a component is `PascalCase.tsx`, a hook `useThing.ts`, a schema `thing.schema.ts`; one component per file; no `index.tsx` except an area's `index.ts`, which no other area may import while C1 is `never`. A file's kind is in its suffix: `.page.tsx` for the one component a route shows, `.section.tsx` for a block that reads data, `.recipe.ts` beside the component it styles and carrying its name, `.queries.ts`, `.schema.ts`, `.store.ts` |
 | C6 | No screen is deleted before its replacement reproduces it (`tests/visual/PARITY.md`) |
 | C7 | Every setting is rendered from its schema: no hand-written settings form |
 | C8 | The dev UI shows measured values from the engine, never a placeholder |
-| C9 | Cross-cutting code is not a starting place. A file is in the cross-cutting folder only when two or more boundaries already use it; with one user it stays with that user (owner, 2026-12-28: "not really used until proven cross cutting boundaries of 2 or more are requesting it"). A boundary is a layer or, inside `features`, one feature |
-| C10 | Three kinds of interface code are told apart by what they do, not by size: a page is what a route shows; a section is a block that reads data; a component shows what it is given and reads nothing |
+| C9 | Cross-cutting code is not a starting place. A file is in a cross-cutting layer (`ui`, `shared`) only when two or more boundaries already use it; with one user it stays with that user. A boundary is a layer or, inside `features`, one feature |
+| C10 | Three kinds of interface code are told apart by what they do, not by size: a page is what a route shows, and takes no props; a section is a block that reads data through its view's `model/`; a component shows what it is given and reads nothing |
+| C11 | A view is the folder above and keeps the entry contract. A view's `ui/` folder is not the `ui` layer. The checker tells them apart by position alone: a file's layer is its first folder below `src/`, so `src/features/<area>/<view>/ui/` is in the layer `features` and the boundary `features/<area>`, and an import is judged by the path it resolves to (`~/ui/...` is the layer; `./` and `../model/` stay inside the view) |
+| C12 | The `ui` layer holds one primitive for each kind of element (a view's page frame, figures, a table of records, the detail of one thing, an explanation at the pointer, a notice, a form field, a status, inner tabs, two panes, the steps of a trace, preview then apply, work in progress) and nothing about one subject. A view composes primitives; it does not lay out its own. Code that several areas and `project` use is never moved into a feature, because `project` may not import a feature and a feature may not import another. Decided from the importers on 2026-12-29: `ui/graph` (drawing a graph it is given; three areas and `project` use it) and `ui/inspector` (the inspector panel and its open state; two areas, `project` and `ui` itself use it) stay in `ui`. `ui/change` and `ui/writes` call the engine's session to preview and apply, so they are subject code: they go to `project/change` and `project/writes`, and what is left in `ui` is the primitive that shows a preview it is given |
+| C13 | `sections/` holds what is composed from two or more areas: `src/sections/<name>/<Name>.section.tsx` and what only it needs. It imports features and the layers below; only a route imports it. The folder is created by the pull request that adds the first such composition and not before; a view shown by a section names it in its `view.json` |
+| C14 | Navigation is generated from one declaration for each view (`view.json`) and one for each area (`area.json`), whose fields `structure.json` declares; nothing about a view's tab, tooltip, title, address, needs or aliases is typed anywhere else. A view opens as a tab, a window or an overlay, as its declaration says. Every view shows one way back, then the avenues of its own boundary (1.7): the way back is generated (the view's area, and the view the reader came from when the window knows it); the avenues are the `leads_to` of its declaration. A `leads_to` that names no view fails; a view that three or more views lead to is reported; a view that no area's tabs and no `leads_to` reach is an orphan and fails |
+| C15 | The trace of a request is product code, not development tooling. What the engine returns for a request and the view and primitive that show it are in every build and sit with their subjects (`query/editor`, the `ui` layer). `devkit`, and `dev/` in a crate (1.3), hold only code for developing the product itself |
 
-Connectome's `structure.json` is the machine-readable form of C1, C5, C9 and the folder limit, `scripts/check-structure.mjs` enforces it in `pnpm check` against a list of the breakages of 2026-12-28 that may only shrink, and `STRUCTURE.md` there is how these rules read in that repository. The name of the cross-cutting folder is not settled: this section's tree says `shared`, the owner said on 2026-12-28 that it "was suppose to be common", and the rule above for engine crates bans both names; see [the owner direction](../roadmap/engine-identity-owner-direction-20261130.md).
+Connectome's `structure.json` is the machine-readable form of C1, C5, C9, C11 to C14 and the folder limit; `scripts/check-structure.mjs` enforces it in `pnpm check`; `STRUCTURE.md` there is how these rules read in that repository. Whether the cross-cutting folder keeps the name `shared`, which 1.3 bans for engine crates, is not settled; see [the owner direction](../roadmap/engine-identity-owner-direction-20261130.md).
 
-Features: `workspace`, `connections`, `knowledge`, `reasoning`, `user-configuration`, `lab`, `settings`, `guides`, `diagnostics`, `query`. Of these ten, named on 2026-11-28, `diagnostics` and `query` exist as folders on Connectome `main` at `d6a94d58`.
+**A rule is turned on with a baseline, never with an exemption.** On 2026-12-29 no view has a `view.json`, and eight view folders are named `components`, `hooks`, `services` or `state`. The checks of C11, C13 and C14 are turned on in the pull request that moves the first view (`query/editor`) into the pattern. On that day every view not yet in the pattern is written once to the list of recorded breakages (`structure-baseline.json`), which may only shrink; a view leaves the list in the pull request that moves it. No rule gets an exempt folder to make today's tree pass.
 
-Extended on 2026-12-11 for the [conversion engine-packages plan](../roadmap/connectome-conversion-engine-packages-engineering-plan.md) (owner: "properly nest properly under existing boundaries properly grouped by taxonomy"). Each is named for the engine subject it shows, and the subjects listed nest inside it:
-
-| Feature | Shows | Subjects inside it | On Connectome `main` at `d6a94d58` |
-|---|---|---|---|
-| `access` | who may sign in and what they may do (`rrflow/security`) | accounts, roles, grants, sign-in methods, permissions | not built |
-| `schema` | what the data is allowed to be (`rrflow/ql` schema) | tables and fields, indexes, stored parameters, import and export files | parts stand in `features/runtime/designer`, `import` and `dump` |
-| `functions` | stored functions (`rrd/contract` `function`) | catalogue, editor, run, bindings | exists |
-| `query` | the languages (`rrflow/ql`) | rrflowQL, GraphQL | exists; GraphQL not built |
-| `projects` | the projects one engine serves (`rrd/engine` `project_router`) | list, create, delete, scratch projects, which project may reach which | parts stand in `features/control-plane` and `features/runtime/engines` and `project` |
-| `explorer` | records and relations | tables, records, the record editor | exists |
-| `documentation` | the engine's own reference | articles, language clients, calls | exists |
-
-- A subject inside a feature is not a folder of its own. Its files sit in the feature's `components/`, `hooks/`, `services/` and `state/`, and carry the subject in their names: `ParameterList.tsx`, `IndexEditor.tsx`, `accounts.ts`.
-- `features/runtime/` holds 34 subject folders that predate this list. No new folder is added under it. Each moves into its feature in the pull request that builds or converts that feature, with visual parity before and after (C6).
-- A feature not in either list is added here first, in its own pull request.
+An area is added here first, in its own pull request. A view is added by its `view.json`, in an area that exists.
 
 ### 1.6 Processes
 
@@ -177,6 +195,8 @@ AGENTS.md    what an AI working inside reads and runs: the records that govern t
 - **Its size and order are the owner's** (2026-12-22): "concise instructions, 150-175 lines warpoints/ grouped by taxonomy". The repository's `AGENTS.md` is 150 to 175 lines, its links grouped under the taxonomy's headings (process, structure, decisions, product, each component). A crate's entry points are far shorter. The limits of 60 and 40 lines that stood here for a day were this record's writer's, not the owner's.
 - **Links, not rules.** A rule has one owning record. An entry point names the record and links it; it does not restate it. The repository's `AGENTS.md` stays the one instruction entry point, and a boundary's `AGENTS.md` adds no authority to it.
 - **A link is a warp point:** a relative link to the owning record or to a heading in it.
+- **One way back, then the avenues.** An entry point shows first the one way back, to the boundary above it, and then the avenues of its own boundary: its parts and the records that govern it. It does not point across to another boundary's parts; the way there is back and down. The same rule holds for a view in Connectome (1.5, C14).
+- **Redundant pointers are reported, and nothing is an orphan.** A target that three or more entry points link is reported, so that the redundant links can be removed; a record that no entry point reaches is an orphan and fails. Not built: `scripts/knowledge/render_navigation.py` already builds the records' link graph and gains the inbound counts and the orphans; Connectome's own check is named in C14.
 - **A crate's two files are generated** (`scripts/ci/boundary_entry_points.py`) from what already owns each fact: the crate's `Cargo.toml` description, its entry in `architecture.toml` (what it may use, and an optional `reads` list of the records that govern it), its subjects, its [component page](../reference/components/README.md) when it has one, and the decision records that name it. They are not edited by hand, and a stale one fails the check.
 - **The other boundaries' files are written by hand** to the same shape and limits.
 - **An architecture requirement of the owner is a decision record:** `.ai/decisions/NNNN-<subject>.md`, named for its subject. The owner direction records hold the direction, [recorded in engineering terms](../operations/agent-sessions.md#owner-direction-is-recorded-not-remembered), and link the decision; a boundary's entry points link the decisions that bind it.
@@ -281,7 +301,7 @@ The same rule as it stood in [`AGENTS.md`](../../AGENTS.md) (lines 168 to 180 on
 |---|---|---|
 | Crate at `<group>/<folder>`, named for it | hard (`check_architecture.py`) | n/a |
 | A crate uses exactly the crates its entry lists, all listed above it | hard; six dependencies the table forbids are recorded as `pending` | n/a |
-| Banned folder and module names | hard | **not enforced**; `src/shared/util` holds 37 files |
+| Banned folder and module names | hard | **not enforced**; on 2026-12-29 the only folder under `src/` with a banned name is the layer `src/shared` itself (1.5) |
 | File size (800 source, 1,500 test, 200 entry; 400 TS) | ratchet (`check_code_shape.py`) | ratchet (`check-file-size.mjs`); 43 files listed |
 | No `mod.rs`, no `#[path]` | ratchet; no `mod.rs` is left since 2026-12-20, 21 `#[path]` uses are listed | n/a |
 | At most four folders deep | ratchet since 2026-11-28; six files listed | **not enforced** |
@@ -292,17 +312,22 @@ The same rule as it stood in [`AGENTS.md`](../../AGENTS.md) (lines 168 to 180 on
 | Development code in `dev/` behind a feature | **not enforced**; no crate has a `dev` folder | **not enforced** |
 | `rrflow-core` cannot grow or gain a module | hard | n/a |
 | Workspace lints, `cargo-deny` | **not enforced**; no `[workspace.lints]`, `clippy.toml` or `deny.toml` | n/a |
-| One-way imports (C1) | n/a | yes, since 2026-12-28 (`check-structure.mjs`, every layer; 80 files on its shrinking list) |
-| File naming (C5) | n/a | **not enforced**; 118 files are named `index.tsx` |
+| One-way imports (C1) | n/a | yes, since 2026-12-28 (`check-structure.mjs`, every layer; its shrinking list is empty on 2026-12-29) |
+| File naming (C5) | n/a | yes, since 2026-12-28 (`check-structure.mjs`); the 3 files named `index.tsx` are route files, which keep the router's names |
 | `README.md` and `AGENTS.md` at every boundary, within their limits; a crate's generated and current (1.7) | **not enforced**; only the repository root has them, at 519 and 282 lines | **not enforced** |
 | A session's record in `.ai/sessions/` in the pull request of its work (1.7) | **not enforced** | n/a |
 | A conflict, overlap or unclear point is on a page in `.ai/questions/` before work proceeds on a guess (1.7) | **not enforced** | n/a |
 | A boundary's folder under `.ai/docs/` has its three fixed files, names its code, and holds nothing undeclared (1.7) | hard (`check_documentation.py`, from `.ai/docs/pattern.toml`); two boundaries written | n/a |
 | A specialist agent's file within its limit, with its four parts (1.7) | **not enforced** | n/a |
 | The editor extension's modules pass their tests (1.7) | **not enforced**; it does not exist | n/a |
-| The target layout of 1.5 | n/a | **not built**: `components/`, `hooks/`, `providers/`, `screens/`, `shell/`, `spokes/`, `stores/` and `modals/` still stand beside `features/` |
+| The view folder and its entry contract (1.5, C11) | n/a | **not enforced, not built**: no view has a `view.json`; eight view folders are named `components`, `hooks`, `services` or `state`. Turned on in `scripts/check-structure.mjs` with the first view moved, against a baseline that only shrinks |
+| Subject code out of the `ui` layer (1.5, C12) | n/a | **not enforced**; `ui/change` and `ui/writes` are still there |
+| Generated navigation: every `leads_to` names a view, no orphan view, three or more pointers to one view reported (1.5, C14) | n/a | **not built**: `scripts/check-navigation.mjs` in `pnpm check`, written with the generator |
+| One way back, then the avenues; inbound counts and orphans of the records (1.7) | **not built**: `scripts/knowledge/render_navigation.py` builds the link graph and reports neither yet | n/a |
 
-Connectome also carries `src/GOVERNANCE.md` (2026-03), which requires PascalCase component folders with an `index.tsx` each. It contradicts C5. This record is the owner; that file is removed when Connectome's first package lands.
+Connectome's `src/GOVERNANCE.md` (2026-03), which required PascalCase component folders with an `index.tsx` each and contradicted C5, is removed; this record is the owner.
+
+**The binding condition of C11.** Until the view rules are enforced, `views.enforced` in `structure.json` is `false`. The package that moves the first view implements this in the gate: it fails when any `view.json` exists under `src/features/` while `views.enforced` is `false`. So no view enters the pattern unchecked.
 
 ## 4. Order of work
 
@@ -321,7 +346,7 @@ One package, one branch, one pull request. A package is complete when nothing of
 | 9 | `rrd-engine`: one folder per component it composes; tests out of `src`; the six deep files and eight config modules fixed | |
 | 10 | The rules of section 3 marked "not enforced" for the engine | |
 | 11 | Proof: ACID, and PostgreSQL's capabilities (owner, 2026-11-30) | |
-| 12 | Connectome: the layout of 1.5, one feature per pull request, visual parity before and after | |
+| 12 | Connectome: the view folder of 1.5, one area per pull request, visual parity before and after; `query/editor` first, with the generator ([plan](../../.ai/plans/engine-console-and-generated-interface.md)) | the rules: this pull request |
 | 13 | macOS: the runner on every full-matrix run, then a review of the macOS code paths | |
 | 14 | Entry points at a boundary (1.7): this extension of the framework | this pull request |
 | 15 | The generator and its check; `README.md` and `AGENTS.md` for every crate; the hand-written ones for `sdks/`, `scripts/`, `deploy/`, `docs/` | |
@@ -331,7 +356,7 @@ One package, one branch, one pull request. A package is complete when nothing of
 
 Packages 14 to 18 come before 6 to 13 (owner, 2026-12-21: "I have zero organization this is chaos right now. That needs to stop").
 
-The working log is [`.ai/plans/engine-restructure.md`](../../.ai/plans/engine-restructure.md). This table orders the engine restructure. The order across the product is in the [roadmap](../roadmap/rrflow-1.0.md): this restructure, then the proof of package 11, then Connectome. The in-place conversion of Connectome's inherited views onto RRFlow proceeds now (owner, 2026-12-01; [map](../roadmap/engine-identity-owner-direction-20261130.md#connectome-re-authoring-map)).
+The working log is [`.ai/plans/engine-restructure.md`](../../.ai/plans/engine-restructure.md). This table orders the engine restructure only; the order across the product is the [roadmap](../roadmap/rrflow-1.0.md)'s, and the in-place conversion of Connectome's inherited views onto RRFlow, package 12 with it, proceeds now (owner, 2026-12-01; [map](../roadmap/engine-identity-owner-direction-20261130.md#connectome-re-authoring-map)).
 
 **Proof for every package:** the workspace compiles with every target; the tests that passed before pass after, and none is removed or ignored; the OpenAPI digest is unchanged; the candidate gate passes; after the merge the full matrix is started by hand on the new `main`, and a macOS job that did not run is not a pass.
 
