@@ -26,7 +26,7 @@ Both requirements are in [the owner direction record](../../docs/roadmap/engine-
 | `attunement/evidence.rs` | EntityLink is executable where Parse is, so a derived plan selects it |
 | `attunement/control.rs`, `inventory.rs` | a Step in EntityLink goes to the step; its two holds of the writer are named |
 | `attunement/replan.rs` | a job with an EntityLink checkpoint may have a successor: links are a function of what Parse holds, and a successor writes only what differs |
-| `attunement/parse/publish.rs` | publishes a batch for either phase; a commit that retires anything also retires the relations that go with it, so a file that leaves takes its links in the same commit |
+| `attunement/parse/publish.rs` (since moved to `attunement/batch.rs`) | publishes a batch for either phase; a commit that retires anything also retires the relations that go with it, so a file that leaves takes its links in the same commit |
 | `attunement/parse/step.rs` | a Step with nothing to write no longer asks the store to measure an empty commit (a fault that was there before this package) |
 | `attunement/parse/records*` | what the step reads of Parse's records is visible to it |
 | tests | six of the joining rules in `link.rs`; `tests/attunement/entity_link.rs`, one installed project followed through a load, an edit, a change to a file no grammar reads, and a deletion; `derivation.rs` takes the plan's fourth step |

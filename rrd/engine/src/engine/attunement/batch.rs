@@ -3,7 +3,7 @@
 //! unfinished batch renews the worker's lease; a finished one appends the Parse
 //! checkpoint.
 
-use super::super::inventory::Work;
+use super::inventory::Work;
 use super::*;
 
 /// The batch one Step would publish: its records, whether it finishes Parse,

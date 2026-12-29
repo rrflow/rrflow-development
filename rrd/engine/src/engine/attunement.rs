@@ -30,6 +30,8 @@ pub use rrd_contract::{
 
 use std::time::Instant;
 
+mod batch;
+
 mod discovery;
 
 mod evidence;
