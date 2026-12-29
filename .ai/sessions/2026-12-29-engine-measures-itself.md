@@ -54,6 +54,19 @@ The engine's own longest durations: `query-execute` 51,369 ms (the script's stop
 
 The two faults of the earlier record are still there and are now the engine's own numbers: the count of symbols refused after 51 seconds, and one memory found by its word in 6.3 seconds.
 
+## Added the same day: what holds the writer
+
+A second pull request. Six memories were saved during the reading of a fresh clone with the first version: the engine reported 38 writers waiting 148 seconds between them, one for 28 seconds. So the wait is for the slot, and something holds it. `writer_slot.holders` now says how long each kind of work held it:
+
+| Kind of work | Times | Held in all | Longest | Average |
+|---|---|---|---|---|
+| `AttunementCommand` | 14 | 116,264 ms | 28,016 ms | 8,305 ms |
+| `AttunementReplanPreview` | 1 | 6,034 ms | 6,034 ms | 6,034 ms |
+| `SaveMemory` | 6 | 28 ms | 8 ms | 5 ms |
+| `ControlTransition`, one and several | 24 | 52 ms | 3 ms | 2 ms |
+
+132 seconds after the engine started; the six saves took 12 ms, 25.5 s, 1.4 s, 8.7 s, 2.1 s and 2.1 s. The cause of the write wait is named; it is not fixed in this pull request. A kind of work is the engine's type for the request the writer carried, so no caller's text becomes a name and no call site changed.
+
 ## Surfaced
 
 - The table of the earlier run was already there, so the row was written in 53 ms.

@@ -70,6 +70,9 @@ pub(crate) struct TransactionPermit<'a> {
     ticket: u64,
     bytes: u64,
     active: bool,
+    /// Where to record how long the slot was held, the kind of work that
+    /// holds it, and when it was given.
+    held: Option<(&'a super::metric::MetricRegistry, &'static str, Instant)>,
 }
 
 impl TransactionPermit<'_> {
@@ -108,6 +111,9 @@ impl Drop for TransactionPermit<'_> {
             // panicked. Preserve that fail-closed behavior with an owned permit.
             state.fenced |= std::thread::panicking();
             state.active = false;
+            if let Some((metrics, work, given)) = self.held.take() {
+                metrics.writer_held(work, given.elapsed());
+            }
         } else {
             state.queue.retain(|ticket| *ticket != self.ticket);
         }
@@ -160,6 +166,7 @@ impl TransactionGate {
             ticket,
             bytes,
             active: false,
+            held: None,
         };
         let wait_limit = Duration::from_millis(policy.transaction_admission_wait_ms);
         loop {
@@ -282,13 +289,18 @@ impl RrdEngine {
         let control: Option<Arc<InvocationAdmission>> =
             self.invocation_admission(request_id, operation_id)?;
         let started = Instant::now();
-        let permit = self.transaction_gate.acquire(
+        let mut permit = self.transaction_gate.acquire(
             &self.engram_configuration.storage,
             request,
             control.as_deref(),
         );
         self.metrics
             .writer_waited(started.elapsed(), permit.is_ok());
+        if let Ok(permit) = &mut permit {
+            // The request's type is the kind of work: a name the engine's
+            // code defines, the same for every caller of one write path.
+            permit.held = Some((&self.metrics, std::any::type_name::<T>(), Instant::now()));
+        }
         permit
     }
 }

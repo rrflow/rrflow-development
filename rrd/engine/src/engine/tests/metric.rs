@@ -85,6 +85,23 @@ fn a_write_is_one_admitted_writer_with_its_wait_and_the_slot_is_free_afterwards(
     assert_eq!(after.wait.observations(), after.admitted);
     assert!(!after.held);
     assert_eq!(after.waiting, 0);
+    // The save is named as the kind of work that held the slot, once.
+    let saves = after
+        .holders
+        .iter()
+        .find(|holder| holder.work == "SaveMemory")
+        .expect("the save held the slot");
+    assert_eq!(saves.held.observations(), 1);
+    assert!(before
+        .holders
+        .iter()
+        .all(|holder| holder.work != "SaveMemory"));
+    let released: u64 = after
+        .holders
+        .iter()
+        .map(|holder| holder.held.observations())
+        .sum();
+    assert_eq!(released, after.admitted, "every writer gave the slot back");
 }
 
 #[test]

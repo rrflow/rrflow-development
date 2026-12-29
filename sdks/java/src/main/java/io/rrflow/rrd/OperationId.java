@@ -1,5 +1,5 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: f8892a352306fda58bfa90eedf591d7fefb93d0502158ba4563df010f012f6c3
+// OpenAPI SHA-256: 5e092f8f95e8cda55374841ecb05c1d2f071b0b30bf843281a4bb552815bbbd0
 package io.rrflow.rrd;
 
 public enum OperationId {
@@ -110,7 +110,7 @@ public enum OperationId {
     VECTOR_QUANTIZATION_RETIRE("vector-quantization-retire", "POST", "/v1/vector/quantizations/retire", Authentication.SESSION_BEARER, true),
     VECTOR_SEARCH("vector-search", "POST", "/v1/vector/search", Authentication.SESSION_BEARER, false);
 
-    static final String OPENAPI_DOCUMENT_SHA256 = "f8892a352306fda58bfa90eedf591d7fefb93d0502158ba4563df010f012f6c3";
+    static final String OPENAPI_DOCUMENT_SHA256 = "5e092f8f95e8cda55374841ecb05c1d2f071b0b30bf843281a4bb552815bbbd0";
 
     public enum Authentication { PUBLIC, API_KEY, SESSION_BEARER }
 

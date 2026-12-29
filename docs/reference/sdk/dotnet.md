@@ -142,7 +142,7 @@ checked-in `Generated/OperationId.g.cs` contains:
   `7efde511a5ba3b1cad630d2c63c473a966fb871182c8bd3a5fb85c3673924a11`.
 
 That audit describes an earlier projection. The current generated OpenAPI
-SHA-256 is `f8892a352306fda58bfa90eedf591d7fefb93d0502158ba4563df010f012f6c3`.
+SHA-256 is `5e092f8f95e8cda55374841ecb05c1d2f071b0b30bf843281a4bb552815bbbd0`.
 
 An earlier flat record incorrectly said 34 routes when the generator, enum,
 unit assertion, public catalogue, and OpenAPI projection contained 33. The
