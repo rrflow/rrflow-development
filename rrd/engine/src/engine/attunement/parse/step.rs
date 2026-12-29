@@ -3,12 +3,11 @@
 //! restart resumes from the last commit and an unchanged file is never parsed
 //! twice.
 
-use super::super::inventory::Work;
+use super::super::inventory::{Admit, Work, WriterFor};
 use super::publish::{measure, publish, Batch};
 use super::records::{self, FileState, Outcome, Status};
 use super::worker::{Answer, Worker};
 use super::*;
-use crate::engine::transaction_admission::TransactionPermit;
 use rrd_contract::SourceParsePolicy;
 use rrflow_attunement::inventory::{Entry, EntryKind};
 use rrflow_attunement::parse::{parser_revision, ParseLimits};
@@ -94,10 +93,13 @@ fn encoded_len(value: &impl Serialize) -> Result<u64> {
     Ok(serde_json::to_vec(value).map_err(contract)?.len() as u64)
 }
 
-pub(in crate::engine::attunement) fn execute(
-    engine: &RrdEngine,
+/// The Step holds the writer twice and briefly: to see that the tables and
+/// indexes exist, and to commit. Between the two it reads and parses files
+/// with no writer held, so other writes of the project go on.
+pub(in crate::engine::attunement) fn execute<'e>(
+    engine: &'e RrdEngine,
     work: Work<'_>,
-    mut permit: TransactionPermit<'_>,
+    admit: Admit<'_, 'e>,
 ) -> Result<AttunementControlResult> {
     let holder = super::super::worker(work.session)?;
     let invocation = engine.invocation_admission(
@@ -132,6 +134,8 @@ pub(in crate::engine::attunement) fn execute(
     let scope = ScopeId::new(format!("instance:{}", engine.instance)).map_err(contract)?;
     // The parsed-source tables and their indexes exist before any fact is
     // written, so every fact is indexed in the commit that writes it.
+    let preparing = admit(WriterFor::ParsePrepare)?;
+    check()?;
     let before_schema = engine.storage.runtime().read_stamp(&scope)?;
     if let Some(schema) = records::schema_mutation(engine, &scope, &before_schema)? {
         engine.storage.runtime().commit(&RuntimeCommit {
@@ -152,6 +156,7 @@ pub(in crate::engine::attunement) fn execute(
             operation_id: work.context.operation_id.as_str().into(),
         },
     )?;
+    drop(preparing);
     let read = engine.storage.runtime().read_stamp(&scope)?;
     let states = records::load_states(engine, &read, &mut remaining_keys)?;
     let wanted = wanted(proposal.entries(), policy, work.before.id.as_str());
@@ -402,6 +407,43 @@ pub(in crate::engine::attunement) fn execute(
         }
     };
     let finished = take == everything;
+    // Everything above was decided from what was read before; the writer was
+    // not held. Under the writer, see that it still holds: the same request
+    // was not answered meanwhile, the job is the one that was loaded, the
+    // tables are as they were prepared, and every file's state is as it was
+    // read. The commit itself also refuses a job that changed, with every
+    // record of the batch.
+    let mut permit = admit(WriterFor::ParseCommit)?;
+    check()?;
+    if let Some(replay) = engine.attunement_replay(
+        &work.receipt_key,
+        &work.principal,
+        &work.operation_sha256,
+        &work.plan,
+        &work.before.id,
+    )? {
+        return Ok(replay);
+    }
+    if engine.load_attunement(&work.before.id)?.0 != work.before_bytes {
+        return Err(ServiceError::StorageConflict(
+            "attunement job revision changed".into(),
+        ));
+    }
+    let current = engine.storage.runtime().read_stamp(&scope)?;
+    if records::schema_mutation(engine, &scope, &current)?.is_some() != !mutations.is_empty() {
+        return Err(ServiceError::StorageConflict(
+            "the parsed-source tables changed while files were parsed".into(),
+        ));
+    }
+    // The batch replaces and retires states as they were read. Another job's
+    // step would also change the job, which the commit refuses; this is the
+    // direct check, of the states themselves.
+    let mut state_keys = engine.engram_configuration.query.max_storage_keys;
+    if records::load_states(engine, &current, &mut state_keys)? != states {
+        return Err(ServiceError::StorageConflict(
+            "parsed-source states changed while files were parsed".into(),
+        ));
+    }
     permit.charge(
         &batch_mutations,
         engine

@@ -3,6 +3,57 @@
 use super::*;
 
 impl RrdEngine {
+    /// The accepted answer of this same request, when it was committed before:
+    /// by this principal, for this operation, on this job.
+    pub(super) fn attunement_replay(
+        &self,
+        receipt_key: &str,
+        principal: &CanonicalId,
+        operation_sha256: &str,
+        plan: &AttunementPlan,
+        job_id: &CanonicalId,
+    ) -> Result<Option<AttunementControlResult>> {
+        let Some(bytes) = self.storage.control().get(receipt_key)? else {
+            return Ok(None);
+        };
+        let receipt: Receipt = decode(&bytes)?;
+        if receipt.format_version != 1
+            || receipt.principal_id != *principal
+            || receipt.operation_sha256 != operation_sha256
+        {
+            return Err(ServiceError::IdempotencyConflict);
+        }
+        receipt.status.validate(plan).map_err(contract)?;
+        if receipt.status.job.id != *job_id {
+            return Err(ServiceError::ProjectBindingMismatch);
+        }
+        Ok(Some(AttunementControlResult {
+            status: receipt.status,
+            idempotent_replay: true,
+        }))
+    }
+
+    /// The writer for one part of a Step, admitted under that part's name.
+    fn admit_step(
+        &self,
+        writer: inventory::WriterFor,
+        command: &AttunementCommand,
+        context: &RequestContext,
+    ) -> Result<crate::engine::transaction_admission::TransactionPermit<'_>> {
+        let (request, operation) = (context.request_id.as_str(), context.operation_id.as_str());
+        match writer {
+            inventory::WriterFor::InventoryPublish => {
+                self.admit_transaction(&inventory::InventoryPublish(command), request, operation)
+            }
+            inventory::WriterFor::ParsePrepare => {
+                self.admit_transaction(&inventory::ParsePrepare(command), request, operation)
+            }
+            inventory::WriterFor::ParseCommit => {
+                self.admit_transaction(&inventory::ParseCommit(command), request, operation)
+            }
+        }
+    }
+
     /// One finite, explicitly authorized transition. The job and its immutable
     /// accepted response commit together through the existing control WAL/CAS.
     /// A current principal may replay across renewed sessions; workers remain
@@ -39,6 +90,16 @@ impl RrdEngine {
                 ServiceError::Contract("attunement mutation requires idempotency".into())
             })?,
         )?;
+        // Start and Resume always compare the installed source with the plan's.
+        // Observing it walks the project's files, which is not a write, so it
+        // is done before the writer is taken. Holding the writer never kept a
+        // file from being edited after it was observed.
+        let observed_source = matches!(
+            command,
+            AttunementCommand::Start { .. } | AttunementCommand::Resume { .. }
+        )
+        .then(|| self.attunement_source_observation())
+        .transpose()?;
         let _gate = self.admit_transaction(
             command,
             context.request_id.as_str(),
@@ -55,22 +116,10 @@ impl RrdEngine {
             context.operation_id.as_str(),
         )?;
         let (before_bytes, before, plan) = self.load_attunement(job_id)?;
-        if let Some(bytes) = self.storage.control().get(&receipt_key)? {
-            let receipt: Receipt = decode(&bytes)?;
-            if receipt.format_version != 1
-                || receipt.principal_id != principal
-                || receipt.operation_sha256 != operation_sha256
-            {
-                return Err(ServiceError::IdempotencyConflict);
-            }
-            receipt.status.validate(&plan).map_err(contract)?;
-            if receipt.status.job.id != *job_id {
-                return Err(ServiceError::ProjectBindingMismatch);
-            }
-            return Ok(AttunementControlResult {
-                status: receipt.status,
-                idempotent_replay: true,
-            });
+        if let Some(replay) =
+            self.attunement_replay(&receipt_key, &principal, &operation_sha256, &plan, job_id)?
+        {
+            return Ok(replay);
         }
         if before.revision != expected_revision {
             return Err(ServiceError::StorageConflict(
@@ -94,6 +143,8 @@ impl RrdEngine {
         {
             if !cancelling && before.current_phase == Some(AttunementPhase::Inventory) {
                 require_worker(&before, &worker(session)?, *lease_generation, admitted_at)?;
+                // As for Parse below: the files are read with no writer held.
+                drop(_gate);
                 return inventory::execute(
                     self,
                     inventory::Work {
@@ -110,7 +161,7 @@ impl RrdEngine {
                         receipt_key,
                         lease_generation: *lease_generation,
                     },
-                    _gate,
+                    &|writer| self.admit_step(writer, command, context),
                 );
             }
             // A Parse step without a parse policy has nothing to parse with; it
@@ -124,6 +175,11 @@ impl RrdEngine {
             if !cancelling && before.current_phase == Some(AttunementPhase::Parse) && parse_selected
             {
                 require_worker(&before, &worker(session)?, *lease_generation, admitted_at)?;
+                // Reading and parsing files is not a write. The step gives the
+                // writer back here and takes it again only to prepare the
+                // tables and to commit, so other writes go on meanwhile. What
+                // was loaded above is checked again under the writer.
+                drop(_gate);
                 return parse::execute(
                     self,
                     inventory::Work {
@@ -140,7 +196,7 @@ impl RrdEngine {
                         receipt_key,
                         lease_generation: *lease_generation,
                     },
-                    _gate,
+                    &|writer| self.admit_step(writer, command, context),
                 );
             }
         }
@@ -151,8 +207,14 @@ impl RrdEngine {
             AttunementCommand::Start { .. } | AttunementCommand::Resume { .. }
         ) || (matches!(command, AttunementCommand::Step { .. })
             && !cancelling);
-        if requires_source && self.attunement_source_observation()? != plan.source_sha256 {
-            return Err(ServiceError::AttunementSourceChanged);
+        if requires_source {
+            let observed = match observed_source {
+                Some(observed) => observed,
+                None => self.attunement_source_observation()?,
+            };
+            if observed != plan.source_sha256 {
+                return Err(ServiceError::AttunementSourceChanged);
+            }
         }
         let at = elapsed_time(now, started)?;
         check_deadline(context, at)?;

@@ -148,6 +148,8 @@ fn work_name(type_name: &str) -> String {
         }
     }
     name.push_str(word.rsplit("::").next().unwrap_or(&word));
+    // A borrowed request's elided lifetime is not part of what the work is.
+    let mut name = name.replace("<'_>", "");
     let mut end = name.len().min(rrd_contract::MAX_ID_BYTES);
     while !name.is_char_boundary(end) {
         end -= 1;
@@ -452,6 +454,10 @@ mod tests {
             "(&RuntimeCommit, &Vec<ControlTransition>)"
         );
         assert_eq!(work_name("str"), "str");
+        assert_eq!(
+            work_name("rrd_engine::engine::attunement::inventory::ParseCommit<'_>"),
+            "ParseCommit"
+        );
         assert!(work_name(&"a::".repeat(4_000)).len() <= rrd_contract::MAX_ID_BYTES);
     }
 
