@@ -294,12 +294,15 @@ as the other diagnostic reads do.
 | Part | What it holds | Where it is recorded |
 |---|---|---|
 | `operations` | for each operation asked for: requests that succeeded, were refused and are in flight, and a histogram of their durations | the server, around each HTTP request, from the request arriving to its answer being ready |
-| `writer_slot` | writers given the one writer slot and writers refused it, a histogram of how long each waited, and how many wait now | transaction admission |
+| `writer_slot` | writers given the one writer slot and writers refused it, a histogram of how long each waited, and how many wait now; and under `holders`, for each kind of work that held the slot, a histogram of how long it held it | transaction admission, and the slot being given back |
 | `process` | resident memory and CPU time | asked of the platform at the read; absent where it gives none (given on Windows and Linux) |
 
 The names are the signal catalogue's `rrflow.operation.count`, `.duration` and
 `.inflight`, `rrflow.queue.wait` and `.depth`, and `rrflow.process.memory` and
-`.cpu.time`. Durations are counted into sixteen fixed buckets from 100
+`.cpu.time`. How long the slot is held has no instrument in the catalogue yet.
+A kind of work is named by the engine's own type for the request the writer
+carried, without its modules (`SaveMemory`, `AttunementCommand`): a closed set
+the code defines, never a caller's text. Durations are counted into sixteen fixed buckets from 100
 microseconds to two minutes, with one more for anything longer; each histogram
 also carries its sum and its longest value.
 

@@ -1,4 +1,4 @@
-// OpenAPI SHA-256: f8892a352306fda58bfa90eedf591d7fefb93d0502158ba4563df010f012f6c3
+// OpenAPI SHA-256: 5e092f8f95e8cda55374841ecb05c1d2f071b0b30bf843281a4bb552815bbbd0
 export interface paths {
     "/v1/access/apply": {
         parameters: {
@@ -28642,6 +28642,27 @@ export interface operations {
                                     /** @description Whether a writer holds the slot now. */
                                     held: boolean;
                                     /**
+                                     * @description How long the slot was held, by the kind of work that held it, in the
+                                     *     order of their names. Work that never held the slot is absent.
+                                     */
+                                    holders: {
+                                        /** @description From being given the slot to giving it back, once for each time. */
+                                        held: {
+                                            bounds_micros: number[];
+                                            /** @description One count for each bound, then one for everything above the last. */
+                                            counts: number[];
+                                            /** Format: uint64 */
+                                            max_micros: number;
+                                            /** Format: uint64 */
+                                            sum_micros: number;
+                                        };
+                                        /**
+                                         * @description The engine's name for the request the writer carried, from a closed
+                                         *     set the engine's code defines; never a caller's text.
+                                         */
+                                        work: string;
+                                    }[];
+                                    /**
                                      * Format: uint64
                                      * @description Writers refused before they were given it: deadline, cancellation, limits.
                                      */
@@ -28770,6 +28791,27 @@ export interface operations {
                                     admitted: number;
                                     /** @description Whether a writer holds the slot now. */
                                     held: boolean;
+                                    /**
+                                     * @description How long the slot was held, by the kind of work that held it, in the
+                                     *     order of their names. Work that never held the slot is absent.
+                                     */
+                                    holders: {
+                                        /** @description From being given the slot to giving it back, once for each time. */
+                                        held: {
+                                            bounds_micros: number[];
+                                            /** @description One count for each bound, then one for everything above the last. */
+                                            counts: number[];
+                                            /** Format: uint64 */
+                                            max_micros: number;
+                                            /** Format: uint64 */
+                                            sum_micros: number;
+                                        };
+                                        /**
+                                         * @description The engine's name for the request the writer carried, from a closed
+                                         *     set the engine's code defines; never a caller's text.
+                                         */
+                                        work: string;
+                                    }[];
                                     /**
                                      * Format: uint64
                                      * @description Writers refused before they were given it: deadline, cancellation, limits.

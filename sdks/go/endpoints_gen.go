@@ -2,9 +2,9 @@
 
 package rrd
 
-// OpenAPI SHA-256: f8892a352306fda58bfa90eedf591d7fefb93d0502158ba4563df010f012f6c3
+// OpenAPI SHA-256: 5e092f8f95e8cda55374841ecb05c1d2f071b0b30bf843281a4bb552815bbbd0
 
-const EndpointOpenAPIDocumentSHA256 = "f8892a352306fda58bfa90eedf591d7fefb93d0502158ba4563df010f012f6c3"
+const EndpointOpenAPIDocumentSHA256 = "5e092f8f95e8cda55374841ecb05c1d2f071b0b30bf843281a4bb552815bbbd0"
 
 type OperationID string
 

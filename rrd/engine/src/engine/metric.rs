@@ -11,7 +11,8 @@
 use super::*;
 use rrd_contract::{
     DurationHistogram, MetricSnapshot, OperationMetric, ProcessMetric, ReadMetrics, RequestContext,
-    WriterSlotMetric, METRIC_DURATION_BOUNDS_MICROS, METRIC_SNAPSHOT_FORMAT_VERSION,
+    WriterHoldMetric, WriterSlotMetric, MAX_METRIC_WRITER_WORK, METRIC_DURATION_BOUNDS_MICROS,
+    METRIC_SNAPSHOT_FORMAT_VERSION,
 };
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -38,6 +39,14 @@ impl Durations {
         self.max_micros = self.max_micros.max(micros);
     }
 
+    fn add(&mut self, other: &Self) {
+        for (count, more) in self.counts.iter_mut().zip(other.counts) {
+            *count = count.saturating_add(more);
+        }
+        self.sum_micros = self.sum_micros.saturating_add(other.sum_micros);
+        self.max_micros = self.max_micros.max(other.max_micros);
+    }
+
     fn public(&self) -> DurationHistogram {
         DurationHistogram {
             bounds_micros: METRIC_DURATION_BOUNDS_MICROS.to_vec(),
@@ -60,6 +69,8 @@ struct OperationCounters {
 struct WriterSlotCounters {
     admitted: Durations,
     refused: Durations,
+    /// By the full type name of the request each writer carried.
+    held: BTreeMap<&'static str, Durations>,
 }
 
 /// The process's measurements. One lock for each instrument family: a request
@@ -106,6 +117,43 @@ impl MetricRegistry {
             slot.refused.record(waited);
         }
     }
+}
+
+impl MetricRegistry {
+    /// One writer gave the slot back after holding it this long.
+    pub(in crate::engine) fn writer_held(&self, work: &'static str, held: Duration) {
+        self.writer_slot
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .held
+            .entry(work)
+            .or_default()
+            .record(held);
+    }
+}
+
+/// A type's name without the modules it lives in: `SaveMemory` for
+/// `rrd_contract::memory::SaveMemory`, and the same inside a tuple or a
+/// generic. Kept within the contract's name length.
+fn work_name(type_name: &str) -> String {
+    let mut name = String::new();
+    let mut word = String::new();
+    for character in type_name.chars() {
+        if character.is_alphanumeric() || character == '_' || character == ':' {
+            word.push(character);
+        } else {
+            name.push_str(word.rsplit("::").next().unwrap_or(&word));
+            word.clear();
+            name.push(character);
+        }
+    }
+    name.push_str(word.rsplit("::").next().unwrap_or(&word));
+    let mut end = name.len().min(rrd_contract::MAX_ID_BYTES);
+    while !name.is_char_boundary(end) {
+        end -= 1;
+    }
+    name.truncate(end);
+    name
 }
 
 /// One request being measured. Answering it records its duration; dropping it
@@ -220,6 +268,21 @@ impl RrdEngine {
             refused: slot.refused.counts.iter().sum(),
             wait: slot.admitted.public(),
             refused_wait: slot.refused.public(),
+            holders: {
+                // Two types of one name in different modules are one kind of work here.
+                let mut by_name = BTreeMap::<String, Durations>::new();
+                for (type_name, held) in &slot.held {
+                    by_name.entry(work_name(type_name)).or_default().add(held);
+                }
+                by_name
+                    .into_iter()
+                    .take(MAX_METRIC_WRITER_WORK)
+                    .map(|(work, held)| WriterHoldMetric {
+                        work,
+                        held: held.public(),
+                    })
+                    .collect()
+            },
         };
         drop(slot);
         Ok(MetricSnapshot {
@@ -377,6 +440,19 @@ mod tests {
         let slot = registry.writer_slot.lock().unwrap();
         assert_eq!(slot.admitted.counts.iter().sum::<u64>(), 1);
         assert_eq!(slot.refused.max_micros, 4_000_000);
+    }
+
+    #[test]
+    fn a_kind_of_work_is_named_without_its_modules() {
+        assert_eq!(work_name("rrd_contract::memory::SaveMemory"), "SaveMemory");
+        assert_eq!(
+            work_name(
+                "(&rrflow_kv::RuntimeCommit, &alloc::vec::Vec<rrflow_kv::ControlTransition>)"
+            ),
+            "(&RuntimeCommit, &Vec<ControlTransition>)"
+        );
+        assert_eq!(work_name("str"), "str");
+        assert!(work_name(&"a::".repeat(4_000)).len() <= rrd_contract::MAX_ID_BYTES);
     }
 
     #[test]

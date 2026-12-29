@@ -114,7 +114,7 @@ Proof on a clone of this repository, read in full (1,654 files), debug build: `s
 Left out of E1, and why:
 
 - **Keys, pages and bytes from the read evidence.** The evidence is assembled in a function of the runtime that has no engine to record into (`rrd/engine/src/runtime/read_evidence.rs`); recording it needs that boundary changed, which is its own package.
-- **How long the writer slot is held, and by what.** The catalogue has no instrument for it. It is the first thing E2 adds, because the run of 2026-12-29 showed writes waiting behind the reading of a project and this is what names the holder.
+- **How long the writer slot is held, and by what.** Left out of E1 and added the same day (`writer_slot.holders`), because the run showed writes waiting behind the reading of a project. On a fresh clone of this repository, in the first 132 seconds of its reading, `AttunementCommand` held the slot 14 times for 116 seconds in all, 8.3 seconds each on average and 28 at the longest; a memory save held it 5 ms. The catalogue still has no instrument name for it.
 - **"The numbers move while it indexes"** was not shown: the proof ran after the reading had finished.
 - **The cost at the dispatch boundary** was not measured. A request takes one lock twice for a map lookup; that is the design, not a measurement.
 - Requests over a WebSocket, and the diagnostic level.

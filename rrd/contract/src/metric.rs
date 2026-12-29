@@ -32,6 +32,8 @@ pub const METRIC_DURATION_BOUNDS_MICROS: [u64; 16] = [
 ];
 /// Most operations one snapshot names: the catalogue is closed and far smaller.
 pub const MAX_METRIC_OPERATIONS: usize = 1_024;
+/// Most kinds of work one snapshot names as holders of the writer slot.
+pub const MAX_METRIC_WRITER_WORK: usize = 256;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -115,6 +117,21 @@ pub struct WriterSlotMetric {
     pub wait: DurationHistogram,
     /// How long each refused writer had waited when it was refused.
     pub refused_wait: DurationHistogram,
+    /// How long the slot was held, by the kind of work that held it, in the
+    /// order of their names. Work that never held the slot is absent.
+    pub holders: Vec<WriterHoldMetric>,
+}
+
+/// One kind of work that held the writer slot. While it holds the slot no
+/// other write of the project can start.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WriterHoldMetric {
+    /// The engine's name for the request the writer carried, from a closed
+    /// set the engine's code defines; never a caller's text.
+    pub work: String,
+    /// From being given the slot to giving it back, once for each time.
+    pub held: DurationHistogram,
 }
 
 /// `rrflow.process.memory` and `.cpu.time`. A value the platform did not give
@@ -176,6 +193,26 @@ impl MetricSnapshot {
         {
             return invalid("writer slot waits do not match its admitted and refused writers");
         }
+        if self.writer_slot.holders.len() > MAX_METRIC_WRITER_WORK {
+            return invalid("metric snapshot names too many kinds of writer work");
+        }
+        for pair in self.writer_slot.holders.windows(2) {
+            if pair[0].work >= pair[1].work {
+                return invalid("writer slot holders are not in name order");
+            }
+        }
+        let mut released = 0_u64;
+        for holder in &self.writer_slot.holders {
+            if holder.work.is_empty() || holder.work.len() > crate::MAX_ID_BYTES {
+                return invalid("writer slot holder name is invalid");
+            }
+            holder.held.validate()?;
+            released = released.saturating_add(holder.held.observations());
+        }
+        // A writer that holds the slot now is admitted and not yet released.
+        if released > self.writer_slot.admitted {
+            return invalid("the writer slot was given back more often than it was given");
+        }
         Ok(())
     }
 }
@@ -217,6 +254,10 @@ mod tests {
                 refused: 1,
                 wait: histogram(&[(1, 2)], 400, 250),
                 refused_wait: histogram(&[(13, 1)], 4_000_000, 4_000_000),
+                holders: vec![WriterHoldMetric {
+                    work: "SaveMemory".into(),
+                    held: histogram(&[(4, 2)], 4_000, 2_400),
+                }],
             },
             process: ProcessMetric {
                 resident_bytes: Some(1),
@@ -244,6 +285,16 @@ mod tests {
         assert!(wrong.validate().is_err());
         let mut wrong = snapshot();
         wrong.writer_slot.admitted = 5;
+        assert!(wrong.validate().is_err());
+        // Given back three times, given twice.
+        let mut wrong = snapshot();
+        wrong.writer_slot.holders[0].held = histogram(&[(4, 3)], 6_000, 2_400);
+        assert!(wrong.validate().is_err());
+        let mut wrong = snapshot();
+        wrong
+            .writer_slot
+            .holders
+            .push(wrong.writer_slot.holders[0].clone());
         assert!(wrong.validate().is_err());
     }
 
