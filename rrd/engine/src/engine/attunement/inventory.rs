@@ -100,10 +100,36 @@ pub(super) struct Work<'a> {
     pub lease_generation: u64,
 }
 
-pub(super) fn execute(
-    engine: &RrdEngine,
+/// What a Step takes the project's one writer for. The engine's measurements
+/// name the holder of the writer by this, so each is told apart.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum WriterFor {
+    InventoryPublish,
+    ParsePrepare,
+    ParseCommit,
+}
+
+/// The command a Step carries, under the name of what the writer is held for.
+#[derive(Serialize)]
+#[serde(transparent)]
+pub(super) struct InventoryPublish<'a>(pub &'a AttunementCommand);
+#[derive(Serialize)]
+#[serde(transparent)]
+pub(super) struct ParsePrepare<'a>(pub &'a AttunementCommand);
+#[derive(Serialize)]
+#[serde(transparent)]
+pub(super) struct ParseCommit<'a>(pub &'a AttunementCommand);
+
+/// Takes the project's one writer. Each call waits its turn.
+pub(super) type Admit<'a, 'e> = &'a dyn Fn(WriterFor) -> Result<TransactionPermit<'e>>;
+
+/// Walking and hashing the project's files is not a write: it is done with no
+/// writer held, so other writes of the project go on. The writer is taken to
+/// publish, and what was read before is checked again under it.
+pub(super) fn execute<'e>(
+    engine: &'e RrdEngine,
     work: Work<'_>,
-    mut permit: TransactionPermit<'_>,
+    admit: Admit<'_, 'e>,
 ) -> Result<AttunementControlResult> {
     let holder = worker(work.session)?;
     let invocation = engine.invocation_admission(
@@ -161,6 +187,37 @@ pub(super) fn execute(
         return Err(ServiceError::AttunementSourceChanged);
     }
     check()?;
+    let mut permit = admit(WriterFor::InventoryPublish)?;
+    check()?;
+    if let Some(replay) = engine.attunement_replay(
+        &work.receipt_key,
+        &work.principal,
+        &work.operation_sha256,
+        &work.plan,
+        &work.before.id,
+    )? {
+        return Ok(replay);
+    }
+    if engine.load_attunement(&work.before.id)?.0 != work.before_bytes {
+        return Err(ServiceError::StorageConflict(
+            "attunement job revision changed".into(),
+        ));
+    }
+    // The proposal reuses what the prior Inventory recorded of unchanged files.
+    let mut prior_keys = engine.engram_configuration.query.max_storage_keys;
+    if records::load_prior(
+        engine,
+        &work.plan,
+        output_limit,
+        policy.limits.entries,
+        &mut prior_keys,
+    )?
+    .0 != prior_bytes
+    {
+        return Err(ServiceError::StorageConflict(
+            "the accepted Inventory changed while files were read".into(),
+        ));
+    }
     let scope = ScopeId::new(format!("instance:{}", engine.instance)).map_err(contract)?;
     let read = engine.storage.runtime().read_stamp(&scope)?;
     let at = elapsed_time(work.now, work.started)?;
