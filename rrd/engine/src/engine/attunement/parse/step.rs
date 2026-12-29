@@ -3,8 +3,8 @@
 //! restart resumes from the last commit and an unchanged file is never parsed
 //! twice.
 
+use super::super::batch::{measure, publish, Batch};
 use super::super::inventory::{Admit, Work, WriterFor};
-use super::publish::{measure, publish, Batch};
 use super::records::{self, FileState, Outcome, Status};
 use super::worker::{Answer, Worker};
 use super::*;
