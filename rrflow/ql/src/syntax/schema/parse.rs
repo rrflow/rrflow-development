@@ -1,7 +1,7 @@
 //! Reading schema statements.
 
-use super::words::Words;
 use super::*;
+use crate::syntax::words::Words;
 
 const SCHEMA_KEYWORDS: [&str; 8] = [
     "PARAM",

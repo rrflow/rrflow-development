@@ -11,8 +11,8 @@
 //! A value is a string in double quotes, `true`, `false`, `null`, a whole
 //! number, a decimal, a list in parentheses, or `MAP` with its entries.
 
-use super::words::Words;
 use super::*;
+use crate::syntax::words::Words;
 use std::collections::BTreeMap;
 
 /// The most bytes one parameter's value takes as text, and how deeply its
@@ -73,10 +73,14 @@ pub(super) fn parameter(words: &mut Words<'_>) -> Result<ParameterDefinition, Pa
     })
 }
 
-fn value(words: &mut Words<'_>, depth: usize) -> Result<RuntimeValue, ParseError> {
+/// One value: what `PARAM ... VALUE` and a write statement's field take.
+pub(in crate::syntax) fn value(
+    words: &mut Words<'_>,
+    depth: usize,
+) -> Result<RuntimeValue, ParseError> {
     if depth > MAX_PARAMETER_VALUE_DEPTH {
         return Err(words.error(format!(
-            "a parameter's value nests at most {MAX_PARAMETER_VALUE_DEPTH} deep"
+            "a value nests at most {MAX_PARAMETER_VALUE_DEPTH} deep"
         )));
     }
     if let Some(text) = words.quoted() {

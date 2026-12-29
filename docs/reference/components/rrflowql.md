@@ -62,6 +62,7 @@ AT VALID <time> KNOWN <cursor|HEAD>
 | Edge filters: traversal `EDGE WHERE` on declared relation properties, literal values joined with `AND` | built on 2026-12-05 |
 | Graph patterns: `pattern START ... STEP rel dir ...`, every path of 1 to 8 steps over different relations, no edge twice | built on 2026-12-05 (linear chains only) |
 | `BEGIN; MUTATE …; COMMIT` transaction program | built |
+| Write statements in a transaction program: `PUT record`, `PUT relation` and `RETIRE record\|relation`, each lowered into the mutation a typed binding carries and committed through the same list; `MUTATE $binding` stays as the parameter form ([reference](../query/transactions-and-joins.md#write-statements)) | built on 2026-12-29 (record and relation tables of the project only; one whole version per `PUT`) |
 | `TABLE …` and `DROP TABLE …` schema statements in a transaction program | built on 2026-12-05 |
 | Stored parameters: `PARAM name VALUE value [DESCRIPTION "…"]` and `DROP PARAM name` in the schema; `FROM schema:parameter` lists them; a `$name` the caller sends no value for is the stored one, as the schema at the query's known cursor holds it; a parameter that holds a list gives its members after `IN` | built on 2026-12-13 |
 | `GROUP BY` up to 8 keys; `COUNT(*)`, `COUNT(f)`, `SUM`, `MIN`, `MAX`, `AVG` with `AS` names; totals without `GROUP BY` | built on 2026-12-05 (exact `SUM` and `AVG` over integer and unsigned fields) |
@@ -142,6 +143,7 @@ The daemon builds the budget from its own contract, whose default output is 512 
 | A subquery that reads the outer row; a query as a source (`FROM (…)`); `RIGHT` and `FULL` joins; more than one join | Gate F |
 | An index used by a query that computes a value (it reads its source); a subquery or a stored function in a live query, an index definition or GraphQL | Gate F |
 | Date, time, math and list functions; a comment inside a transaction program | Gate F |
+| A statement that changes some fields of a record, writes many records from a query, or writes an event, a vector, a series sample, a geospatial value or an object reference | not assigned to a gate |
 | A paged or counted query that does not read the whole family | Gate F |
 | `NEAREST` through the HNSW index; weighted fusion, and fusion of a record's words with its vectors; `NEAREST` in a live query | Gates E and F |
 | Refusals a client can act on; checking a query without running it ([POAM-044](../../poam/rrflow-1.0-alpha/poam-044.md)) | Gates E and H |

@@ -659,7 +659,7 @@ fn schema_statements_parse_canonically_and_lower_into_one_revision() {
     assert_eq!(caused.to.len(), 2);
 
     let dropped = parse_transaction_program("BEGIN; DROP TABLE caused; COMMIT;").unwrap();
-    assert!(dropped.mutation_bindings.is_empty());
+    assert!(dropped.mutations.is_empty());
     let second = rrflow_ql::schema_revision(&dropped.schema, Some(&first)).unwrap();
     assert_eq!(second.revision, 2);
     assert_eq!(second.migration, "DROP TABLE caused");

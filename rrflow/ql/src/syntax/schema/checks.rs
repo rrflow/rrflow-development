@@ -2,8 +2,8 @@
 //! `name LENGTH <= 64` and `name MATCHES "^[a-z]+$"`, joined with `AND`.
 //! rrflowKV enforces them at commit.
 
-use super::words::Words;
 use super::*;
+use crate::syntax::words::Words;
 use rrflow_core::{RuntimeValue, RuntimeValueCheck};
 
 /// The checks after `ASSERT`, each naming the field `name` they belong to.

@@ -3,16 +3,40 @@ use super::*;
 pub(super) struct QueryTransactionIntent<'a> {
     pub(super) sha256: &'a str,
     statements: &'a [rrflow_ql::SchemaStatement],
+    /// The write statements of a program that commits. A program that
+    /// cancels writes nothing, so it carries none and none is lowered.
+    writes: &'a [rrflow_ql::WriteStatement],
+}
+
+impl QueryTransactionIntent<'_> {
+    /// True when binding reads table and field names for write statements,
+    /// which only a principal that may commit them is told about.
+    pub(super) fn lowers_writes(&self) -> bool {
+        !self.writes.is_empty()
+    }
+}
+
+/// What a program's statements lowered into at one read stamp: its schema
+/// revision, then one mutation for each write statement, in written order.
+#[derive(Default)]
+pub(super) struct BoundQueryIntent {
+    schema: Option<TransactionMutation>,
+    writes: Vec<TransactionMutation>,
 }
 
 impl RrdEngine {
-    pub(super) fn bind_query_schema(
+    /// Lowers the program's statements at `read`. Write statements bind to
+    /// the revision the program's own schema statements make, or else to the
+    /// schema at the stamp, and become the mutations a typed binding carries.
+    pub(super) fn bind_query_intent(
         &self,
         read: &ReadStamp,
         intent: Option<&QueryTransactionIntent<'_>>,
-    ) -> Result<Option<TransactionMutation>> {
-        let Some(intent) = intent.filter(|intent| !intent.statements.is_empty()) else {
-            return Ok(None);
+    ) -> Result<BoundQueryIntent> {
+        let Some(intent) =
+            intent.filter(|intent| !intent.statements.is_empty() || !intent.writes.is_empty())
+        else {
+            return Ok(BoundQueryIntent::default());
         };
         let current = if read.schema_revision.is_some() {
             self.schema_at_stamp(read, self.engram_configuration.query.max_storage_keys)?
@@ -20,11 +44,35 @@ impl RrdEngine {
         } else {
             None
         };
-        let revision = rrflow_ql::schema_revision(intent.statements, current.as_ref())
-            .map_err(|error| ServiceError::Query(error.to_string()))?;
-        Ok(Some(TransactionMutation::PutSchema {
-            schema: public_schema(&revision),
-        }))
+        let revision = if intent.statements.is_empty() {
+            None
+        } else {
+            Some(
+                rrflow_ql::schema_revision(intent.statements, current.as_ref())
+                    .map_err(|error| ServiceError::Query(error.to_string()))?,
+            )
+        };
+        let writes = rrflow_ql::bind_writes(intent.writes, revision.as_ref().or(current.as_ref()))
+            .map_err(|error| ServiceError::Query(error.to_string()))?
+            .iter()
+            .map(|bound| {
+                let mutation =
+                    public_data_mutation(bound.mutation()).map_err(|error| match error {
+                        ServiceError::Changefeed(reason) => ServiceError::Query(reason),
+                        other => other,
+                    })?;
+                mutation
+                    .validate()
+                    .map_err(|error| ServiceError::Query(error.to_string()))?;
+                Ok(mutation)
+            })
+            .collect::<Result<Vec<_>>>()?;
+        Ok(BoundQueryIntent {
+            schema: revision.map(|revision| TransactionMutation::PutSchema {
+                schema: public_schema(&revision),
+            }),
+            writes,
+        })
     }
 
     /// Execute a bounded rrflowQL mutation program through the canonical
@@ -51,9 +99,8 @@ impl RrdEngine {
         let program = rrflow_ql::parse_transaction_program(&request.program)
             .map_err(|error| ServiceError::Query(error.to_string()))?;
         let expected = program
-            .mutation_bindings
-            .iter()
-            .cloned()
+            .bindings()
+            .map(str::to_owned)
             .collect::<std::collections::BTreeSet<_>>();
         let supplied = request
             .mutation_bindings
@@ -67,9 +114,8 @@ impl RrdEngine {
                 "query transaction bindings disagree with the program; missing={missing:?} extra={extra:?}"
             )));
         }
-        let mutations = program
-            .mutation_bindings
-            .iter()
+        let supplied = program
+            .bindings()
             .map(|binding| {
                 request
                     .mutation_bindings
@@ -78,9 +124,17 @@ impl RrdEngine {
                     .expect("exact binding set was checked")
             })
             .collect::<Vec<_>>();
+        // A write statement is lowered only for a program that commits: a
+        // program that cancels writes nothing.
+        let writes = match program.disposition {
+            rrflow_ql::TransactionDisposition::Commit => {
+                program.writes().cloned().collect::<Vec<_>>()
+            }
+            rrflow_ql::TransactionDisposition::Cancel => Vec::new(),
+        };
         let canonical_program = program.canonical();
         let program_sha256 = digest::sha256_hex(canonical_program.as_bytes());
-        let bound_sha256 = transaction_operation_sha256(&mutations);
+        let bound_sha256 = transaction_operation_sha256(&supplied);
         let intent_sha256 = operation_digest(&(canonical_program.as_str(), bound_sha256.as_str()))?;
         let outer_idempotency = context
             .idempotency_key
@@ -92,7 +146,7 @@ impl RrdEngine {
             "begin",
             outer_idempotency.as_str(),
         )?;
-        let (lease, schema) = self.begin_transaction_with_intent(
+        let (lease, bound) = self.begin_transaction_with_intent(
             session_id,
             token,
             &BeginTransaction {
@@ -104,10 +158,11 @@ impl RrdEngine {
             Some(QueryTransactionIntent {
                 sha256: &intent_sha256,
                 statements: &program.schema,
+                writes: &writes,
             }),
         )?;
         let mutation_count =
-            u64::try_from(mutations.len() + usize::from(!program.schema.is_empty()))
+            u64::try_from(program.mutations.len() + usize::from(!program.schema.is_empty()))
                 .map_err(|_| ServiceError::Query("mutation count exceeds u64".into()))?;
         match program.disposition {
             rrflow_ql::TransactionDisposition::Commit => {
@@ -115,44 +170,47 @@ impl RrdEngine {
                     "commit-key",
                     &[outer_idempotency.as_str(), &program_sha256],
                 )?;
-                let receipt =
-                    if lease.state == TransactionState::Committed && !program.schema.is_empty() {
-                        self.committed_receipt(
-                            session_id,
-                            token,
-                            &lease.transaction_id,
-                            &commit_key,
-                            now,
-                        )?
-                    } else {
-                        let mutations = match schema {
-                            Some(schema) => std::iter::once(schema).chain(mutations).collect(),
-                            None => mutations,
-                        };
-                        let mutation_sha256 = transaction_operation_sha256(&mutations);
-                        let commit_request = CommitTransaction {
-                            operation_sha256: mutation_sha256,
-                            mutations,
-                        };
-                        self.commit_transaction(
-                            session_id,
-                            token,
-                            &lease.transaction_id,
-                            &commit_key,
-                            &commit_request,
-                            now,
-                            query_transaction_id(
-                                "commit-request",
-                                &[context.request_id.as_str(), &program_sha256],
-                            )?
-                            .as_str(),
-                            query_transaction_id(
-                                "commit-operation",
-                                &[context.operation_id.as_str(), &program_sha256],
-                            )?
-                            .as_str(),
-                        )?
+                let lowered = !program.schema.is_empty() || !writes.is_empty();
+                let receipt = if lease.state == TransactionState::Committed && lowered {
+                    self.committed_receipt(
+                        session_id,
+                        token,
+                        &lease.transaction_id,
+                        &commit_key,
+                        now,
+                    )?
+                } else {
+                    // Statements are lowered only for an open lease. One
+                    // that closed without committing has nothing to
+                    // commit, and its statements are not lowered again.
+                    if !writes.is_empty() && lease.state != TransactionState::Open {
+                        return Err(ServiceError::TransactionClosed);
+                    }
+                    let mutations = program_mutations(&program, bound, supplied)?;
+                    let mutation_sha256 = transaction_operation_sha256(&mutations);
+                    let commit_request = CommitTransaction {
+                        operation_sha256: mutation_sha256,
+                        mutations,
                     };
+                    self.commit_transaction(
+                        session_id,
+                        token,
+                        &lease.transaction_id,
+                        &commit_key,
+                        &commit_request,
+                        now,
+                        query_transaction_id(
+                            "commit-request",
+                            &[context.request_id.as_str(), &program_sha256],
+                        )?
+                        .as_str(),
+                        query_transaction_id(
+                            "commit-operation",
+                            &[context.operation_id.as_str(), &program_sha256],
+                        )?
+                        .as_str(),
+                    )?
+                };
                 Ok(QueryTransactionResult {
                     canonical_program,
                     transaction_id: lease.transaction_id,
@@ -222,6 +280,29 @@ impl RrdEngine {
         stored.idempotent_replay = true;
         Ok(stored)
     }
+}
+
+/// The one mutation list a program commits: its schema revision, then each
+/// `MUTATE` binding and each lowered write statement in written order.
+fn program_mutations(
+    program: &rrflow_ql::TransactionProgram,
+    bound: BoundQueryIntent,
+    supplied: Vec<TransactionMutation>,
+) -> Result<Vec<TransactionMutation>> {
+    let mut supplied = supplied.into_iter();
+    let mut lowered = bound.writes.into_iter();
+    let mut mutations = Vec::with_capacity(program.mutations.len() + 1);
+    mutations.extend(bound.schema);
+    for mutation in &program.mutations {
+        let next = match mutation {
+            rrflow_ql::ProgramMutation::Binding(_) => supplied.next(),
+            rrflow_ql::ProgramMutation::Write(_) => lowered.next(),
+        };
+        mutations.push(next.ok_or_else(|| {
+            ServiceError::Query("a transaction program statement was not lowered".into())
+        })?);
+    }
+    Ok(mutations)
 }
 
 fn query_transaction_context(

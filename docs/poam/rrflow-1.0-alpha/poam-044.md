@@ -45,6 +45,20 @@ a qualified SQLite compatibility surface. H-08 owns PostgreSQL semantics;
 H-12 must define and qualify the requested SQLite SQL, API/ABI and file
 surfaces independently. These are distinct from the diagnostic defects above.
 
+On 2026-12-29 the transaction program gained write statements beside `MUTATE`:
+`PUT record`, `PUT relation` and `RETIRE record|relation`
+([reference](../../reference/query/transactions-and-joins.md#write-statements)).
+Each is lowered into the mutation a typed binding carries and committed
+through the same list, so there is one commit path. Tests:
+`write_statements_parse_and_print_as_the_same_program`,
+`values_take_the_declared_field_type` and
+`binding_refuses_each_mismatch_by_name` in `rrflow-ql`;
+`statements_define_write_relate_query_and_survive_reopen` and
+`a_statement_and_its_binding_commit_the_same_runtime_commit` in
+`rrd/engine/src/engine/tests/query_transaction/statements.rs`. A binding
+refusal is a typed `WriteRefusal` inside `rrflow-ql` and reaches a client as
+text, so the deficiency above stands.
+
 ## Impact
 
 - An editor cannot tell an operator that a query is invalid as they type

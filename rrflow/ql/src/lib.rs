@@ -19,6 +19,7 @@ mod graphql;
 mod index;
 #[cfg(feature = "execution")]
 mod live;
+mod mutation;
 /// Native physical access operators. The module root file is planned for F-03.
 #[cfg(feature = "execution")]
 mod physical {
@@ -62,6 +63,7 @@ pub use index::{
 };
 #[cfg(feature = "execution")]
 pub use live::{poll_live_query, LiveQueryBudget, LiveQueryDelta, LiveRowChange};
+pub use mutation::{bind_writes, BoundWrite, WriteRefusal};
 #[cfg(feature = "execution")]
 pub use pipeline::{StampedQueryExecution, StampedQueryPipeline};
 #[cfg(feature = "execution")]
