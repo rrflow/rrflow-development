@@ -27,6 +27,7 @@ mod adaptive_selection;
 mod derivation;
 
 mod discovery;
+mod entity_link;
 
 mod inventory_delta;
 

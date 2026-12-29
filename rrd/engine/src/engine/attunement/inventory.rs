@@ -107,6 +107,8 @@ pub(super) enum WriterFor {
     InventoryPublish,
     ParsePrepare,
     ParseCommit,
+    LinkPrepare,
+    LinkCommit,
 }
 
 /// The command a Step carries, under the name of what the writer is held for.
@@ -119,6 +121,12 @@ pub(super) struct ParsePrepare<'a>(pub &'a AttunementCommand);
 #[derive(Serialize)]
 #[serde(transparent)]
 pub(super) struct ParseCommit<'a>(pub &'a AttunementCommand);
+#[derive(Serialize)]
+#[serde(transparent)]
+pub(super) struct LinkPrepare<'a>(pub &'a AttunementCommand);
+#[derive(Serialize)]
+#[serde(transparent)]
+pub(super) struct LinkCommit<'a>(pub &'a AttunementCommand);
 
 /// Takes the project's one writer. Each call waits its turn.
 pub(super) type Admit<'a, 'e> = &'a dyn Fn(WriterFor) -> Result<TransactionPermit<'e>>;

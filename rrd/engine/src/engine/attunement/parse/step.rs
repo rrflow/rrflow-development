@@ -355,6 +355,7 @@ pub(in crate::engine::attunement) fn execute<'e>(
             &check,
             &scope,
             Batch {
+                phase: AttunementPhase::Parse,
                 mutations: batch_mutations.clone(),
                 finished: take == everything,
                 summary_sha256: &summary,
@@ -457,6 +458,7 @@ pub(in crate::engine::attunement) fn execute<'e>(
         &check,
         &scope,
         Batch {
+            phase: AttunementPhase::Parse,
             mutations: batch_mutations,
             finished,
             summary_sha256: &summary_sha256,
@@ -502,6 +504,7 @@ fn measure_gathered(
         check,
         scope,
         Batch {
+            phase: AttunementPhase::Parse,
             mutations: assemble(gathered.base, gathered.groups),
             finished: false,
             summary_sha256: &summary,

@@ -2,14 +2,14 @@
 
 use super::*;
 
-pub(super) const STATE: &str = "source-parse";
-pub(super) const SYMBOL: &str = "source-symbol";
+pub(in crate::engine::attunement) const STATE: &str = "source-parse";
+pub(in crate::engine::attunement) const SYMBOL: &str = "source-symbol";
 pub(super) const SPAN: &str = "source-span";
 pub(super) const CHUNK: &str = "source-chunk";
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub(in super::super) enum Status {
+pub(in crate::engine::attunement) enum Status {
     Parsed,
     /// The parser refused this content; only a change to the file can help.
     Rejected,
@@ -19,7 +19,7 @@ pub(in super::super) enum Status {
 
 /// What is known about one file. Serialized as a `source-parse` record.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub(in super::super) struct FileState {
+pub(in crate::engine::attunement) struct FileState {
     pub path: String,
     pub content_sha256: String,
     pub language: String,
@@ -60,7 +60,7 @@ pub(super) fn fact_id(
     )
 }
 
-pub(super) fn state_id(path: &str) -> String {
+pub(in crate::engine::attunement) fn state_id(path: &str) -> String {
     digest::sha256_hex(path.as_bytes())[..40].to_owned()
 }
 
@@ -228,7 +228,7 @@ pub(super) fn register(registry: &mut RuntimeSchemaRegistry) -> Result<bool> {
 }
 
 /// The latest non-retired `source-parse` state per path at `read`.
-pub(in super::super) fn load_states(
+pub(in crate::engine::attunement) fn load_states(
     engine: &RrdEngine,
     read: &ReadStamp,
     remaining: &mut u64,
