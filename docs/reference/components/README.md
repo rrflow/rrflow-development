@@ -6,7 +6,7 @@
 
 Owner, 2026-12-03: "we better have clear documentation for each major module that makes up the deconstructed database."
 
-Each page answers the same questions in the same order: what the component is, in the owner's words and the crate's; what it owns and may use, beside what the code does; its public surface; how a write and a read pass through it; its settings; what it is compared with and who is ahead; how it is proven; what is not built; and what was read to write the page. The [framework](../../architecture/code-structure-and-conventions.md), 1.2, owns the list of components, and the generated [workspace map](../../architecture/workspace-map.md) lists every crate.
+Each page answers the same questions in the same order: what the component is, as the owner direction records state it and as the crate does; what it owns and may use, beside what the code does; its public surface; how a write and a read pass through it; its settings; what it is compared with and who is ahead; how it is proven; what is not built; and what was read to write the page. The [framework](../../architecture/code-structure-and-conventions.md), 1.2, owns the list of components, and the generated [workspace map](../../architecture/workspace-map.md) lists every crate.
 
 A page describes `main` at the revision in its status line. It is corrected in the pull request that changes what it describes.
 

@@ -13,7 +13,8 @@ Links, not rules: every rule here is owned by the record it links. The layout of
 
 ## Does not touch
 
-- The owner's words in a direction record: a quote is never normalized.
+- A quote of the owner dated before 2026-12-29 in a direction record: it is never normalized.
+- What a direction record says the owner requires: a rename never changes its meaning. How direction is captured is owned by [the session standard](../../docs/operations/agent-sessions.md#owner-direction-is-recorded-not-remembered).
 - Behaviour. A rename changes names and nothing else.
 
 ## Reads first

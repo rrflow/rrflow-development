@@ -57,7 +57,7 @@ None. There is no `config.rs`, no option and no constant.
 
 ## What it is compared with
 
-Nothing outside. rrflowMX is itself the reference the other stores are compared with: the same transcript must read identically from rrflowMX, from rrflowKV and from the Fjall module (`rrflow/db/tests/fjall_baseline.rs`).
+Nothing outside. rrflowMX is itself the reference the other stores are compared with: the same transcript must read identically from rrflowMX, from rrflowKV and from the Fjall module ([the baseline's test](../storage/rrflowkv-benchmark-harness.md#fjall-comparison-baseline)).
 
 ## How it is proven
 

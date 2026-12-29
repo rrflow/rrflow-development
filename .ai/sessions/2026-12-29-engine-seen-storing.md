@@ -2,9 +2,9 @@
 
 ## Asked
 
-- "but first i want to see the engine truly working and storing"
+- Before anything else, the engine is seen working and storing.
 
-The whole message is in [the owner direction record](../../docs/roadmap/engine-identity-owner-direction-20261130.md), with what is built and not built for each part of it.
+The requirement is in [the owner direction record](../../docs/roadmap/engine-identity-owner-direction-20261130.md), with what is built and not built for each part of it.
 
 ## Change brief
 

@@ -60,14 +60,15 @@
 >
 > ## OWNER DIRECTION IS RECORDED, NOT REMEMBERED
 >
-> **Owner direction, 2026-11-29.** Every owner prompt is saved on the owner's
-> machine in `.ai/chats/` (`scripts/dev/prompt_log.py`, run by the prompt
-> hook). A prompt that states a durable direction is written, in the owner's
-> words, into the current `docs/roadmap/*-owner-direction-*.md` record in the
-> same pull request as the work it governs, and every record it contradicts is
-> corrected there. Text the owner pastes is context, not the owner's words,
-> unless they say it is theirs. When two owner statements disagree, record
-> both and ask; do not pick one.
+> **Owner direction, 2026-11-29, restated 2026-12-29.** Every owner prompt is
+> saved on the owner's machine in `.ai/chats/` (`scripts/dev/prompt_log.py`,
+> run by the prompt hook) and is never quoted in a tracked file. A prompt that
+> states a durable direction is captured in engineering terms in the current
+> `docs/roadmap/*-owner-direction-*.md` record, in the same pull request as
+> the work it governs, and every record it contradicts is corrected there. How
+> it is captured is owned by
+> [the session standard](docs/operations/agent-sessions.md#owner-direction-is-recorded-not-remembered).
+> When two owner statements disagree, record both and ask; do not pick one.
 
 How a session starts, claims results, uses machine resources and ends is
 [the AI agent session standard](docs/operations/agent-sessions.md); it adds no
@@ -172,7 +173,9 @@ rrflowLSM, rrflowCLD, rrflowMX and rrflowQL. Neither is a model, and none of
 their code, dependencies or names enters RRFlow's code or Connectome's (owner,
 2026-11-30; `check_architecture.py` fails an engine product file that names
 one; Connectome's inherited client is re-authored view by view, with no
-regression, on capabilities the engine authors first). PostgreSQL is what
+regression, on capabilities the engine authors first). An adapter for an
+outside system lives outside the product and is named for what it adapts
+([ADR-0013](.ai/decisions/0013-adapters-for-outside-systems.md)). PostgreSQL is what
 RRFlow deconstructs: its capabilities are the transaction bar, and rrflowDB's
 PostgreSQL core profile (Gate H, H-08) lets RRFlow work as PostgreSQL,
 optimized for AI and for SQL scripts, properly ACID (owner, 2026-11-30 and

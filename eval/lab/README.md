@@ -106,7 +106,7 @@ trusting a surprising number: a single run cannot tell a slow system from a busy
 
 | To bring in | How | Example |
 |---|---|---|
-| A system | One definition file with its connector; no source change | [`systems/qdrant.json`](systems/qdrant.json) |
+| A system | Reached over a network: one definition file with its connector, no source change. A library: a thin adapter beside its definition ([ADR-0013](../../.ai/decisions/0013-adapters-for-outside-systems.md); not built) | [`systems/qdrant.json`](systems/qdrant.json) |
 | A dataset | [`import_corpus.py`](import_corpus.py), then a manifest pinning its digests | [`vector-coco-i2i.json`](vector-coco-i2i.json) |
 | Another harness's results | `rrflow-lab import`, which labels them as imported | VectorDBBench |
 | Awareness of what is new | [`sources.json`](sources.json) and [`check_sources.py`](check_sources.py) | Every suite and system here, and the REA list |
@@ -165,9 +165,10 @@ source is in use, planned, only watched, or left out and why.
 
 ## Add a system
 
-A system joins with one file, `systems/<id>.json`, and no source change (owner,
-2026-12-10). The lab has no adapter named for a product: one adapter runs whatever a
-definition's `connector` describes. Add the file, list the system in a test under
+A system reached over a network joins with one file, `systems/<id>.json`, and no source
+change: one adapter runs whatever a definition's `connector` describes. A system that is a
+library joins by a thin adapter beside its definition, named for what it adapts; that is
+not built. [ADR-0013](../../.ai/decisions/0013-adapters-for-outside-systems.md) owns the rule. Add the file, list the system in a test under
 `tests/`, and run `rrflow-lab resolve-all --tests eval/lab/tests --systems eval/lab/systems
 --out eval/lab`. The next run uses it; nothing is rebuilt.
 

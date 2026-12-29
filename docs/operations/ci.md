@@ -130,10 +130,10 @@ most engine changes still selected the full matrix.
 
 **Pull request per package.** Owner direction, 2026-11-16 (`AGENTS.md`), replacing
 the one-branch rule of 2026-11-14: every bounded package is one short-lived
-branch and one pull request. The `ci` workflow runs on the pull request and on
-the merge-queue candidate. The ruleset on `main` requires a pull request, the
-stable `pipeline / ci-gate` check and the merge queue, and denies deletion and
-force pushes. `ci` still runs on a push to `main` as a backstop; a failed push
+branch and one pull request. The `ci` workflow runs once, on the pull request; the merge queue
+and its second run were removed by the owner on 2026-12-09 (`AGENTS.md`). The
+ruleset on `main` requires a pull request and the stable `pipeline / ci-gate`
+check, and denies deletion and force pushes. `ci` still runs on a push to `main` as a backstop; a failed push
 run opens `Main is red: ci`.
 
 **Development gate (every push and every candidate).** The first job, `changes`, diffs the

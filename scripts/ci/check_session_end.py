@@ -2,8 +2,8 @@
 """Refuse to let an agent session end with work that only this machine holds.
 
 The owner's pre-release process (AGENTS.md, 2026-11-16) is one short-lived
-branch and one pull request per bounded package, merged through the queue on a
-green gate. On 2026-11-09 five worktrees held between 14 and 514 staged files
+branch and one pull request per bounded package, merged on a green gate
+(the merge queue was removed on 2026-12-09). On 2026-11-09 five worktrees held between 14 and 514 staged files
 each, and by 2026-11-14 there were 35 worktrees, 172 local branches and 81
 archived refs: the owner could not tell which checkout held the real work. This
 check passes only when nothing is uncommitted, stashed or archived, the

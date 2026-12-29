@@ -2,10 +2,9 @@
 
 ## Asked
 
-- "we are suppose to have it built by relationships, time ... GET MY ... CODE AXCTUAllzy doing it" (2026-12-29)
-- "have a vectordb built from relationships, time, and improve over time with soaks" (2026-12-29)
+- The vector store is built from relations and time, and improves with soaks; the code must do it, not only the records.
 
-Both are in [the owner direction record](../../docs/roadmap/engine-identity-owner-direction-20261130.md), with the two owner statements on where vectors come from that stand side by side. This package is the part both readings need: the relationships, with their time.
+Both requirements are in [the owner direction record](../../docs/roadmap/engine-identity-owner-direction-20261130.md), with the two owner statements on where vectors come from that stand side by side. This package is the part both readings need: the relationships, with their time.
 
 ## Change brief
 

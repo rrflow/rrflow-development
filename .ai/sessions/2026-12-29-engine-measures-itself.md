@@ -2,9 +2,9 @@
 
 ## Asked
 
-- "but i need true dev UI for measurements, when things are runnigns our staff builds should let me see it all non technical views so we can easily absorb and copy and identify bottlenecks export to file"
+- A staff view of measurements while the engine runs, readable without engineering knowledge, that shows where time goes and can be copied and exported to a file.
 
-The whole message is in [the owner direction record](../../docs/roadmap/engine-identity-owner-direction-20261130.md). This is the engine half of it: before this, no operation of the engine returned a measurement, so no view could show one.
+The requirement is in [the owner direction record](../../docs/roadmap/engine-identity-owner-direction-20261130.md). This is the engine half of it: before this, no operation of the engine returned a measurement, so no view could show one.
 
 ## Change brief
 

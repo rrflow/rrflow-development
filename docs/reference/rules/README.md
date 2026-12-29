@@ -15,7 +15,7 @@ The owner asked on 2026-12-07 for "my constraints are properly being organized t
 | Engine | ENG | engine behaviour: storage, transactions, query, security, cluster | in [ARCHITECTURE.md section 3](../../../ARCHITECTURE.md#3-engine-eng) until it moves here |
 | Process | PRC | how work lands: branches, pull requests, gates, journals | in [ARCHITECTURE.md section 4](../../../ARCHITECTURE.md#4-process-prc) until it moves here |
 | Answered decision | DEC | a question put to the owner, answered from the owner's own words | [decisions/](decisions/README.md) |
-| Owner's words | QTE | one owner statement, verbatim, with date and source | the [owner direction records](../../roadmap/README.md) until it moves here |
+| Owner direction | QTE | one owner requirement with date and source, captured as [the session standard](../../operations/agent-sessions.md#owner-direction-is-recorded-not-remembered) says; an entry dated before 2026-12-29 may be verbatim | the [owner direction records](../../roadmap/README.md) until it moves here |
 | Todo | POAM, gate item | open work | the [POA&M](../../poam/rrflow-1.0-alpha.md) and the [roadmap gates](../../roadmap/rrflow-1.0.md); entries here link to them and never copy their status |
 
 ## Entry format
@@ -24,7 +24,7 @@ Every entry is a Markdown file named for its identifier, such as `decisions/dec-
 
 - **Status, Coordinate, Owner:** the fields every classified record in `docs/` carries.
 - **Kind:** one of the kinds above.
-- **Provenance:** `owner-quoted` (the entry rests on the owner's own words, quoted and linked), `owner-approved` (an AI wrote it and the owner said yes to it in words that are recorded), `ai-authored` (an AI wrote it and no owner words back it), or `unknown`. A mixed entry says which part is which.
+- **Provenance:** `owner-quoted` (the entry rests on a recorded owner direction, linked; quoted only where the record is dated before 2026-12-29), `owner-approved` (an AI wrote it and the owner said yes to it in words that are recorded), `ai-authored` (an AI wrote it and no owner words back it), or `unknown`. A mixed entry says which part is which.
 - **Enforcement:** the check that fails when code departs from the entry, or `none yet`.
 - **Map entry:** the section of `ARCHITECTURE.md` that summarizes it.
 
