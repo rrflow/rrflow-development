@@ -105,6 +105,8 @@ fn default_plan_completes_after_inventory_and_derives_the_successor_from_evidenc
     let mut executable = vec![Phase::Connect, Phase::Inventory];
     if parse_supported {
         executable.push(Phase::Parse);
+        // Linking needs only what Parse recorded, so it is planned where Parse is.
+        executable.push(Phase::EntityLink);
     }
     assert_eq!(
         evidence.available.iter().copied().collect::<Vec<_>>(),
@@ -114,7 +116,7 @@ fn default_plan_completes_after_inventory_and_derives_the_successor_from_evidenc
     let derived: Vec<Phase> = preview.plan.phases.iter().map(|step| step.phase).collect();
     assert_eq!(
         derived, executable,
-        "the Rust and Python sources have bound grammars, so Parse is selected where it can run"
+        "the Rust and Python sources have bound grammars, so Parse and the linking of what it records are selected where they can run"
     );
     if parse_supported {
         let policy = preview.plan.phases[2]
@@ -212,7 +214,7 @@ fn default_plan_completes_after_inventory_and_derives_the_successor_from_evidenc
     )
     .unwrap();
     assert_eq!(s_inventoried.status.job.current_phase, Some(Phase::Parse));
-    let s_done = call(
+    let s_parsed = call(
         &engine,
         &session,
         &step(&s_inventoried.status.job),
@@ -220,10 +222,20 @@ fn default_plan_completes_after_inventory_and_derives_the_successor_from_evidenc
         s_inventoried.status.job.updated_at_unix_ms + 1,
     )
     .unwrap();
+    // What Parse recorded is then linked; that is the plan's last step.
+    assert_eq!(s_parsed.status.job.current_phase, Some(Phase::EntityLink));
+    let s_done = call(
+        &engine,
+        &session,
+        &step(&s_parsed.status.job),
+        "d-successor-link",
+        s_parsed.status.job.updated_at_unix_ms + 1,
+    )
+    .unwrap();
     assert_eq!(s_done.status.job.state, State::Succeeded);
     assert_eq!(
         s_done.status.job.checkpoints.last().map(|c| c.phase),
-        Some(Phase::Parse)
+        Some(Phase::EntityLink)
     );
     drop(engine);
     let late = s_done.status.job.updated_at_unix_ms + 1_000;

@@ -39,6 +39,7 @@ mod follow;
 pub use follow::{FollowOutcome, FollowTick};
 
 mod inventory;
+mod link;
 
 #[cfg(target_os = "linux")]
 mod linux_supervisor;

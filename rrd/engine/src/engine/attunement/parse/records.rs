@@ -6,7 +6,8 @@ use rrflow_core::RuntimeRetirement;
 use rrflow_kv::{RuntimeReadBudget, RuntimeVersionedSource};
 use std::collections::{BTreeMap, BTreeSet};
 
-mod facts;
+// The linking step reads what Parse wrote through this module.
+pub(super) mod facts;
 mod mutations;
 
 pub(super) use facts::*;

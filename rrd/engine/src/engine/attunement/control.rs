@@ -51,6 +51,12 @@ impl RrdEngine {
             inventory::WriterFor::ParseCommit => {
                 self.admit_transaction(&inventory::ParseCommit(command), request, operation)
             }
+            inventory::WriterFor::LinkPrepare => {
+                self.admit_transaction(&inventory::LinkPrepare(command), request, operation)
+            }
+            inventory::WriterFor::LinkCommit => {
+                self.admit_transaction(&inventory::LinkCommit(command), request, operation)
+            }
         }
     }
 
@@ -181,6 +187,34 @@ impl RrdEngine {
                 // was loaded above is checked again under the writer.
                 drop(_gate);
                 return parse::execute(
+                    self,
+                    inventory::Work {
+                        session,
+                        token,
+                        context,
+                        now,
+                        started,
+                        principal,
+                        operation_sha256,
+                        before_bytes,
+                        before,
+                        plan,
+                        receipt_key,
+                        lease_generation: *lease_generation,
+                    },
+                    &|writer| self.admit_step(writer, command, context),
+                );
+            }
+        }
+        if let AttunementCommand::Step {
+            lease_generation, ..
+        } = command
+        {
+            if !cancelling && before.current_phase == Some(AttunementPhase::EntityLink) {
+                require_worker(&before, &worker(session)?, *lease_generation, admitted_at)?;
+                // The names are read and joined with no writer held.
+                drop(_gate);
+                return link::execute(
                     self,
                     inventory::Work {
                         session,

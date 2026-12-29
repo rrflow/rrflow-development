@@ -19,6 +19,8 @@ pub(in crate::engine) const EXECUTABLE_PHASES: &[AttunementPhase] = &[
     AttunementPhase::Connect,
     AttunementPhase::Inventory,
     AttunementPhase::Parse,
+    // Needs only what Parse recorded; it is planned where Parse is.
+    AttunementPhase::EntityLink,
 ];
 #[cfg(not(any(windows, target_os = "linux")))]
 pub(in crate::engine) const EXECUTABLE_PHASES: &[AttunementPhase] =

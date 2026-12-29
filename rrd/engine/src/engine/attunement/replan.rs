@@ -166,7 +166,12 @@ impl RrdEngine {
         if job.checkpoints.iter().any(|checkpoint| {
             !matches!(
                 checkpoint.phase,
-                AttunementPhase::Connect | AttunementPhase::Inventory | AttunementPhase::Parse
+                AttunementPhase::Connect
+                    | AttunementPhase::Inventory
+                    | AttunementPhase::Parse
+                    // Links are a function of what Parse holds; a successor's
+                    // EntityLink writes only what differs and retires the rest.
+                    | AttunementPhase::EntityLink
             )
         }) || !matches!(
             job.state,

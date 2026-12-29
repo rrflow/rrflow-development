@@ -1,4 +1,4 @@
-//! Commits one Parse Step: the batch's records and the job's transition in one
+//! Commits one Step of a phase that publishes records (Parse, EntityLink): the batch's records and the job's transition in one
 //! transaction, or the transition alone when the batch changed no record. An
 //! unfinished batch renews the worker's lease; a finished one appends the Parse
 //! checkpoint.
@@ -8,30 +8,44 @@ use super::*;
 
 /// The batch one Step would publish: its records, whether it finishes Parse,
 /// and the summary of every file's state after it.
-pub(super) struct Batch<'a> {
+pub(in crate::engine::attunement) struct Batch<'a> {
+    /// The phase this Step belongs to; its checkpoint and audit actions are named by it.
+    pub phase: AttunementPhase,
     pub mutations: Vec<RuntimeMutation>,
     pub finished: bool,
     pub summary_sha256: &'a str,
 }
 
+/// The commit for a batch at `read`. When the batch retires anything, the
+/// relations that go with it are retired in the same commit: a file that
+/// leaves the project takes the links to and from it along.
 fn runtime_commit(
+    engine: &RrdEngine,
     work: &Work<'_>,
     scope: &ScopeId,
     mutations: Vec<RuntimeMutation>,
-    cursor: u64,
+    read: &ReadStamp,
 ) -> Result<RuntimeCommit> {
-    Ok(RuntimeCommit {
+    let retires = mutations
+        .iter()
+        .any(|mutation| matches!(mutation, RuntimeMutation::Retire { .. }));
+    let commit = RuntimeCommit {
         scope: scope.clone(),
         at: elapsed_time(work.now, work.started)?,
         actor: format!("session:{}", work.session.as_str()),
-        expected_cursor: cursor,
+        expected_cursor: read.commit_cursor,
         mutations,
-    })
+    };
+    if retires {
+        engine.resolve_transaction_relation_actions(read, commit)
+    } else {
+        Ok(commit)
+    }
 }
 
 /// Exact physical bytes the store would write to publish this batch with its
 /// job transition, measured without committing (POAM-065).
-pub(super) fn measure(
+pub(in crate::engine::attunement) fn measure(
     engine: &RrdEngine,
     work: &Work<'_>,
     check: &dyn Fn() -> Result<()>,
@@ -39,7 +53,7 @@ pub(super) fn measure(
     batch: Batch<'_>,
 ) -> Result<usize> {
     let read = engine.storage.runtime().read_stamp(scope)?;
-    let commit = runtime_commit(work, scope, batch.mutations, read.commit_cursor)?;
+    let commit = runtime_commit(engine, work, scope, batch.mutations, &read)?;
     engine
         .storage
         .runtime()
@@ -49,7 +63,7 @@ pub(super) fn measure(
                 work,
                 check,
                 scope,
-                batch.finished,
+                (batch.phase, batch.finished),
                 batch.summary_sha256,
                 Some(read),
             )
@@ -59,7 +73,7 @@ pub(super) fn measure(
 
 /// Commits the batch's records and the job's transition in one transaction, or
 /// the transition alone when the batch changed no record.
-pub(super) fn publish(
+pub(in crate::engine::attunement) fn publish(
     engine: &RrdEngine,
     work: &Work<'_>,
     check: &dyn Fn() -> Result<()>,
@@ -67,12 +81,21 @@ pub(super) fn publish(
     batch: Batch<'_>,
 ) -> Result<AttunementControlResult> {
     let Batch {
+        phase,
         mutations,
         finished,
         summary_sha256,
     } = batch;
     let transition = |read: Option<&ReadStamp>| {
-        transition(engine, work, check, scope, finished, summary_sha256, read)
+        transition(
+            engine,
+            work,
+            check,
+            scope,
+            (phase, finished),
+            summary_sha256,
+            read,
+        )
     };
     engine.authorize(
         work.session,
@@ -88,7 +111,7 @@ pub(super) fn publish(
         accepted
     } else {
         let read = engine.storage.runtime().read_stamp(scope)?;
-        let commit = runtime_commit(work, scope, mutations, read.commit_cursor)?;
+        let commit = runtime_commit(engine, work, scope, mutations, &read)?;
         let (_, _, accepted) =
             engine
                 .storage
@@ -115,10 +138,20 @@ fn transition(
     work: &Work<'_>,
     check: &dyn Fn() -> Result<()>,
     scope: &ScopeId,
-    finished: bool,
+    (phase, finished): (AttunementPhase, bool),
     summary_sha256: &str,
     read: Option<&ReadStamp>,
 ) -> Result<(Vec<ControlTransition>, AttunementStatus)> {
+    let (checkpointed, progressed) = match phase {
+        AttunementPhase::Parse => (
+            "attunement.parse_checkpointed",
+            "attunement.parse_progressed",
+        ),
+        AttunementPhase::EntityLink => {
+            ("attunement.link_checkpointed", "attunement.link_progressed")
+        }
+        _ => return Err(contract("this phase does not publish records")),
+    };
     check()?;
     let at = elapsed_time(work.now, work.started)?;
     let before = &work.before;
@@ -136,7 +169,8 @@ fn transition(
             .plan
             .phases
             .get(next.checkpoints.len())
-            .ok_or_else(|| contract("missing selected Parse step"))?;
+            .filter(|step| step.phase == phase)
+            .ok_or_else(|| contract("the selected step is not this phase"))?;
         let read = match read {
             Some(read) => read.clone(),
             None => engine.storage.runtime().read_stamp(scope)?,
@@ -149,7 +183,7 @@ fn transition(
             contract_version: ATTUNEMENT_CONTRACT_VERSION,
             job_id: next.id.clone(),
             plan_sha256: work.plan.plan_sha256.clone(),
-            phase: AttunementPhase::Parse,
+            phase,
             sequence: selected.sequence,
             configuration_sha256: selected.configuration_sha256.clone(),
             input_sha256,
@@ -167,13 +201,13 @@ fn transition(
             attunement_checkpoint_sha256(&checkpoint).map_err(contract)?;
         next.checkpoints.push(checkpoint);
         advance_after_checkpoint(&mut next, &work.plan);
-        "attunement.parse_checkpointed"
+        checkpointed
     } else {
         // Unfinished work renews the worker's lease for the span it was granted.
         let lease = next
             .lease
             .as_mut()
-            .ok_or_else(|| contract("a running Parse has no lease"))?;
+            .ok_or_else(|| contract("a running step has no lease"))?;
         let span = lease
             .expires_at_unix_ms
             .saturating_sub(lease.acquired_at_unix_ms);
@@ -182,7 +216,7 @@ fn transition(
         lease.expires_at_unix_ms = at
             .checked_add(span)
             .ok_or_else(|| contract("lease time overflow"))?;
-        "attunement.parse_progressed"
+        progressed
     };
     before
         .validate_transition(&next, &work.plan)
