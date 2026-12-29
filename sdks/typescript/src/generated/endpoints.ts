@@ -1,6 +1,6 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: 333314034425285f158a1ddcd951644bb76d8efc70b30bd3a24648022f8f0a6b
-export const ENDPOINT_OPENAPI_DOCUMENT_SHA256 = "333314034425285f158a1ddcd951644bb76d8efc70b30bd3a24648022f8f0a6b" as const;
+// OpenAPI SHA-256: f8892a352306fda58bfa90eedf591d7fefb93d0502158ba4563df010f012f6c3
+export const ENDPOINT_OPENAPI_DOCUMENT_SHA256 = "f8892a352306fda58bfa90eedf591d7fefb93d0502158ba4563df010f012f6c3" as const;
 
 export const endpoints = {
   "access-apply": {
@@ -204,6 +204,12 @@ export const endpoints = {
   "project-branches-read": {
     "method": "POST",
     "path": "/v1/developer/project/branches/read",
+    "authentication": "session_bearer",
+    "mutation": false
+  },
+  "metrics-read": {
+    "method": "POST",
+    "path": "/v1/diagnostics/metrics/read",
     "authentication": "session_bearer",
     "mutation": false
   },

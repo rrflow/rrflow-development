@@ -30,7 +30,6 @@ macro_rules! http_dispatch_catalogue {
                 }
             }
 
-            #[cfg(test)]
             const fn operation_id(self) -> &'static str {
                 match self {
                     $( Self::$variant => $operation_id, )+
@@ -75,6 +74,7 @@ http_dispatch_catalogue! {
     DiagnosticsRead => ("diagnostics-read", RrdOperation::DiagnosticsRead),
     DiagnosticsStorageCursor => ("diagnostics-storage-cursor", RrdOperation::DiagnosticsRead),
     DiagnosticsStorageRead => ("diagnostics-storage-read", RrdOperation::DiagnosticsRead),
+    MetricsRead => ("metrics-read", RrdOperation::DiagnosticsRead),
     FlightLaunch => ("flight-launch", RrdOperation::FlightLaunch),
     HostEventSubmit => ("host-event-submit", RrdOperation::HostEventSubmit),
     FlightList => ("flight-list", RrdOperation::FlightRead),
@@ -199,6 +199,23 @@ async fn dispatch_project(state: Arc<AppState>, request: Request) -> HttpRespons
     let (parts, body) = request.into_parts();
     let path = parts.uri.path().to_owned();
     let operation = route_operation(&parts.method, &path);
+    let measure = state.service.measure_operation(
+        HttpDispatch::resolve(&parts.method, &path)
+            .map_or("unknown-request", HttpDispatch::operation_id),
+    );
+    let response = answer_project(&state, parts, path, body, operation, now).await;
+    measure.answered(response.status().is_success());
+    response
+}
+
+async fn answer_project(
+    state: &Arc<AppState>,
+    parts: axum::http::request::Parts,
+    path: String,
+    body: axum::body::Body,
+    operation: RrdOperation,
+    now: u64,
+) -> HttpResponse {
     let body = match to_bytes(body, RRD_MAX_BODY_BYTES).await {
         Ok(body) => body,
         Err(_) => {
@@ -219,7 +236,7 @@ async fn dispatch_project(state: Arc<AppState>, request: Request) -> HttpRespons
             );
         }
     };
-    let handler_state = Arc::clone(&state);
+    let handler_state = Arc::clone(state);
     match tokio::task::spawn_blocking(move || {
         handler_state.handle(parts.method, path, parts.headers, body, now)
     })
@@ -409,6 +426,7 @@ impl AppState {
             Some(HttpDispatch::DiagnosticsStorageRead) => {
                 self.read_storage_diagnostics(&headers, &body, now)
             }
+            Some(HttpDispatch::MetricsRead) => self.read_metrics(&headers, &body, now),
             Some(HttpDispatch::FlightLaunch) => self.launch_prompt_flight(&headers, &body, now),
             Some(HttpDispatch::HostEventSubmit) => self.submit_host_event(&headers, &body, now),
             Some(HttpDispatch::FlightList) => self.list_prompt_flights(&headers, &body, now),

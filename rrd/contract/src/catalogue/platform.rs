@@ -59,6 +59,13 @@ operations! {
         DiagnosticsRead,
         ReadStorageDiagnostics => DiagnosticStorageSnapshot,
         Read;
+    MetricsRead = "metrics-read",
+        Post "/v1/diagnostics/metrics/read",
+        SessionBearer,
+        false,
+        DiagnosticsRead,
+        ReadMetrics => MetricSnapshot,
+        Read;
     DiagnosticsRead = "diagnostics-read",
         Post "/v1/diagnostics/read",
         SessionBearer,

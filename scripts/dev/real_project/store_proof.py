@@ -10,9 +10,11 @@ Against the engine a project is being served by, as the project's operator, it:
 2. adds a table, writes a row, and reads the row back;
 3. turns the `project-branches` developer feature on if it is off, and reads the project's branches;
 4. counts what the engine has read of the project (files, symbols, chunks);
-5. reads the engine's storage counters.
+5. reads the engine's storage counters;
+6. reads the engine's own measurements before and after, and compares what the engine counted
+   for each operation with what this script sent.
 
-Each step is timed. `evidence.json` holds every step with what was sent and what came back;
+Each step is timed by this script; the last step also gives the engine's own times. `evidence.json` holds every step with what was sent and what came back;
 `evidence.md` says the same in plain words, for a person to keep. A step that fails is written
 down as failed with the engine's own words, and the steps after it still run: the file is a
 record of what happened, not a pass mark.
@@ -40,6 +42,18 @@ def run_steps(engine: Engine) -> list[dict]:
     stamp = time.strftime("%Y-%m-%d %H:%M:%S")
     token = f"lantern{time.time_ns() % 1_000_000}"
 
+    sent: dict[str, int] = {}
+    call = engine.call
+
+    def counted_call(operation, payload, mutation=False, paths=None):
+        sent[operation] = sent.get(operation, 0) + 1
+        return call(operation, payload, mutation, paths)
+
+    engine.call = counted_call
+
+    def answered(snapshot: dict) -> dict[str, int]:
+        return {entry["operation"]: entry["succeeded"] + entry["refused"] for entry in snapshot["operations"]}
+
     def step(name: str, said: str, action):
         started = time.perf_counter()
         entry = {"step": name, "what": said}
@@ -57,6 +71,10 @@ def run_steps(engine: Engine) -> list[dict]:
         rows = engine.query(f"FROM record:{kind} AT VALID {int(time.time() * 1000)} KNOWN HEAD PROJECT COUNT(*) AS n", 1)
         cell = rows[0]["values"]["n"] if rows and "values" in rows[0] else (rows[0].get("n") if rows else None)
         return cell.get("value") if isinstance(cell, dict) else cell
+
+    before = step("metrics-before", "Read the engine's own measurements before the other steps",
+                  lambda: (lambda snapshot: {"operations_measured": len(snapshot["operations"]),
+                                             "answered": answered(snapshot)})(engine.call("metrics-read", {"scope": scope})))
 
     body = f"Store proof of {stamp}: the {token} is kept in the east cupboard."
     saved = step("memory-save", "Save one memory",
@@ -129,6 +147,25 @@ def run_steps(engine: Engine) -> list[dict]:
         return {name: snapshot[name] for name in list(snapshot)[:6]}
 
     step("storage", "Read the engine's storage counters", storage)
+
+    def measured():
+        snapshot = engine.call("metrics-read", {"scope": scope})
+        earlier, now = (before or {}).get("answered", {}), answered(snapshot)
+        # The two reads of the measurements are left out: the first was in flight when it was counted.
+        compared = {operation: {"sent": count, "engine_counted": now.get(operation, 0) - earlier.get(operation, 0)}
+                    for operation, count in sorted(sent.items()) if operation != "metrics-read"}
+        by_name = {entry["operation"]: entry for entry in snapshot["operations"]}
+        slowest = sorted(((entry["duration"]["max_micros"] / 1000, name) for name, entry in by_name.items()), reverse=True)[:3]
+        slot = snapshot["writer_slot"]
+        return {"engine_counted_what_was_sent": all(row["sent"] == row["engine_counted"] for row in compared.values()),
+                "by_operation": compared,
+                "slowest_operations_ms": [{"operation": name, "longest_ms": round(longest, 1)} for longest, name in slowest],
+                "writers": {"admitted": slot["admitted"], "refused": slot["refused"], "waiting_now": slot["waiting"],
+                            "longest_wait_ms": round(slot["wait"]["max_micros"] / 1000, 1),
+                            "longest_refused_wait_ms": round(slot["refused_wait"]["max_micros"] / 1000, 1)},
+                "process": snapshot["process"]}
+
+    step("metrics", "Read the engine's own measurements again: what it counted against what was sent", measured)
     return steps
 
 

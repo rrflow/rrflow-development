@@ -1,9 +1,9 @@
 # Generated from rrd-contract; do not edit.
-# OpenAPI SHA-256: 333314034425285f158a1ddcd951644bb76d8efc70b30bd3a24648022f8f0a6b
+# OpenAPI SHA-256: f8892a352306fda58bfa90eedf591d7fefb93d0502158ba4563df010f012f6c3
 from typing import Final, Literal, TypedDict
 
 ENDPOINT_OPENAPI_DOCUMENT_SHA256: Final[str] = (
-    "333314034425285f158a1ddcd951644bb76d8efc70b30bd3a24648022f8f0a6b"
+    "f8892a352306fda58bfa90eedf591d7fefb93d0502158ba4563df010f012f6c3"
 )
 
 OperationId = Literal[
@@ -61,6 +61,7 @@ OperationId = Literal[
     "memory-list",
     "memory-read",
     "memory-save",
+    "metrics-read",
     "observation-deliver",
     "observation-prepare",
     "observation-read",
@@ -446,6 +447,12 @@ ENDPOINTS: Final[dict[OperationId, Endpoint]] = {
         "method": "POST",
         "mutation": True,
         "path": "/v1/memories",
+    },
+    "metrics-read": {
+        "authentication": "session_bearer",
+        "method": "POST",
+        "mutation": False,
+        "path": "/v1/diagnostics/metrics/read",
     },
     "observation-deliver": {
         "authentication": "session_bearer",

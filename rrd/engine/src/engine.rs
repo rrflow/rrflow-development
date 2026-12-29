@@ -131,6 +131,7 @@ mod knowledge;
 mod maintenance;
 mod memory;
 mod memory_engram;
+mod metric;
 mod model;
 mod project_branches;
 mod query;

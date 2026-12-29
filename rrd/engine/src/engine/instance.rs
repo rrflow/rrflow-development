@@ -108,6 +108,8 @@ pub struct RrdEngine {
     /// already owns the cross-process writer lock; this closes the
     /// in-process race between publishing a unique index and committing data.
     pub(crate) transaction_gate: super::transaction_admission::TransactionGate,
+    /// What this process has measured of its own work.
+    pub(in crate::engine) metrics: super::metric::MetricRegistry,
     /// Serializes background cold-history work without queuing callers.
     pub(super) cold_history_gate: Mutex<()>,
     /// Alternates which kind of upkeep an embedded quantum prefers, so native
@@ -299,6 +301,7 @@ impl RrdEngine {
             instance,
             token_key,
             transaction_gate: super::transaction_admission::TransactionGate::default(),
+            metrics: Default::default(),
             cold_history_gate: Mutex::new(()),
             cold_history_next: std::sync::atomic::AtomicBool::new(false),
             active_invocations: Mutex::new(BTreeMap::new()),
@@ -352,6 +355,7 @@ impl RrdEngine {
             instance,
             token_key,
             transaction_gate: super::transaction_admission::TransactionGate::default(),
+            metrics: Default::default(),
             cold_history_gate: Mutex::new(()),
             cold_history_next: std::sync::atomic::AtomicBool::new(false),
             active_invocations: Mutex::new(BTreeMap::new()),

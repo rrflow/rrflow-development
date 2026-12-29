@@ -17,7 +17,7 @@ So: one internal view, organised the way the engine is organised, that shows eac
 
 | Signal | Defined | Recorded | Readable from a served engine | How this was checked |
 |---|---|---|---|---|
-| Metric instruments | 22, in the generated signal catalogue (`rrflow.operation.duration`, `rrflow.queue.wait`, `rrflow.kv.keys.examined`, `rrflow.process.memory` and 18 more) | **none**: no instrument name appears in any crate outside the catalogue | no operation returns a metric | read: a search of the source for five instrument names |
+| Metric instruments (as of 2026-12-20; seven record since 2026-12-29, see "E1 as built") | 22, in the generated signal catalogue (`rrflow.operation.duration`, `rrflow.queue.wait`, `rrflow.kv.keys.examined`, `rrflow.process.memory` and 18 more) | **none**: no instrument name appears in any crate outside the catalogue | no operation returns a metric | read: a search of the source for five instrument names |
 | Trace operations | 53 over 13 boundaries (ingress, engine, kv, ql, graph, lexical, vector, datafusion, inference, attunement, routine, adapter, delivery), 54 attributes | **almost none**: `rrd/engine/src/runtime/trace.rs` commits a trace event to the runtime log, and the five `execute_traced_*` functions that use it are called by no request path of the served engine. The names they write (`rrflow.query.parse_bind`) are not the catalogue's (`rrflow.ql.parse`) | the `runtime_trace` table; it held 6 events after the engine indexed the repository and answered several thousand requests | run: a count on the clone; read: the callers |
 | Diagnostic levels | off, normal, detailed, profile | not consulted by any code found | no | read |
 | Storage state | memtable, write-ahead log, maintenance, segment set, page cache (15 fields), segment I/O (19 fields), rrflowCLD, admission | yes, by the store | **yes**: `diagnostics-storage-read`, 20 ms | run on the clone |
@@ -104,6 +104,20 @@ The area is in every build today. Which views are shown is an operator setting (
 3. E2, then C3 and C5.
 4. E3 and E4, then C6.
 5. E5, then the rest of C2.
+
+### E1 as built, 2026-12-29
+
+`metrics-read` is in the engine ([protocol reference](../reference/protocol/server.md#measurements)). Seven of the 22 instruments now record: operation count, duration and in flight; the wait for the writer slot and how many wait; process memory and CPU time.
+
+Proof on a clone of this repository, read in full (1,654 files), debug build: `scripts/dev/real_project/store_proof.py` sent 14 requests of ten operations between two reads of the measurements, and for every one of the ten the engine's count rose by exactly the number sent. The engine's longest duration for `query-execute` was 51,369 ms where the script's stopwatch said 51,373 ms. The record is [the session record](../../.ai/sessions/2026-12-29-engine-measures-itself.md).
+
+Left out of E1, and why:
+
+- **Keys, pages and bytes from the read evidence.** The evidence is assembled in a function of the runtime that has no engine to record into (`rrd/engine/src/runtime/read_evidence.rs`); recording it needs that boundary changed, which is its own package.
+- **How long the writer slot is held, and by what.** The catalogue has no instrument for it. It is the first thing E2 adds, because the run of 2026-12-29 showed writes waiting behind the reading of a project and this is what names the holder.
+- **"The numbers move while it indexes"** was not shown: the proof ran after the reading had finished.
+- **The cost at the dispatch boundary** was not measured. A request takes one lock twice for a map lookup; that is the design, not a measurement.
+- Requests over a WebSocket, and the diagnostic level.
 
 ## 7. What this plan does not do
 

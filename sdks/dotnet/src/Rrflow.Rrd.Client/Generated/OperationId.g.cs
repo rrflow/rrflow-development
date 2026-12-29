@@ -1,5 +1,5 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: 333314034425285f158a1ddcd951644bb76d8efc70b30bd3a24648022f8f0a6b
+// OpenAPI SHA-256: f8892a352306fda58bfa90eedf591d7fefb93d0502158ba4563df010f012f6c3
 namespace Rrflow.Rrd;
 
 public enum OperationId
@@ -58,6 +58,7 @@ public enum OperationId
     MemoryList,
     MemoryRead,
     MemorySave,
+    MetricsRead,
     ObservationDeliver,
     ObservationPrepare,
     ObservationRead,
@@ -127,8 +128,8 @@ public sealed record Endpoint(
 
 public static class EndpointCatalog
 {
-    public const string OpenApiDocumentSha256 = "333314034425285f158a1ddcd951644bb76d8efc70b30bd3a24648022f8f0a6b";
-    public const int Count = 105;
+    public const string OpenApiDocumentSha256 = "f8892a352306fda58bfa90eedf591d7fefb93d0502158ba4563df010f012f6c3";
+    public const int Count = 106;
 
     public static Endpoint Get(OperationId operation) => operation switch
     {
@@ -186,6 +187,7 @@ public static class EndpointCatalog
         OperationId.MemoryList => new("memory-list", "POST", "/v1/memories/list", Authentication.SessionBearer, false),
         OperationId.MemoryRead => new("memory-read", "POST", "/v1/memories/read", Authentication.SessionBearer, false),
         OperationId.MemorySave => new("memory-save", "POST", "/v1/memories", Authentication.SessionBearer, true),
+        OperationId.MetricsRead => new("metrics-read", "POST", "/v1/diagnostics/metrics/read", Authentication.SessionBearer, false),
         OperationId.ObservationDeliver => new("observation-deliver", "POST", "/v1/observations/deliver", Authentication.SessionBearer, true),
         OperationId.ObservationPrepare => new("observation-prepare", "POST", "/v1/observations/prepare", Authentication.SessionBearer, true),
         OperationId.ObservationRead => new("observation-read", "POST", "/v1/observations/read", Authentication.SessionBearer, false),
