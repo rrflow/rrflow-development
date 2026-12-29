@@ -162,6 +162,18 @@ fn a_followed_project_is_linked_relinked_on_an_edit_and_keeps_its_earlier_links(
     // there to be read at the time it held.
     assert_eq!(links(&engine, &session, then, clock.at()), linked);
 
+    // A file no grammar reads changes. The plan is new, Parse has nothing to
+    // parse and the links nothing to change: the job still runs to its end.
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    std::fs::write(installed.root.path().join("NOTES.md"), b"a note\n").unwrap();
+    let noted = engine
+        .follow_attunement_with_clock(&clock, edited.fingerprint.as_deref())
+        .unwrap();
+    attuned(&noted);
+    let after_note = clock.at();
+    assert_eq!(links(&engine, &session, after_note, after_note).len(), 1);
+    let edited = noted;
+
     // A file that leaves takes its links with it.
     std::thread::sleep(std::time::Duration::from_millis(20));
     std::fs::remove_file(installed.root.path().join("store.rs")).unwrap();

@@ -7,9 +7,10 @@
 //! names A uses, how many times, and a few of the names.
 //!
 //! Nothing here guesses. A name is joined only when it is unambiguous enough
-//! to mean something: a name the file defines itself is its own, and a name
-//! defined in more than [`MAX_DEFINERS`] files (`new`, `validate`) says
-//! nothing about which file is meant, so it joins none. The result is a
+//! to mean one file: a name the file defines itself is its own, and a name
+//! more than one file defines (`new`, `validate`) does not say which file is
+//! meant, so it joins none. Joining it to each would be a guess, mostly wrong. A name joins only
+//! within its language: a Python `Counter` is not a Rust `Counter`. The result is a
 //! function of the names Parse recorded and of nothing else: no model, no
 //! clock, no order of arrival.
 //!
@@ -32,17 +33,21 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// The relation kind: file A uses names file B defines.
 pub(in crate::engine) const USES: &str = "source-uses";
-/// A name defined in more files than this joins none of them.
-const MAX_DEFINERS: usize = 4;
+/// A name joins only when this many files of its language define it: one.
+/// Measured on this repository with four allowed, one file "used" 41 others.
+const MAX_DEFINERS: usize = 1;
 /// Names kept on a relation as a sample of what is used.
 const SAMPLE_NAMES: usize = 8;
-/// Relations written or retired by one Step.
-const MAX_LINKS_PER_STEP: usize = 2_000;
+/// Relations written or retired by one Step. The writer is held for the
+/// commit: at 2,000 a Step held it up to 15 seconds on a debug build.
+const MAX_LINKS_PER_STEP: usize = 500;
 
 /// One name a file defines or refers to, as Parse recorded it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Named {
     path: String,
+    /// The grammar the file was parsed with. Names join within one language.
+    language: String,
     name: String,
     defines: bool,
     count: u64,
@@ -63,17 +68,18 @@ struct Link {
 
 /// Every link the recorded names support. Pure.
 fn links(named: &[Named]) -> BTreeMap<(String, String), Link> {
-    let mut definers: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
-    let mut references: BTreeMap<&str, BTreeMap<&str, u64>> = BTreeMap::new();
+    // A file has one language, so a reference is looked up under its file's.
+    let mut definers: BTreeMap<(&str, &str), BTreeSet<&str>> = BTreeMap::new();
+    let mut references: BTreeMap<(&str, &str), BTreeMap<&str, u64>> = BTreeMap::new();
     for entry in named {
         if entry.defines {
             definers
-                .entry(entry.name.as_str())
+                .entry((entry.language.as_str(), entry.name.as_str()))
                 .or_default()
                 .insert(entry.path.as_str());
         } else {
             let count = references
-                .entry(entry.path.as_str())
+                .entry((entry.path.as_str(), entry.language.as_str()))
                 .or_default()
                 .entry(entry.name.as_str())
                 .or_default();
@@ -81,9 +87,9 @@ fn links(named: &[Named]) -> BTreeMap<(String, String), Link> {
         }
     }
     let mut used: BTreeMap<(&str, &str), (u64, BTreeSet<&str>)> = BTreeMap::new();
-    for (from, names) in &references {
+    for ((from, language), names) in &references {
         for (name, count) in names {
-            let Some(defined_in) = definers.get(name) else {
+            let Some(defined_in) = definers.get(&(*language, *name)) else {
                 continue;
             };
             if defined_in.contains(from) || defined_in.len() > MAX_DEFINERS {
@@ -242,6 +248,7 @@ fn load_named(
         }
         named.push(Named {
             path,
+            language: text(&record.properties, "language")?,
             name: text(&record.properties, "name")?,
             defines: text(&record.properties, "role")? == "definition",
             count: unsigned(&record.properties, "count")?,
@@ -486,6 +493,8 @@ mod tests {
     fn named(path: &str, name: &str, defines: bool, count: u64) -> Named {
         Named {
             path: path.into(),
+            // The fixture's language is its file's extension.
+            language: path.rsplit('.').next().unwrap().into(),
             name: name.into(),
             defines,
             count,
@@ -513,14 +522,15 @@ mod tests {
     }
 
     #[test]
-    fn a_name_the_file_defines_itself_and_a_name_defined_everywhere_join_nothing() {
-        let mut everywhere = vec![named("a.rs", "validate", false, 9)];
-        for file in ["b.rs", "c.rs", "d.rs", "e.rs", "f.rs"] {
-            everywhere.push(named(file, "validate", true, 1));
-        }
-        assert!(links(&everywhere).is_empty(), "five definers is too many");
-        everywhere.pop();
-        assert_eq!(links(&everywhere).len(), 4, "four is the most");
+    fn a_name_the_file_defines_itself_and_a_name_two_files_define_join_nothing() {
+        let mut twice = vec![
+            named("a.rs", "validate", false, 9),
+            named("b.rs", "validate", true, 1),
+            named("c.rs", "validate", true, 1),
+        ];
+        assert!(links(&twice).is_empty(), "which of the two is not known");
+        twice.pop();
+        assert_eq!(links(&twice).len(), 1, "one definer is the file meant");
 
         let own = links(&[
             named("a.rs", "helper", true, 1),
@@ -529,6 +539,20 @@ mod tests {
         ]);
         assert!(own.is_empty(), "the file's own helper is the one it means");
         assert!(links(&[named("a.rs", "nowhere", false, 1)]).is_empty());
+    }
+
+    #[test]
+    fn a_name_joins_only_within_its_language() {
+        let joined = links(&[
+            named("tally.py", "Counter", false, 2),
+            named("gate.rs", "Counter", true, 1),
+            named("count.py", "Counter", true, 1),
+        ]);
+        assert_eq!(
+            joined.keys().cloned().collect::<Vec<_>>(),
+            [pair("tally.py", "count.py")],
+            "a Python reference is not joined to a Rust definition of the same name"
+        );
     }
 
     #[test]

@@ -349,18 +349,25 @@ pub(in crate::engine::attunement) fn execute<'e>(
         let summary = summary(&states, &groups[..take], &kept)?;
         let batch_mutations = assemble(&mutations, &groups[..take]);
         let encoded = encoded_len(&batch_mutations)?;
-        let measured = measure(
-            engine,
-            &work,
-            &check,
-            &scope,
-            Batch {
-                phase: AttunementPhase::Parse,
-                mutations: batch_mutations.clone(),
-                finished: take == everything,
-                summary_sha256: &summary,
-            },
-        )?;
+        // A Step with nothing to write (every file already has its answer, as
+        // after a restart or a change to a file no grammar reads) publishes
+        // its transition alone. The store measures no empty commit.
+        let measured = if batch_mutations.is_empty() {
+            0
+        } else {
+            measure(
+                engine,
+                &work,
+                &check,
+                &scope,
+                Batch {
+                    phase: AttunementPhase::Parse,
+                    mutations: batch_mutations.clone(),
+                    finished: take == everything,
+                    summary_sha256: &summary,
+                },
+            )?
+        };
         if measured <= limit && encoded <= budget {
             break (batch_mutations, summary);
         }

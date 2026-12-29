@@ -77,8 +77,10 @@ Found, each open under this item:
     codes were used; the reported access path and loaded bytes are unchanged.
 15. A client that is not Rust has to reproduce the commit digest by hand; the
     Python client has no function for it.
-16. The engine indexes no relationships between the project's own records and
-    writes no vectors for them; only what a client writes exists.
+16. **Reduced 2026-12-29** (see "The files of a loaded project are linked").
+    The engine writes no vectors for a project's records; only what a client
+    writes exists. It now links the project's files by what they use of each
+    other; it links nothing finer than a file, and nothing by a type's use.
 17. **Reduced 2026-12-19** ([journal](../../evidence/change-journals/gate-d/commit-digest-once-20261219.md)).
     A commit made while the project was indexed took 9 to 13 seconds, and
     2,000 vectors took 97 seconds. Index upkeep recomputed the digest of the
@@ -235,6 +237,13 @@ Found, each open under this item:
 33. Writing is slow: 601 vectors in 325 s while the engine was also reading the project. There is no bulk path; a commit is bounded by the 1 MiB request limit.
 34. The index reported 1,881 vectors where the process counted 1,063 present plus 601 written, 1,664. Not explained.
 35. Read from the source and not run: a chunk that is re-parsed is retired and its vector is not; and the index is built only when asked, by reading every vector.
+36. A filter or a count over the links is refused once there are more than about 5,500: the query copies every relation first and asks for 12,000 bytes each (`Arrow snapshot requires 78228000 bytes, query memory budget allows 67108864` at about 6,500 links). The links are read by graph traversal, which is not affected. Same cause as the count of symbols of 2026-12-29.
+37. Parse records calls and implementations as references, not the use of a type. So a file of types that others only name, never call, is linked to nothing: `rrd/contract/src/memory.rs` has no link in either direction.
+38. A name that two files of one language define joins neither. Which of the two is meant needs the imports of the file that refers to it, which Parse does not record.
+39. Committing a batch of link changes holds the writer for seconds on a debug build: up to 15 seconds for 2,000. The batch is 500 since; the hold at 500 was not measured.
+40. A step that fails is replaced by a successor job and the failed job is left in `cancel_requested`. About a dozen such jobs were left in one scratch store by a step that failed at every pass (the Parse fault below, now fixed). Nothing removes them and nothing says so in Connectome.
+41. A change to how a step derives its records does not run the step again on a project whose files did not change: the plan is the same. Seen when the linking rule was tightened; an edit to one file was needed to re-link. A capability's version is part of a derived step's digest and would do it; it was not raised, because the earlier rule never left this machine.
+42. `engine::tests::serving::a_requester_waiting_on_a_stale_record_never_sees_the_project_unserved` failed once in seven runs on Windows, in a full parallel run, with "a look found no serving record during replacement". It passed six of six alone. Not examined: either the test's timing or a moment in the replacement of a serving record when none is there.
 
 Not run: a real embedder; the whole repository; a filter on the chunk's columns together with the vector search; anything through Connectome.
 
@@ -249,3 +258,13 @@ The engine now records how long each kind of work holds the one writer slot (`me
 ## The reading gives the writer back while it reads, 2026-12-29
 
 An Inventory or Parse Step now walks, hashes, reads and parses files with no writer held, and takes the writer to prepare its tables and to commit; Start and Resume observe the source before taking it. What a Step read is checked again under the writer, and the commit still refuses a job that changed. On a fresh clone of this repository (debug build, Windows) the reading held the writer 74 of 169 seconds where it had held it 122 of 132, and 10 of 16 memories saved during the reading were answered in under 60 ms where 1 of 6 had been. The gap is narrower, not closed: one write still waited 18.6 seconds. What holds the writer now is committing: publishing the Inventory, 19.9 seconds at the longest, which includes a second walk of the project's files made just before the commit, and a batch of parsed files, 8.1 seconds at the longest. No release build was measured, and nothing yet measures the parts of a commit. The record is [the session record](../../../.ai/sessions/2026-12-29-reading-off-the-writer.md).
+
+## The files of a loaded project are linked, 2026-12-29
+
+The contract named eleven steps for loading a project and three had code. The fourth, EntityLink, now runs after Parse (`rrd/engine/src/engine/attunement/link.rs`): a file that refers to a name exactly one other file of its language defines gets a `source-uses` relation to that file, with how many names, how many uses and a sample. A link is written or retired at the time of its Step, so earlier links stay readable at their time, and a file that leaves takes its links along in the same commit.
+
+On a fresh clone of this repository (1,659 parsed files, debug build, Windows) the load ran through all four steps. About 6,500 links are stored: the count itself is refused (item 36), and the number is the refusal's bytes divided by its 12,000 a link. By traversal, `rrd/engine/src/engine/transaction_admission.rs` is used by 25 files and uses 6, answered in about 70 ms for both directions; `rrd/engine/src/engine/memory.rs` uses 10. An edit to one file led the follower to a successor job that re-linked and succeeded.
+
+Three faults were found by that run and corrected before this record: links across languages through a shared name (551 pairs, retired by the next pass once names joined within one language); a name defined in several files joined to each (one file "used" 41 others; now one definer or none); and a fault already in Parse, which asked the store to measure an empty commit whenever a job had nothing left to parse, failed, and was replaced at every pass. The last has a test that fails without the correction.
+
+Not done: items 36 to 42 above. Nothing in Connectome shows the links by name. Seven of the eleven steps still have no code. The record is [the session record](../../../.ai/sessions/2026-12-29-files-linked.md).
