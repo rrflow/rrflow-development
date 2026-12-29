@@ -1774,6 +1774,8 @@ While the preview build was opening:
 
 The first is the owner's direction of 2026-12-17 said again: the proof is the installed product on this repository itself, left running and used while it is built. The second was not explained; the session did not see the owner's screen and asked what was on it.
 
+Found on the way, and corrected with this record: an engine installed on this repository left its configuration and its operator credential in `.rrflow/` where Git did not ignore them (only three of its folders were ignored), in a checkout whose editor commits what it finds. `.gitignore` now ignores the whole folder and the install lock. Nothing under it was ever tracked.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
