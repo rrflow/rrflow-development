@@ -7,6 +7,8 @@ use rrd_contract::{
     QueryBudget, QueryValue, ReadDataSnapshot,
 };
 
+mod statements;
+
 fn reference(kind: &str, value: &str) -> DataReference {
     DataReference {
         kind: CanonicalId::new(kind).unwrap(),

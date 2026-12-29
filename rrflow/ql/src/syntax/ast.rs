@@ -614,16 +614,19 @@ pub enum TransactionDisposition {
     Cancel,
 }
 
-/// A bounded rrflowQL transaction program. Mutation payloads remain typed
-/// bindings so the language never invents a second serialization contract for
-/// the canonical transaction mutation vocabulary. Schema statements come
-/// first and lower into the one schema revision the program commits.
+/// A bounded rrflowQL transaction program. Schema statements come first and
+/// lower into the one schema revision the program commits. Its mutations
+/// follow in written order: `PUT` and `RETIRE` statements write a record or a
+/// relation as text, and `MUTATE $binding` stays as the parameter form, which
+/// carries any mutation of the transaction contract as a typed value. Both
+/// lower into the one mutation list the engine commits, so the language adds
+/// no second serialization of that contract.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TransactionProgram {
     pub contract_version: u16,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub schema: Vec<SchemaStatement>,
-    pub mutation_bindings: Vec<String>,
+    pub mutations: Vec<ProgramMutation>,
     pub disposition: TransactionDisposition,
 }
 
@@ -638,7 +641,7 @@ impl TransactionProgram {
                 ),
             ));
         }
-        let statements = self.schema.len() + self.mutation_bindings.len();
+        let statements = self.schema.len() + self.mutations.len();
         if statements == 0 || statements > MAX_TRANSACTION_STATEMENTS {
             return Err(ParseError::new(
                 0,
@@ -646,28 +649,44 @@ impl TransactionProgram {
             ));
         }
         let mut unique = std::collections::BTreeSet::new();
-        for binding in &self.mutation_bindings {
-            validate_field(binding, 0)?;
-            if !unique.insert(binding) {
-                return Err(ParseError::new(
-                    0,
-                    format!("duplicate mutation binding ${binding}"),
-                ));
+        for mutation in &self.mutations {
+            match mutation {
+                ProgramMutation::Binding(binding) => {
+                    validate_field(binding, 0)?;
+                    if !unique.insert(binding) {
+                        return Err(ParseError::new(
+                            0,
+                            format!("duplicate mutation binding ${binding}"),
+                        ));
+                    }
+                }
+                ProgramMutation::Write(statement) => statement.validate()?,
             }
         }
         Ok(())
     }
 
+    /// The names its `MUTATE` statements bind, in written order.
+    pub fn bindings(&self) -> impl Iterator<Item = &str> {
+        self.mutations.iter().filter_map(|mutation| match mutation {
+            ProgramMutation::Binding(binding) => Some(binding.as_str()),
+            ProgramMutation::Write(_) => None,
+        })
+    }
+
+    /// Its `PUT` and `RETIRE` statements, in written order.
+    pub fn writes(&self) -> impl Iterator<Item = &WriteStatement> {
+        self.mutations.iter().filter_map(|mutation| match mutation {
+            ProgramMutation::Write(statement) => Some(statement),
+            ProgramMutation::Binding(_) => None,
+        })
+    }
+
     pub fn canonical(&self) -> String {
-        let mut statements =
-            Vec::with_capacity(self.schema.len() + self.mutation_bindings.len() + 2);
+        let mut statements = Vec::with_capacity(self.schema.len() + self.mutations.len() + 2);
         statements.push("BEGIN".to_owned());
         statements.extend(self.schema.iter().map(SchemaStatement::canonical));
-        statements.extend(
-            self.mutation_bindings
-                .iter()
-                .map(|binding| format!("MUTATE ${binding}")),
-        );
+        statements.extend(self.mutations.iter().map(ProgramMutation::canonical));
         statements.push(
             match self.disposition {
                 TransactionDisposition::Commit => "COMMIT",

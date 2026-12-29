@@ -29,8 +29,8 @@ use std::collections::BTreeSet;
 mod checks;
 mod parameter;
 mod parse;
-mod words;
 
+pub(super) use parameter::value;
 pub(crate) use parameter::{value_text, value_type_name};
 pub use parameter::{ParameterDefinition, MAX_PARAMETER_VALUE_BYTES, MAX_PARAMETER_VALUE_DEPTH};
 pub(crate) use parse::{is_schema_statement, parse_schema_statement, split_statements};
@@ -336,6 +336,16 @@ impl TableDefinition {
     }
 }
 
+/// A table model's word, as `TABLE` writes it.
+pub(crate) fn model_word(model: RuntimeLogicalModel) -> &'static str {
+    word_of(&MODELS, model)
+}
+
+/// A field type's word, as `TABLE` writes it.
+pub(crate) fn value_type_word(value_type: RuntimeValueType) -> &'static str {
+    word_of(&VALUE_TYPES, value_type)
+}
+
 fn kinds(kinds: &BTreeSet<RuntimeType>) -> String {
     kinds
         .iter()
@@ -359,7 +369,7 @@ fn word_of<T: PartialEq + Copy>(table: &[(&'static str, T)], value: T) -> &'stat
 }
 
 /// A field name as written: bare when it is a plain name, quoted otherwise.
-fn field_name(name: &str) -> String {
+pub(super) fn field_name(name: &str) -> String {
     if !name.is_empty()
         && name
             .chars()

@@ -1,7 +1,8 @@
-//! The tokens of one schema statement: words, the symbols `( ) , |`, and
-//! double-quoted strings with `\"` and `\\` escapes.
+//! The tokens of one schema or write statement: words, the symbols
+//! `( ) , |`, and double-quoted strings with `\"` and `\\` escapes.
 
 use super::*;
+use std::collections::BTreeSet;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Token<'a> {
@@ -179,6 +180,40 @@ impl<'a> Words<'a> {
             kinds.insert(self.kind()?);
         }
         Ok(kinds)
+    }
+
+    /// One record or relation, written `kind:id`.
+    pub(super) fn reference(&mut self) -> Result<RuntimeRef, ParseError> {
+        let at = self.offset();
+        let word = self.word("a reference written kind:id")?;
+        let Some((kind, id)) = word.split_once(':') else {
+            return Err(ParseError::new(
+                at,
+                format!("expected a reference written kind:id, found {word:?}"),
+            ));
+        };
+        if id.is_empty() {
+            return Err(ParseError::new(
+                at,
+                format!("reference {word:?} names no id after the colon"),
+            ));
+        }
+        RuntimeRef::new(kind, id).map_err(|error| ParseError::new(at, error.to_string()))
+    }
+
+    /// A time in milliseconds, greater than zero.
+    pub(super) fn time(&mut self, what: &str) -> Result<u64, ParseError> {
+        let at = self.offset();
+        let word = self.word(what)?;
+        word.parse::<u64>()
+            .ok()
+            .filter(|time| *time > 0)
+            .ok_or_else(|| {
+                ParseError::new(
+                    at,
+                    format!("expected {what} as a whole number above zero, found {word:?}"),
+                )
+            })
     }
 
     pub(super) fn count(&mut self) -> Result<u64, ParseError> {

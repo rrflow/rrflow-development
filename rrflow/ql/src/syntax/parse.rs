@@ -45,32 +45,38 @@ pub fn parse_transaction_program(input: &str) -> Result<TransactionProgram, Pars
         ));
     };
     let mut schema = Vec::new();
-    let mut mutation_bindings = Vec::with_capacity(statements.len() - 2);
+    let mut mutations = Vec::with_capacity(statements.len() - 2);
     for (index, statement) in statements[1..statements.len() - 1].iter().enumerate() {
         let at = pieces[index + 1].0;
         if is_schema_statement(statement) {
-            if !mutation_bindings.is_empty() {
+            if !mutations.is_empty() {
                 return Err(ParseError::new(
                     at,
-                    "schema statements come before MUTATE statements",
+                    "schema statements come before PUT, RETIRE and MUTATE statements",
                 ));
             }
             schema.push(parse_schema_statement(statement, at)?);
             continue;
         }
+        if is_write_statement(statement) {
+            mutations.push(ProgramMutation::Write(parse_write_statement(
+                statement, at,
+            )?));
+            continue;
+        }
         let words = statement.split_whitespace().collect::<Vec<_>>();
         if words.len() != 2 || !words[0].eq_ignore_ascii_case("MUTATE") {
             return Err(ParseError::new(
-                input.find(statement).unwrap_or(0),
-                "transaction statements must be schema statements or MUTATE $binding",
+                at,
+                "transaction statements must be schema statements, PUT, RETIRE or MUTATE $binding",
             ));
         }
-        mutation_bindings.push(parameter(words[1], input.find(words[1]).unwrap_or(0))?);
+        mutations.push(ProgramMutation::Binding(parameter(words[1], at)?));
     }
     let program = TransactionProgram {
         contract_version: QUERY_CONTRACT_VERSION,
         schema,
-        mutation_bindings,
+        mutations,
         disposition,
     };
     program.validate()?;

@@ -135,8 +135,10 @@ impl AppState {
     }
 
     /// The outer invocation admits a transaction begin. The canonical engine
-    /// still checks commit/abort and every mutation; query-read permission is
-    /// never enough to publish a program.
+    /// then authorizes the transaction's commit or abort, and the function
+    /// bindings a commit runs, once for the transaction at the instance
+    /// resource; it validates every mutation but authorizes none by kind.
+    /// Query-read permission is never enough to publish a program.
     pub(in crate::http) fn execute_query_transaction(
         &self,
         headers: &HeaderMap,

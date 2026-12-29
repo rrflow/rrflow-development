@@ -3,7 +3,7 @@ mod outcomes;
 mod referential;
 
 mod timing;
-use super::query_transaction::QueryTransactionIntent;
+use super::query_transaction::{BoundQueryIntent, QueryTransactionIntent};
 use timing::BeginTiming;
 
 impl RrdEngine {
@@ -24,6 +24,8 @@ impl RrdEngine {
     /// intent and retain their exact pre-existing operation identity.
     /// Bind against the authorized read stamp before recording an open lease.
     /// A terminal replay already has its outcome and needs no new binding.
+    /// Write statements are bound only for a principal that may commit them:
+    /// a binding refusal names tables and fields.
     pub(super) fn begin_transaction_with_intent(
         &self,
         session_id: &CorrelationId,
@@ -32,7 +34,7 @@ impl RrdEngine {
         context: &RequestContext,
         now: u64,
         intent: Option<QueryTransactionIntent<'_>>,
-    ) -> Result<(TransactionLease, Option<TransactionMutation>)> {
+    ) -> Result<(TransactionLease, BoundQueryIntent)> {
         let mut timing = BeginTiming::new(context.request_id.as_str());
         context
             .validate(true)
@@ -59,6 +61,12 @@ impl RrdEngine {
         }
         let (bytes, mut state) = self.load_authenticated(session_id, token)?;
         self.authorize_session_policy(&state, SecurityAction::TransactionBegin, now)?;
+        if intent
+            .as_ref()
+            .is_some_and(QueryTransactionIntent::lowers_writes)
+        {
+            self.authorize_session_policy(&state, SecurityAction::TransactionCommit, now)?;
+        }
         if let Some(timing) = &mut timing {
             timing.advance(3);
         }
@@ -66,7 +74,7 @@ impl RrdEngine {
             Some(intent) => operation_digest(&(request, intent.sha256))?,
             None => operation_digest(request)?,
         };
-        let bind = |read: &ReadStamp| self.bind_query_schema(read, intent.as_ref());
+        let bind = |read: &ReadStamp| self.bind_query_intent(read, intent.as_ref());
         let transaction_id = self.keyed_id(
             "transaction",
             &[session_id.as_str(), idempotency_key.as_str()],
@@ -80,7 +88,7 @@ impl RrdEngine {
             let bound = if existing.lease.state == TransactionState::Open {
                 bind(&existing.read)?
             } else {
-                None
+                BoundQueryIntent::default()
             };
             if let Some(timing) = &mut timing {
                 timing.outcome = "replayed";
