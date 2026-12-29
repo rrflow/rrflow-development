@@ -17,6 +17,7 @@ class FakeEngine:
     def __init__(self):
         self.memories: dict[str, dict] = {}
         self.sent: list[str] = []
+        self.miscount = 0
 
     def call(self, operation, payload, mutation=False, paths=None):
         self.sent.append(operation)
@@ -44,6 +45,19 @@ class FakeEngine:
             return {"repository": True, "head": {"branch": "main"}, "branches": [1, 2], "remote_branches": [1]}
         if operation == "diagnostics-storage-read":
             return {"profile": "rrflow_kv", "observed_at_unix_ms": 1}
+        if operation == "metrics-read":
+            counted: dict[str, int] = {}
+            for name in self.sent[:-1]:
+                counted[name] = counted.get(name, 0) + 1
+            # A miscount that happens between the two reads, so it shows in their difference.
+            if "metrics-read" in self.sent[:-1]:
+                counted["memory-list"] = counted.get("memory-list", 0) + self.miscount
+            histogram = {"bounds_micros": [], "counts": [], "sum_micros": 9_000, "max_micros": 5_000}
+            return {"operations": [{"operation": name, "succeeded": count, "refused": 0, "in_flight": 0,
+                                    "duration": histogram} for name, count in sorted(counted.items())],
+                    "writer_slot": {"waiting": 0, "held": False, "admitted": 3, "refused": 1,
+                                    "wait": histogram, "refused_wait": histogram},
+                    "process": {"resident_bytes": 1}}
         raise AssertionError(operation)
 
     def query(self, text, rows):
@@ -73,9 +87,22 @@ class Steps(unittest.TestCase):
         self.assertTrue(self.steps["project-branches"]["result"]["feature_turned_on_now"])
         self.assertLess(self.engine.sent.index("developer-feature-set"), self.engine.sent.index("project-branches-read"))
 
+    def test_what_the_engine_counted_is_compared_with_what_was_sent(self):
+        measured = self.steps["metrics"]["result"]
+        self.assertTrue(measured["engine_counted_what_was_sent"])
+        self.assertEqual(measured["by_operation"]["memory-save"], {"sent": 2, "engine_counted": 2})
+        self.assertNotIn("metrics-read", measured["by_operation"])
+        self.assertEqual(measured["writers"]["longest_wait_ms"], 5.0)
+
+    def test_a_count_that_differs_from_what_was_sent_is_said(self):
+        engine = FakeEngine()
+        engine.miscount = 1
+        steps = {entry["step"]: entry for entry in proof.run_steps(engine)}
+        self.assertFalse(steps["metrics"]["result"]["engine_counted_what_was_sent"])
+
     def test_the_plain_record_says_how_many_steps_held_and_names_the_failure(self):
         text = proof.plain(list(self.steps.values()), "http://127.0.0.1:1", "a project")
-        self.assertIn("of 12 steps did what they say", text)
+        self.assertIn("of 14 steps did what they say", text)
         self.assertIn("FAILED: RuntimeError: RRD API 504", text)
         self.assertIn("| Read that memory back and compare its text | {\"same_text\": true} |", text)
 

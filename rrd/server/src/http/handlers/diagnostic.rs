@@ -81,6 +81,26 @@ impl AppState {
         )
     }
 
+    pub(in crate::http) fn read_metrics(
+        &self,
+        headers: &HeaderMap,
+        body: &[u8],
+        now: u64,
+    ) -> HttpResponse {
+        self.with_authenticated_envelope::<rrd_contract::ReadMetrics, _, _>(
+            headers,
+            body,
+            now,
+            RrdOperation::DiagnosticsRead,
+            None,
+            |envelope, session, token| {
+                self.service
+                    .read_metrics(session, token, &envelope.payload, &envelope.context, now)
+                    .map_err(api_error)
+            },
+        )
+    }
+
     pub(in crate::http) fn read_diagnostic_snapshot(
         &self,
         headers: &HeaderMap,

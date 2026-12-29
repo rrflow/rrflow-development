@@ -175,4 +175,25 @@ impl RrdClient {
         snapshot.validate().map_err(contract)?;
         Ok(snapshot)
     }
+
+    /// What the engine process has measured of its own work since it started.
+    pub async fn read_metrics(
+        &self,
+        session: &Session,
+        request: rrd_contract::ReadMetrics,
+        options: RequestOptions,
+    ) -> Result<rrd_contract::MetricSnapshot> {
+        let snapshot: rrd_contract::MetricSnapshot = self
+            .session_call(
+                Method::POST,
+                "/v1/diagnostics/metrics/read",
+                session,
+                request,
+                options,
+                false,
+            )
+            .await?;
+        snapshot.validate().map_err(contract)?;
+        Ok(snapshot)
+    }
 }

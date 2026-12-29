@@ -281,11 +281,15 @@ impl RrdEngine {
     ) -> Result<TransactionPermit<'_>> {
         let control: Option<Arc<InvocationAdmission>> =
             self.invocation_admission(request_id, operation_id)?;
-        self.transaction_gate.acquire(
+        let started = Instant::now();
+        let permit = self.transaction_gate.acquire(
             &self.engram_configuration.storage,
             request,
             control.as_deref(),
-        )
+        );
+        self.metrics
+            .writer_waited(started.elapsed(), permit.is_ok());
+        permit
     }
 }
 

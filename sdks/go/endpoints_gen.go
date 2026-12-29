@@ -2,9 +2,9 @@
 
 package rrd
 
-// OpenAPI SHA-256: 333314034425285f158a1ddcd951644bb76d8efc70b30bd3a24648022f8f0a6b
+// OpenAPI SHA-256: f8892a352306fda58bfa90eedf591d7fefb93d0502158ba4563df010f012f6c3
 
-const EndpointOpenAPIDocumentSHA256 = "333314034425285f158a1ddcd951644bb76d8efc70b30bd3a24648022f8f0a6b"
+const EndpointOpenAPIDocumentSHA256 = "f8892a352306fda58bfa90eedf591d7fefb93d0502158ba4563df010f012f6c3"
 
 type OperationID string
 
@@ -63,6 +63,7 @@ const (
 	OperationMemoryList                   OperationID = "memory-list"
 	OperationMemoryRead                   OperationID = "memory-read"
 	OperationMemorySave                   OperationID = "memory-save"
+	OperationMetricsRead                  OperationID = "metrics-read"
 	OperationObservationDeliver           OperationID = "observation-deliver"
 	OperationObservationPrepare           OperationID = "observation-prepare"
 	OperationObservationRead              OperationID = "observation-read"
@@ -171,6 +172,7 @@ var endpoints = map[OperationID]Endpoint{
 	OperationMemoryList:                   {Method: "POST", Path: "/v1/memories/list", Authentication: "session_bearer", Mutation: false},
 	OperationMemoryRead:                   {Method: "POST", Path: "/v1/memories/read", Authentication: "session_bearer", Mutation: false},
 	OperationMemorySave:                   {Method: "POST", Path: "/v1/memories", Authentication: "session_bearer", Mutation: true},
+	OperationMetricsRead:                  {Method: "POST", Path: "/v1/diagnostics/metrics/read", Authentication: "session_bearer", Mutation: false},
 	OperationObservationDeliver:           {Method: "POST", Path: "/v1/observations/deliver", Authentication: "session_bearer", Mutation: true},
 	OperationObservationPrepare:           {Method: "POST", Path: "/v1/observations/prepare", Authentication: "session_bearer", Mutation: true},
 	OperationObservationRead:              {Method: "POST", Path: "/v1/observations/read", Authentication: "session_bearer", Mutation: false},

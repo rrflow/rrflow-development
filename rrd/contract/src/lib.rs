@@ -53,6 +53,7 @@ mod knowledge_tree;
 mod memory;
 mod memory_context;
 mod memory_engram;
+mod metric;
 mod model_manifest;
 mod operation_reference;
 mod platform;
@@ -101,10 +102,7 @@ pub use capability_surface::{
     ProductCapability, ProductCapabilityCatalogue, ProductSurface, SurfaceBinding,
     SurfaceDisposition,
 };
-pub use cold_history::{
-    ColdHistoryFailure, ColdHistoryFailureCode, ColdHistoryGenerationSnapshot,
-    ColdHistoryReadResult, ReadColdHistory,
-};
+pub use cold_history::*;
 pub use deployment::*;
 pub use diagnostic::{
     DiagnosticAuthority, DiagnosticCoverage, DiagnosticGraphDifference,
@@ -182,6 +180,7 @@ pub use memory_context::{
     MAX_CONTEXT_OUTPUT_BYTES, MAX_CONTEXT_QUERY_BYTES, MAX_CONTEXT_SEEDS, MAX_CONTEXT_STORAGE_KEYS,
 };
 pub use memory_engram::*;
+pub use metric::*;
 pub use model_manifest::{
     router_model_handshake_sha256, router_model_manifest_sha256, RouterArtifactDescriptor,
     RouterGrammarBinding, RouterModelHandshake, RouterModelLimits, RouterModelManifest,

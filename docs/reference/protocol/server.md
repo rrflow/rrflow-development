@@ -285,6 +285,30 @@ and is refused; a repository that stores refs in the reftable format is
 refused. At most 4,096 branches are returned, the current one always among
 them.
 
+### Measurements
+
+`metrics-read` returns what the engine process has measured of its own work
+since it started. It needs the `DiagnosticsRead` action and the instance scope,
+as the other diagnostic reads do.
+
+| Part | What it holds | Where it is recorded |
+|---|---|---|
+| `operations` | for each operation asked for: requests that succeeded, were refused and are in flight, and a histogram of their durations | the server, around each HTTP request, from the request arriving to its answer being ready |
+| `writer_slot` | writers given the one writer slot and writers refused it, a histogram of how long each waited, and how many wait now | transaction admission |
+| `process` | resident memory and CPU time | asked of the platform at the read; absent where it gives none (given on Windows and Linux) |
+
+The names are the signal catalogue's `rrflow.operation.count`, `.duration` and
+`.inflight`, `rrflow.queue.wait` and `.depth`, and `rrflow.process.memory` and
+`.cpu.time`. Durations are counted into sixteen fixed buckets from 100
+microseconds to two minutes, with one more for anything longer; each histogram
+also carries its sum and its longest value.
+
+The values are kept in the process. They start at zero when it starts, are not
+written to the project, and are not one consistent cut: each family is read
+under its own lock. A request for a path the engine does not serve is counted
+as `unknown-request`. Requests over a WebSocket are not counted. The diagnostic
+level is not consulted yet: these are recorded at every level.
+
 ## Idempotency and lifecycle durability
 
 Mutation envelopes require an idempotency key. The engine durably binds the

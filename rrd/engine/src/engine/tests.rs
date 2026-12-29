@@ -95,6 +95,7 @@ mod host_session;
 mod index_foundation;
 mod installation;
 mod memory;
+mod metric;
 mod project_configuration;
 mod project_deletion;
 

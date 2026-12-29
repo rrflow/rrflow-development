@@ -1,4 +1,4 @@
-// OpenAPI SHA-256: 333314034425285f158a1ddcd951644bb76d8efc70b30bd3a24648022f8f0a6b
+// OpenAPI SHA-256: f8892a352306fda58bfa90eedf591d7fefb93d0502158ba4563df010f012f6c3
 export interface paths {
     "/v1/access/apply": {
         parameters: {
@@ -674,6 +674,26 @@ export interface paths {
          * @description Returns the checkout's current branch and commit, local branches with the remote branch each follows, remote branches, and other worktrees the repository records, read from the project's .git directory at the time of the call. Refused while the project-branches developer feature is off, and needs the DeveloperFeatureUse action. It reads names and commit ids only, runs no Git command, and does not follow a linked worktree's pointer out of the project.
          */
         post: operations["project-branches-read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/diagnostics/metrics/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read what this engine process has measured of its own work
+         * @description Returns, for each operation asked for since the process started, how many requests succeeded, were refused and are in flight, with a histogram of their durations; how many writers were given the one writer slot or refused it and how long each waited, with how many wait now; and the process's resident memory and CPU time where the platform gives them. The values are kept in the process, start at zero with it, and are not written to the project. Requests over a WebSocket are not counted.
+         */
+        post: operations["metrics-read"];
         delete?: never;
         options?: never;
         head?: never;
@@ -28475,6 +28495,312 @@ export interface operations {
                                     commit?: string | null;
                                     name: string;
                                 }[];
+                            };
+                            /** @constant */
+                            status: "ok";
+                        } | {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_argument" | "not_found" | "already_exists" | "conflict" | "failed_precondition" | "unauthenticated" | "permission_denied" | "resource_exhausted" | "deadline_exceeded" | "cancelled" | "unavailable" | "corruption" | "unsupported_version" | "internal";
+                                details?: {
+                                    [key: string]: string;
+                                };
+                                message: string;
+                                retryable: boolean;
+                            };
+                            /** @constant */
+                            status: "error";
+                        };
+                        protocol: string;
+                        /** Format: uint16 */
+                        protocol_version: number;
+                        request_id: string;
+                    };
+                };
+            };
+        };
+    };
+    "metrics-read": {
+        parameters: {
+            query?: never;
+            header: {
+                "X-RRD-Session": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    context: {
+                        /** Format: uint64 */
+                        deadline_unix_ms?: number | null;
+                        idempotency_key?: string | null;
+                        operation_id: string;
+                        request_id: string;
+                    };
+                    payload: {
+                        scope: string;
+                    };
+                    protocol: string;
+                    /** Format: uint16 */
+                    protocol_version: number;
+                    /**
+                     * @description A fully explicit hierarchical identity. No field is inferred from process
+                     *     cwd, connection state, or a human label.
+                     */
+                    resource: {
+                        segments: {
+                            /**
+                             * @description A canonical public identifier component.
+                             *
+                             *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                             *     labels are separate data and may use arbitrary Unicode.
+                             */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "organization" | "engram" | "project" | "instance" | "tenant" | "namespace" | "database" | "table" | "collection" | "record" | "point" | "relation" | "alias" | "cluster" | "node" | "shard" | "replica" | "segment" | "transaction" | "snapshot" | "backup" | "operation";
+                        }[];
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Typed RRD response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation_id: string;
+                        outcome: {
+                            payload: {
+                                /** Format: uint16 */
+                                format_version: number;
+                                /**
+                                 * @description A canonical public identifier component.
+                                 *
+                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                 *     labels are separate data and may use arbitrary Unicode.
+                                 */
+                                instance_id: string;
+                                /**
+                                 * Format: uint64
+                                 * @description Every counter here starts at zero at this time.
+                                 */
+                                measured_since_unix_ms: number;
+                                /** Format: uint64 */
+                                observed_at_unix_ms: number;
+                                /** @description In the order of their names. An operation never asked for is absent. */
+                                operations: {
+                                    /** @description From the request being read to its answer being ready, both outcomes. */
+                                    duration: {
+                                        bounds_micros: number[];
+                                        /** @description One count for each bound, then one for everything above the last. */
+                                        counts: number[];
+                                        /** Format: uint64 */
+                                        max_micros: number;
+                                        /** Format: uint64 */
+                                        sum_micros: number;
+                                    };
+                                    /**
+                                     * Format: uint64
+                                     * @description Requests received and not yet answered.
+                                     */
+                                    in_flight: number;
+                                    /** @description The operation's catalogue name, or `unknown-request`. */
+                                    operation: string;
+                                    /**
+                                     * Format: uint64
+                                     * @description Requests answered with any other status.
+                                     */
+                                    refused: number;
+                                    /**
+                                     * Format: uint64
+                                     * @description Requests answered with a success status.
+                                     */
+                                    succeeded: number;
+                                }[];
+                                /**
+                                 * @description `rrflow.process.memory` and `.cpu.time`. A value the platform did not give
+                                 *     is absent, never zero.
+                                 */
+                                process: {
+                                    /** Format: uint64 */
+                                    cpu_time_ms?: number | null;
+                                    /** Format: uint64 */
+                                    resident_bytes?: number | null;
+                                };
+                                /** @description `rrflow.queue.wait` and `.depth` for the one writer slot of the project. */
+                                writer_slot: {
+                                    /**
+                                     * Format: uint64
+                                     * @description Writers that were given the slot.
+                                     */
+                                    admitted: number;
+                                    /** @description Whether a writer holds the slot now. */
+                                    held: boolean;
+                                    /**
+                                     * Format: uint64
+                                     * @description Writers refused before they were given it: deadline, cancellation, limits.
+                                     */
+                                    refused: number;
+                                    /** @description How long each refused writer had waited when it was refused. */
+                                    refused_wait: {
+                                        bounds_micros: number[];
+                                        /** @description One count for each bound, then one for everything above the last. */
+                                        counts: number[];
+                                        /** Format: uint64 */
+                                        max_micros: number;
+                                        /** Format: uint64 */
+                                        sum_micros: number;
+                                    };
+                                    /** @description How long each admitted writer waited. */
+                                    wait: {
+                                        bounds_micros: number[];
+                                        /** @description One count for each bound, then one for everything above the last. */
+                                        counts: number[];
+                                        /** Format: uint64 */
+                                        max_micros: number;
+                                        /** Format: uint64 */
+                                        sum_micros: number;
+                                    };
+                                    /**
+                                     * Format: uint64
+                                     * @description Writers waiting for the slot now.
+                                     */
+                                    waiting: number;
+                                };
+                            };
+                            /** @constant */
+                            status: "ok";
+                        } | {
+                            error: {
+                                /** @enum {string} */
+                                code: "invalid_argument" | "not_found" | "already_exists" | "conflict" | "failed_precondition" | "unauthenticated" | "permission_denied" | "resource_exhausted" | "deadline_exceeded" | "cancelled" | "unavailable" | "corruption" | "unsupported_version" | "internal";
+                                details?: {
+                                    [key: string]: string;
+                                };
+                                message: string;
+                                retryable: boolean;
+                            };
+                            /** @constant */
+                            status: "error";
+                        };
+                        protocol: string;
+                        /** Format: uint16 */
+                        protocol_version: number;
+                        request_id: string;
+                    };
+                };
+            };
+            /** @description Typed RRD error response */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        operation_id: string;
+                        outcome: {
+                            payload: {
+                                /** Format: uint16 */
+                                format_version: number;
+                                /**
+                                 * @description A canonical public identifier component.
+                                 *
+                                 *     IDs are lowercase ASCII and intentionally URL/path safe. Human-facing
+                                 *     labels are separate data and may use arbitrary Unicode.
+                                 */
+                                instance_id: string;
+                                /**
+                                 * Format: uint64
+                                 * @description Every counter here starts at zero at this time.
+                                 */
+                                measured_since_unix_ms: number;
+                                /** Format: uint64 */
+                                observed_at_unix_ms: number;
+                                /** @description In the order of their names. An operation never asked for is absent. */
+                                operations: {
+                                    /** @description From the request being read to its answer being ready, both outcomes. */
+                                    duration: {
+                                        bounds_micros: number[];
+                                        /** @description One count for each bound, then one for everything above the last. */
+                                        counts: number[];
+                                        /** Format: uint64 */
+                                        max_micros: number;
+                                        /** Format: uint64 */
+                                        sum_micros: number;
+                                    };
+                                    /**
+                                     * Format: uint64
+                                     * @description Requests received and not yet answered.
+                                     */
+                                    in_flight: number;
+                                    /** @description The operation's catalogue name, or `unknown-request`. */
+                                    operation: string;
+                                    /**
+                                     * Format: uint64
+                                     * @description Requests answered with any other status.
+                                     */
+                                    refused: number;
+                                    /**
+                                     * Format: uint64
+                                     * @description Requests answered with a success status.
+                                     */
+                                    succeeded: number;
+                                }[];
+                                /**
+                                 * @description `rrflow.process.memory` and `.cpu.time`. A value the platform did not give
+                                 *     is absent, never zero.
+                                 */
+                                process: {
+                                    /** Format: uint64 */
+                                    cpu_time_ms?: number | null;
+                                    /** Format: uint64 */
+                                    resident_bytes?: number | null;
+                                };
+                                /** @description `rrflow.queue.wait` and `.depth` for the one writer slot of the project. */
+                                writer_slot: {
+                                    /**
+                                     * Format: uint64
+                                     * @description Writers that were given the slot.
+                                     */
+                                    admitted: number;
+                                    /** @description Whether a writer holds the slot now. */
+                                    held: boolean;
+                                    /**
+                                     * Format: uint64
+                                     * @description Writers refused before they were given it: deadline, cancellation, limits.
+                                     */
+                                    refused: number;
+                                    /** @description How long each refused writer had waited when it was refused. */
+                                    refused_wait: {
+                                        bounds_micros: number[];
+                                        /** @description One count for each bound, then one for everything above the last. */
+                                        counts: number[];
+                                        /** Format: uint64 */
+                                        max_micros: number;
+                                        /** Format: uint64 */
+                                        sum_micros: number;
+                                    };
+                                    /** @description How long each admitted writer waited. */
+                                    wait: {
+                                        bounds_micros: number[];
+                                        /** @description One count for each bound, then one for everything above the last. */
+                                        counts: number[];
+                                        /** Format: uint64 */
+                                        max_micros: number;
+                                        /** Format: uint64 */
+                                        sum_micros: number;
+                                    };
+                                    /**
+                                     * Format: uint64
+                                     * @description Writers waiting for the slot now.
+                                     */
+                                    waiting: number;
+                                };
                             };
                             /** @constant */
                             status: "ok";
