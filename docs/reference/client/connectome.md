@@ -276,6 +276,8 @@ With `--edit <a Rust source file in the project>`, once the first files are read
 
 A project that is loaded gets its vectors from outside the engine, which makes none: `python scripts/dev/real_project/supply_vectors.py --url <the served engine> --project <the installed project> --embedder openai|ollama|stand-in --endpoint <address> --model <name> --query "<a question>"` writes a float array for each source chunk that has none, builds the HNSW index and searches exactly and through the index. Its first run is in [POAM-105](../../poam/rrflow-1.0-alpha/poam-105.md#a-loaded-project-given-vectors-from-outside-the-engine-2026-12-27).
 
+That a served engine stores and gives back is shown by `python scripts/dev/real_project/store_proof.py --url <the served engine> --project <the installed project> --out <a folder>`: it saves, reads back, replaces and finds a memory, adds a table and writes and reads a row, reads the project's branches, counts what was read of the project and reads the storage counters, timing each step. `evidence.md` in the folder says what happened in plain words and `evidence.json` holds each step whole. A step the engine refuses is written down as refused and the steps after it still run. The run of 2026-12-29 is in [its session record](../../../.ai/sessions/2026-12-29-engine-seen-storing.md).
+
 What the runs of 2026-12-24 and 2026-12-25 did is in [POAM-105](../../poam/rrflow-1.0-alpha/poam-105.md#development-version-run-on-a-clone-2026-12-24).
 
 Two limits are stated rather than hidden:
