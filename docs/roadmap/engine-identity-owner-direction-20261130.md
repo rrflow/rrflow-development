@@ -1766,6 +1766,14 @@ What the application could show of each thing named, on this day, from its route
 
 The order this sets: what the owner can see in the application comes before further work behind it. A capability the engine has and no view shows is, for this purpose, not done.
 
+While the preview build was opening:
+
+> i want a build where i can run it, i can truly add the fucking full project and literally have us start using it while we build it so we can truly prove it is working better experience better reasoning
+
+> what the fuck
+
+The first is the owner's direction of 2026-12-17 said again: the proof is the installed product on this repository itself, left running and used while it is built. The second was not explained; the session did not see the owner's screen and asked what was on it.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
