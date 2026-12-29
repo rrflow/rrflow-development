@@ -55,10 +55,37 @@ Files the engine had read, counted once a minute after that: 117, 273, 401, 509,
 
 ## Not done
 
-- The run did not reach the end of the reading. The machine ran short of memory (4.3 GB free of 63; the two largest programs were not this session's) and the session's guard stopped the served engine and the waiting script at 961 files. The proof after a finished reading has not been run.
+- The first run was stopped by the session's guard when the machine ran short of memory (4.3 GB free of 63; the two largest programs were not this session's). The proof after the reading is below.
 - The waiting script (scratch, not in the repository) lost its session after ten minutes and recorded nothing for the last twelve.
 - Nothing was opened in the Connectome preview build; it is built at Connectome `8bec0417` and was not started.
 - The timings are the script's stopwatch around one call each. The engine returns no measurement of its own yet.
+
+## The same proof after the reading had finished
+
+The engine was served again on the same project. It had already read everything it reads: 1,654 files at the first look and at each look after, so the first run's reading had finished in the twelve minutes the waiting script failed to record. The engine process held about 200 MB.
+
+| Step | Result | Time |
+|---|---|---|
+| Save one memory | stored | 18 ms |
+| Read it back | same text | 13 ms |
+| Save a newer memory that replaces it | stored | 18 ms |
+| List open memories | the newer one, not the older | 15 ms |
+| Find it by its own word | found | 4,888 ms |
+| Add a table and write one row | table added, row written | 156 ms |
+| Read that row | 1 row | 30 ms |
+| Read the project's branches | the checked-out branch and its commit | 65 ms |
+| Count the files read | 1,654 | 1,320 ms |
+| Count the symbols | **refused** after 43.9 s: `Arrow snapshot requires 803527968 bytes, query memory budget allows 67108864` | |
+| Count the chunks of text | **refused** after 10.1 s: `Arrow snapshot requires 144311152 bytes, query memory budget allows 67108864` | |
+| Storage counters | returned | 20 ms |
+
+10 of 12 steps did what they say.
+
+What this adds:
+
+- **With no reading in the way, a write is quick**: 18 ms for a memory and 156 ms for a new table with its first row, against 5 seconds and a refusal during the reading.
+- **A count copies every record before it counts.** Counting symbols asked for 803 MB against a budget of 64 MB and was refused; counting chunks asked for 144 MB. This is the cause of the count that timed out on 2026-12-25. A count needs no record's content.
+- **Finding a memory by its word took 4.9 seconds** on the loaded project; the same call took 17 ms before the project's text was stored. Context assembly reads far more than the one record it returns.
 
 ## Checks
 
