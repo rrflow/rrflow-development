@@ -1776,6 +1776,24 @@ The first is the owner's direction of 2026-12-17 said again: the proof is the in
 
 Found on the way, and corrected with this record: an engine installed on this repository left its configuration and its operator credential in `.rrflow/` where Git did not ignore them (only three of its folders were ignored), in a checkout whose editor commits what it finds. `.gitignore` now ignores the whole folder and the install lock. Nothing under it was ever tracked.
 
+### The same day, on seeing the preview build: "this ui is awful"
+
+> this ui is awful you are not bringing any reality none of this is user friendly vibe coder friendly while offering drill down and none of this is clearing showing it running like a true DB and engine what the fuck have you been doing stop acting like you have been building what i ask for i should see this working as a true deconstuucted AI optimzied engine where i have lsm turboquant, bm25, hnsw, mtree all of that installed properly setup and truly working as one
+
+What is asked for is one screen that shows the engine running, each of its parts by name, installed, set up and working together, readable by a person who is not a database engineer, with a way down into each part. What was built that day was a table of request timings under Developer.
+
+Where each named part stood on this day, from a search of the engine's code:
+
+| Part | In the engine | On a project the application loads |
+|---|---|---|
+| rrflowLSM | yes | used by every write and read |
+| BM25 | yes: an index kind of rrflowQL | whether the loaded project's text has one was not checked |
+| HNSW | yes: `rrflow/vector` | idle: the engine makes no vectors, and a loaded project has none until they are supplied from outside |
+| TurboQuant | yes: `rrflow/vector` | idle for the same reason |
+| M-tree | **no code**: no file of the engine names it | nothing |
+
+The application has an Engine area with five tabs (One engine, Storage, rrflowLSM, rrflowKV, rrflowCLD), each a page of counters. None shows the parts as one engine at work, none shows BM25, HNSW or TurboQuant, and none says in plain words whether a part is set up, working or idle.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
