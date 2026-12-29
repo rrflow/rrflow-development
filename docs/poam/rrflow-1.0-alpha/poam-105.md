@@ -238,3 +238,6 @@ Found, each open under this item:
 
 Not run: a real embedder; the whole repository; a filter on the chunk's columns together with the vector search; anything through Connectome.
 
+## A write waits behind the reading, 2026-12-29
+
+`scripts/dev/real_project/store_proof.py` was run against the debug build at `93ba15cc8` serving a fresh clone of this repository (4,101 files), about 25 seconds after the engine began listening and while it read the project. Reads answered in 10 to 20 ms. Writes waited: one memory saved in 656 ms and the next in 5,059 ms, and a table with one row was refused with `deadline exceeded` after 33 seconds. The reading itself stored about 95 files a minute. So a person or an AI client that writes while a project is being read waits behind the reading, and can be refused. The run stopped at 961 files when the machine ran short of memory; the same proof after a finished reading has not been run. The steps and times are in [the session record](../../../.ai/sessions/2026-12-29-engine-seen-storing.md).
