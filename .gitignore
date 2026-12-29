@@ -19,9 +19,10 @@
 # Local substrate instances created by ad-hoc runs
 *.fjall
 /store
-/.rrflow/dev/
-/.rrflow/rrd/
-/.rrflow/verification/
+# An engine installed on this repository itself keeps its configuration, its
+# operator credential and its store here. None of it is source.
+/.rrflow/
+/.rrflow-install.lock
 
 # chatmirror — local AI session mirrors (never commit: may contain tokens)
 .chat/
