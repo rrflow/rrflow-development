@@ -181,7 +181,9 @@ record does not duplicate those process-execution semantics.
 SurrealDB is the competitor whose capabilities RRFlow must have, faster;
 Qdrant is the reference for the search capabilities RRFlow authors itself;
 neither is a model, and none of their code, dependencies or names enters
-RRFlow's or Connectome's code (owner, 2026-11-30). PostgreSQL is what RRFlow
+RRFlow's or Connectome's code (owner, 2026-11-30). An adapter for an outside
+system lives outside the product and is named for what it adapts
+([ADR-0013](../../.ai/decisions/0013-adapters-for-outside-systems.md)). PostgreSQL is what RRFlow
 deconstructs: its capabilities are the transaction bar, and rrflowDB's
 PostgreSQL core profile (H-08) lets RRFlow work as PostgreSQL, optimized for
 AI and SQL scripts, properly ACID (owner, 2026-12-02); RRFlow authors it, with

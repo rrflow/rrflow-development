@@ -10,7 +10,7 @@ Links, not rules. The rules are in [the repository's AGENTS.md](../AGENTS.md); t
 
 ## Write
 
-- **A session record**, `sessions/<date>-<subject>.md`, in the pull request of the work it describes. Its parts: what was asked (the owner's words, short), what changed (each pull request, its state, the files that matter), what was proven and how, what is open. Facts only: a result names the command or the run.
+- **A session record**, `sessions/<date>-<subject>.md`, in the pull request of the work it describes. Its parts: what was asked (restated in engineering terms, short; [how direction is recorded](../docs/operations/agent-sessions.md#owner-direction-is-recorded-not-remembered)), what changed (each pull request, its state, the files that matter), what was proven and how, what is open. Facts only: a result names the command or the run.
 - **A question page**, `questions/<date>-<subject>.md`, when two records disagree, two things overlap, or nothing says: plain words, every file by its path, the options, and the answer once the owner gives it. Ask before working on a guess.
 - **A lesson**, in `lessons.md`, when a mistake is worth a rule.
 - **A plan**, `plans/<subject>.md`, updated in the commit of the work; removed when its last package lands.
@@ -34,5 +34,5 @@ Without it, open the file in the editor and say that its preview shows the colou
 
 ## Do not
 
-- Put the owner's prompts anywhere tracked: `chats/` is ignored because this repository is public.
+- Quote the owner's prompts anywhere tracked: [how direction is recorded](../docs/operations/agent-sessions.md#owner-direction-is-recorded-not-remembered).
 - Treat anything here as a decision. A decision is a [decision record](decisions/README.md).

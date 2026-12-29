@@ -10,6 +10,8 @@
 
 Typos are the owner's and are kept.
 
+**Changed on 2026-12-29:** from that day direction is recorded in engineering terms and is not quoted ([the direction of 2026-12-29](#2026-12-29-direction-recorded-after-the-plan-was-audited), item 20). The quotations in the sections before that day are history and are left as written.
+
 > ignore surrealDB they are a competitor i should of ignored that but you need to make sure the code is truly clean and represented by this. We are taking postgres, and deconstructing it while maintaining its fully capabilities. This means concurrent writes, sequential configurable and built so we can trace, optimize enhance debug, and grow this once we have the initial version. We want this properly understood so that rrflow is truly being developed as a true bi-temporal memory engine. Stay in audit mode and understand I am asking for senior dev advice not cheering my idea on falsely but grounded in facts. Since we want to have rrflow be an advance memory system seamlessly working where the graph still allows AI dynamic multiple parallel thinking instances that then produce concite, but direct verbose planning and instructions reasoning, and we have different internal guidance and nudges for the AI to utilize where our templates and different skills and boundaries get properly established where we have golden patterns established that have readme, system, and then agents.md work where we have them warp the AI directly to the knowledge boundaries of that project reasoning in the brain. We start to have canonical headers machine code generated that also guide the code and reasoning database grow together, the relationships, the vectorDB all working with rrflowQL graph reasoning where it allows based on the prompt to have a semantic router modular that is properly imported and used, as for the classifier, the ability to implement a system one controller, and have toggle for our internal build to enable dev tools that are actually taken the time where they are all modular code but properly built for easily absorbing the data/information
 
 The same day the owner pasted two texts about memory tiers and bi-temporal storage. They read as another assistant's output, so they are context here, not the owner's words; they are kept in the owner's local `.ai/chats/2026-11-30.md`.
@@ -527,6 +529,8 @@ The owner then answered the proposed path, and corrected it as it was being buil
 | "prove with code not tests", "more code then plans and tests" | The balance moves to product code | Counted on 2026-12-10 in this repository: about 215,000 lines of product Rust, 182,000 of Rust tests, 139,000 of records, 170,000 of JSON evidence and fixtures |
 | "get these tests properly regulated and pipelined … internal framework /plugins tools extensions for vscode" | Tests run by a regulated pipeline, and the internal tools include VS Code extensions | Not built. No VS Code extension exists in either repository |
 | "if you still have surrealDB code inside connectome … that is priority #1" | Removing SurrealDB-derived code from Connectome comes first | Connectome's ledger on 2026-12-09: 152 of 348 inherited capabilities not yet native, and 85 inherited files not yet read. Not re-measured for this entry. The owner then ordered the lab adapters finished first ("no just finish the work properly") |
+
+**Changed on 2026-12-29:** the rule in this section that no adapter is named for a product, and that every system joins by a definition only, now holds for systems reached over a network. A system that is a library joins by a thin adapter outside the product, named for what it adapts ([the direction of 2026-12-29](#2026-12-29-direction-recorded-after-the-plan-was-audited), items 13 to 15; [ADR-0013](../../.ai/decisions/0013-adapters-for-outside-systems.md)).
 
 Two owner statements about order stand side by side: SurrealDB-derived code in Connectome is "priority #1", and "just finish the work properly we cannot leave hardcoded adapters". The session read the second, which came later, as the order for that hour, and the first as what follows.
 
@@ -1728,11 +1732,21 @@ The three faults of the day were each the session's and each was caught before r
 
 What is still not shown by any of this: the desktop application was not opened after the reorganization; the native suite and the live engine tests were not run; and the capture shows each view as it first opens, not what is behind a click.
 
-## 2026-12-29: the whole path asked about, and "first i want to see the engine truly working and storing"
+## 2026-12-29: the whole path asked about, and the engine seen working and storing first
 
-> are we truly moving towards a clear path of having tables, memories, truly compatible with rrflowdb and have a vectordb built from relationships, time, and improve over time with soaks but i need true dev UI for measurements, when things are runnigns our staff builds should let me see it all non technical views so we can easily absorb and copy and identify bottlenecks export to file for saving from memory to review and start moving towards me truly be able to load this project and have it indexed and start truly showing evidence and work with an endpoint for swag, but first i want to see the engine truly working and storing and moving forward plugin for frontierAI marketplace and have it all working
+From this section on, direction is restated in engineering terms and not quoted ([how direction is recorded](../operations/agent-sessions.md#owner-direction-is-recorded-not-remembered)). The prompts are in the owner's untracked `.ai/chats/2026-12-29.md`.
 
-The order is in the words: first the engine seen working and storing; the rest is the path it stands on. Where each part stood on this day, from the code and the runs of the days before:
+The owner asked whether the work is on a clear path to seven things, and set one of them first:
+
+1. Tables and memories that work with rrflowDB.
+2. A vector store built from a project's relations and from time, whose results improve with use and are proven by soak runs.
+3. A developer interface for measurements: internal builds show what is running in plain views a non-specialist can read, with copy, and export to a file, so that bottlenecks can be found and reviewed later.
+4. This repository loaded as a project, indexed, and showing evidence.
+5. A working endpoint for SWAG.
+6. A plugin for a frontier AI client's marketplace.
+7. **First:** the engine observed working and storing.
+
+The order is stated: the engine seen working and storing comes first; the rest is the path it stands on. Where each part stood on this day, from the code and the runs of the days before:
 
 | Asked | Built | Not built |
 |---|---|---|
@@ -1744,20 +1758,20 @@ The order is in the words: first the engine seen working and storing; the rest i
 | An endpoint for SWAG | endpoint configuration that is read, previewed and applied; an endpoint proposed for a task; one worker call | never run against a SWAG that was up |
 | A plugin for a frontier AI's marketplace | `rrflow-mcp` with five tools; one editor extension | no packaged plugin for any marketplace |
 
-What "first" is taken to mean: one run, on this repository, of the installed engine under the preview build of Connectome, in which the owner sees the project load and index, a memory and a row stored and read back, and what each step cost, with that evidence written to a file. Each later part is judged against that run.
+What the first item is taken to mean (the session's reading): one run, on this repository, of the installed engine under the preview build of Connectome, in which the owner sees the project load and index, a memory and a row stored and read back, and what each step cost, with that evidence written to a file. Each later part is judged against that run.
 
-### The same day: "i need the ... UI ... to see all of this truly working myself"
+### The same day: the owner must be able to see it working in the interface
 
-> dude i need the fucking UI the fucking ability to see all of this truly working myself god damnit i need to see us truly storing tables have WAL enhanced logging and writing to the db and see our deconstructed TX, and everything truly working LSM CLD DB
+Required: the owner can observe, in the application and without a script, tables being stored; the write-ahead log, with logging detailed enough to follow concurrent writers; a write reaching the database; the transaction component (rrflowTX) as its own visible part; and rrflowLSM, rrflowCLD and rrflowDB each working.
 
-Said after a day in which the engine was shown storing and measuring itself by scripts, and a Measurements view was added, without the owner once seeing any of it in the application. The session had asked twice whether to open the preview build instead of opening it. It was opened on this message.
+Stated after a day in which the engine was shown storing and measuring itself by scripts, and a Measurements view was added, without the owner once seeing any of it in the application. The session had asked twice whether to open the preview build instead of opening it. It was opened on this message.
 
 What the application could show of each thing named, on this day, from its route files:
 
 | Named | Where it is seen | Not seen anywhere |
 |---|---|---|
 | Storing tables | Knowledge, Tables and Records | a row being written from the application: tables are read and their schema edited, a row is not written there |
-| The write-ahead log | Engine, Storage: the log's counters | what was written to it, as a list a person reads; "enhanced" logging of concurrent writers is not built |
+| The write-ahead log | Engine, Storage: the log's counters | what was written to it, as a list a person reads; detailed logging of concurrent writers is not built |
 | Writing to the database | Developer, Measurements: each kind of request, counted and timed | a write followed from request to disk |
 | The deconstructed transaction (rrflowTX) | Developer, Measurements: who waited for the one writer and how long | a view of rrflowTX; what held the writer, which the engine gives since this day and the application does not show yet; the parts of one commit, which nothing measures |
 | rrflowLSM | Engine, LSM | |
@@ -1766,19 +1780,16 @@ What the application could show of each thing named, on this day, from its route
 
 The order this sets: what the owner can see in the application comes before further work behind it. A capability the engine has and no view shows is, for this purpose, not done.
 
-While the preview build was opening:
+While the preview build was opening, two further messages:
 
-> i want a build where i can run it, i can truly add the fucking full project and literally have us start using it while we build it so we can truly prove it is working better experience better reasoning
-
-> what the fuck
-
-The first is the owner's direction of 2026-12-17 said again: the proof is the installed product on this repository itself, left running and used while it is built. The second was not explained; the session did not see the owner's screen and asked what was on it.
+- Required: a build the owner runs, to which the whole of this repository is added as a project, and which is used while it is being built, so that a better experience and better reasoning are shown by use. This is the direction of 2026-12-17 again: the proof is the installed product on this repository itself, left running.
+- An objection to what was on the screen, without detail. The session did not see the owner's screen and asked what was on it.
 
 Found on the way, and corrected with this record: an engine installed on this repository left its configuration and its operator credential in `.rrflow/` where Git did not ignore them (only three of its folders were ignored), in a checkout whose editor commits what it finds. `.gitignore` now ignores the whole folder and the install lock. Nothing under it was ever tracked.
 
-### The same day, on seeing the preview build: "this ui is awful"
+### The same day, on seeing the preview build: the interface is rejected
 
-> this ui is awful you are not bringing any reality none of this is user friendly vibe coder friendly while offering drill down and none of this is clearing showing it running like a true DB and engine what the fuck have you been doing stop acting like you have been building what i ask for i should see this working as a true deconstuucted AI optimzied engine where i have lsm turboquant, bm25, hnsw, mtree all of that installed properly setup and truly working as one
+The owner rejected the interface as shown. Stated faults: it does not show the engine as it really is; it is not usable by a person who is not a database engineer, and it offers no drill-down; it does not show a database and an engine running. Required: the engine shown as one deconstructed, AI-optimized engine in which rrflowLSM, TurboQuant, BM25, HNSW and M-tree are each installed, set up and working together.
 
 What is asked for is one screen that shows the engine running, each of its parts by name, installed, set up and working together, readable by a person who is not a database engineer, with a way down into each part. What was built that day was a table of request timings under Developer.
 
@@ -1794,20 +1805,18 @@ Where each named part stood on this day, from a search of the engine's code:
 
 The application has an Engine area with five tabs (One engine, Storage, rrflowLSM, rrflowKV, rrflowCLD), each a page of counters. None shows the parts as one engine at work, none shows BM25, HNSW or TurboQuant, and none says in plain words whether a part is set up, working or idle.
 
-### The same day: "we are suppose to have it built by relationships, time"
+### The same day: the vector store is built from relations and time
 
-The session had told the owner that vector search and compact vectors would stay idle until an embedding endpoint supplied vectors, and asked which endpoint and model to use. The owner (abuse left out, the rest whole):
-
-> we are suppose to have it built by relationships, time, what the fuck are you talking about SURREALDB, HYPERDB THEY FUCKING DO THIS WAHT THE FUCK ARE YOU TALKING ABOIUT AND HWHAT THE FUCK HAVBE YOU BEEN BUILDING [...] THIS HAS BEEN SPELLED THE FUCK OUYT WITH RESEARCH GET MY FUCKING CODE AXCTUAllzy doing it
+The session had told the owner that vector search and compact vectors would stay idle until an embedding endpoint supplied vectors, and asked which endpoint and model to use. The owner refused that answer. Required: the vector store is built from a project's relations and from time, as the competitor and one other named database engine already do; this was already specified with research; the code is to do it.
 
 Two statements of the owner now stand side by side, and the session does not choose between them:
 
-| When | Said |
+| When | Stated |
 |---|---|
-| 2026-12-26 | "RRFLOW IS STRICTLY ... STORAGE, INDEXING, HNSW/MTREE DISTANGE CALULATION ENGINE, EMBEDDINGS GENERATE EXTERNALLY PASS RAW FLOAT ARRAYS INTO RRFLOWDB STORE INDEX AND QUERY ALONG SIDE RECORDS AND GRAPH EDGES" |
-| 2026-12-29 | "have a vectordb built from relationships, time, and improve over time with soaks", and the message above |
+| 2026-12-26 | RRFlow is strictly a storage, indexing and distance-calculation engine (HNSW, M-tree). Embeddings are generated outside it and passed in as raw float arrays, which rrflowDB stores, indexes and queries beside records and graph edges |
+| 2026-12-29 | The vector store is built from relations and time and improves with use, proven by soak runs; and the requirement above |
 
-They agree if "built by relationships, time" is about what the engine builds around the vectors: the links between a project's records and the time each was true, with vector search working through both. They disagree if it means the engine computes the vectors themselves from the links and time, with nothing supplied from outside. Asked of the owner.
+They agree if "built from relations and time" is about what the engine builds around the vectors: the links between a project's records and the time each was true, with vector search working through both. They disagree if it means the engine computes the vectors themselves from the links and time, with nothing supplied from outside. Asked of the owner.
 
 What does not wait on the answer, because both readings need it and none of it exists: **the engine builds no relationship between a loaded project's own records.** From the code on this day:
 
@@ -1817,7 +1826,67 @@ What does not wait on the answer, because both readings need it and none of it e
 
 What the session did wrong on this day: it built measurements and screens over a load that stops after its third step, reported the vector parts as waiting on an endpoint, and did not say that the linking steps the owner's design rests on have never run.
 
+### 2026-12-29: direction recorded after the plan was audited
+
+Further direction of the same day, given while [the plan for the engine proven by hand and the generated interface](../../.ai/plans/engine-console-and-generated-interface.md) was written and audited. Each item is a requirement with what must be observably true. Every "Observably true when" cell is the session's proposed criterion, not the owner's statement, and stands until the owner changes it. None is built unless its row says so.
+
+**The interface (Connectome)**
+
+| # | Requirement | Observably true when | Against earlier records |
+|---|---|---|---|
+| 1 | The interface is generated from folder and file conventions | no route file is written by hand; adding a view's folder and its declaration is enough for the view to appear in the menu, the tabs and the palette | extends the framework's 1.5, which has file-based routes written by hand; changed there in the plan's step 1 |
+| 2 | Files and folders are grouped by taxonomy; a view's rendering code is in that view's own `ui` folder | the structure check fails rendering code outside a view's `ui` folder | extends 2026-12-28 (code colocated with the feature it renders) |
+| 3 | One primitive for each kind of interface element, in one component library | a view is composed from the library's primitives; only the library imports the third-party component package | new |
+| 4 | Views are layered: a view opens as a tab, a window or an overlay, and its tooltips are generated | how a view opens and what its tooltip says come from its declaration, not from code in the view | new |
+| 5 | Connectome is the plain interface over the engine and parallels it | each area is named for the engine part it shows | agrees with 2026-12-28 |
+| 6 | No fallback, mock or made-up status in the interface | every figure and state shown is one the engine returned; a missing answer is shown as missing | agrees with the framework's C8 |
+| 7 | A project's relations are seen as a diagram, this repository first | this repository, loaded as a project, shows its files and the relations between them as a diagram | new; rests on the linking step of the section above |
+| 8 | The running server and each engine part are seen by name | one view names the server and each part, and says for each whether it is installed, set up, working or idle | restates the section above on the rejected interface |
+| 9 | Diagnostics say why a part was not used | a request's trace names each part that was skipped and the reason | new |
+| 10 | The interface's framework: Connectome stays React for now | no second framework is added to Connectome. Whether it changes later is a question for Connectome alone and is not taken up. The internal session tooling (the editor extension, the specialist agents) is not built in Svelte | agrees with 2026-12-28 |
+
+**The engine and its projects**
+
+| # | Requirement | Observably true when | Against earlier records |
+|---|---|---|---|
+| 11 | Many projects in one engine, under namespaces, with the owner deciding what one project may see of another | one running engine serves several projects; visibility between two projects is off until the owner grants it, and the grant is recorded and audited | agrees with 2026-12-03, 2026-12-04 and 2026-12-15 ([POAM-098](../poam/rrflow-1.0-alpha/poam-098.md)) |
+| 12 | The engine is proven by hand before more is built on it | a person defines a table, writes records and a relation, queries, and restarts the engine, and sees the data and the trace of each statement | the first item of this day's first section, made specific |
+
+**Adapters for outside systems**
+
+| # | Requirement | Observably true when | Against earlier records |
+|---|---|---|---|
+| 13 | The product depends on no outside product | no product crate names, links or contains one | unchanged since 2026-11-30 |
+| 14 | An adapter for an outside system lives outside the product and is named for what it adapts | such an adapter is in `lab/` or another group marked outside; no product crate depends on it | **replaces** the 2026-12-10 rule that no adapter is named for a product |
+| 15 | A system reached over a network joins by a definition alone; a system that is a library joins by a thin adapter beside its definition | a network system is added with one file and no source change; a library system has one adapter that implements the lab's adapter trait and holds no comparison logic | **narrows** the 2026-12-10 rule that every system joins by definition only |
+
+Items 13 to 15 are [ADR-0013](../../.ai/decisions/0013-adapters-for-outside-systems.md), which owns them.
+
+**How the work is done**
+
+| # | Requirement | Observably true when | Against earlier records |
+|---|---|---|---|
+| 16 | Work is packaged as whole subjects | a package lands a subject with what uses it, not a fragment | agrees with 2026-12-12 |
+| 17 | Process effort on the gate is deprioritised until the engine is proven by hand | no new check or gate work is started before item 12 is shown, except what a package needs to hold its own structure | stands beside the 2026-11-16 process rule and the statement of 2026-12-11 that the gate is in the way; the ruleset is unchanged |
+| 18 | Clarification is worked out in sub-sessions by specialist agents and folded back concisely | a question of structure, names, access or interface is audited by the specialist agent that owns it, in a run of its own, and only its short result enters the working session | extends the framework's 1.7 (specialist agents) |
+| 19 | No new code until paths and folders are defined and the specialist agents have audited | a plan names every file it adds or changes, and carries the specialists' findings, before its first code change | agrees with 2026-11-24 |
+| 20 | Direction is recorded in engineering terms and is not quoted | no tracked file quotes a prompt written from this day on; each direction states what must be observably true | **replaces** the 2026-11-29 rule that a direction is written in the owner's words. Owned by [agent sessions](../operations/agent-sessions.md#owner-direction-is-recorded-not-remembered) |
+
+**Navigation, for the interface and for the records**
+
+| # | Requirement | Observably true when | Against earlier records |
+|---|---|---|---|
+| 21 | Every entry point of a boundary shows one way back to where the reader came from, then the avenues of that boundary | each view, and each boundary's entry file, has exactly one group of links back, followed by the links onward | extends the framework's 1.7; not yet stated there |
+| 22 | Three or more pointers to one target are reported for removal | a report lists every target with three or more inbound pointers, so that one owner remains | new |
+| 23 | Full coverage, no orphan | every view and every record is reachable from an entry point; one that is not fails the check | new |
+
+Readings that are the session's and are to be confirmed: that item 4's "overlay" means a panel or popup over the current view; that item 7's diagram is of files and the relations the linking step writes; that item 17 leaves the existing gate running as it is, and its exception for what a package needs to hold its own structure; in item 3, that only the library imports the third-party component package; item 9's form, a trace that names each skipped part and the reason; in item 10, that the internal session tooling is the editor extension and the specialist agents; in item 19, that it agrees with 2026-11-24; in item 21, that there is exactly one group of links back; in item 23, that an unreachable view or record fails a check.
+
+[`AGENTS.md`](../../AGENTS.md) was changed with this section: its block on recording direction now links to the session standard (item 20), and its passage on outside products links to ADR-0013 (items 13 to 15).
+
 ## Records changed with this record
+
+- Change of 2026-12-29: direction is recorded in engineering terms and not quoted, owned by [agent sessions](../operations/agent-sessions.md#owner-direction-is-recorded-not-remembered); the prompts quoted in this record's sections of 2026-12-29 are restated. Adapters for outside systems are [ADR-0013](../../.ai/decisions/0013-adapters-for-outside-systems.md); the [framework](../architecture/code-structure-and-conventions.md), the [agent bootstrap](../reference/agent-bootstrap.md), [ARCHITECTURE.md](../../ARCHITECTURE.md) ENG-12 and ENG-42, the [lab's instructions](../../eval/lab/README.md#add-a-system) and the [rrflowCX page](../reference/components/rrflowcx.md) link to it. The Fjall baseline's path is owned by [the benchmark harness](../reference/storage/rrflowkv-benchmark-harness.md#fjall-comparison-baseline), and six records that gave an earlier path are corrected.
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
 
@@ -1835,7 +1904,7 @@ What the session did wrong on this day: it built measurements and screens over a
 - Twenty-second change, 2026-12-10: a project is attached to a running process by a proposal anyone may make and an approval that is the operator's. [Server](../reference/protocol/server.md#attaching-a-project-while-the-process-runs) describes it.
 - Twenty-first change, 2026-12-10: the engine is given what a Connectome view needs before the view is re-authored. [Server](../reference/protocol/server.md), the [installed lifecycle](../reference/deployment/installed-lifecycle.md) and [POAM-098](../poam/rrflow-1.0-alpha/poam-098.md) say that `rrflow serve` serves several projects.
 - Twentieth change, 2026-12-10: the upstream client's code in Connectome is measured by authorship, 17,137 lines, and that count is what re-authoring is held to.
-- Nineteenth change, 2026-12-10: no adapter is named for a product; a system joins the lab by its definition file. [ARCHITECTURE.md](../../ARCHITECTURE.md) ENG-42 and the [lab's instructions](../../eval/lab/README.md#add-a-system) say so.
+- Nineteenth change, 2026-12-10: no adapter is named for a product; a system joins the lab by its definition file (replaced on 2026-12-29 for systems that are libraries: [ADR-0013](../../.ai/decisions/0013-adapters-for-outside-systems.md)). [ARCHITECTURE.md](../../ARCHITECTURE.md) ENG-42 and the [lab's instructions](../../eval/lab/README.md#add-a-system) say so.
 - Eighteenth change, 2026-12-10: the real-data test is this whole repository; the field of competitors is widened; a third-party system joins the lab by configuration, never by source. A heading the seventeenth change duplicated is removed.
 - Seventeenth change, 2026-12-10: the internal build's four steps are ordered started; tests use real data with answers that can be checked; the harness produces results people can share.
 - Sixteenth change, 2026-12-09: Connectome's CI runs on each push to its `main` (owner: "YES"), replacing the 2026-12-02 decision.

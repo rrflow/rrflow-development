@@ -310,9 +310,24 @@ closes a roadmap performance or end-to-end context-flow gate.
 
 Fjall `=3.1.8` is kept as a comparison engine so rrflowKV's results can be stated
 against an independent log-structured engine. It is a feature-gated backend of
-`rrflow-db`, not a product dependency: `fjall-baseline` is off by default, no
+`rrflow-kv`, not a product dependency: `fjall-baseline` is off by default, no
 other package enables it, `StorageProfile` cannot select it, and the workspace
-architecture test enforces each of those facts.
+architecture test (`rrd/engine/tests/workspace_architecture/storage.rs`) enforces
+each of those facts.
+
+This section owns where the baseline lives and how it is run; other records link
+here and do not restate the path.
+
+| What | Where |
+|---|---|
+| The baseline store | `rrflow/kv/src/fjall_baseline.rs` |
+| The feature and the dependency | `fjall-baseline` in `rrflow/kv/Cargo.toml` |
+| The answer-for-answer test | `rrflow/kv/tests/fjall_baseline.rs` |
+| The cost comparison | `rrflow/kv/examples/storage_comparison.rs` |
+
+[ADR-0013](../../../.ai/decisions/0013-adapters-for-outside-systems.md) moves it to
+the lab as a library adapter. That is not done; when it is, this table changes and
+nothing else has to.
 
 The baseline implements the same profile-neutral byte transaction as rrflowMX and
 rrflowKV and stores every logical key and value unchanged in one Fjall keyspace,
@@ -327,8 +342,8 @@ its grounding digest must agree across all three, and committed data and the
 sequence must survive a reopen.
 
 ```text
-cargo test -p rrflow-db --features fjall-baseline --test fjall_baseline
-cargo run --release -p rrflow-db --features fjall-baseline   --example storage_comparison -- --trials 5 --operations 16384 --output out.json
+cargo test -p rrflow-kv --features fjall-baseline --test fjall_baseline
+cargo run --release -p rrflow-kv --features fjall-baseline   --example storage_comparison -- --trials 5 --operations 16384 --output out.json
 ```
 
 The comparison runs the semantic workload above: authoritative batches, a clean

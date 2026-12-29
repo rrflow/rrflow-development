@@ -70,7 +70,8 @@ value is identical.
 - The earlier native-versus-Fjall harness was removed with its dependency; its
   old store could not be ported, because semantics and Fjall were interleaved.
   The comparison is restored on the current boundary as the optional
-  `fjall-baseline` feature of `rrflow-db`; see
+  `fjall-baseline` feature of `rrflow-kv`
+  ([where it lives](../reference/storage/rrflowkv-benchmark-harness.md#fjall-comparison-baseline)); see
   [fjall-baseline-20261117](../evidence/change-journals/repository/fjall-baseline-20261117.md).
 - Vyrm-era documents with no counterpart by name (33 were found absent) were
   not each read. The database pillar is not fully verified.

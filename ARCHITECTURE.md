@@ -5,7 +5,7 @@
 
 Audited at `main` `a724c89b5` on 2026-12-07, after pull requests #563, #564 and #565 merged. 107 areas. The owner asked for this map on 2026-12-07: "it needs to have artitecture.md properly be organized by taxonomy and then also provide direct links the AI can warp to them for deeper and reasoning and context and planning" ([owner direction of 2026-12-07](docs/roadmap/access-and-query-owner-direction-20261207.md)).
 
-The taxonomy has seven kinds: vision (VIS), architecture (ARC), engine (ENG), process (PRC), answered decisions (DEC), the owner's own words (QTE), and todos (POA&M entries and gate items). Each entry gets its own file under [docs/reference/rules](docs/reference/rules/README.md). The answered decisions are there now; the other kinds move there in the following increments, and until then this map holds them.
+The taxonomy has seven kinds: vision (VIS), architecture (ARC), engine (ENG), process (PRC), answered decisions (DEC), owner direction (QTE), and todos (POA&M entries and gate items). Each entry gets its own file under [docs/reference/rules](docs/reference/rules/README.md). The answered decisions are there now; the other kinds move there in the following increments, and until then this map holds them.
 
 ## How to read this file
 
@@ -172,7 +172,8 @@ In the OD records, only the quoted owner words are canon. The narrative around t
 
 **ENG-12 No Fjall in the product: (b)**
 - Canon: `OD-SF:34` "Move it to the Lab" (12-06).
-- Code: `rrflow/db/Cargo.toml:14,25` keeps `fjall = "=3.1.8"` as an optional dependency, with `rrflow/db/src/fjall_baseline.rs`.
+- Code: `rrflow/kv/Cargo.toml` keeps `fjall = "=3.1.8"` as an optional dependency behind `fjall-baseline`, with `rrflow/kv/src/fjall_baseline.rs` ([where it lives and how it is run](docs/reference/storage/rrflowkv-benchmark-harness.md#fjall-comparison-baseline)).
+- Decision: [ADR-0013](.ai/decisions/0013-adapters-for-outside-systems.md) (2026-12-29) makes it a library adapter in the lab; not moved.
 - Origin: `a2f954ceb` (#405, Sonnet 5.5).
 
 **ENG-13 Parquet and Vortex interchangeable, winner made native: (b), answered by DEC-2**
@@ -320,6 +321,7 @@ In the OD records, only the quoted owner words are canon. The narrative around t
 **ENG-42 SurrealDB and Qdrant out of the codebase: (a) in product crates, (b) in `lab/`**
 - Canon: `OD-EI:24,28`.
 - Code: since 2026-12-10 no source file in `lab/` names either product; the lab has no adapter named for a product (`lab/systems/src/adapters/declared.rs` runs any definition). The names remain in the definition files under `eval/lab/systems/` and in 9 test and fixture files in `lab/` that replay captured replies.
+- Changed 2026-12-29: [ADR-0013](.ai/decisions/0013-adapters-for-outside-systems.md) owns the rule. The product still names neither; in `lab/` a system reached over a network joins by its definition, and a library by a thin adapter named for what it adapts.
 
 ---
 

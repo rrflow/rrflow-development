@@ -44,7 +44,7 @@ Its own tests: `tests.rs`, `tests/golden.rs`, `tests/sync.rs`, and with the feat
 ## Not built
 
 - A path to any store but one kind (pgvector over PostgreSQL), and that one is not in the default build.
-- Any connector the owner named. A third-party system is described by a definition file with a connector, never by source that names it (owner, 2026-12-10).
+- Any connector the owner named. How an outside system is reached, by a definition or by an adapter outside the product, is owned by [ADR-0013](../../../.ai/decisions/0013-adapters-for-outside-systems.md).
 - Crawling, or any read of a source that is not a store.
 - A stage of context assembly that chooses an external path for a query.
 - The "rotation soaks" and the improving of links the owner describes.

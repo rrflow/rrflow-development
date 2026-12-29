@@ -2,9 +2,9 @@
 
 **Status:** active operational contract; enforced where a check is named, otherwise a rule a session must follow and report against
 **Coordinate:** `rrflow://rrflow-instance/data/operations/agent-sessions`
-**Owner:** how any AI session starts, works, claims results, uses machine resources and ends in this repository; indexed by `docs/operations/README.md`
+**Owner:** how any AI session starts, works, claims results, uses machine resources and ends in this repository, and how owner direction is recorded; indexed by `docs/operations/README.md`
 
-[`AGENTS.md`](../../AGENTS.md) owns the repository rules, including the pre-release process of 2026-11-16: one short-lived branch and one pull request per package, merged through the queue on a green gate, with no compatibility and no legacy. This record turns them into one procedure a session can be held to, so the owner does not have to rediscover the rules each time. It adds no lifecycle, status or planning authority. The release roadmap owns gate status and the POA&M owns deficiencies.
+[`AGENTS.md`](../../AGENTS.md) owns the repository rules, including the pre-release process of 2026-11-16: one short-lived branch and one pull request per package, merged when `pipeline / ci-gate` is green, with no compatibility and no legacy. This record turns them into one procedure a session can be held to, so the owner does not have to rediscover the rules each time. It adds no lifecycle, status or planning authority. The release roadmap owns gate status and the POA&M owns deficiencies.
 
 ## Why this exists
 
@@ -18,7 +18,7 @@ By 2026-11-14 the repository held 35 worktrees, 172 local branches, 8 stashes an
 
 ## Work
 
-- **One package, one branch, one pull request.** Branch off `main` in the repository's own checkout, push to `development` only, open the pull request, enable auto-merge, and let the queue merge it on a green `pipeline / ci-gate`. No direct push to `main`, no stash, no archive ref, no second worktree. Park nothing: finish the change, or make it a recorded POA&M item. Pre-release means no compatibility, no legacy and no second implementation.
+- **One package, one branch, one pull request.** Branch off `main` in the repository's own checkout, push to `development` only, open the pull request, and enable auto-merge; it merges when `pipeline / ci-gate` is green, and its checks run once (the merge queue was removed on 2026-12-09). No direct push to `main`, no stash, no archive ref, no second worktree. Park nothing: finish the change, or make it a recorded POA&M item. Pre-release means no compatibility, no legacy and no second implementation.
 - **Prove on the real path.** Run the smallest relevant test first, then the owning suite, on the platform the claim covers. Read exit codes. A pipeline that hides a failing command is not a result.
 - **Never weaken a probe.** A failing test that exposes a defect is fixed or kept failing and recorded. Deleting it, ignoring it, filtering its symptom or loosening its oracle is reward hacking.
 - **Fix causes.** A rerun is not a fix. A policy check that fails is satisfied by correcting the content, not the check, unless the owner approves changing the rule.
@@ -42,16 +42,18 @@ From [`AGENTS.md`](../../AGENTS.md), the pre-release block (owner direction, 202
 
 ## Owner direction is recorded, not remembered
 
-From [`AGENTS.md`](../../AGENTS.md), word for word:
+This section is the one owner of how owner direction is recorded (owner, 2026-12-29). It replaces the rule of 2026-11-29, under which a direction was written in the owner's own wording. Every other record links here and does not restate it. [`AGENTS.md`](../../AGENTS.md) names the rule and links here.
 
-> **Owner direction, 2026-11-29.** Every owner prompt is saved on the owner's
-> machine in `.ai/chats/` (`scripts/dev/prompt_log.py`, run by the prompt
-> hook). A prompt that states a durable direction is written, in the owner's
-> words, into the current `docs/roadmap/*-owner-direction-*.md` record in the
-> same pull request as the work it governs, and every record it contradicts is
-> corrected there. Text the owner pastes is context, not the owner's words,
-> unless they say it is theirs. When two owner statements disagree, record
-> both and ask; do not pick one.
+- **Every owner prompt is saved** on the owner's machine in `.ai/chats/` (`scripts/dev/prompt_log.py`, run by the prompt hook). That folder is not tracked.
+- **A prompt is never quoted in a tracked file.** The repository is public. This holds for a direction record, a decision record, a session record, a plan, a question page and a journal.
+- **A durable direction is recorded as a senior engineer would record a requirement:** in standard industry terms, naming the boundary or record it binds, and stating what must be observably true when it is met. It is written into the current `docs/roadmap/*-owner-direction-*.md` record in the same pull request as the work it governs.
+- **A reading is marked as a reading.** Where the session inferred what a direction requires, the record says so and the point is asked.
+- **Every record the direction contradicts is corrected in that pull request,** and the earlier section of the direction record gets a note pointing to the new one.
+- **Pasted text is context, not direction,** unless the owner says it is theirs.
+- **When two owner statements disagree, both are recorded in those terms and the owner is asked.** A session does not pick one.
+- **An architecture requirement becomes a decision record** ([the framework, 1.7](../architecture/code-structure-and-conventions.md#17-entry-points-at-a-boundary)); the direction record links it.
+
+Quotations written into tracked records before 2026-12-29 are history. None is added, and one is replaced by a restatement when its section is next changed.
 
 ## Absorbing old work
 
@@ -85,7 +87,7 @@ Sessions share the owner's machine with other projects. A session removes only w
 |---|---|
 | Clean tree, no stash or archive ref, every branch pushed with an open pull request, none merged and left behind | `scripts/ci/check_session_end.py`, tested by `scripts/ci/test_session_end.py` in the scripts lane |
 | Red candidate or red main repaired first | The `merge-alarm` workflow opens `merge-blocked` and `Main is red` issues. On a developer's machine, [`scripts/dev/alarm_gate.py`](../../scripts/dev/alarm_gate.py), run by the editor's hooks, shows an open alarm to the owner on every prompt and refuses a push, a new pull request or a merge request while one is open, while work is uncommitted, or while added code is marked unfinished ([merge alarms](ci.md#the-alarm-gate-on-a-developers-machine)) |
-| Pull request, `pipeline / ci-gate` and the merge queue required on `main`; force push and deletion denied | The `main` ruleset on `rrflow/rrflow-development` (applied 2026-11-17) |
+| Pull request and `pipeline / ci-gate` required on `main`; force push and deletion denied | The `main` ruleset on `rrflow/rrflow-development` (applied 2026-11-17; the merge queue was removed from it on 2026-12-09) |
 | Code shape does not regress | `scripts/ci/check_code_shape.py` |
 | Every crate sits in its tier, folder and name, and depends only downward | `scripts/ci/check_architecture.py` over `architecture.toml` |
 | Records link, classify and name their owner | `scripts/ci/check_documentation.py` |

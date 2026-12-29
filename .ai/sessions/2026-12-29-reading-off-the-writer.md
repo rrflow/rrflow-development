@@ -2,10 +2,10 @@
 
 ## Asked
 
-- "start moving towards me truly be able to load this project and have it indexed" (2026-12-29)
-- "I STILL ... CANT EVEN LOAD A LARGE PROJECT INTO RRFLOW PROPERLY" (2026-12-17)
+- This project can be loaded into the engine and indexed.
+- A large project loads properly (first required 2026-12-17).
 
-Both are in [the owner direction record](../../docs/roadmap/engine-identity-owner-direction-20261130.md). The gap is [POAM-105](../../docs/poam/rrflow-1.0-alpha/poam-105.md).
+Both requirements are in [the owner direction record](../../docs/roadmap/engine-identity-owner-direction-20261130.md). The gap is [POAM-105](../../docs/poam/rrflow-1.0-alpha/poam-105.md).
 
 ## Change brief
 

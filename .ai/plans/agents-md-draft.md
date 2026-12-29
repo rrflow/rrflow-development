@@ -64,7 +64,7 @@ Before a pull request, run the checks that read what you changed; the gate runs 
 
 ### Owner direction
 
-A durable direction of the owner's is written in their words into the current direction record, in the same pull request as the work it governs, and every record it contradicts is corrected there. Text the owner pastes is context, not their words. When two of their statements disagree, record both and ask.
+A durable direction of the owner's is recorded in the current direction record, in engineering terms and never quoted; the rule is the one linked below.
 
 - **Go to:** [the current direction record](../../docs/roadmap/engine-identity-owner-direction-20261130.md)
 - **Then:** [the rule](../../docs/operations/agent-sessions.md#owner-direction-is-recorded-not-remembered) · [questions waiting for the owner](../../.ai/questions/)
@@ -117,7 +117,7 @@ Existing types, files, compilation and mocks are inventory, not proof. A status 
 
 ### Other products
 
-One product is the competitor, one is the search reference, and PostgreSQL is what RRFlow deconstructs. None is a model, and none of their code, dependencies or names enters the engine or Connectome; a check fails an engine product file that names one.
+One product is the competitor, one is the search reference, and PostgreSQL is what RRFlow deconstructs. None is a model, and none of their code, dependencies or names enters the engine or Connectome; a check fails an engine product file that names one. Adapters for outside systems: [ADR-0013](../decisions/0013-adapters-for-outside-systems.md).
 
 - **Go to:** [research](../../docs/research/README.md)
 - **Then:** [where the pattern comes from](../../docs/architecture/code-structure-and-conventions.md#2-where-the-pattern-comes-from) · [0007, PostgreSQL compatibility](../../.ai/decisions/0007-rrflowdb-postgresql-compatibility.md)

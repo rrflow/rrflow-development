@@ -19,7 +19,7 @@ What CI is on that day (`.github/workflows/ci-reusable.yml`, 16 jobs): installed
 
 ## Decision
 
-1. **The end result is written down as outcomes**, in the owner's words where they exist. A person can read each one and say whether it is true of the product.
+1. **The end result is written down as outcomes**, from the owner's recorded direction where it exists. A person can read each one and say whether it is true of the product.
 2. **Every check in CI answers to one outcome, or to an invariant that protects one**, and says which. A test's name already states what it proves; its job states which outcome that serves.
 3. **Every outcome has a proof on a real project**, from a run a person starts when one is needed, with answers that can be checked against something outside the engine (the project's own files and history). A proof on a small made-up input counts for a part, never for an outcome.
 4. **An outcome with no proof is shown as unproven**, in the same list, not left out. Green CI then means: the outcomes listed as proven are proven. It does not mean the product is done.

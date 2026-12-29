@@ -38,7 +38,7 @@ so a pull request without an agreed issue may not be mergeable.
 
 Every change follows [AGENTS.md](AGENTS.md): one bounded package per pull
 request, a change brief in its description, failing tests first where behavior
-changes, a linked change journal, and candidate CI before the merge queue.
+changes, a linked change journal, and candidate CI green before the merge.
 [CI operations](docs/operations/ci.md) describes the checks.
 
 RRFlow is source-available under the [Business Source License 1.1](LICENSE).

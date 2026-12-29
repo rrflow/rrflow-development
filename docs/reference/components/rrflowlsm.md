@@ -77,7 +77,7 @@ Whether an installed engine exposes any of these was not read for this page. [PO
 
 Fjall, as a reference module: an optional backend behind the same storage port, never in a product build ([reference modules](../../roadmap/reference-modules-and-reasoning-fabric-owner-direction-20261120.md)).
 
-- **Where:** `rrflow/db/src/fjall_baseline.rs`, feature `fjall-baseline`; `rrflow/db/tests/fjall_baseline.rs` compares answers line for line; `rrflow/db/examples/storage_comparison.rs` compares cost.
+- **Where:** in `rrflow/kv`, behind the feature `fjall-baseline`: a store, a test that compares answers line for line and an example that compares cost. Paths and commands are owned by [the benchmark harness](../storage/rrflowkv-benchmark-harness.md#fjall-comparison-baseline).
 - **What is compared:** rrflowKV over rrflowLSM against Fjall, through the storage port. It is not rrflowLSM alone.
 - **Capabilities:** 43 of Fjall's 84 present, 22 partial, 19 absent ([parity list](../storage/rrflowlsm-fjall-parity.md)).
 - **Speed, latest run, 2026-11-20, one WSL2 machine** ([journal](../../evidence/change-journals/gate-c/rrflowlsm-page-cache-hit-20261120.md)), as rrflowKV divided by Fjall:
