@@ -1728,6 +1728,24 @@ The three faults of the day were each the session's and each was caught before r
 
 What is still not shown by any of this: the desktop application was not opened after the reorganization; the native suite and the live engine tests were not run; and the capture shows each view as it first opens, not what is behind a click.
 
+## 2026-12-29: the whole path asked about, and "first i want to see the engine truly working and storing"
+
+> are we truly moving towards a clear path of having tables, memories, truly compatible with rrflowdb and have a vectordb built from relationships, time, and improve over time with soaks but i need true dev UI for measurements, when things are runnigns our staff builds should let me see it all non technical views so we can easily absorb and copy and identify bottlenecks export to file for saving from memory to review and start moving towards me truly be able to load this project and have it indexed and start truly showing evidence and work with an endpoint for swag, but first i want to see the engine truly working and storing and moving forward plugin for frontierAI marketplace and have it all working
+
+The order is in the words: first the engine seen working and storing; the rest is the path it stands on. Where each part stood on this day, from the code and the runs of the days before:
+
+| Asked | Built | Not built |
+|---|---|---|
+| Tables | typed columns, required and unique markers, value checks; rows written all or nothing | a declared key, defaults, date and time, float and bytes columns, uniqueness without a scan, a statement that writes a row |
+| Memories | save, list, read and close, as engine operations and as tools for an AI client; proven with six processes saving at once (2026-12-27) | a memory has no vector; nothing links it to its source; no view of memories in Connectome |
+| A vector store built from relationships and time, improving over time with soaks | float arrays supplied from outside the engine are stored beside records and searched, exactly and by HNSW; relations and valid time exist as data | nothing derives or ranks a vector from relationships or time; nothing improves a result from use; no soak run |
+| A developer interface for measurements, for staff, in plain views, with copy and export to a file | a Developer area with the engine's feature switches and a project's branches; the calls a window made, with a save to a file; storage counters; what one query and one prompt cost | the measurement plan of 2026-12-20: no operation returns a metric, nothing shows what the engine is doing over time, no export of measurements |
+| Load this project, indexed, showing evidence | done by scripts on a clone of this repository: 1,617 source files read in about 25 minutes on a debug build | an edit was learned 941 seconds late; a plain count of symbols times out; no one screen shows the evidence ([POAM-105](../poam/rrflow-1.0-alpha/poam-105.md)) |
+| An endpoint for SWAG | endpoint configuration that is read, previewed and applied; an endpoint proposed for a task; one worker call | never run against a SWAG that was up |
+| A plugin for a frontier AI's marketplace | `rrflow-mcp` with five tools; one editor extension | no packaged plugin for any marketplace |
+
+What "first" is taken to mean: one run, on this repository, of the installed engine under the preview build of Connectome, in which the owner sees the project load and index, a memory and a row stored and read back, and what each step cost, with that evidence written to a file. Each later part is judged against that run.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
