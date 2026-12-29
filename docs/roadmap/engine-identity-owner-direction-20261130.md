@@ -1746,6 +1746,26 @@ The order is in the words: first the engine seen working and storing; the rest i
 
 What "first" is taken to mean: one run, on this repository, of the installed engine under the preview build of Connectome, in which the owner sees the project load and index, a memory and a row stored and read back, and what each step cost, with that evidence written to a file. Each later part is judged against that run.
 
+### The same day: "i need the ... UI ... to see all of this truly working myself"
+
+> dude i need the fucking UI the fucking ability to see all of this truly working myself god damnit i need to see us truly storing tables have WAL enhanced logging and writing to the db and see our deconstructed TX, and everything truly working LSM CLD DB
+
+Said after a day in which the engine was shown storing and measuring itself by scripts, and a Measurements view was added, without the owner once seeing any of it in the application. The session had asked twice whether to open the preview build instead of opening it. It was opened on this message.
+
+What the application could show of each thing named, on this day, from its route files:
+
+| Named | Where it is seen | Not seen anywhere |
+|---|---|---|
+| Storing tables | Knowledge, Tables and Records | a row being written from the application: tables are read and their schema edited, a row is not written there |
+| The write-ahead log | Engine, Storage: the log's counters | what was written to it, as a list a person reads; "enhanced" logging of concurrent writers is not built |
+| Writing to the database | Developer, Measurements: each kind of request, counted and timed | a write followed from request to disk |
+| The deconstructed transaction (rrflowTX) | Developer, Measurements: who waited for the one writer and how long | a view of rrflowTX; what held the writer, which the engine gives since this day and the application does not show yet; the parts of one commit, which nothing measures |
+| rrflowLSM | Engine, LSM | |
+| rrflowCLD | Engine, CLD | |
+| rrflowDB | | a view of rrflowDB |
+
+The order this sets: what the owner can see in the application comes before further work behind it. A capability the engine has and no view shows is, for this purpose, not done.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
