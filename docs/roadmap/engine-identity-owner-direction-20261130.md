@@ -1794,6 +1794,29 @@ Where each named part stood on this day, from a search of the engine's code:
 
 The application has an Engine area with five tabs (One engine, Storage, rrflowLSM, rrflowKV, rrflowCLD), each a page of counters. None shows the parts as one engine at work, none shows BM25, HNSW or TurboQuant, and none says in plain words whether a part is set up, working or idle.
 
+### The same day: "we are suppose to have it built by relationships, time"
+
+The session had told the owner that vector search and compact vectors would stay idle until an embedding endpoint supplied vectors, and asked which endpoint and model to use. The owner (abuse left out, the rest whole):
+
+> we are suppose to have it built by relationships, time, what the fuck are you talking about SURREALDB, HYPERDB THEY FUCKING DO THIS WAHT THE FUCK ARE YOU TALKING ABOIUT AND HWHAT THE FUCK HAVBE YOU BEEN BUILDING [...] THIS HAS BEEN SPELLED THE FUCK OUYT WITH RESEARCH GET MY FUCKING CODE AXCTUAllzy doing it
+
+Two statements of the owner now stand side by side, and the session does not choose between them:
+
+| When | Said |
+|---|---|
+| 2026-12-26 | "RRFLOW IS STRICTLY ... STORAGE, INDEXING, HNSW/MTREE DISTANGE CALULATION ENGINE, EMBEDDINGS GENERATE EXTERNALLY PASS RAW FLOAT ARRAYS INTO RRFLOWDB STORE INDEX AND QUERY ALONG SIDE RECORDS AND GRAPH EDGES" |
+| 2026-12-29 | "have a vectordb built from relationships, time, and improve over time with soaks", and the message above |
+
+They agree if "built by relationships, time" is about what the engine builds around the vectors: the links between a project's records and the time each was true, with vector search working through both. They disagree if it means the engine computes the vectors themselves from the links and time, with nothing supplied from outside. Asked of the owner.
+
+What does not wait on the answer, because both readings need it and none of it exists: **the engine builds no relationship between a loaded project's own records.** From the code on this day:
+
+- The contract names eleven steps for loading a project: Connect, Inventory, Parse, Normalize, EntityLink, LexicalIndex, Embed, VectorIndex, Graph, Ground, Verify (`rrd/contract/src/attunement/installation.rs`).
+- Three have code that runs: Connect, Inventory, Parse. Any other answers "This attunement phase has no installed executor" (`rrd/engine/src/engine/attunement/control.rs`).
+- Parse already records, for each file, every name it defines and every name it refers to. Nothing joins a reference in one file to its definition in another, a file to what it defines, or any of it to the time it held. This is [POAM-105](../poam/rrflow-1.0-alpha/poam-105.md) item 16, open since 2026-12-19.
+
+What the session did wrong on this day: it built measurements and screens over a load that stops after its third step, reported the vector parts as waiting on an endpoint, and did not say that the linking steps the owner's design rests on have never run.
+
 ## Records changed with this record
 
 - Thirty-third change, 2026-12-16: a namespace is a record the engine keeps for the local operator (`rrflow namespace create`, `list`, `drop`, `place`, `release`), required before a project is served in it; and inherited Connectome code is replaced in whole blocks.
