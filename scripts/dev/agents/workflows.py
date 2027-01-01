@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
-"""What the runs of this repository's agent workflows have found, and completing one that stopped.
+"""This repository's agent workflows: what one would take, what its runs took and found, and completing one that stopped.
 
+    python scripts/dev/agents/workflows.py plan NAME [ARGUMENT=VALUE ...]
+                                                    what a workflow would start and may take, without starting it
+    python scripts/dev/agents/workflows.py trace [RUN]     what a run took, stage by stage, and what it brought back; --keep writes
+                                                    it down for good. Without a run: every one that was kept
     python scripts/dev/agents/workflows.py runs            the runs on this machine, newest first, and where each one is
     python scripts/dev/agents/workflows.py show [RUN]      what a run has found so far, as a page; --open puts it in the editor
     python scripts/dev/agents/workflows.py complete RUN    keep what a stopped run finished, and write the script that runs the rest
@@ -8,7 +12,7 @@
                                                     one decision's research as a tracked record, with every source and verdict
 
 It reads the client's own records on this machine, starts no agent and uses no model. `show` and `complete` write under
-`.ai/runs/`, which is not tracked.
+`.ai/runs/`, which is not tracked; `trace --keep` writes numbers, and no text of a run, to a tracked file.
 """
 from __future__ import annotations
 
@@ -25,6 +29,9 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 import claude_code_records as records  # noqa: E402
 import clyffy  # noqa: E402
+import limits  # noqa: E402
+import spend  # noqa: E402
+import trace  # noqa: E402
 
 ROOT = HERE.parents[2]
 WORKFLOWS = ".ai/workflows"
@@ -255,6 +262,30 @@ def write_completion(folder: Path, run: str, whole: dict, files: dict[str, dict]
     return script
 
 
+# ---- What a workflow would take -----------------------------------------------------
+
+def value(text: str) -> object:
+    try:
+        return json.loads(text)
+    except ValueError:
+        return text
+
+
+def planned(name: str, given: dict, held: dict, learned: dict) -> str:
+    """A workflow's plan, stage by stage: its agents, what each may take, and what one like it took."""
+    plan = limits.planned("Workflow", {"name": name, "args": given}, "opus", ROOT)
+    stages: dict[tuple, list[dict]] = {}
+    for one in plan:
+        stages.setdefault((one["kind"], one["family"]), []).append(one)
+    rows = [["stage", "model", "agents", "steps", "minutes", "$ each", "likely $ each"]]
+    for (kind, family), many in stages.items():
+        mine = many[0]["limits"]
+        rows.append([kind, family, str(len(many)), *(f"{mine[name]:g}" if name in mine else "-" for name in ("steps", "minutes", "spend")), f"{limits.cost_of(many[:1], learned, held['prices'])[family]:.2f}"])
+    most, likely = limits.ceiling_of(plan), sum(limits.cost_of(plan, learned, held["prices"]).values())
+    return "\n".join([trace.table(rows), "", f"{len(plan)} agents at most, likely {limits.money(likely)} at list price"
+                      + (f"; held to {most['minutes']:g} minutes" if "minutes" in most else "") + (f" and {limits.money(most['spend'])}" if "spend" in most else "")])
+
+
 # ---- The commands ------------------------------------------------------------------
 
 def chosen(found: list[records.Run], asked: str | None) -> records.Run:
@@ -272,6 +303,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("runs")
+    plan = commands.add_parser("plan")
+    plan.add_argument("name")
+    plan.add_argument("arguments", nargs="*")
+    traced = commands.add_parser("trace")
+    traced.add_argument("run", nargs="?")
+    traced.add_argument("--keep", action="store_true")
     show = commands.add_parser("show")
     show.add_argument("run", nargs="?")
     show.add_argument("--open", action="store_true")
@@ -283,6 +320,13 @@ def main(argv: list[str] | None = None) -> int:
         kept_record.add_argument(name, required=True)
     asked = parser.parse_args(argv)
 
+    if asked.command == "plan":
+        given = {"request": "a request", **{name: value(text) for name, _, text in (one.partition("=") for one in asked.arguments)}}
+        print(planned(asked.name, given, limits.read_limits(limits.LIMITS), spend.learn(ROOT, limits.STATE / "history.json", time.time())))
+        return 0
+    if asked.command == "trace" and not asked.run:
+        print(trace.compared(trace.kept(ROOT)) if trace.kept(ROOT) else "no trace was kept yet: trace RUN --keep")
+        return 0
     found = records.runs(ROOT, time.time())
     if asked.command == "runs":
         for run in found:
@@ -293,6 +337,13 @@ def main(argv: list[str] | None = None) -> int:
     run = chosen(found, asked.run)
     given = arguments(run, ROOT)
     have = results(run, given)
+    if asked.command == "trace":
+        measured = trace.measure(run, limits.read_limits(limits.LIMITS)["prices"], have if have["capture"] else None, given)
+        print(trace.text(measured))
+        if asked.keep:
+            trace.keep(ROOT, measured)
+            print(f"\nkept in {trace.KEPT}")
+        return 0
     if asked.command == "show":
         where = f"{KEPT}/{run.id}.md"
         (ROOT / KEPT).mkdir(parents=True, exist_ok=True)

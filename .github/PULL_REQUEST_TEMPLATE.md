@@ -39,11 +39,11 @@ tests -> canonical destination, owning gate and replacement proof:
 - For claimed source review: exact tree/object identities, reviewed files or
   ranges, substantive findings and explicitly unreviewed remainder:
 - Remaining blockers, next concrete action and who owns it:
-- Candidate CI run / tested revision (pending until available):
+- Checks run, where, and the tested revision (`python scripts/dev/land.py check`):
 - For long qualification: frozen source/tree, artifacts/configuration, retained
   evidence and bounded launcher; preflight and soak results reported separately:
 
 <!-- Ready means implementation, focused validation, full diff review and journal
-are complete, dependencies are accounted for, and full candidate CI can begin.
-Merge only through the required candidate gate. Do not call skipped draft checks,
+are complete, dependencies are accounted for, and the checks can run.
+Merge only when they passed. Do not call skipped checks,
 a successful build, or partial campaign progress alpha/qualification evidence. -->

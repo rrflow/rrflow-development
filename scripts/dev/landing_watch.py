@@ -6,16 +6,17 @@ anything while it waits. So the waiting is done by this program, not by the sess
 
 - `wait`: run in the background after a push. It looks every minute at the session's open pull
   requests, the merge alarms and the last run on `main` of both repositories, and exits as soon
-  as there is something to do: a check failed, an alarm opened, or everything merged and `main`
-  is green. The editor starts the session again when a background command it started exits, so
-  this program's exit is the poke. It reads nothing but GitHub and changes nothing.
+  as there is something to do: a check failed, an alarm opened, a pull request was closed without
+  merging, or everything merged and `main` is green. It names what merged, from GitHub. The editor
+  starts the session again when a background command it started exits, so this program's exit is
+  the poke. It changes nothing.
 - `stop`: the editor's Stop hook, with the hook's JSON payload on stdin. A session that still
   has pull requests in flight or an alarm open, and has no `wait` running, is told to start one
   and is not allowed to stop.
 - `status`: prints what is in flight, once.
 
-Exit status of `wait`: 0 when everything landed, 2 when something needs repair, 3 when it gave
-up waiting. The last line it prints says which and why.
+Exit status of `wait`: 0 when what it watched landed, 2 when something needs repair, 3 when it gave
+up waiting, 4 when there was nothing to watch. The last line it prints says which and why.
 """
 
 from __future__ import annotations
@@ -50,6 +51,11 @@ class PullRequest:
     title: str
     auto_merge: bool
     failed_checks: tuple[str, ...]
+    branch: str = ""
+
+    @property
+    def key(self) -> tuple[str, int]:
+        return self.repository, self.number
 
 
 @dataclass(frozen=True)
@@ -61,8 +67,15 @@ class MainRun:
 
 
 @dataclass(frozen=True)
+class Gone:
+    """A pull request this watch saw open and that GitHub no longer lists, as it says itself where that one stands."""
+    state: str  # "MERGED", "CLOSED", or still "OPEN": a list can be behind
+    said: str
+
+
+@dataclass(frozen=True)
 class Verdict:
-    # "waiting", "landed" or "repair"
+    # "waiting", "landed", "repair", or "nothing" when there was nothing to watch
     kind: str
     lines: tuple[str, ...]
 
@@ -72,15 +85,36 @@ def open_pull_requests() -> list[PullRequest]:
     for repository in REPOSITORIES:
         listed = json.loads(alarm_gate.run([
             "gh", "pr", "list", "--repo", repository, "--author", "@me", "--state", "open",
-            "--json", "number,title,autoMergeRequest,statusCheckRollup"]))
+            "--json", "number,title,headRefName,autoMergeRequest,statusCheckRollup"]))
         for entry in listed:
             failed = tuple(sorted(
                 check.get("name") or check.get("context") or "a check"
                 for check in entry.get("statusCheckRollup") or []
                 if (check.get("conclusion") or check.get("state") or "").upper() in FAILED))
             found.append(PullRequest(repository, entry["number"], entry["title"],
-                                     bool(entry.get("autoMergeRequest")), failed))
+                                     bool(entry.get("autoMergeRequest")), failed, entry.get("headRefName") or ""))
     return found
+
+
+def without_pull_request(pull_requests: list[PullRequest]) -> list[str]:
+    """The branches checked out here that are pushed and have no open pull request yet."""
+    found = []
+    for repository, (checkout, trunk) in zip(REPOSITORIES, alarm_gate.CHECKOUTS):
+        if not (checkout / ".git").exists():
+            continue
+        branch = alarm_gate.run(["git", "branch", "--show-current"], cwd=checkout).strip()
+        if branch in ("", "main") or any(pull.repository == repository and pull.branch == branch for pull in pull_requests):
+            continue
+        if alarm_gate.run(["git", "ls-remote", "--heads", trunk.partition("/")[0], branch], cwd=checkout).strip():
+            found.append(f"{repository} {branch}")
+    return found
+
+
+def asked_after(pull: PullRequest) -> Gone:
+    said = json.loads(alarm_gate.run(["gh", "pr", "view", str(pull.number), "--repo", pull.repository,
+                                      "--json", "state,mergeCommit"]))
+    commit = (said.get("mergeCommit") or {}).get("oid") or ""
+    return Gone(said["state"], f"{pull.repository} #{pull.number} {pull.title}" + (f" as {commit[:9]}" if commit else ""))
 
 
 def main_runs() -> list[MainRun]:
@@ -104,11 +138,12 @@ def main_runs() -> list[MainRun]:
 
 
 def verdict(pull_requests: list[PullRequest], alarms: list[alarm_gate.Alarm],
-            mains: list[MainRun], settled: frozenset[tuple[str, int]] = frozenset()) -> Verdict:
+            mains: list[MainRun], settled: frozenset[tuple[str, int]] = frozenset(),
+            unopened: list[str] | tuple = (), gone: list[Gone] | tuple = ()) -> Verdict:
     """What the session should do now. Repair comes before waiting, and waiting before done."""
     # An alarm about a pull request whose checks no longer show a failure has had its repair
     # pushed: the alarm closes when that run passes, so it is waited on, not repaired again.
-    rerunning = {(pull.repository, pull.number) for pull in pull_requests if not pull.failed_checks}
+    rerunning = {pull.key for pull in pull_requests if not pull.failed_checks}
     repaired, repair = [], []
     for alarm in alarms:
         named = alarm_gate.ALARM_PULL_REQUEST.search(alarm.title)
@@ -122,16 +157,21 @@ def verdict(pull_requests: list[PullRequest], alarms: list[alarm_gate.Alarm],
             repair.append(f"ALARM: {alarm.title} {alarm.url}")
     repair += [f"FAILED: {pull.repository} #{pull.number} ({', '.join(pull.failed_checks)})"
                for pull in pull_requests if pull.failed_checks]
+    repair += [f"CLOSED WITHOUT MERGING: {one.said}" for one in gone if one.state == "CLOSED"]
     repair += [f"MAIN IS RED: {run.repository} {run.url}" for run in mains if run.state == "red"]
     if repair:
         return Verdict("repair", tuple(repair))
     waiting = repaired + [f"open: {pull.repository} #{pull.number} {pull.title}"
                + ("" if pull.auto_merge else " (auto-merge is OFF: it will not merge by itself)")
                for pull in pull_requests]
+    waiting += [f"open, though not listed: {one.said}" for one in gone if one.state == "OPEN"]
+    waiting += [f"pushed, and no pull request yet: {branch}" for branch in unopened]
     waiting += [f"main still running: {run.repository}" for run in mains if run.state == "pending"]
     if waiting:
         return Verdict("waiting", tuple(waiting))
-    return Verdict("landed", ("nothing is open and main is green in both repositories",))
+    if gone:
+        return Verdict("landed", tuple(f"merged: {one.said}" for one in gone) + ("main is green in both repositories",))
+    return Verdict("nothing", ("no pull request was open, no branch checked out here is pushed without one, and main is green",))
 
 
 def settled_pull_requests(alarms: list[alarm_gate.Alarm], still_open: set[tuple[str, int]]) -> frozenset[tuple[str, int]]:
@@ -148,10 +188,14 @@ def settled_pull_requests(alarms: list[alarm_gate.Alarm], still_open: set[tuple[
     return frozenset(found)
 
 
-def look() -> Verdict:
+def look(seen: dict[tuple[str, int], PullRequest] | None = None) -> Verdict:
+    """One look at GitHub. What it finds open is added to `seen`, and what was seen and is gone is asked after."""
     pulls, alarms = open_pull_requests(), alarm_gate.open_alarms()
-    settled = settled_pull_requests(alarms, {(pull.repository, pull.number) for pull in pulls})
-    return verdict(pulls, alarms, main_runs(), settled)
+    seen = {} if seen is None else seen
+    seen.update({pull.key: pull for pull in pulls})
+    still = {pull.key for pull in pulls}
+    gone = [asked_after(pull) for key, pull in seen.items() if key not in still]
+    return verdict(pulls, alarms, main_runs(), settled_pull_requests(alarms, still), without_pull_request(pulls), gone)
 
 
 def watcher_alive(now: float, mark: Path = MARK) -> bool:
@@ -164,7 +208,7 @@ def watcher_alive(now: float, mark: Path = MARK) -> bool:
 
 def stop_decision(kind: str, lines: tuple[str, ...], alive: bool, already_told: bool) -> dict | None:
     """The Stop hook's answer: None lets the session stop."""
-    if kind == "landed" or alive or already_told:
+    if kind in ("landed", "nothing") or alive or already_told:
         return None
     what = "needs repair" if kind == "repair" else "is still in flight"
     return {
@@ -178,21 +222,24 @@ def stop_decision(kind: str, lines: tuple[str, ...], alive: bool, already_told: 
 
 def wait(interval: int, give_up_after: int) -> int:
     started = time.time()
-    last = None
+    last, seen = None, {}
     try:
         while True:
             now = time.time()
             MARK.write_text(json.dumps({"pid": os.getpid(), "at": now}), encoding="utf-8")
             try:
-                current = look()
+                current = look(seen)
             except Exception as error:  # a failed read is not news; look again
                 current = Verdict("waiting", (f"GitHub could not be read: {error}",))
             if current.lines != last:
                 print(time.strftime("%H:%M:%S"), current.kind, *current.lines, sep="\n  ", flush=True)
                 last = current.lines
             if current.kind == "landed":
-                print("LANDED: " + current.lines[0], flush=True)
+                print("LANDED: " + " | ".join(current.lines), flush=True)
                 return 0
+            if current.kind == "nothing":
+                print("NOTHING TO WATCH: " + current.lines[0], flush=True)
+                return 4
             if current.kind == "repair":
                 print("REPAIR NEEDED: " + " | ".join(current.lines), flush=True)
                 return 2

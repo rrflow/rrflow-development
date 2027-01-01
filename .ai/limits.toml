@@ -3,38 +3,45 @@
 # scripts/dev/agents/limits.py reads this before every agent starts and before every step an agent takes. A number
 # changed here holds from the next one on. It is changed by the owner, or on the owner's word.
 #
-# A spend is in weighted tokens: each kind of token counts by its list price against new input, so that one number
-# compares them. What the numbers rest on was measured on 2027-01-01, from the client's own records.
-version = 1
+# A spend is in US dollars at list price: the one measure that weighs every model and every kind of token as their
+# provider does. It is not a bill, a subscription is not charged by the token. What the numbers rest on was measured on
+# 2027-01-01, from the client's own records.
+version = 2
 
-[weights]                 # the price list's ratios
-input = 1.0
-write = 1.25
-read = 0.1
-output = 5.0
+[prices]                  # for a million tokens; read on 2027-01-01 from https://platform.claude.com/docs/en/about-claude/pricing
+# new input, a cache write kept five minutes and one kept an hour, a cache read, output. A family without a row is
+# counted at the dearest one.
+fable = { input = 8.00, write = 10.00, write_hour = 16.00, read = 0.20, output = 40.00 }
+opus = { input = 4.00, write = 5.00, write_hour = 8.00, read = 0.20, output = 20.00 }
+sonnet = { input = 2.00, write = 2.50, write_hour = 4.00, read = 0.10, output = 10.00 }
+haiku = { input = 0.10, write = 0.125, write_hour = 0.20, read = 0.01, output = 0.50 }  # five times this for a prompt over 100,000 tokens, not counted here
 
 [launch]                  # one workflow run, or one agent that a session starts
-spend = 30_000_000        # refused above this; the two full research runs took 43 and 25 million
+spend = 80.00             # refused above this; the six research runs of 2026-12-31 and 2027-01-01 took 17, 37, 74, 97, 116 and 221
 agents = 40               # refused above this; the largest planned run had 33
 a_minute = 6              # refused above this many launches in a minute
-again = 500_000           # refused when a resume can run finished work worth more than this again; on 2027-01-01 it was 17.7 million
+again = 1.40              # refused when a resume can run finished work worth more than this again; on 2027-01-01 it was 50
 
 [agent]                   # one agent: here it is told to finish with what it has
-steps = 120               # a researcher averaged 90 before it was given a number of steps
-spend = 8_000_000         # three in four researchers took less than 0.9 million; the dearest took 5.5
-repeats = 5               # the same call with the same input, this many times in a row
-stop = 1.25               # told to finish twice and this much over, it is stopped
+steps = 120               # answers of its model, each with one call or several; the longest of 2027-01-01 took 79
+spend = 11.00             # of the 49 researchers that finished on 2026-12-31 and 2027-01-01, 38 took less than 3, one 3.30, and the ten that read this repository with no limit on steps 14 to 20
+repeats = 5               # the same call, or the same two or three in the same order, this many times in a row
+hand_in = 0.75            # a workflow gives a stage its steps, minutes and spend; its agent is told to finish at this part of them, for writing a result took up to 4 minutes
+stop = 1.25               # told to finish at two steps and this much over, it is stopped
 
 [run]
-over = 1.5                # a run may pass what it was admitted for by this much before its agents are told to finish
+over = 1.5                # a run whose workflow gives no limits may pass what it was likely to spend by this much before its agents are told to finish
 
 [week]
 resets = "Monday 10:00"   # what the client said when a limit was reached: "resets Jan 4, 10am"
 keep = 0.10               # of a known allowance, left for the conversation itself
 
 [week.allowance]          # by model family, when it has been measured; a family not named here has never been refused
-fable = 135_000_000       # the first refusal came at 135.8 million, on 2027-01-01 at 00:26
+fable = 525.00            # the first refusal came at 528, on 2027-01-01 at 00:26
 
 [client]                  # what the client itself reports, when its status line has reported it, as a percentage
 five_hour = 90            # no new launch at or above this
-seven_day = 92            # nor one that is likely to pass this; on 2027-01-01 one percent was worth 5.6 million
+seven_day = 92            # nor one that is likely to pass this, with what earlier launches have yet to spend
+
+[conversation]            # said in the status line, nothing is refused
+large = 300_000           # tokens that every step reads again; in this week's conversations half of the steps read more than 297,000

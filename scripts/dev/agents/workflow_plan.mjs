@@ -34,7 +34,7 @@ const agents = []
 class Enough extends Error {}
 const agent = async (prompt, options = {}) => {
   if (agents.length >= MOST) throw new Enough(`more than ${MOST} agents`)
-  agents.push({ label: String(options.label || ''), model: String(options.model || ''), effort: String(options.effort || '') })
+  agents.push({ label: String(options.label || ''), phase: String(options.phase || ''), model: String(options.model || ''), effort: String(options.effort || ''), limits: options.limits || null })
   return options.schema ? answer(options.schema) : 'text'
 }
 const parallel = tasks => Promise.all(tasks.map(async task => { try { return await task() } catch (error) { if (error instanceof Enough) throw error; return null } }))

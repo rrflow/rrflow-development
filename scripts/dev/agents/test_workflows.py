@@ -7,10 +7,12 @@ import sys
 import tempfile
 import time
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import claude_code_records as records  # noqa: E402
+import trace as traces  # noqa: E402  (this folder's own, not Python's)
 import workflows  # noqa: E402
 
 LIMIT = "You've hit your Fable limit · resets Jan 4, 10am"
@@ -86,12 +88,6 @@ class Runs(WithRecords):
         self.client.run("wf_1", [("research:one:fit", LIMIT), ("research:one:fit (opus)", FOUND), ("research:one:trend", FOUND), ("research:one:trend", None)])
         self.assertEqual({stage: agent.state for stage, agent in self.only("wf_1").latest().items()},
                          {"research:one:fit": "done", "research:one:trend": "done"})
-
-    def test_what_an_agent_spent_counts_a_repeated_line_once(self):
-        self.client.run("wf_1", [("capture", CAPTURE)])
-        usage, calls = records.spent_by(self.only("wf_1").agents[0].record)
-        self.assertEqual((usage, calls), (records.Usage(1, 100, 1000, 10), 1))
-        self.assertEqual(usage.spent, 111)
 
     def test_the_arguments_are_the_variants_with_the_launch_laid_over_them(self):
         self.client.run("wf_1", [("capture", CAPTURE)])
@@ -174,6 +170,74 @@ class Completion(WithRecords):
         _, whole, kept = self.complete([("research:one:trend", FOUND)], {"request": "r", "finished": earlier})
         self.assertEqual(kept, ["capture", "research:one:fit", "research:one:trend"])
         self.assertEqual(whole["finished"]["research"]["one"]["fit"]["file"], "C:/kept/one.fit.json")
+
+
+class Traces(WithRecords):
+    PRICES = {"opus": {"input": 1, "write": 2, "write_hour": 3, "read": 0.5, "output": 10}}
+
+    def agent(self, run: str, number: int, label: str, outcome: object, began: float, steps: list[tuple[float, int]]) -> None:
+        """An agent that gave an answer at each of `steps`, seconds after it began, with that many calls in it."""
+        folder = self.client.session / "subagents" / "workflows" / run
+        folder.mkdir(parents=True, exist_ok=True)
+        rows = [{"type": "user", "timestamp": self.at(began - 900), "message": {"content": "a line of the session that started the run"}}]
+        for step, (after, calls) in enumerate(steps):
+            usage = {"input_tokens": 1_000_000, "cache_read_input_tokens": 2_000_000, "output_tokens": 100_000}
+            # The client writes one line for each part of an answer, each with the whole answer's tokens.
+            rows += [{"type": "assistant", "timestamp": self.at(began + after), "message": {"id": f"{label}-{step}", "model": "claude-opus-5-6", "usage": usage, "content": [{"type": "tool_use", "name": "Read"}]}} for _ in range(max(1, calls))]
+            rows.append({"type": "user", "timestamp": self.at(began + after + 10), "message": {"content": "what the tools said"}})
+        record = folder / f"agent-a{number}.jsonl"
+        record.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+        record.with_suffix(".meta.json").write_text(json.dumps({"model": "opus", "description": label}), encoding="utf-8")
+        os.utime(record.with_suffix(".meta.json"), (began, began))
+        with open(folder / "journal.jsonl", "a", encoding="utf-8") as journal:
+            journal.write(json.dumps({"type": "started", "key": f"k{number}", "agentId": f"a{number}", "label": label}) + "\n")
+            journal.write(json.dumps({"type": "result", "key": f"k{number}", "agentId": f"a{number}", "result": outcome}) + "\n")
+
+    @staticmethod
+    def at(moment: float) -> str:
+        return datetime.fromtimestamp(moment, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+    def setUp(self):
+        super().setUp()
+        start = float(int(time.time()) - 3600)
+        self.agent("wf_1", 0, "capture", CAPTURE, start, [(60, 3), (120, 1)])
+        self.agent("wf_1", 1, "research:one:fit", {**FOUND, "avenues": [{"evidence": [{"claim": "c", "verified": True}, {"claim": "d"}]}]}, start + 120, [(30, 1), (60, 1), (290, 2)])
+        self.agent("wf_1", 2, "research:one:trend", FOUND, start + 120, [(50, 1)])
+        run = self.only("wf_1")
+        self.trace = traces.measure(run, self.PRICES, workflows.results(run, {}), {"minutes": 25, "spend": 35, "request": "not kept"})
+
+    def test_a_trace_says_when_each_stage_ran_what_it_did_and_what_it_cost(self):
+        capture, research = self.trace["stages"]
+        self.assertEqual((capture["stage"], capture["agents"], capture["steps"], capture["calls"]), ("capture", 1, 2, {"Read": 4}), "an answer with three calls is one step")
+        self.assertEqual((capture["from_minute"], capture["to_minute"]), (0.0, 2.2), "the lines of the session that started it are not the agent's")
+        self.assertEqual((research["agents"], research["from_minute"], research["longest"], research["steps"]), (2, 2.0, 5.0, 2))
+        self.assertEqual(capture["dollars"], 2 * (1 + 2 * 0.5 + 0.1 * 10), "each answer counts once however many lines it has")
+        self.assertEqual((self.trace["minutes"], self.trace["dollars"], self.trace["held_to"]), (7.0, 18.0, {"minutes": 25, "spend": 35}))
+
+    def test_the_hours_before_a_run_was_taken_up_again_are_not_its_own(self):
+        self.assertEqual(traces.busy([(0, 120), (60, 180), (7200, 7260)]), 4.0)
+        self.assertEqual(traces.busy([]), 0.0)
+
+    def test_it_counts_what_was_brought_back_and_keeps_no_text_of_the_run(self):
+        self.assertEqual({name: self.trace["found"][name] for name in ("decisions", "evidence", "opened_at_its_source", "ranked")}, {"decisions": 2, "evidence": 4, "opened_at_its_source": 1, "ranked": 0})
+        (self.root / traces.KEPT).parent.mkdir(parents=True)
+        for _ in range(2):
+            traces.keep(self.root, self.trace)
+        self.assertEqual(traces.kept(self.root), [self.trace], "a run that is kept again takes its own place")
+        written = (self.root / traces.KEPT).read_text(encoding="utf-8")
+        for said in ("not kept", "The requirement.", "Which?", str(self.root)):
+            self.assertNotIn(said, written)
+        self.assertIn("wf_1", traces.compared([self.trace]))
+        self.assertIn("7.0 minutes of 25, $18.00 of $35 at list price, 3 agents", traces.text(self.trace))
+
+
+class Plans(unittest.TestCase):
+    def test_a_plan_shows_every_stage_with_what_it_may_take_before_anything_starts(self):
+        held = workflows.limits.read_limits(workflows.limits.LIMITS)
+        said = workflows.planned("research", {"request": "r", "minutes": 10, "spend": 12, "max_decisions": 1}, held, {})
+        for stage in ("capture", "research", "collapse", "verify", "synthesis", "critic"):
+            self.assertRegex(said, rf"(?m)^{stage}\b")
+        self.assertRegex(said, r"held to 10 minutes and \$1[12]")
 
 
 if __name__ == "__main__":

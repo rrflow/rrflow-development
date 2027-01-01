@@ -1045,6 +1045,8 @@ jobs:
           python3 scripts/dev/test_connectome_dev.py
           python3 scripts/dev/test_prompt_log.py
           python3 scripts/dev/test_alarm_gate.py
+          python3 scripts/dev/test_landing_watch.py
+          python3 scripts/dev/test_land.py
           python3 scripts/dev/agents/test_workflows.py
           python3 scripts/dev/agents/test_limits.py
           python3 scripts/dev/real_project/test_supply_vectors.py

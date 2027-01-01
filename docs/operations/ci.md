@@ -11,6 +11,31 @@ defines risk-based package widening, and the [POA&M](../poam/rrflow-1.0-alpha.md
 owns deficiencies. A green workflow proves only the commands and assertions it
 actually executes.
 
+## CI waits for a release
+
+Owner direction, 2027-01-01 ([requirement 5](../roadmap/engine-identity-owner-direction-20261130.md#2027-01-01-bounded-research-no-ci-before-a-release-and-the-engine-running-live)): until the owner declares a release, CI is no condition of a merge and starts nothing by itself. The sections after this one describe the chain as it was built and as a release puts it back.
+
+| Switched off on 2027-01-01 | In `rrflow/rrflow-development` | In `rrflow/connectome-development` | A release puts it back with |
+|---|---|---|---|
+| the check a merge had to wait for | `pipeline / ci-gate`, ruleset `25439032` | `ci-gate`, ruleset `25803168` | the ruleset's `required_status_checks` rule ([enforcement](#repository-enforcement)) |
+| the runs that started by themselves | `ci.yml`, `merge-alarm.yml` | `connectome-ci.yml`, `merge-alarm.yml` | `gh workflow enable <file> -R <repository>` |
+
+A pull request stays the only way into `main`, and force pushes and deletion stay denied. A person can still start the full matrix (`ci-full.yml`) for any branch. The workflow files and the checks on them are unchanged.
+
+### Landing from the developer's machine
+
+Until then a change is held to the same checks on the developer's machine, by [`scripts/dev/land.py`](../../scripts/dev/land.py):
+
+| Command | What it does |
+|---|---|
+| `python scripts/dev/land.py check` | picks the lanes the branch's changes select (`select_ci_lanes.py`), reads those jobs' commands from `ci-reusable.yml`, and runs them here, side by side where one does not depend on another. It names every step that cannot run on this machine |
+| `python scripts/dev/land.py land --title T --body FILE` | the same; when every check passed, it pushes the branch to `development`, opens the pull request, merges it, confirms with GitHub that the commit that was checked is in `main`, and deletes the branch |
+| either, with `--connectome` | the same for the checkout in `connectome/`, from its own `connectome-ci.yml` |
+
+The workflow files stay the one list of checks: a check added there runs here too. A landing stops when `main` has moved on, when a check fails, when the checkout changed while it was checked, or when [the alarm gate](#the-alarm-gate-on-a-developers-machine) refuses it. It retries nothing.
+
+What is given up: nothing checks Linux, macOS or AArch64 by itself. A fault that shows only there is found when a person starts the full matrix, at the latest before a release.
+
 ## C-07 installed campaign progress
 
 The existing `scripts/ci/run_sustained_capacity.py` launcher accepts the opt-in
@@ -130,13 +155,14 @@ most engine changes still selected the full matrix.
 
 **Pull request per package.** Owner direction, 2026-11-16 (`AGENTS.md`), replacing
 the one-branch rule of 2026-11-14: every bounded package is one short-lived
-branch and one pull request. The `ci` workflow runs once, on the pull request; the merge queue
-and its second run were removed by the owner on 2026-12-09 (`AGENTS.md`). The
-ruleset on `main` requires a pull request and the stable `pipeline / ci-gate`
-check, and denies deletion and force pushes. `ci` still runs on a push to `main` as a backstop; a failed push
+branch and one pull request. Until a release its checks run on the developer's machine
+([above](#ci-waits-for-a-release)). From a release on, the `ci` workflow runs once, on the pull request (the merge queue
+and its second run were removed by the owner on 2026-12-09), the
+ruleset on `main` requires the stable `pipeline / ci-gate`
+check, and `ci` also runs on a push to `main` as a backstop; a failed push
 run opens `Main is red: ci`.
 
-**Development gate (every push and every candidate).** The first job, `changes`, diffs the
+**Development gate (every change).** The first job, `changes`, diffs the
 candidate against its base and runs `scripts/ci/select_ci_lanes.py`, which maps
 every changed path to light, Linux-only lanes. No changed path selects the full
 matrix.
@@ -234,7 +260,9 @@ run in the `changes` job and the verify policy step.
 ## Pull request limits
 
 After lane selection, the `changes` job runs `scripts/ci/check_pr_governance.py`
-and fails a pull request that is empty, stacked or stale; size alone only warns. The checks
+and fails a pull request that is empty, stacked or stale; size alone only warns. Until a release
+`scripts/dev/land.py` takes its place: it refuses a branch that adds nothing or that `main` has moved past,
+and it opens every pull request against `main`. The checks
 exist because on 2026-11-09 the repository held 27 open pull requests, 20 of
 them drafts, most 130 to 420 commits behind `main`, with two merged into
 `main` carrying no file changes; prose in `AGENTS.md` had not prevented any
@@ -682,15 +710,17 @@ that an effect completed. Gate I owns those future runtime capabilities.
 The portable development control has three layers:
 
 1. the checked-in commands and policy scripts are the reproducible presubmit;
-2. candidate CI runs those exact controls and reduces them to
+2. `scripts/dev/land.py` runs them before a merge, until a release; from then
+   on candidate CI runs those exact controls and reduces them to
    `pipeline / ci-gate`; and
-3. repository branch policy makes the pull request and stable check
-   non-bypassable when the GitHub account tier supports that control.
+3. repository branch policy makes the pull request non-bypassable, and from a
+   release on the stable check too.
 
 Every code-bearing or structural package lands as one pull request against
 `main`. Its description carries the change brief defined by the
 [change-authoring procedure](../roadmap/rrflow-1.0-execution/change-authoring.md#required-change-checklist).
-Candidate CI runs on that pull request and must pass before merge; a direct
+Its checks pass before the merge: on the developer's machine until a release,
+in candidate CI from then on. A direct
 push to `main` is not a landing path. The pull request description begins at
 the repository-effect boundary. It is not a workflow for exploratory reading or
 private AI reasoning and must not contain hidden chain-of-thought.
@@ -709,10 +739,9 @@ Candidate CI proves the checked-in controls, not algorithm correctness or alpha
 readiness. Only the separately evidenced server-side protection below can make
 the pull request and required candidate check non-bypassable.
 
-A developer may run the
-[repository checklist](../roadmap/rrflow-1.0-execution-map.md#repository-wide-run-checklist)
-locally before publishing, but the local run is convenience and early feedback,
-not authority. The repository installs no Git hook: client hooks are not
+Until a release the run on the developer's machine is what a merge rests on.
+It proves the change on that machine's platform and no other. The repository
+installs no Git hook: client hooks are not
 distributed by clone and can be skipped, so no hook can carry this gate.
 
 ## Local development container
@@ -1137,6 +1166,8 @@ From [`AGENTS.md`](../../AGENTS.md) (what a machine checks on a pull request; li
 
 ## Merge alarms
 
+Switched off [until a release](#ci-waits-for-a-release); this is how it works when it is on.
+
 `.github/workflows/merge-alarm.yml` runs `scripts/ci/merge_alarm.py` when `ci`
 completes and when a pull request leaves the merge queue or closes. A failed
 candidate, a removal from the queue, or a red `main` opens one issue labelled
@@ -1166,13 +1197,14 @@ Shown on 2026-12-27: with one uncommitted change in the checkout, a dry-run push
 
 ### The landing watch on a developer's machine
 
-`scripts/dev/landing_watch.py` is what brings an AI session back to work it has pushed, without
-the session spending anything while it waits (owner, 2026-12-28: "why did we not have machine
-code that poked you to get the fuck back to work"; "not wasting tokens waiting").
+`scripts/dev/landing_watch.py` brings an AI session back to work it has pushed, without
+the session spending anything while it waits: a program does the waiting, and wakes the session
+when there is something to do (owner, 2026-12-28). `scripts/dev/land.py` merges before it returns, so
+the watch is needed for a pull request that waits for a run.
 
 | Mode | Run by | What it does |
 |---|---|---|
-| `wait` | the session, as a background command after a push | Every minute it reads the session's open pull requests, the merge alarms and the last run on `main` of both repositories. It exits as soon as there is something to do: `0` when nothing is open and `main` is green, `2` when a check failed, an alarm opened or `main` is red, `3` after three hours. The editor starts the session again when a background command it started exits, so the exit is the poke |
+| `wait` | the session, as a background command after a push | Every minute it reads the session's open pull requests, the merge alarms and the last run on `main` of both repositories. It exits as soon as there is something to do: `0` when every pull request it watched merged, `2` when a check failed, an alarm opened, `main` is red or a pull request was closed without merging, `3` after three hours, `4` when there was nothing to watch. It names what merged, and says that it merged only when GitHub says so. The editor starts the session again when a background command it started exits, so the exit is the poke |
 | `stop` | the editor's Stop hook | A session with pull requests in flight or an alarm open, and no `wait` running, is told so and is not let stop. It is told once in a turn |
 | `status` | a person | Prints what is in flight, once |
 
@@ -1186,7 +1218,7 @@ track; it is not the repository's own gate.
 Public visibility exposes this control on the current hosting tier. `main`
 is protected with these invariants:
 
-- pull requests and the stable `pipeline / ci-gate` check are required;
+- pull requests are required. The stable `pipeline / ci-gate` check was required until 2027-01-01 and is again from [a release](#ci-waits-for-a-release) on;
 - the merge queue is **not** required since 2026-12-09. The owner removed it: "AND YES […] CANCEL THIS DOUBLE BULLSHIT". Every pull request ran its checks twice, once as a candidate and once in the queue, and the queue removed any pull request stacked on another (`INVALID_MERGE_COMMIT`). The `merge_queue` rule is gone from the ruleset of this repository (`25439032`) and of Connectome's (`25803168`); the other rules are unchanged. A pull request merges when its one run of `pipeline / ci-gate` is green. Sections of this record that describe the queue, its `merge_group` runs and its dequeue alarm describe what stood before that date; the workflows still declare the `merge_group` trigger, which no longer fires. What is given up: two pull requests that each pass alone and break together now reach `main`, and the `Main is red` alarm is what reports it;
 - force pushes and deletion are denied; and
 - Actions must require immutable full-SHA references (enforced in this
@@ -1199,7 +1231,8 @@ protection on the then-private `rrflow/rrflow-development` returned HTTP 403
 with the message that GitHub Pro or public visibility is required. After the
 repository became public, ruleset `25439032` ("main: pull requests with passing
 candidate CI") was created on 2026-10-19 and is `active` on the default branch
-`main`:
+`main`. Since 2027-01-01 it holds `pull_request`, `non_fast_forward` and `deletion`; the table keeps how the others were
+configured, for the release that puts the check back:
 
 | Rule | Configuration |
 |---|---|
@@ -1210,7 +1243,7 @@ candidate CI") was created on 2026-10-19 and is `active` on the default branch
 | `deletion` | branch deletion denied |
 | bypass | repository administrators, `pull_request` mode only: an administrator may override a rule while merging a pull request, but cannot push directly to `main` |
 
-`GET /repos/rrflow/rrflow-development/rules/branches/main` reports all five
+On that day `GET /repos/rrflow/rrflow-development/rules/branches/main` reported all five
 rules from that ruleset, and the GraphQL `mergeQueue(branch: "main")` query
 returns the active queue with that configuration. A merge-queue candidate runs
 the same caller through its `merge_group` trigger on a

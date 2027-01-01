@@ -481,7 +481,7 @@ def poam_integrity_failures(parent: str) -> list[str]:
         if target not in poam_027:
             failures.append(f"POAM-027: missing remediation owner {target}")
     for required_text in (
-        "only through pull requests whose candidate CI passes",
+        "only through pull requests whose checks passed",
         "The pull request rule is now enforced.",
         "ruleset",
         "not a schema for exploratory or private AI reasoning",
@@ -739,7 +739,7 @@ def main() -> int:
         "python3 scripts/knowledge/render_navigation.py",
         "pull request",
         "docs/operations/ci.md",
-        "repository-owned pull-request and candidate-CI gate",
+        "repository-owned pull request and its checks",
         "adaptive-reasoning-governed-effects.md",
     ):
         if required_fragment not in agents:
@@ -1053,6 +1053,7 @@ def main() -> int:
 
     ci_operations = CI_OPERATIONS.read_text(encoding="utf-8")
     for required_section in (
+        "## CI waits for a release",
         "## Candidate chain",
         "## Presubmit and change-evidence boundary",
         "## Repository workflow policy",
@@ -1065,7 +1066,7 @@ def main() -> int:
         failures.append("the CI operations owner does not disclose the presubmit gap")
     for required_fragment, label in (
         ("lands as one pull request against", "pull-request landing rule"),
-        ("must pass before merge", "candidate-CI merge requirement"),
+        ("Its checks pass before the merge", "rule that a merge rests on its checks"),
         ("bypassable outside candidate CI", "local bypass limitation"),
         ("server-side", "separate repository-enforcement boundary"),
     ):

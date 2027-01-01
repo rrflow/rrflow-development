@@ -37,14 +37,18 @@ What the client allows, from its documentation and from trying it on 2027-01-01:
 
 ## Measured here
 
-In weighted tokens, each kind counted by its list price against new input; from the client's records on the development machine, 2027-01-01.
+In dollars at list price ([pricing](https://platform.claude.com/docs/en/about-claude/pricing), read 2027-01-01), from the client's records on the development machine. Prices are data in `.ai/limits.toml`.
 
 | What | Value |
 |---|---|
-| A week's allowance of one model family, where its first refusal came | 135.8 million |
-| One percent of the week, as the client reports it | about 5.6 million |
-| A researcher, three in four under: at the session's highest effort and no number of steps; with an effort of `high` and about 45 steps | 0.88 and 0.61 million; the dearest 5.48 and 0.69 |
-| Evidence items a researcher brought back, in the middle: the same two | 40 and 37. Whether the quality held was not measured |
+| A week's allowance of one model family, where its first refusal came on 2027-01-01 at 00:26 | 528 |
+| One percent of the week, as the client reports it | about 21 |
+| A researcher that read this repository with no limit on steps, ten of them | 14 to 20, in 53 to 88 steps |
+| The same reading held to about ten steps, four of them | 2.10 to 2.40, for 28 to 40 pieces of evidence against 37 to 77. Whether the quality held was not measured |
+| What an agent reads before its first step: one with every tool, one with five tools | 60,800 and 31,400 tokens |
+| The longest single answer of a model, which nothing can cut short | 261 seconds |
+
+Every run since is kept with its stages in [the record of agent runs](../evidence/agent-runs.jsonl); what they say about the research workflow is in [its guide](../../.ai/workflows/research/README.md#measured). Not recorded by the client, and so not counted: the calls that summarize a long conversation.
 
 ## What was built from it
 
