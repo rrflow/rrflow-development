@@ -32,7 +32,9 @@ Until then a change is held to the same checks on the developer's machine, by [`
 | `python scripts/dev/land.py land --title T --body FILE` | the same; when every check passed, it pushes the branch to `development`, opens the pull request, merges it, confirms with GitHub that the commit that was checked is in `main`, and deletes the branch |
 | either, with `--connectome` | the same for the checkout in `connectome/`, from its own `connectome-ci.yml` |
 
-The workflow files stay the one list of checks: a check added there runs here too. A landing stops when `main` has moved on, when a check fails, when the checkout changed while it was checked, or when [the alarm gate](#the-alarm-gate-on-a-developers-machine) refuses it. It retries nothing.
+The workflow files stay the one list of checks: a check added there runs here too. A landing stops when `main` has moved on, when a check fails, when the checkout changed while it was checked, or when [the alarm gate](#the-alarm-gate-on-a-developers-machine) refuses it. It retries nothing. All that each check said is kept in `target/land/`.
+
+With `--connectome` the process tests drive the engine this checkout builds, so that the app is held to the engine as it is now. What proves the engine the app ships with takes the release build of the revision Connectome pins: staging it (`build-sidecar.mjs`) and two process tests. They are named as not run here and belong to a release.
 
 What is given up: nothing checks Linux, macOS or AArch64 by itself. A fault that shows only there is found when a person starts the full matrix, at the latest before a release.
 
