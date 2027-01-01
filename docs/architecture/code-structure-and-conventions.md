@@ -25,6 +25,7 @@ connectome/           the UI, a submodule with its own repository
 connectome-ml/        ConnectomeML (planned, owner 2026-12-04): Connectome's own model orchestration, calling the engine's public contract
 architecture.toml     every crate, what it may use, and the limits
 .ai/                  working records of AI-assisted engineering (1.7)
+.claude/              one AI client's stubs onto .ai/ and scripts/ (1.7); not a boundary
 ```
 
 A crate sits exactly one folder below its group and is named for it. `architecture.toml` is the only hand-written list of crates.
@@ -201,7 +202,7 @@ AGENTS.md    what an AI working inside reads and runs: the records that govern t
 - **The other boundaries' files are written by hand** to the same shape and limits.
 - **An architecture requirement of the owner is a decision record:** `.ai/decisions/NNNN-<subject>.md`, named for its subject. The owner direction records hold the direction, [recorded in engineering terms](../operations/agent-sessions.md#owner-direction-is-recorded-not-remembered), and link the decision; a boundary's entry points link the decisions that bind it.
 
-`.ai/` holds the working records of AI-assisted engineering and, since 2026-12-22, the decision records. It is tracked, except `chats/`. Everything in it but `decisions/` is working material and no authority:
+`.ai/` holds the working records of AI-assisted engineering and, since 2026-12-22, the decision records. It is tracked, except `chats/` and `runs/`. Everything in it but `decisions/` is working material and no authority:
 
 ```
 .ai/
@@ -227,6 +228,13 @@ AGENTS.md    what an AI working inside reads and runs: the records that govern t
   agents/       <subject>.md, one for each specialist agent: what it owns, what it reads first,
                 what it runs, and its baseline
   vscode/       the internal editor extension that shows all of the above (owner, 2026-12-22)
+  workflows/    README.md, their index, and <subject>/, one folder for each workflow that drives
+                several agents: README.md (what it does, its stages, its arguments), workflow.js
+                (the script), workflow.test.js (its tests) and variants/<name>.json (a named set
+                of arguments, one for each way it is run). Nothing else
+  limits.toml   what AI agents may spend on this project, read before each of them starts
+  runs/         <run>.md, what a workflow run has found so far, and what completes one that
+                stopped; not tracked
   chats/        every owner prompt, one file a day; not tracked
 ```
 
@@ -234,9 +242,13 @@ A session's record is written in the pull request of the work it describes. It i
 
 A page in `questions/` is written for a reader who is not technical (owner, 2026-12-21: "when you have conflict or confusion or overlap we should be able to clearly for non technical provide vscode view […] with colored text and have the filepath location of the files"). Each item says in plain words what disagrees, names every file by its path as a link, gives the options, and carries one of three marks, which the editor's preview shows in colour: **conflict** (two records or rules say different things), **overlap** (two things do the same job), **unclear** (nothing says). The owner is asked in the editor, by a direct question or by a choice; the page records the answer, the day, and which way it was asked. An answered item names the record that now holds the decision.
 
-**A specialist agent** (owner, 2026-12-21 and 2026-12-22: "each can be specialist focus on their taxonomy UI, security, normalization, warden"; "clear specialized agents with instructioins, and have like other commercial products offer with baseline") is one file in `agents/`, named for its subject and at most 80 lines. It says which paths the agent owns and which it must not touch; the records it reads first, as links; the commands that prove its work; and its **baseline**: what it does when nothing else is said, and what it never does. It holds no rule that an owning record holds. A file for one AI client (a `.claude/agents/` file, for example) is a stub that points at it.
+**A specialist agent** (owner, 2026-12-21 and 2026-12-22: "each can be specialist focus on their taxonomy UI, security, normalization, warden"; "clear specialized agents with instructioins, and have like other commercial products offer with baseline") is one file in `agents/`, named for its subject and at most 80 lines. It says which paths the agent owns and which it must not touch; the records it reads first, as links; the commands that prove its work; and its **baseline**: what it does when nothing else is said, and what it never does. It holds no rule that an owning record holds.
 
-**A client-tool script** is a script that an AI client runs as a tool of its own: a saved workflow, for example. It lives in that client's own folder (`.claude/workflows/` for one client), named for what it does. It holds no rule of the repository: where a rule applies, it points at the specialist or the record that owns the rule, or takes the rule as an argument from the session that runs it. It has a test that runs without the client, with stand-ins for the client's functions (`node --test`), and the gate runs that test.
+**A workflow** is a script that an AI client runs to drive several agents: a research run, for example. It is one folder in `workflows/`, named for its subject (owner, 2027-01-01); the fixed names above are this record's. Neither its script nor a variant holds a rule of the repository: where a rule applies, it points at the specialist or the record that owns the rule, or takes the rule as an argument from the session that runs it. Its tests run without the client, with stand-ins for the client's functions (`node --test`), and the gate runs them. A **variant** is a named set of arguments, never a copy of the script; its name starts with the workflow's.
+
+**A client's own folder holds stubs.** A client finds agents, commands and workflows in a folder of its own (`.claude/` for one client). What is there points at its owner under `.ai/` or `scripts/` and holds no rule of its own, the pattern that [ADR-0004](../../.ai/decisions/0004-host-hooks-as-alias-stubs.md) sets for hooks. A workflow's stubs are generated, one for each variant ([ADR-0011](../../.ai/decisions/0011-generated-things-have-one-owner.md)), and are not edited by hand. A file in the client's workflow folder that no variant makes, such as a copy saved from the client, fails the check.
+
+**What agents may spend is data.** `limits.toml` holds the limits, each with the measurement or the reason behind it; the program that reads it before an agent starts is in `scripts/dev/`. A limit is changed there, by the owner or on the owner's word, and not in code.
 
 **The internal editor extension** lives in `vscode/`: plain JavaScript with no build step, its logic in modules that run and are tested without the editor (`node --test`), and one entry file that only wires them to the editor. It reads the files of `.ai/` and of `.ai/decisions/`; it is a view of them and holds no state of its own. It presents a page on the editor's ordinary surfaces (owner, 2026-12-22: "vscode existing blank popup windows, and spotlight, contributor and other API UI events we can piggbyback off of"): a panel, commands in the palette, a view, a status-bar item, a notice, and a link a session calls. It is the repository's tool, not a product: nothing in the engine or Connectome depends on it.
 
@@ -321,7 +333,9 @@ The same rule as it stood in [`AGENTS.md`](../../AGENTS.md) (lines 168 to 180 on
 | A conflict, overlap or unclear point is on a page in `.ai/questions/` before work proceeds on a guess (1.7) | **not enforced** | n/a |
 | A boundary's folder under `.ai/docs/` has its three fixed files, names its code, and holds nothing undeclared (1.7) | hard (`check_documentation.py`, from `.ai/docs/pattern.toml`); two boundaries written | n/a |
 | A specialist agent's file within its limit, with its four parts (1.7) | **not enforced** | n/a |
-| A client-tool script has a test that runs without the client, and holds no rule of the repository (1.7) | the test runs in the documentation job from the first script on; that it holds no rule is **not enforced** | n/a |
+| A workflow's folder has its fixed files and nothing else, its tests pass without the client, and the client's folder holds exactly the stubs its variants make (1.7) | **not built**: the one workflow still stands in `.claude/workflows/`, and its tests run in the documentation job. The package that moves it brings the check, `scripts/ci/client_stubs.py --check`, into the repository invariants | n/a |
+| Neither a workflow's script nor a variant holds a rule of the repository (1.7) | **not enforced** | n/a |
+| An agent starts only within `.ai/limits.toml` (1.7) | **not built**; it will hold on a machine that has the client's hooks, not in the gate | n/a |
 | The editor extension's modules pass their tests (1.7) | **not enforced**; it does not exist | n/a |
 | The view folder and its entry contract (1.5, C11) | n/a | **not enforced, not built**: no view has a `view.json`; eight view folders are named `components`, `hooks`, `services` or `state`. Turned on in `scripts/check-structure.mjs` with the first view moved, against a baseline that only shrinks |
 | Subject code out of the `ui` layer (1.5, C12) | n/a | **not enforced**; `ui/change` and `ui/writes` are still there |
