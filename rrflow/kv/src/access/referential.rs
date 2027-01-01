@@ -1,5 +1,5 @@
 //! Authenticated, bounded dependency selection for temporal relation integrity.
-use super::runtime_state::AccessRead;
+use super::reader::AccessRead;
 use super::{
     read_versioned_expanding, schema_at_read, RuntimeAdjacencyDirection, RuntimeReadBudget,
     RuntimeReadEvidence, RuntimeVersionedSource,

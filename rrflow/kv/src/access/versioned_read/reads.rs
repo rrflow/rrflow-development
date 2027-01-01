@@ -24,32 +24,119 @@ pub(crate) fn read_versioned_expanding(
     budget: RuntimeReadBudget,
     expand: &mut dyn FnMut(&[RuntimeChange]) -> Vec<RuntimeVersionedSource>,
 ) -> Result<RuntimeVersionedRead> {
-    budget.validate()?;
-    if sources.is_empty() {
-        return Err(Error::Substrate(
-            "runtime versioned read requires at least one typed source".into(),
-        ));
-    }
-    let mut ranges = SourceRanges::default();
-    let step = ranges.admit(sources, &read.scope)?;
-    if read.accumulator_root.is_none() {
-        return Err(Error::ReadStampMismatch(read.manifest_id.clone()));
+    VersionedSteps::take(transaction, read, sources, budget, expand)?.finish(read)
+}
+
+/// Reads typed ranges and, in the same transaction and budget, what commits
+/// kept about one table. Nothing is kept for a stamp behind the newest state.
+pub(crate) fn read_versioned_with_table(
+    transaction: &(impl AccessRead + ?Sized),
+    read: &ReadStamp,
+    sources: &[RuntimeVersionedSource],
+    table: &CurrentTable,
+    budget: RuntimeReadBudget,
+) -> Result<(RuntimeVersionedRead, Option<TableStatistics>)> {
+    let steps = VersionedSteps::take(transaction, read, sources, budget, &mut |_| Vec::new())?;
+    let kept = if names_current_head(&steps.stamp_validation) {
+        Some(read_table_statistics(&steps.reader, &read.scope, table)?)
+    } else {
+        None
+    };
+    Ok((steps.finish(read)?, kept))
+}
+
+pub(super) fn read_table_statistics(
+    reader: &MeteredRead<impl AccessRead>,
+    scope: &rrflow_core::ScopeId,
+    table: &CurrentTable,
+) -> Result<TableStatistics> {
+    let kept = reader.with_path(RuntimeReadAccessPath::TableStatistics, || {
+        table_statistics(reader, scope, table)
+    });
+    reader.preserve_budget_error(kept)
+}
+
+/// The authenticated versions of one read, with the reader that counted them.
+struct VersionedSteps<R> {
+    reader: MeteredRead<R>,
+    stamp_validation: RuntimeReadValidation,
+    changes: BTreeMap<u64, RuntimeChange>,
+}
+
+impl<'a, R: AccessRead + ?Sized> VersionedSteps<&'a R> {
+    fn take(
+        transaction: &'a R,
+        read: &ReadStamp,
+        sources: &[RuntimeVersionedSource],
+        budget: RuntimeReadBudget,
+        expand: &mut dyn FnMut(&[RuntimeChange]) -> Vec<RuntimeVersionedSource>,
+    ) -> Result<Self> {
+        budget.validate()?;
+        if sources.is_empty() {
+            return Err(Error::Substrate(
+                "runtime versioned read requires at least one typed source".into(),
+            ));
+        }
+        let mut ranges = SourceRanges::default();
+        let step = ranges.admit(sources, &read.scope)?;
+        if read.accumulator_root.is_none() {
+            return Err(Error::ReadStampMismatch(read.manifest_id.clone()));
+        }
+
+        let reader = MeteredRead::new(transaction, budget);
+        let stamp_validation = reader.with_path(RuntimeReadAccessPath::ReadStamp, || {
+            validate_read_stamp(&reader, read)
+        });
+        let stamp_validation = reader.preserve_budget_error(stamp_validation)?;
+        let changes = authenticated_steps(&reader, read, &stamp_validation, ranges, step, expand)?;
+        Ok(Self {
+            reader,
+            stamp_validation,
+            changes,
+        })
     }
 
-    let reader = MeteredRead::new(transaction, budget);
-    let stamp_validation = reader.with_path(RuntimeReadAccessPath::ReadStamp, || {
-        validate_read_stamp(&reader, read)
-    });
-    let stamp_validation = reader.preserve_budget_error(stamp_validation)?;
-    let changes = authenticated_steps(&reader, read, ranges, step, expand)?;
-    let evidence = reader.finish(stamp_validation)?;
-    let result = RuntimeVersionedRead {
-        read: read.clone(),
-        changes: changes.into_values().collect(),
-        evidence,
+    fn finish(self, read: &ReadStamp) -> Result<RuntimeVersionedRead> {
+        let evidence = self.reader.finish(self.stamp_validation)?;
+        evidence.validate()?;
+        Ok(RuntimeVersionedRead {
+            read: read.clone(),
+            changes: self.changes.into_values().collect(),
+            evidence,
+        })
+    }
+}
+
+/// Visits every authenticated version of one source in key order, holding one
+/// batch at a time. A check over a whole table reads this way, because its
+/// versions do not fit in memory together.
+pub(crate) fn visit_versions(
+    reader: &(impl AccessRead + ?Sized),
+    read: &ReadStamp,
+    source: &RuntimeVersionedSource,
+    visit: &mut dyn FnMut(RuntimeChange) -> Result<()>,
+) -> Result<()> {
+    validate_read_stamp(reader, read)?;
+    let mut nodes = ProofNodes::new();
+    let accumulator = open_accumulator(reader, read, &mut nodes)?;
+    let mut authenticated = |batch: &mut Vec<RuntimeChange>| {
+        authenticate_changes(reader, read, &accumulator, &mut nodes, batch.iter())?;
+        batch.drain(..).try_for_each(&mut *visit)
     };
-    result.evidence.validate()?;
-    Ok(result)
+    let mut batch = Vec::new();
+    scan_source(reader, read, source, &mut |stored_key, bytes| {
+        let change: RuntimeChange = serde_json::from_slice(&bytes)?;
+        if change.cursor > read.commit_cursor {
+            return Ok(());
+        }
+        validate_version_entry(source, read, &stored_key, &change)?;
+        batch.push(change);
+        if batch.len() == VERSIONED_SCAN_BATCH_ROWS {
+            authenticated(&mut batch)?;
+        }
+        Ok(())
+    })?;
+    authenticated(&mut batch)
 }
 
 /// Reads one vector source's committed deltas in (`after`, read cursor] and
@@ -97,7 +184,9 @@ pub(crate) fn read_vector_deltas(
         .collect::<Vec<_>>();
     let mut ranges = SourceRanges::default();
     let step = ranges.admit(&identities, &read.scope)?;
-    let changes = authenticated_steps(&reader, read, ranges, step, &mut |_| Vec::new())?;
+    let changes = authenticated_steps(&reader, read, &stamp_validation, ranges, step, &mut |_| {
+        Vec::new()
+    })?;
     verify_vector_deltas(source, after, &deltas, &changes)?;
     let evidence = reader.finish(stamp_validation)?;
     let result = RuntimeVectorDeltaRead {
@@ -272,9 +361,10 @@ pub(super) fn verify_vector_deltas(
 /// Reads, key-validates, and authenticates typed version ranges in dependent
 /// steps under the reader's stamp, budget, and one accumulator. Every step's
 /// changes are authenticated before `expand` sees them in cursor order.
-pub(super) fn authenticated_steps<R: AccessRead + ?Sized>(
-    reader: &MeteredRead<'_, R>,
+pub(super) fn authenticated_steps(
+    reader: &MeteredRead<impl AccessRead>,
     read: &ReadStamp,
+    stamp_validation: &RuntimeReadValidation,
     mut ranges: SourceRanges,
     mut step: Vec<RuntimeVersionedSource>,
     expand: &mut dyn FnMut(&[RuntimeChange]) -> Vec<RuntimeVersionedSource>,
@@ -286,16 +376,25 @@ pub(super) fn authenticated_steps<R: AccessRead + ?Sized>(
     while !step.is_empty() {
         let mut selected = BTreeMap::<u64, RuntimeChange>::new();
         for source in &step {
-            let path = source.path()?;
-            reader.with_path(path, || {
-                scan_source(reader, read, source, &mut |stored_key, bytes| {
-                    let change: RuntimeChange = serde_json::from_slice(&bytes)?;
-                    if change.cursor > read.commit_cursor {
-                        return Ok(());
-                    }
-                    validate_version_entry(source, read, &stored_key, &change)?;
-                    insert_version(&mut selected, change)
-                })
+            let mut select = |stored_key: &[u8], change: RuntimeChange| {
+                if change.cursor > read.commit_cursor {
+                    return Ok(());
+                }
+                validate_version_entry(source, read, stored_key, &change)?;
+                insert_version(&mut selected, change)
+            };
+            reader.with_path(source.path()?, || match source {
+                RuntimeVersionedSource::Current {
+                    model,
+                    reference,
+                    valid_at,
+                } => {
+                    require_current_head(reader, read, stamp_validation)?;
+                    select_current(reader, read, *model, reference, *valid_at, &mut select)
+                }
+                _ => scan_source(reader, read, source, &mut |stored_key, bytes| {
+                    select(&stored_key, serde_json::from_slice(&bytes)?)
+                }),
             })?;
         }
         let authentication = reader.with_path(RuntimeReadAccessPath::AccumulatorProof, || {

@@ -29,6 +29,12 @@ pub enum ReadAccessPath {
     SeriesVersions,
     GeoVersions,
     ObjectVersions,
+    /// The newest version of each record, one key a record.
+    CurrentRecords,
+    /// The newest version of each relation, one key a relation.
+    CurrentRelations,
+    /// What commits keep about a table: its rows and the times they hold from.
+    TableStatistics,
     AccumulatorProof,
 }
 

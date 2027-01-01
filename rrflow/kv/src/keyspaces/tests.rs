@@ -54,6 +54,7 @@ fn spaces_have_frozen_unique_family_subspace_coordinates() {
         RUNTIME_GEO_VERSIONS,
         RUNTIME_OBJECTS,
         RUNTIME_OBJECT_VERSIONS,
+        RUNTIME_TABLE_STATISTICS,
         RUNTIME_PROJECTION_DELTAS,
         RUNTIME_INDEX_SOURCE_DELTAS,
         RUNTIME_VECTOR_SOURCE_DELTAS,

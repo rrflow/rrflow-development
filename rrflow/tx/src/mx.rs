@@ -54,12 +54,15 @@ impl<E: From<Error>> StorageTransaction<E> for MxTransaction<'_> {
 
     fn scan(&self, start: &[u8], end: &[u8], limit: usize) -> Result<Rows, E> {
         validate_range(start, end, limit)?;
-        let mut visible = self.store.scan(start, end, self.snapshot_sequence);
-        for (key, value) in self
-            .writes
-            .mutations()
-            .range::<[u8], _>((Included(start), Excluded(end)))
-        {
+        let staged = || {
+            self.writes
+                .mutations()
+                .range::<[u8], _>((Included(start), Excluded(end)))
+        };
+        // Each staged write can hide one stored row, so as many more are read.
+        let stored = limit.saturating_add(staged().count());
+        let mut visible = self.store.scan(start, end, stored, self.snapshot_sequence);
+        for (key, value) in staged() {
             match value {
                 Some(value) => {
                     visible.insert(key.clone(), value.clone());

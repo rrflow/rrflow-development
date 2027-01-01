@@ -223,7 +223,10 @@ pub(super) fn source_accepts_address(
         // One physical identity has one history. A retirement recorded under
         // an earlier schema's logical model for the same family remains part
         // of it, exactly as a family range would select it.
-        RuntimeVersionedSource::Identity { model, reference } => {
+        RuntimeVersionedSource::Identity { model, reference }
+        | RuntimeVersionedSource::Current {
+            model, reference, ..
+        } => {
             return Ok(version_space_for_model(*model)? == address.space
                 && reference == &address.reference);
         }
@@ -295,6 +298,9 @@ pub(super) fn version_space_for_model(model: RuntimeLogicalModel) -> Result<Spac
         | RuntimeReadAccessPath::ClaimVersions
         | RuntimeReadAccessPath::AdjacencyVersions
         | RuntimeReadAccessPath::VectorSourceDeltas
+        | RuntimeReadAccessPath::CurrentRecords
+        | RuntimeReadAccessPath::CurrentRelations
+        | RuntimeReadAccessPath::TableStatistics
         | RuntimeReadAccessPath::AccumulatorProof => {
             return Err(Error::Substrate(
                 "logical model has no identity-version space".into(),

@@ -113,11 +113,9 @@ pub(super) fn validate_writes_behind_head(
     }
     for (predicate, subject) in &claims {
         let prefix = keyspaces::runtime_claim_subject_prefix(&commit.scope, predicate, subject);
-        for (_, bytes) in super::super::runtime_state::scan_space(
-            reader,
-            keyspaces::RUNTIME_CLAIM_VERSIONS,
-            &prefix,
-        )? {
+        for (_, bytes) in
+            super::super::reader::scan_space(reader, keyspaces::RUNTIME_CLAIM_VERSIONS, &prefix)?
+        {
             let change: RuntimeChange = serde_json::from_slice(&bytes)?;
             if written_by_another(change.cursor) {
                 return Err(conflict());

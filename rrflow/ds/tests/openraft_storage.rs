@@ -29,9 +29,9 @@ struct RrdStoreBuilder;
 static TEST_SNAPSHOT_ORDINAL: AtomicU64 = AtomicU64::new(1);
 
 /// Every rrflowKV row key starts with the frozen typed-key format field: tag
-/// 0xf0 followed by the `RRKV0001` application format (see rrflow-kv's golden
+/// 0xf0 followed by the `RRKV0002` application format (see rrflow-kv's golden
 /// key-layout fixture).
-const RRFLOW_KV_KEY_PREFIX: &[u8] = b"\xf0RRKV0001";
+const RRFLOW_KV_KEY_PREFIX: &[u8] = b"\xf0RRKV0002";
 
 // OpenRaft fixes the conformance helper error type; keeping it unboxed lets
 // `?` compose directly with the suite's storage operations.

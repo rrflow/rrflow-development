@@ -1,5 +1,5 @@
 //! Select current constraint inputs; the kernel remains the verdict authority.
-use super::super::runtime_state::scan_space;
+use super::super::reader::scan_space;
 use super::super::RuntimeVectorHead;
 use super::*;
 use rrflow_core::RuntimeLogicalModel;

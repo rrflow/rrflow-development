@@ -4,7 +4,7 @@
 //! Exact scan, TurboQuant, and HNSW consumers are downstream projections; no
 //! accelerator is constructed or allowed to publish from this commit path.
 
-use super::runtime_state::get_json;
+use super::reader::get_json;
 use super::semantic_commit::SemanticCommitPlan;
 use crate::keyspaces;
 use crate::{Error, Result};
@@ -196,7 +196,7 @@ pub(crate) fn encode_vector_retirement(
 }
 
 pub(crate) fn encode_vector_source_effects(
-    reader: &(impl super::runtime_state::AccessRead + ?Sized),
+    reader: &(impl super::reader::AccessRead + ?Sized),
     plan: &mut SemanticCommitPlan,
     commit: &RuntimeCommit,
     commit_id: &str,
@@ -273,7 +273,7 @@ pub(crate) fn encode_vector_source_effects(
 }
 
 fn vector_transitions(
-    reader: &(impl super::runtime_state::AccessRead + ?Sized),
+    reader: &(impl super::reader::AccessRead + ?Sized),
     commit: &RuntimeCommit,
     commit_id: &str,
     starting_cursor: u64,

@@ -49,7 +49,7 @@ fn a_delete_hides_the_key_from_later_readers_only() {
     store.publish(1, vec![delete("a")]).unwrap();
     assert_eq!(store.get(b"a", 1), Some(b"1".to_vec()));
     assert_eq!(store.get(b"a", 2), None);
-    assert!(store.scan(b"a", b"b", 2).is_empty());
+    assert!(store.scan(b"a", b"b", 10, 2).is_empty());
 }
 
 #[test]
@@ -58,7 +58,7 @@ fn a_scan_is_ordered_and_excludes_its_end() {
     store
         .publish(0, vec![put("c", "3"), put("a", "1"), put("b", "2")])
         .unwrap();
-    let keys: Vec<_> = store.scan(b"a", b"c", 3).into_keys().collect();
+    let keys: Vec<_> = store.scan(b"a", b"c", 10, 3).into_keys().collect();
     assert_eq!(keys, vec![b"a".to_vec(), b"b".to_vec()]);
 }
 

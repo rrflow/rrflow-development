@@ -18,8 +18,13 @@
 
 use std::fmt;
 
-/// Manifest identity for the first typed rrflowKV key format (`RRKV0001`).
-pub(crate) const APPLICATION_FORMAT: u64 = u64::from_be_bytes(*b"RRKV0001");
+/// The format every store of this build is stamped with. It names the key
+/// grammar and what each key space holds.
+pub(crate) const APPLICATION_FORMAT: u64 = u64::from_be_bytes(*b"RRKV0002");
+
+/// The first format number of this family. One between it and the current
+/// number stamps a store that an earlier build made.
+const FIRST_APPLICATION_FORMAT: u64 = u64::from_be_bytes(*b"RRKV0001");
 
 const TAG_ABSENT: u8 = 0x00;
 
@@ -187,8 +192,21 @@ pub(crate) struct DecodedKey {
 pub(crate) struct KeyCodec;
 
 impl KeyCodec {
-    pub(crate) fn from_application_format(format: Option<u64>) -> Option<Self> {
-        (format == Some(APPLICATION_FORMAT)).then_some(Self)
+    /// The codec of a store stamped with `format`. Only the current format is
+    /// read: before a release no build converts a store.
+    pub(crate) fn from_application_format(format: Option<u64>) -> crate::Result<Self> {
+        match format {
+            Some(APPLICATION_FORMAT) => Ok(Self),
+            Some(found) if (FIRST_APPLICATION_FORMAT..APPLICATION_FORMAT).contains(&found) => {
+                Err(crate::Error::EarlierStoreFormat {
+                    found,
+                    current: APPLICATION_FORMAT,
+                })
+            }
+            _ => Err(crate::Error::Substrate(format!(
+                "unsupported rrflowKV application format {format:?}"
+            ))),
+        }
     }
 
     /// Encodes a complete key or a component-aligned range prefix.

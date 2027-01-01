@@ -5,13 +5,14 @@
 //! `format / tenant / scope / family` prefix and this module freezes the first
 //! component that subdivides a family.
 
+use crate::access::CurrentTable;
 use crate::error::{Error, Result};
 use crate::key_codec::{
     CatalogueSubfamily, DecodedKeyPart, KeyAddress, KeyCodec, KeyFamily, KeyPart,
 };
 use rrflow_core::{
     Millis, Predicate, ProjectionFamily, ProjectionId, ProjectionWork, Reader, RuntimeEvent,
-    RuntimeRef, RuntimeRelation, RuntimeValue, ScopeId, Subject,
+    RuntimeRef, RuntimeRelation, RuntimeType, RuntimeValue, ScopeId, Subject,
 };
 
 pub(crate) use crate::key_codec::APPLICATION_FORMAT as RRFLOW_KV_FORMAT;

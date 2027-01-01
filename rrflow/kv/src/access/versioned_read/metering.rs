@@ -29,8 +29,8 @@ impl PathCounters {
     }
 }
 
-pub(super) struct MeteredRead<'a, R: AccessRead + ?Sized> {
-    inner: &'a R,
+pub(super) struct MeteredRead<R> {
+    inner: R,
     budget: RuntimeReadBudget,
     budget_observed: Cell<Option<u64>>,
     path: Cell<RuntimeReadAccessPath>,
@@ -38,8 +38,8 @@ pub(super) struct MeteredRead<'a, R: AccessRead + ?Sized> {
     paths: RefCell<BTreeMap<RuntimeReadAccessPath, PathCounters>>,
 }
 
-impl<'a, R: AccessRead + ?Sized> MeteredRead<'a, R> {
-    pub(super) fn new(inner: &'a R, budget: RuntimeReadBudget) -> Self {
+impl<R: AccessRead> MeteredRead<R> {
+    pub(super) fn new(inner: R, budget: RuntimeReadBudget) -> Self {
         Self {
             inner,
             budget,
@@ -131,7 +131,7 @@ impl<'a, R: AccessRead + ?Sized> MeteredRead<'a, R> {
     }
 }
 
-impl<R: AccessRead + ?Sized> AccessRead for MeteredRead<'_, R> {
+impl<R: AccessRead> AccessRead for MeteredRead<R> {
     fn read_key(&self, key: &[u8]) -> Result<Option<Vec<u8>>> {
         let observed = checked_add(self.totals.borrow().keys_examined, 1)?;
         if observed > self.budget.max_keys {

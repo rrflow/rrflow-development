@@ -6,7 +6,7 @@ fn hex(bytes: &[u8]) -> String {
 
 #[test]
 fn application_and_family_tags_are_frozen() {
-    assert_eq!(APPLICATION_FORMAT.to_be_bytes(), *b"RRKV0001");
+    assert_eq!(APPLICATION_FORMAT.to_be_bytes(), *b"RRKV0002");
     let families = [
         KeyFamily::Current,
         KeyFamily::Temporal,
@@ -45,12 +45,29 @@ fn application_and_family_tags_are_frozen() {
         .map(|subfamily| subfamily as u8),
         [1, 2, 3, 4, 5, 6]
     );
-    assert_eq!(KeyCodec::from_application_format(None), None);
-    assert_eq!(
-        KeyCodec::from_application_format(Some(APPLICATION_FORMAT)),
-        Some(KeyCodec)
-    );
-    assert_eq!(KeyCodec::from_application_format(Some(7)), None);
+    assert!(KeyCodec::from_application_format(Some(APPLICATION_FORMAT)).is_ok());
+}
+
+#[test]
+fn only_a_lower_number_of_the_same_family_is_an_earlier_build() {
+    let earlier = u64::from_be_bytes(*b"RRKV0001");
+    assert!(matches!(
+        KeyCodec::from_application_format(Some(earlier)),
+        Err(crate::Error::EarlierStoreFormat { found, current })
+            if found == earlier && current == APPLICATION_FORMAT
+    ));
+    for unknown in [
+        None,
+        Some(7),
+        Some(earlier - 1),
+        Some(APPLICATION_FORMAT + 1),
+    ] {
+        assert!(matches!(
+            KeyCodec::from_application_format(unknown),
+            Err(crate::Error::Substrate(reason))
+                if reason == format!("unsupported rrflowKV application format {unknown:?}")
+        ));
+    }
 }
 
 #[test]

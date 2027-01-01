@@ -41,14 +41,15 @@ pub mod value_pattern;
 mod writer;
 
 pub use access::{
-    FunctionArtifactMediaTypeRecord, FunctionArtifactRecord, FunctionCatalogueHeadRecord,
-    FunctionCatalogueMembershipRecord, FunctionCataloguePublication, FunctionCatalogueSnapshot,
-    FunctionDefinitionRecord, FunctionInvocationReceiptRecord, IndexCommitBindingDefinition,
-    IndexCommitBindingKind, IndexLookup, IndexSourceDelta, IndexSourceRow, LexicalHit,
-    LexicalQuery, LexicalSearch, RuntimeAdjacencyDirection, RuntimeReadAccessPath,
-    RuntimeReadBudget, RuntimeReadEvidence, RuntimeReadPathEvidence, RuntimeVectorDeltaRead,
-    RuntimeVersionedRead, RuntimeVersionedSource, SemanticCommitPlan,
-    TransactionFunctionBindingRecord, VectorSourceAddress, VectorSourceDelta, VectorSourceVersion,
+    CurrentRow, CurrentRows, CurrentScan, CurrentTable, FunctionArtifactMediaTypeRecord,
+    FunctionArtifactRecord, FunctionCatalogueHeadRecord, FunctionCatalogueMembershipRecord,
+    FunctionCataloguePublication, FunctionCatalogueSnapshot, FunctionDefinitionRecord,
+    FunctionInvocationReceiptRecord, IndexCommitBindingDefinition, IndexCommitBindingKind,
+    IndexLookup, IndexSourceDelta, IndexSourceRow, LexicalHit, LexicalQuery, LexicalSearch,
+    RuntimeAdjacencyDirection, RuntimeReadAccessPath, RuntimeReadBudget, RuntimeReadEvidence,
+    RuntimeReadPathEvidence, RuntimeVectorDeltaRead, RuntimeVersionedRead, RuntimeVersionedSource,
+    SemanticCommitPlan, TableRecount, TableStatistics, TransactionFunctionBindingRecord,
+    VectorSourceAddress, VectorSourceDelta, VectorSourceVersion,
     FUNCTION_CATALOGUE_STATE_FORMAT_VERSION, FUNCTION_INVOCATION_RECEIPT_FORMAT_VERSION,
     INDEX_COMMIT_BINDING_CONTRACT_VERSION, INDEX_SOURCE_DELTA_CONTRACT_VERSION,
     RUNTIME_VERSIONED_READ_CONTRACT_VERSION, VECTOR_SOURCE_DELTA_CONTRACT_VERSION,

@@ -41,10 +41,10 @@ All of it is exported from `rrflow-kv`.
 
 ## How a write and a read pass through it
 
-1. Opening creates or opens an rrflowLSM database stamped with the format `RRKV0001` and refuses any other. It then matches live snapshot leases to physical checkpoints.
+1. Opening creates or opens an rrflowLSM database stamped with the format `RRKV0002` and refuses any other. A store of the format before it is refused as made by an earlier build; it has to be made again. It then matches live snapshot leases to physical checkpoints.
 2. Beginning a transaction takes the store's shared lock and opens an rrflowLSM transaction at the current sequence.
 3. A read takes the shared lock and reads through that transaction, which includes the transaction's own writes.
-4. A key arrives already encoded: a format tag, `RRKV0001`, two address slots (a tenant and a scope), a family byte, a subspace byte, then the fields in an encoding that sorts the same as the values. Version fields are inverted, so the newest version sorts first. Seventeen families and forty-seven spaces are defined (`key_codec.rs`, `keyspaces/space.rs`).
+4. A key arrives already encoded: a format tag, `RRKV0002`, two address slots (a tenant and a scope), a family byte, a subspace byte, then the fields in an encoding that sorts the same as the values. Version fields are inverted, so the newest version sorts first. Seventeen families and forty-eight spaces are defined (`key_codec.rs`, `keyspaces/space.rs`).
 5. A commit takes the store's **exclusive** lock, so one commit at a time. It makes a checkpoint for each snapshot the commit stages, commits through rrflowLSM at the durability asked for, and returns the sequences it was given.
 6. Maintenance is offered, never queued: it tries the lock and gives up if a reader or writer holds it.
 
@@ -59,7 +59,18 @@ All of it is exported from `rrflow-kv`.
 
 References, relation endpoints over time, unique values and relation limits are then judged against the head inside the same physical transaction, so a link to something removed since the read is refused. Only what a commit writes is checked, not what it read: two writers that each read what the other writes both commit.
 
-**The doors a restore uses** (2026-12-20). An ordinary writer's transaction is checked against the store. A restore replays what an archive already proved, so it skips that check: `RrflowKvStore::restore_target()` gives a `RestoreTarget` with `replay_runtime_commit`, `replay_control_transition` and the replay's progress record. They are reachable only by asking for that type by name; rrflowDB's archive and backup are its users. `SnapshotStore::capture` gives a read-only view at one moment, for a backup taken while writes continue.
+**The doors a restore uses** (2026-12-20). An ordinary writer's transaction is checked against the store. A restore replays what an archive already proved, so it skips that check: `RrflowKvStore::restore_target()` gives a `RestoreTarget` with `replay_runtime_commit`, `replay_control_transition` and the replay's progress record. They are reachable only by asking for that type by name; rrflowDB's archive and backup are its users. `SnapshotStore::capture` gives a read-only view at one moment, for a backup or a statement that reads one state while writes continue.
+
+**A table as it stands now** (2027-01-01). Beside every version, the store keeps the newest version of each record and relation: its current copy. Each commit also keeps the number of copies of every table it changes, their bytes, and the valid times from which they decide what is visible ([the format](../storage/rrflowkv-current-format.md#typed-application-keys-rrkv0002) names the fields).
+
+| Call on `runtime()` | What it gives |
+|---|---|
+| `read_current` | one pass over a table or a range of its identifiers, page by page in their order, one key a row, within one transaction and one key budget |
+| `read_versioned` with the source `Current` | one identity's newest version with its proof: one version however long the history is |
+| `read_versioned_with_table`, `tables` | what commits kept about one table, or about all of a project |
+| `recount_table` | the same counted again from every version, and each copy that differs |
+
+They answer for the newest state only. A stamp behind it is refused as a conflict, and a valid time before the newest retirement is refused because the copies do not decide it. A copy that starts later than the asked time is answered from its history. A pass over a whole table also compares the copies it met with the kept numbers, so one that is missing, left over or of another length is an error. One altered to the same length is found when its row is proven, or by counting again.
 
 **Several projects in one store.** The two address slots are empty in every key the repositories build. `AddressedEngine` is the same storage port seen from one `StoreAddress`: where a transaction meets the store it writes the namespace into the tenant slot and the project into the scope slot of every key, and takes them out of every key it returns. So:
 

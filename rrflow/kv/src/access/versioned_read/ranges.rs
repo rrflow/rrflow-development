@@ -85,10 +85,7 @@ pub(super) fn scan_in_batches(
         let Some((last, _)) = rows.last() else {
             return Ok(());
         };
-        // The smallest key after the last one, which is the next batch's start.
-        let mut next = Vec::with_capacity(last.len() + 1);
-        next.extend_from_slice(last);
-        next.push(0);
+        let next = key_after(last);
         for (key, value) in rows {
             visit(key, value)?;
         }
@@ -99,14 +96,18 @@ pub(super) fn scan_in_batches(
     }
 }
 
+/// The smallest key after `key`: where the next batch or page starts.
+pub(crate) fn key_after(key: &[u8]) -> Vec<u8> {
+    let mut next = Vec::with_capacity(key.len() + 1);
+    next.extend_from_slice(key);
+    next.push(0);
+    next
+}
+
 pub(super) fn source_interval(
     source: &RuntimeVersionedSource,
     scope: &rrflow_core::ScopeId,
 ) -> Result<(Space, Vec<u8>, Vec<u8>)> {
-    let end_of = |prefix: &[u8]| {
-        prefix_end(prefix)
-            .ok_or_else(|| Error::Substrate("version range has no upper bound".into()))
-    };
     if let RuntimeVersionedSource::IdentityRange {
         model,
         kind,
@@ -121,34 +122,49 @@ pub(super) fn source_interval(
             return Err(Error::Substrate("invalid runtime identity interval".into()));
         }
         let space = version_space_for_model(*model)?;
-        let family = keyspaces::runtime_kind_prefix(space, scope, kind);
-        let identity = |id: &RuntimeId| {
-            keyspaces::runtime_reference_prefix(
-                space,
-                scope,
-                &RuntimeRef {
-                    kind: kind.clone(),
-                    id: id.clone(),
-                },
-            )
-        };
-        let start = match lower {
-            Bound::Unbounded => family.clone(),
-            Bound::Included(id) => identity(id),
-            Bound::Excluded(id) => end_of(&identity(id))?,
-        };
-        let end = match upper {
-            Bound::Unbounded => end_of(&family)?,
-            Bound::Excluded(id) => identity(id),
-            Bound::Included(id) => end_of(&identity(id))?,
-        };
-        // Equal semantic endpoints with either strict side select no identity.
-        let start = start.min(end.clone());
+        let (start, end) = identity_interval(space, scope, kind, lower, upper)?;
         return Ok((space, start, end));
     }
     let (space, prefix) = source_range(source, scope)?;
     let end = end_of(&prefix)?;
     Ok((space, prefix, end))
+}
+
+/// Where the identities of one kind between two bounds stand in `space`.
+pub(super) fn identity_interval(
+    space: Space,
+    scope: &rrflow_core::ScopeId,
+    kind: &RuntimeType,
+    lower: &Bound<RuntimeId>,
+    upper: &Bound<RuntimeId>,
+) -> Result<(Vec<u8>, Vec<u8>)> {
+    let family = keyspaces::runtime_kind_prefix(space, scope, kind);
+    let identity = |id: &RuntimeId| {
+        keyspaces::runtime_reference_prefix(
+            space,
+            scope,
+            &RuntimeRef {
+                kind: kind.clone(),
+                id: id.clone(),
+            },
+        )
+    };
+    let start = match lower {
+        Bound::Unbounded => family.clone(),
+        Bound::Included(id) => identity(id),
+        Bound::Excluded(id) => end_of(&identity(id))?,
+    };
+    let end = match upper {
+        Bound::Unbounded => end_of(&family)?,
+        Bound::Excluded(id) => identity(id),
+        Bound::Included(id) => end_of(&identity(id))?,
+    };
+    // Equal semantic endpoints with either strict side select no identity.
+    Ok((start.min(end.clone()), end))
+}
+
+pub(super) fn end_of(prefix: &[u8]) -> Result<Vec<u8>> {
+    prefix_end(prefix).ok_or_else(|| Error::Substrate("version range has no upper bound".into()))
 }
 
 pub(super) fn source_range(
@@ -188,7 +204,10 @@ pub(super) fn source_range(
         RuntimeVersionedSource::Objects { kind } => {
             version_range(keyspaces::RUNTIME_OBJECT_VERSIONS, scope, kind.as_ref())
         }
-        RuntimeVersionedSource::Identity { model, reference } => {
+        RuntimeVersionedSource::Identity { model, reference }
+        | RuntimeVersionedSource::Current {
+            model, reference, ..
+        } => {
             let space = version_space_for_model(*model)?;
             (
                 space,

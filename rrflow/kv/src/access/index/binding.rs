@@ -212,11 +212,3 @@ pub(super) struct ScalarIndexEntry {
     pub(super) valid_to: Option<u64>,
     pub(super) source_cursor: u64,
 }
-
-#[derive(Debug, Clone)]
-pub(super) struct RecordTransition {
-    pub(super) before: Option<RuntimeRecord>,
-    pub(super) after: Option<RuntimeRecord>,
-    pub(super) source_cursor: u64,
-    pub(super) commit_ordinal: u64,
-}
