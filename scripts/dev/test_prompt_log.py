@@ -78,6 +78,7 @@ class LogTests(unittest.TestCase):
                          ['- "every launch checked before its spent,'], "found across a line's end and whatever its punctuation")
         self.assertEqual(prompt_log.quoted(["Every launch is checked before it is spent.", "The limits are in one file."], runs), [], "the requirement restated")
         self.assertEqual(prompt_log.quoted(["every launch checked before its spent, and"], runs, lambda run: "spent" in run), [], "the repository already holds it")
+        self.assertEqual(prompt_log.words("See docs/a-b.md or https://example.test/x, it's there"), ["see", "or", "its", "there"])
 
     def test_a_subagent_report_is_not_an_owner_prompt(self):
         # 2026-12-02: a subagent's hand-back reached the hook and was saved as the owner's words.

@@ -90,6 +90,7 @@ listed were the latest stable ones on 2026-10-24.
   result, and rejects Moka, TinyLFU, family quota, caller bypass, and value
   separation for the accepted format. It is not architecture or completion
   authority.
+- [Limits on what AI agents spend](agent-spend-limits-architecture-research.md): admission on an estimate, braking, runaway, and what the client can enforce; with the corrections of a second reading and what was built from it.
 - [Connectome scaffolding and style recipes](connectome-scaffolding-and-style-recipes-architecture-research.md): folder taxonomies for a large React and TypeScript application, typed style recipes for each component, section and page, the tools that enforce structure, the current state of the stack, and where the findings disagree with the framework.
 - [Second-brain visualizer evidence review](second-brain-visualizer-architecture-research.md): rendering, drill-down, live change, second-mind cognition, reasoning traces and memory isolation.
 

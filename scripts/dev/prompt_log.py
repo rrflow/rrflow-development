@@ -131,7 +131,8 @@ def capture(stream) -> int:
 
 
 def words(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+", text.lower().replace("'", "").replace("\u2019", ""))
+    """A text's words. A path or an address is not one of them: naming a file is not quoting whoever named it before."""
+    return re.findall(r"[a-z0-9]+", re.sub(r"\S*[/\\]\S*", " ", text).lower().replace("'", "").replace("\u2019", ""))
 
 
 def owner_runs(chats: Path = CHATS) -> set[int]:
