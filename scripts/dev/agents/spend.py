@@ -224,11 +224,12 @@ def learn(root: Path, kept: Path, now: float, home: Path | None = None, seconds:
 
 def likely(kind: str, name: str, learned: dict, prices: dict) -> float:
     """What three in four of the latest like agents stayed under: the same kind on the same model family, with too few
-    of those the same kind on any, and with too few of those every kind together."""
+    of those the same kind on any, and with too few of those every kind together. Their tokens count at the price of
+    the family that is asked for."""
     costs: list[float] = []
     for alike in (lambda one: one["kind"] == kind and name in one["families"], lambda one: one["kind"] == kind, lambda one: True):
         latest = sorted((one for one in learned.values() if alike(one)), key=lambda one: -one["at"])[:LEARNED_FROM]
-        costs = sorted(dollars(one["families"], prices) for one in latest)
+        costs = sorted(dollars({name: [sum(kind) for kind in zip(*one["families"].values())]}, prices) for one in latest)
         if len(costs) >= 3:
             break
     return costs[min(len(costs) - 1, int(0.75 * len(costs)))] if costs else 0.0

@@ -50,7 +50,7 @@ Read the code, the tests and the diff first, and write the change brief in the p
 
 ### Landing
 
-One package is one short-lived branch and one pull request, merged when `pipeline / ci-gate` is green: `gh pr merge <n> --auto --merge`. This repository-owned pull-request and candidate-CI gate cannot be replaced by a Git, editor, provider, prompt or session hook. An open `merge-blocked` or `Main is red` issue is repaired before new work.
+One package is one short-lived branch and one pull request, merged when its checks pass on the developer's machine: `python scripts/dev/land.py land`. CI is no condition of a merge until the owner declares a release. This repository-owned pull request and its checks cannot be replaced by a Git, editor, provider, prompt or session hook. An open `merge-blocked` or `Main is red` issue is repaired before new work.
 
 - **Go to:** [CI and runner operations](../../docs/operations/ci.md)
 - **Then:** [development gate](../../docs/operations/ci.md#development-gate-and-qualification-matrix) · [pull request limits](../../docs/operations/ci.md#pull-request-limits) · [merge alarms](../../docs/operations/ci.md#merge-alarms) · [why the process is this strict](../../.ai/notes/landing-process-history.md)

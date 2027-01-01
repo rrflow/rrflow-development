@@ -24,7 +24,7 @@ PRICES = {"opus": {"input": 1, "write": 1.25, "write_hour": 2, "read": 0.1, "out
 LIMITS = {
     "prices": PRICES, "stamp": "test",
     "launch": {"spend": 1000, "agents": 5, "a_minute": 3, "again": 500},
-    "agent": {"steps": 10, "spend": 1000, "repeats": 3, "stop": 1.25},
+    "agent": {"steps": 10, "spend": 1000, "repeats": 3, "hand_in": 0.75, "stop": 1.25},
     "run": {"over": 1.5}, "week": {"resets": "Monday 10:00", "keep": 0.1, "allowance": {"fable": 1000}},
     "client": {"five_hour": 90, "seven_day": 92}, "conversation": {"large": 300_000},
 }
@@ -129,14 +129,15 @@ class Measuring(Place):
         both = {**learned_from(5, 5, 5), **learned_from(50, 50, 50, family="fable")}
         self.assertEqual([spend.likely("research", name, both, PRICES) for name in ("opus", "fable")], [5, 50])
         small = {**learned_from(900, 900, 900), **learned_from(1, 1, 1, kind="web-fetch")}
-        self.assertEqual(spend.likely("web-fetch", "fable", small, PRICES), 1, "a kind that never ran on the model is still known by its own")
+        self.assertEqual([spend.likely("web-fetch", name, small, PRICES) for name in ("opus", "fable")], [1, 2], "a kind that never ran on the model is known by its own, at that model's price")
         self.assertEqual(spend.likely("fork", "opus", {**small, **learned_from(9999, kind="fork")}, PRICES), 900, "one of a kind is no measure of it")
 
 
 class Admission(Place):
     def admit(self, plan, spent=None, out=None, held=None, entries=(), client=None, **changed):
         week = spend.Week({"agents": {name: [cost * M / PRICES[name]["input"], 0, 0, 0, 0] for name, cost in (spent or {}).items()}}, {}, out or {})
-        return limits.admit([{"kind": "research", "family": family} for family in plan], {**LIMITS, **changed}, LEARNED, week, held or {}, list(entries), client or {}, NOW)
+        plan = [one if isinstance(one, dict) else {"kind": "research", "family": one} for one in plan]
+        return limits.admit(plan, {**LIMITS, **changed}, LEARNED, week, held or {}, list(entries), client or {}, NOW)
 
     def refused(self, *given, **more) -> str:
         with self.assertRaises(limits.Refused) as held:
@@ -144,7 +145,15 @@ class Admission(Place):
         return str(held.exception)
 
     def test_within_the_limits_it_is_admitted_for_what_its_like_spent(self):
-        self.assertEqual(self.admit(["opus"] * 3), {"agents": 3, "dollars": 300, "families": {"opus": 300}, "waiting": {}, "week_after": None})
+        self.assertEqual(self.admit(["opus"] * 3), {"agents": 3, "dollars": 300, "families": {"opus": 300}, "waiting": {}, "week_after": None, "ceiling": {}, "stages": {}})
+
+    def test_a_workflow_that_gives_its_agents_limits_is_admitted_for_no_more_than_those(self):
+        given = lambda minutes, amount: {"steps": 20, "minutes": minutes, "spend": amount}
+        plan = [{"kind": "research", "family": "opus", "limits": given(7, 60)}] * 2 + [{"kind": "research", "family": "fable", "limits": given(7, 250)}, {"kind": "verify", "family": "opus", "limits": given(4, 30)}]
+        held = self.admit(plan)
+        self.assertEqual(held["families"], {"opus": 150, "fable": 100}, "like agents took 100 each: the two of opus are held to 60 and 30")
+        self.assertEqual(held["ceiling"], {"spend": 400, "minutes": 11}, "the agents of a stage work side by side, the stages one after another")
+        self.assertEqual(held["stages"], {"research/opus": given(7, 60), "research/fable": given(7, 250), "verify/opus": given(4, 30)})
 
     def test_too_many_agents_too_dear_or_too_fast(self):
         self.assertIn("would start 6 agents; the limit for one launch is 5", self.refused(["opus"] * 6))
@@ -224,30 +233,55 @@ class Steps(Place):
         self.record(f"{self.folder}/agent-x.jsonl", [call(1)])
         self.ledger = limits.Ledger(self.place / "state/ledger.jsonl")
 
-    def step(self, tool="Read", given=None, agent="x"):
+    def ask(self, tool="Read", given=None, agent="x", now=None):
         payload = {"agent_id": agent, "tool_name": tool, "tool_input": given, "transcript_path": str(self.place / "s.jsonl")}
-        return limits.step(payload, LIMITS, self.ledger, self.place / "state")
+        return limits.step(payload, LIMITS, self.ledger, self.place / "state", now or time.time())
+
+    def step(self, tool="Read", given=None, agent="x", cost=0, now=None):
+        """One more answer of the agent's model, and the call it makes."""
+        self.answers = getattr(self, "answers", 1) + 1
+        self.record(f"{self.folder}/agent-{agent}.jsonl", [call(self.answers, cost)], more=True)
+        return self.ask(tool, given, agent, now)
 
     def told(self, answer) -> str:
         return answer["hookSpecificOutput"]["permissionDecisionReason"]
 
     def test_an_agent_is_told_to_finish_at_its_steps_and_stopped_well_past_them(self):
-        answers = [self.step(given=at) for at in range(13)]
-        self.assertEqual(answers[:9], [None] * 9)
-        self.assertIn("return your result now from what you have", self.told(answers[9]))
-        self.assertEqual(answers[12]["continue"], False, "1.25 times ten steps")
+        answers = [self.step(given=at) for at in range(12)]
+        self.assertEqual(answers[:8], [None] * 8, "the first step was in the record before the first call")
+        self.assertIn("return your result now from what you have", self.told(answers[8]))
+        self.assertEqual(answers[11]["continue"], False, "1.25 times ten steps")
         self.assertEqual([one["event"] for one in self.ledger.entries()], ["braked", "stopped"])
 
+    def test_the_calls_of_one_step_count_as_one_and_are_told_as_one(self):
+        # Found on 2027-01-01: agents made up to 18 calls in one step, and five refusals in one step would have stopped them.
+        self.assertEqual([self.ask(given=at) for at in range(18)], [None] * 18)
+        self.step(cost=9000)
+        self.assertTrue(all("return your result now" in self.told(self.ask(given=at)) for at in range(18)))
+        self.assertEqual([one["event"] for one in self.ledger.entries()], ["braked"])
+
     def test_an_agent_far_over_when_first_seen_is_told_before_it_is_stopped(self):
-        self.record(f"{self.folder}/agent-x.jsonl", [call(2, 9000)], more=True)
-        answers = [self.step(given=at) for at in range(3)]
+        answers = [self.step(given=at, cost=9000) for at in range(3)]
         self.assertTrue(all("return your result now" in self.told(one) for one in answers[:2]))
         self.assertEqual(answers[2]["continue"], False)
 
     def test_an_agent_is_told_to_finish_at_its_spend(self):
         self.assertIsNone(self.step(given=1))
-        self.record(f"{self.folder}/agent-x.jsonl", [call(2, 950)], more=True)
-        self.assertIn("2 steps and $1,050 at list price", self.told(self.step(given=2)))
+        self.assertIn("3 of 10 steps, $1,050 of $1,000 at list price", self.told(self.step(given=2, cost=950)))
+
+    def test_an_agent_is_held_to_what_its_workflow_gave_its_stage_and_model(self):
+        self.ledger.write("admitted", call="t1", dollars=900, ceiling={"spend": 900}, stages={
+            "research/opus": {"steps": 8, "minutes": 20, "spend": 400}, "research/fable": {"steps": 8, "minutes": 20, "spend": 800}})
+        self.ledger.write("started", call="t1", run="wf_run1")
+        started = time.time()
+        for agent, model, spent, minutes, said in (("a", "opus", 250, 1, "$350 of $400"), ("b", "fable", 250, 1, None), ("c", "fable", 0, 15.5, "15.5 of 20.0 minutes"), ("d", "sonnet", 250, 1, None)):
+            with self.subTest(agent=agent):
+                self.record(f"{self.folder}/agent-{agent}.jsonl", [call(f"{agent}1")])
+                self.record(f"{self.folder}/agent-{agent}.meta.json", [{"description": "research:storage:fit (opus)" if agent == "a" else "research:storage:fit", "model": model}])
+                self.ask(agent=agent)
+                answer = self.step(agent=agent, cost=spent, now=started + 60 * minutes)
+                self.assertEqual(answer, None) if said is None else self.assertIn(said, self.told(answer))
+                (self.place / f"state/wf_run1.{agent}.json").unlink()
 
     def test_the_same_call_again_and_again_is_braked_and_another_between_is_not(self):
         self.assertEqual([self.step(given="a"), self.step(given="a"), self.step(given="b"), self.step(given="a"), self.step(given="a")], [None] * 5)
@@ -257,7 +291,6 @@ class Steps(Place):
         for way in ("ab", "abc"):
             with self.subTest(way=way):
                 agent = f"x{len(way)}"
-                self.record(f"{self.folder}/agent-{agent}.jsonl", [call(1, 1)])
                 answers = [self.step(given=given, agent=agent) for given in way * 3]
                 self.assertEqual(answers[:-1], [None] * (len(answers) - 1))
                 self.assertIn(f"the same {len(way)} calls 3 times in a row", self.told(answers[-1]))
@@ -274,13 +307,23 @@ class Steps(Place):
         self.ledger.write("started", call="t1", run="wf_run1")
         self.record(f"{self.folder}/agent-y.jsonl", [call(5, 250)])
         self.assertIsNone(self.step(agent="y"))
-        self.assertIn("its run has spent $350 at list price and was admitted for $200", self.told(self.step(agent="x")))
+        self.assertIn("its run has spent $350 at list price and may spend $300", self.told(self.step(agent="x")))
+
+    def test_a_run_with_a_ceiling_is_held_to_it_and_the_status_line_says_how_far_it_is(self):
+        self.ledger.write("admitted", call="t1", what="research", dollars=200, ceiling={"spend": 330, "minutes": 25})
+        self.ledger.write("started", call="t1", run="wf_run1")
+        self.record(f"{self.folder}/agent-y.jsonl", [call(5, 250)])
+        self.assertIsNone(self.step(agent="y"))
+        self.assertIn("may spend $330", self.told(self.step(agent="x")))
+        entries = self.ledger.entries()
+        self.assertEqual(limits.progress("wf_run1", entries, self.place / "state", entries[0]["at"] + 720), "research: 12.0 of 25.0 minutes, $350 of $330 at list price")
+        self.assertEqual(limits.progress("wf_other", entries, self.place / "state", NOW), "")
 
     def test_handing_in_the_result_is_never_refused_and_the_conversation_is_not_counted(self):
         for at in range(12):
             self.step(given=at)
         self.assertIsNone(self.step(tool="StructuredOutput"))
-        self.assertIsNone(limits.step({"tool_name": "Read", "transcript_path": "s.jsonl"}, LIMITS, self.ledger, self.place / "state"))
+        self.assertIsNone(limits.step({"tool_name": "Read", "transcript_path": "s.jsonl"}, LIMITS, self.ledger, self.place / "state", NOW))
 
 
 class Seen(Place):
@@ -342,7 +385,7 @@ class Policy(unittest.TestCase):
         held = limits.read_limits(limits.LIMITS)
         self.assertEqual(held["version"], 2)
         self.assertEqual({name: set(held[name]) for name in ("launch", "agent", "run", "client", "conversation")}, {
-            "launch": {"spend", "agents", "a_minute", "again"}, "agent": {"steps", "spend", "repeats", "stop"},
+            "launch": {"spend", "agents", "a_minute", "again"}, "agent": {"steps", "spend", "repeats", "hand_in", "stop"},
             "run": {"over"}, "client": {"five_hour", "seven_day"}, "conversation": {"large"}})
         for name, price in held["prices"].items():
             self.assertEqual(set(price), set(records.KINDS), name)

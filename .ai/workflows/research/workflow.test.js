@@ -128,7 +128,7 @@ test('capture, three lenses, collapse, verify, synthesis and critic', async () =
   // A run's rules reach every researcher and the verifier as one bullet each.
   for (const call of h.calls.filter(c => /^(research|verify):/.test(c.opts.label))) {
     assert.match(call.prompt, /\n- This is research: you change nothing\.\n- /)
-    assert.match(call.prompt, /\n- Hold yourself to about 45 tool calls\./)
+    assert.match(call.prompt, /You have about \d+(\.\d)? minutes and \d+ steps\./)
     assert.match(call.prompt, /\n- run no build\n- open nothing under target\n/)
   }
   // The researchers never see the request itself.
@@ -158,6 +158,40 @@ test('rules as one string, a plain capture session, and no verification', async 
 /** Answers as `researchAnswers` does, except for the stages whose label `refused` matches. */
 const refusing = refused => (prompt, opts) => (refused.test(opts.label) ? null : researchAnswers(prompt, opts))
 
+test('the ceiling of a run is shared out before anything starts, by stage and by model', async () => {
+  const h = harness(researchAnswers)
+  const result = await h.run({ request: RAW, minutes: 25, spend: 35, max_decisions: 1 })
+  assert.deepEqual(result.ceiling, { minutes: 25, spend: 35 })
+  const held = Object.fromEntries(h.calls.map(c => [c.opts.label, c.opts.limits]))
+  const spent = Object.values(held).reduce((sum, one) => sum + one.spend, 0)
+  assert.ok(Math.abs(spent - 35) < 0.05, `the agents together may spend the ceiling, not ${spent}`)
+  const near = (one, other, why) => assert.ok(Math.abs(one - other) < 0.05, `${why}: ${one}, ${other}`)
+  near(held['research:one:fit'].spend, 2 * held['research:one:trend'].spend, 'the larger model costs twice as much for the same work')
+  const minutes = [held.capture, held['research:one:fit'], held['collapse:one'], held['verify:one'], held.synthesis, held.critic]
+  near(minutes.reduce((sum, one) => sum + one.minutes, 0), 25, 'the stages follow one another')
+  for (const call of h.calls) assert.ok(call.prompt.includes(`You have about ${call.opts.limits.minutes} minutes and ${call.opts.limits.steps} steps.`), call.opts.label)
+})
+
+test('a stage can be given its own limits, and a second attempt gets what its model costs', async () => {
+  const h = harness((prompt, opts) => (opts.model === 'fable' ? null : researchAnswers(prompt, opts)))
+  await h.run({ request: RAW, limits: { research: { steps: 9 }, critic: { spend: 0.1 } } })
+  const held = Object.fromEntries(h.calls.map(c => [c.opts.label, c.opts.limits]))
+  assert.equal(held['research:one:trend'].steps, 9)
+  assert.equal(held.critic.spend, 0.1)
+  assert.ok(Math.abs(held['collapse:one'].spend - 2 * held['collapse:one (opus)'].spend) < 0.02)
+  await assert.rejects(h.run({ request: RAW, limits: { reserch: { steps: 9 } } }), /no stage is called reserch\. The stages are capture, research,/)
+})
+
+test('everything but the capture runs as a reader with few tools', async () => {
+  const types = async args => {
+    const h = harness(researchAnswers)
+    await h.run({ request: RAW, ...args })
+    return [...new Set(h.calls.filter(c => c.opts.label !== 'capture').map(c => c.opts.agentType))]
+  }
+  assert.deepEqual(await types({}), ['researcher'])
+  assert.deepEqual(await types({ research_agent_type: '' }), [undefined])
+})
+
 test('a stage whose model returns nothing runs on another, and the result says so', async () => {
   // One model's usage limit is reached after the research: the collapse, synthesis and critic are refused.
   const h = harness((prompt, opts) => (opts.model === 'fable' && !/^(capture|research)/.test(opts.label) ? null : researchAnswers(prompt, opts)))
@@ -165,7 +199,6 @@ test('a stage whose model returns nothing runs on another, and the result says s
   assert.deepEqual(result.substituted, [
     { stage: 'collapse:one', asked: 'fable', ran: 'opus' },
     { stage: 'synthesis', asked: 'fable', ran: 'opus' },
-    { stage: 'critic', asked: 'fable', ran: 'opus' },
   ])
   assert.deepEqual(result.failed, [])
   assert.equal(result.synthesis.fold_back, 'short')
@@ -218,6 +251,8 @@ test('what an earlier run finished is not run again', async () => {
   const collapse = h.calls.find(c => c.opts.label === 'collapse:one').prompt
   assert.match(collapse, /Lens fit: the JSON file C:\/kept\/one\.fit\.json\. Read it whole/)
   assert.match(collapse, /Lens primary-sources: \{"lens"/)
+  // What is left shares the whole ceiling.
+  assert.ok(Math.abs(h.calls.reduce((sum, c) => sum + c.opts.limits.spend, 0) - 35) < 0.05)
   // The critic is told how much each lens found, finished earlier or not.
   assert.match(h.calls.find(c => c.opts.label === 'critic').prompt, /"lens":"fit","avenues":4,"evidence":30,"not_checked":\["a source behind a login"\]/)
   for (const call of h.calls) assert.ok(call.prompt.startsWith('Completing an earlier run.\n\n'), call.opts.label)
@@ -230,7 +265,7 @@ test('each stage has its own effort, and an argument changes one', async () => {
     await h.run({ request: RAW, ...args })
     return Object.fromEntries(h.calls.map(c => [c.opts.label.split(':')[0], c.opts.effort]))
   }
-  assert.deepEqual(await efforts({}), { capture: 'high', research: 'high', collapse: 'xhigh', verify: 'high', synthesis: 'xhigh', critic: 'high' })
+  assert.deepEqual(await efforts({}), { capture: 'high', research: 'high', collapse: 'high', verify: 'high', synthesis: 'high', critic: 'high' })
   assert.equal((await efforts({ effort: { research: 'medium' } })).research, 'medium')
 })
 

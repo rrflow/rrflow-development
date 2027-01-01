@@ -47,5 +47,6 @@ Made from the records' headings by `scripts/knowledge/render_navigation.py`.
 | [2026-12-29](sessions/2026-12-29-write-statements.md) | statements that write a record and a relation |
 | [2026-12-31](sessions/2026-12-31-client-tool-scripts.md) | the framework gives a client-tool script a place |
 | [2026-12-31](sessions/2026-12-31-intake-and-research-run.md) | an intake specialist, and research as one saved run |
+| [2027-01-01](sessions/2027-01-01-bounded-runs-and-local-landing.md) | research runs with a ceiling and a trace, and a landing that waits for no CI |
 | [2027-01-01](sessions/2027-01-01-workflows-and-limits.md) | agent workflows nested under .ai, and what agents spend limited before it is spent |
 <!-- rrflow:generated-index:end -->

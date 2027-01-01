@@ -11,14 +11,15 @@
 >   and no second implementation.** Replace the old path completely; carry the
 >   reusable behavior and tests into the one canonical boundary.
 > - **Every bounded package is one short-lived branch off `main`, one pull
->   request, merged when `pipeline / ci-gate` is green.** Its checks run once:
->   the merge queue and its second run were removed by the owner on 2026-12-09.
+>   request, merged when its checks pass on the developer's machine:**
+>   `python scripts/dev/land.py land`. CI starts nothing by itself and is no
+>   condition of a merge until the owner declares a release (owner,
+>   2027-01-01; `docs/operations/ci.md#ci-waits-for-a-release`).
 >   A direct push to `main` is not a landing path. The branch is
 >   deleted when the pull request merges.
-> - **A failure is loud.** A failed candidate or a red `main` opens
->   a `merge-blocked` or `Main is red` issue that mentions the author and
->   assigns the owner (GitHub `EonsofStupid`). An open alarm is repaired
->   before new work.
+> - **A failure is loud.** A failed check stops the landing and is repaired
+>   before new work, as is an open `merge-blocked` or `Main is red` issue
+>   (they name the owner, GitHub `EonsofStupid`).
 > - **Never force push, and never rewrite history.** Never stash, archive or
 >   park work outside a branch with an open pull request.
 > - **The one push target is `rrflow/rrflow-development`** (remote
@@ -101,7 +102,7 @@ The public `rrflow/rrflow-development` repository is the only push target for
 incremental pre-release source, evidence, and candidate history. The private
 `rrflow/rrflow` repository is the official promotion target, not a development
 remote. During pre-release, a change reaches `main` only as a pull request
-merged on a green development gate. Before every push,
+whose checks passed. Before every push,
 resolve the destination URL and record its remote, ref, and exact revision. Do
 not push a source ref, tag, binary, artifact, or release to the official
 repository until every Gate J prerequisite passes and the repository owner
@@ -199,31 +200,31 @@ or private analysis.
 Each bounded package lands as one pull request. Its journal carries the
 change brief: owning outcome and roadmap item, current and target behavior,
 exact scope, failure oracle, acceptance commands, research and
-trace/resource/debug decisions, and stop conditions. The development gate in
-`docs/operations/ci.md` runs once on every candidate.
+trace/resource/debug decisions, and stop conditions. The checks of the
+development gate in `docs/operations/ci.md` run once before every merge, on
+the developer's machine until a release.
 An open `merge-blocked` or `Main is red` issue means a candidate or `main` is
-failing its gate; repair it before starting new work.
+failing its checks; repair it before starting new work.
 Derive mechanical baseline and navigation facts with repository tooling; authors
 own intent, risk, evidence, and stop decisions rather than a duplicate prose
-inventory. This repository-owned pull-request and candidate-CI gate cannot be
+inventory. This repository-owned pull request and its checks cannot be
 replaced by a Git, editor, provider, prompt, or session hook. The planning-only
 commit and `docs/roadmap/rrflow-1.0-active-change.json` record were retired on
 2026-10-16; that file stays unchanged as historical evidence linked from
 earlier journals.
 
-Pull requests are checked by machine, not by this paragraph. The candidate
-lane job fails a pull request that changes no files, that targets a branch
-other than `main`, or whose merge base with `main` is older than three days;
-a pull request over 400 hand-written lines is warned, not failed. How many
+Pull requests are checked by machine, not by this paragraph. The landing
+command refuses a branch that adds nothing or that `main` has moved past, and
+runs every check the change calls for. How many
 pull requests are open is not limited (owner, 2026-12-08). Two agents that
 could touch the same files have the wrong task split, and a shared interface
 lands first. A session ends only
 when `python3 scripts/ci/check_session_end.py` passes: the worktree is clean,
 nothing is stashed or held in an archive ref, every local branch is pushed and
 has an open pull request, and no branch already merged into `main` is left
-behind. Agents open pull requests and enable auto-merge (`gh pr merge <n>
---auto --merge`); the pull request merges when its gate is green, and the
-owner decides everything the gate cannot. The evidence behind
+behind. Agents land with `python scripts/dev/land.py land`, which opens the
+pull request and merges it once its checks have passed, and the
+owner decides everything a check cannot. The evidence behind
 these checks is in
 [CI and runner operations](docs/operations/ci.md#pull-request-limits).
 

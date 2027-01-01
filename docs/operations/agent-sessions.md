@@ -4,7 +4,7 @@
 **Coordinate:** `rrflow://rrflow-instance/data/operations/agent-sessions`
 **Owner:** how any AI session starts, works, claims results, uses machine resources and ends in this repository, and how owner direction is recorded; indexed by `docs/operations/README.md`
 
-[`AGENTS.md`](../../AGENTS.md) owns the repository rules, including the pre-release process of 2026-11-16: one short-lived branch and one pull request per package, merged when `pipeline / ci-gate` is green, with no compatibility and no legacy. This record turns them into one procedure a session can be held to, so the owner does not have to rediscover the rules each time. It adds no lifecycle, status or planning authority. The release roadmap owns gate status and the POA&M owns deficiencies.
+[`AGENTS.md`](../../AGENTS.md) owns the repository rules, including the pre-release process of 2026-11-16: one short-lived branch and one pull request per package, merged when its checks pass, with no compatibility and no legacy. This record turns them into one procedure a session can be held to, so the owner does not have to rediscover the rules each time. It adds no lifecycle, status or planning authority. The release roadmap owns gate status and the POA&M owns deficiencies.
 
 ## Why this exists
 
@@ -18,7 +18,7 @@ By 2026-11-14 the repository held 35 worktrees, 172 local branches, 8 stashes an
 
 ## Work
 
-- **One package, one branch, one pull request.** Branch off `main` in the repository's own checkout, push to `development` only, open the pull request, and enable auto-merge; it merges when `pipeline / ci-gate` is green, and its checks run once (the merge queue was removed on 2026-12-09). No direct push to `main`, no stash, no archive ref, no second worktree. Park nothing: finish the change, or make it a recorded POA&M item. Pre-release means no compatibility, no legacy and no second implementation.
+- **One package, one branch, one pull request.** Branch off `main` in the repository's own checkout, and land it with `python scripts/dev/land.py land`, which runs the checks the change calls for here, pushes to `development` only, opens the pull request, merges it and confirms it ([CI waits for a release](ci.md#ci-waits-for-a-release)). No direct push to `main`, no stash, no archive ref, no second worktree. Park nothing: finish the change, or make it a recorded POA&M item. Pre-release means no compatibility, no legacy and no second implementation.
 - **Prove on the real path.** Run the smallest relevant test first, then the owning suite, on the platform the claim covers. Read exit codes. A pipeline that hides a failing command is not a result.
 - **Never weaken a probe.** A failing test that exposes a defect is fixed or kept failing and recorded. Deleting it, ignoring it, filtering its symptom or loosening its oracle is reward hacking.
 - **Fix causes.** A rerun is not a fix. A policy check that fails is satisfied by correcting the content, not the check, unless the owner approves changing the rule.
@@ -80,6 +80,8 @@ Sessions share the owner's machine with other projects. A session removes only w
 The owner's usage limits are shared by every session and project on the account. What a launch spends is decided before it starts, not found out after (owner, 2027-01-01).
 
 - **Every launch is admitted first.** The client's hooks run [`scripts/dev/agents/limits.py`](../../scripts/dev/agents/limits.py) before a workflow or an agent starts and before each step an agent takes. The limits are data, in [`.ai/limits.toml`](../../.ai/limits.toml).
+- **A workflow run has a ceiling, known before it starts.** `scripts/dev/agents/workflows.py plan NAME` shows its stages, its most minutes and its most dollars. A request that needs more says so with its arguments; a run that reaches its ceiling hands in what it has and names what it did not get to.
+- **Every run is traced.** When it has ended, `scripts/dev/agents/workflows.py trace RUN --keep` keeps what it took and brought back, in the pull request of the work it served. A default is changed from those numbers.
 - **A refusal stands.** A session does not split a launch, rename it or start it another way to get under a limit, and it does not run `limits.py allow`: that is the owner's word for one launch.
 - **Finished work is not run again.** A run that stopped is completed with `scripts/dev/agents/workflows.py complete`, which keeps what it had. The client's own resume is not used on a run with unfinished agents.
 - **A limit is changed in the file, with its reason,** by the owner or on the owner's word.
@@ -87,8 +89,8 @@ The owner's usage limits are shared by every session and project on the account.
 
 ## End
 
-1. Push the package branch, open or update its pull request, and enable auto-merge. Read the gate result for that exact commit.
-2. After the merge, delete the branch locally and on the remote.
+1. Land the package branch: `python scripts/dev/land.py land --title T --body FILE`. Read what it says passed, what could not run here, and that the commit it checked is in `main`.
+2. The branch is gone here and on the remote.
 3. `python3 scripts/ci/check_session_end.py` passes.
 4. Report: what ran and passed, what failed, what was not run, what is assumed, and the next step.
 
@@ -97,8 +99,9 @@ The owner's usage limits are shared by every session and project on the account.
 | Rule | Check |
 |---|---|
 | Clean tree, no stash or archive ref, every branch pushed with an open pull request, none merged and left behind | `scripts/ci/check_session_end.py`, tested by `scripts/ci/test_session_end.py` in the scripts lane |
-| Red candidate or red main repaired first | The `merge-alarm` workflow opens `merge-blocked` and `Main is red` issues. On a developer's machine, [`scripts/dev/alarm_gate.py`](../../scripts/dev/alarm_gate.py), run by the editor's hooks, shows an open alarm to the owner on every prompt and refuses a push, a new pull request or a merge request while one is open, while work is uncommitted, or while added code is marked unfinished ([merge alarms](ci.md#the-alarm-gate-on-a-developers-machine)) |
-| Pull request and `pipeline / ci-gate` required on `main`; force push and deletion denied | The `main` ruleset on `rrflow/rrflow-development` (applied 2026-11-17; the merge queue was removed from it on 2026-12-09) |
+| Red candidate or red main repaired first | From a release on, the `merge-alarm` workflow opens `merge-blocked` and `Main is red` issues. On a developer's machine, [`scripts/dev/alarm_gate.py`](../../scripts/dev/alarm_gate.py), run by the editor's hooks, shows an open alarm to the owner on every prompt and refuses a push, a new pull request or a merge request while one is open, while work is uncommitted, or while added code is marked unfinished ([merge alarms](ci.md#the-alarm-gate-on-a-developers-machine)) |
+| A change passes its checks before it merges | `scripts/dev/land.py` on the developer's machine, until a release; `pipeline / ci-gate` on the runners from then on |
+| Pull request required on `main`; force push and deletion denied | The `main` ruleset on `rrflow/rrflow-development` (applied 2026-11-17; without the merge queue since 2026-12-09 and without the required check since 2027-01-01) |
 | What agents spend is admitted first, and braked | on a developer's machine, `scripts/dev/agents/limits.py`, run by the client's hooks |
 | Code shape does not regress | `scripts/ci/check_code_shape.py` |
 | Every crate sits in its tier, folder and name, and depends only downward | `scripts/ci/check_architecture.py` over `architecture.toml` |

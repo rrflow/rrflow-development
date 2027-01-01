@@ -1904,7 +1904,26 @@ Every "Observably true when" cell is the session's proposed criterion, as in the
 
 Requirement 2 follows a mistake of this day: two resumed research runs started 34 agents, most of whose work was finished, and spent about 8.5 million tokens of new input, cache writes and output in three minutes before it was stopped.
 
+## 2027-01-01: bounded research, no CI before a release, and the engine running live
+
+Every "Observably true when" cell is the session's proposed criterion, as in the sections above.
+
+| # | Requirement | Observably true when | Against earlier records |
+|---|---|---|---|
+| 1 | How long a research run takes and what it spends are settings of the run, and a run with the default settings is short | before it starts, a run shows its stages, its most minutes and its most dollars at list price; it ends within them; both are arguments, and a variant may set others | extends requirement 2 of the section above, whose limits could refuse a launch and bounded no run. Owned by [the research workflow](../../.ai/workflows/research/README.md#what-a-run-may-take) |
+| 2 | Every run leaves a trace with measurements | for each run a record that outlives the client's own says, stage by stage, when it ran, its agents, steps, tokens and cost, and what it brought back; a default cites those records | new. The records are [`agent-runs.jsonl`](../evidence/agent-runs.jsonl) |
+| 3 | Work has one order: align with the code and patterns that exist, plan, pass the change checklist, implement in full. Speed is no reason to leave a step out | a pull request names what it was aligned with and its plan, and carries its checklist; none lands a part of its subject; a run that reaches its ceiling says what it did not get to | restates [change authoring](rrflow-1.0-execution/change-authoring.md) and the thirtieth change of 2026-12-12, and holds them against requirement 1 |
+| 4 | Several agents work side by side, and every branch ends in `main`, merged and absorbed | neither repository has a branch outside `main`; for each one merged or closed, a sentence says what it set out to do and where `main` does it | extends the direction of 2026-11-19, that a branch is absorbed when `main` does what the branch set out to do |
+| 5 | CI is no condition of a merge until the owner declares a release | nothing starts by itself on a push or a pull request; the checks a change calls for pass on the developer's machine before it merges; a release puts the runners back | replaces the gate of 2026-11-16, its single run of 2026-12-09, and Connectome's run on each push of 2026-12-09. Pull requests, and the denial of force pushes and deletion, stay. Owned by [CI operations](../operations/ci.md#ci-waits-for-a-release); built on this day |
+| 6 | The engine runs live on the owner's machine as an internal build, on this repository, and is used while it is being built. It is run the way the reference database is run, with the same processes and plumbing, and does it better | a person starts it with one command, sees that it listens and where, opens Connectome and a query shell on it, and sees this repository read, stored and answered from; every process and command of the reference database has its counterpart here or a gap with a name | extends the directions of 2026-12-17 and 2026-12-19. What ran on this day is in [POAM-105](../poam/rrflow-1.0-alpha/poam-105.md); the missing processes need a plan of their own |
+
+Requirement 1 follows six runs of 2026-12-31 and 2027-01-01 that worked from 12 to 95 minutes each and took 562 dollars at list price together, most of it in agents that had no limit of their own ([their traces](../evidence/agent-runs.jsonl)). Requirement 5 gives up one thing: until a release nothing checks Linux, macOS or AArch64 by itself, and a fault that shows only there is found when a person starts the full matrix.
+
+Two readings of requirement 6 are the session's and the owner's to correct: "better" means the same task in fewer steps, with its state visible while it runs, and not a claim of speed, which waits for a comparison the owner runs from Connectome (2026-12-29); and no name, code or dependency of the reference database enters the product (2026-11-30).
+
 ## Records changed with this record
+
+- Second change of 2027-01-01: CI is no condition of a merge before a release. `AGENTS.md`, [CI operations](../operations/ci.md#ci-waits-for-a-release), [agent sessions](../operations/agent-sessions.md), [change authoring](rrflow-1.0-execution/change-authoring.md#pull-request-and-ci-binding), `CONTRIBUTING.md` and the pull request template say so; `scripts/dev/land.py` runs the checks and lands. A research run has a ceiling and leaves a trace.
 
 - Change of 2027-01-01: a workflow has a folder of its own under `.ai/workflows/`, and a client's folder holds only stubs ([the framework, 1.7](../architecture/code-structure-and-conventions.md#17-entry-points-at-a-boundary)); what agents may spend is data in `.ai/limits.toml`.
 

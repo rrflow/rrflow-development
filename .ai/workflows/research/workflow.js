@@ -15,8 +15,9 @@ export const meta = {
 // the capture stage runs as the intake specialist (.ai/agents/intake.md through
 // its stub), and whatever binds a recommendation is passed in by the session
 // that runs it, as context, rules and synthesis_brief.
-const ARGUMENTS = ['request', 'context', 'date', 'decisions', 'lenses', 'researchers', 'models', 'effort', 'steps', 'max_decisions',
-  'max_avenues', 'verify', 'synthesize', 'rules', 'synthesis_brief', 'finished', 'note', 'capture_agent_type', 'intake_record']
+const ARGUMENTS = ['request', 'context', 'date', 'decisions', 'minutes', 'spend', 'limits', 'lenses', 'researchers', 'models', 'effort',
+  'max_decisions', 'max_avenues', 'verify', 'synthesize', 'rules', 'synthesis_brief', 'finished', 'note', 'capture_agent_type',
+  'research_agent_type', 'intake_record']
 
 // Text alone is the request.
 const cfg = typeof args === 'string' ? { request: args } : (args || {})
@@ -27,27 +28,89 @@ const request = cfg.request
 const context = cfg.context || '(none given)'
 const date = cfg.date || 'not given'
 const seeds = cfg.decisions || []
-const maxDecisions = cfg.max_decisions || 6
+const maxDecisions = cfg.max_decisions || 3
 const maxAvenues = cfg.max_avenues || 4
 const doVerify = cfg.verify !== false
 const doSynthesize = cfg.synthesize !== false
 const captureAgentType = cfg.capture_agent_type === undefined ? 'intake' : cfg.capture_agent_type
+const researchAgentType = cfg.research_agent_type === undefined ? 'researcher' : cfg.research_agent_type
 const intakeRecord = cfg.intake_record || '.ai/agents/intake.md'
 const synthesisBrief = cfg.synthesis_brief || ''
 const finished = Object.assign({ capture: null, research: {}, collapse: {}, verify: {} }, cfg.finished || {})
 const note = cfg.note ? cfg.note + '\n\n' : ''
 const models = Object.assign(
-  { capture: 'fable', collapse: 'fable', verify: 'opus', synthesis: 'fable', critic: 'fable', fallback: ['opus', 'fable'] },
+  { capture: 'opus', collapse: 'fable', verify: 'opus', synthesis: 'fable', critic: 'opus', fallback: ['opus', 'fable'] },
   cfg.models || {})
 
 // How hard each stage works, instead of the session's own effort. The researchers
 // were 83 and 90 percent of what two runs spent on 2026-12-31, at the highest.
 const effort = Object.assign(
-  { capture: 'high', research: 'high', collapse: 'xhigh', verify: 'high', synthesis: 'xhigh', critic: 'high' },
+  { capture: 'high', research: 'high', collapse: 'high', verify: 'high', synthesis: 'high', critic: 'high' },
   cfg.effort || {})
 
-// Most of an agent's cost is its steps: each one reads back all that came before.
-const steps = cfg.steps || 45
+const uniq = xs => Array.from(new Set((xs || []).filter(Boolean)))
+const list = xs => (xs && xs.length ? '- ' + xs.join('\n- ') : '(none)')
+
+const everyone = cfg.researchers || [
+  { model: 'fable', lens: 'fit',
+    brief: 'Fit to this repository. Read the code and the owning records you cite in full (read the files; do not stop at a search match). Start from the places named below. Read the existing research records named in the context first and say what they already establish, so that nothing is researched twice. For each avenue say what exists today with file and line, what it would cost and break here, which rule or record it meets or breaks, and which measurement exists or is missing. Use the web only to confirm a fact about a dependency or a tool-chain version.' },
+  { model: 'opus', lens: 'primary-sources',
+    brief: 'Primary sources only: papers, official documentation, specifications, release notes, maintainers\' own statements and the projects\' own repositories. For each avenue establish what is implemented, supported, stable, experimental or abandoned as of today, and the measured results the source itself reports, each figure with its conditions. No summaries by third parties unless written by the system\'s own engineers.' },
+  { model: 'opus', lens: 'trend',
+    brief: 'Adoption and direction of travel, with dated figures: which production systems use each avenue and since when, who moved away and why, release cadence and maintainer activity, published migration or post-mortem accounts, and conference papers of the last twenty-four months. Say which way each avenue is moving and how strong the evidence is.' },
+]
+const absent = (cfg.lenses || []).filter(lens => !everyone.some(r => r.lens === lens))
+if (absent.length) throw new Error('no researcher has the lens: ' + absent.join(', '))
+const researchers = cfg.lenses ? everyone.filter(r => cfg.lenses.includes(r.lens)) : everyone
+
+// ---- What the run may take ------------------------------------------------
+//
+// A run has a ceiling in minutes and in dollars at list price. It is shared out
+// here, before anything starts, over the most the run can hold, so that it is
+// known before the run and not found out after it. A stage gets its share of the
+// minutes, for its agents work side by side; an agent gets its share of the
+// dollars, by what its stage took and by what its model costs. Every call
+// carries its agent's share, and the limiter (scripts/dev/agents/limits.py)
+// holds the agent to it. The weights are what the stages took in the runs of
+// 2027-01-01 (README.md, Measured).
+const ceiling = { minutes: cfg.minutes || 25, spend: cfg.spend || 35 }
+const WEIGHT = {
+  capture: { minutes: 3, spend: 2, steps: 20 },
+  research: { minutes: 7, spend: 2, steps: 20 },
+  collapse: { minutes: 4, spend: 1.5, steps: 6 },
+  verify: { minutes: 4, spend: 1.5, steps: 15 },
+  synthesis: { minutes: 5, spend: 3, steps: 10 },
+  critic: { minutes: 2, spend: 1, steps: 6 },
+}
+const strange = Object.keys(cfg.limits || {}).filter(stage => !WEIGHT[stage])
+if (strange.length) throw new Error('no stage is called ' + strange.join(', ') + '. The stages are ' + Object.keys(WEIGHT).join(', '))
+const COSTS = { fable: 2, opus: 1, sonnet: 0.5, haiku: 0.05 } // a model against opus, for the same work (.ai/limits.toml)
+const costs = model => COSTS[model] || 1
+
+// The models of every agent the run can still start. A run that completes an
+// earlier one shares its ceiling among what is left.
+const open = finished.capture ? finished.capture.decisions.filter(d => !d.single_path).slice(0, maxDecisions).map(d => d.id) : Array.from({ length: maxDecisions }, () => '')
+const left = stage => open.filter(id => !finished[stage][id])
+const agents = {
+  capture: finished.capture ? [] : [models.capture],
+  research: open.flatMap(id => researchers.filter(r => !(finished.research[id] || {})[r.lens]).map(r => r.model)),
+  collapse: left('collapse').map(() => models.collapse),
+  verify: doVerify ? left('verify').map(() => models.verify) : [],
+  synthesis: doSynthesize ? [models.synthesis] : [],
+  critic: doSynthesize ? [models.critic] : [],
+}
+const stages = Object.keys(WEIGHT).filter(stage => agents[stage].length)
+const allMinutes = stages.reduce((sum, stage) => sum + WEIGHT[stage].minutes, 0)
+const allSpend = stages.reduce((sum, stage) => sum + agents[stage].reduce((more, model) => more + WEIGHT[stage].spend * costs(model), 0), 0)
+const share = (stage, model) => Object.assign({
+  steps: WEIGHT[stage].steps,
+  minutes: Math.round(10 * ceiling.minutes * WEIGHT[stage].minutes / allMinutes) / 10,
+  spend: Math.round(100 * ceiling.spend * WEIGHT[stage].spend * costs(model) / allSpend) / 100,
+}, (cfg.limits || {})[stage] || {})
+const hold = (stage, model) => {
+  const mine = share(stage, model)
+  return 'You have about ' + mine.minutes + ' minutes and ' + mine.steps + ' steps. Make the calls that do not depend on each other in one step. When they are used up you are told to hand in what you have: get the strongest evidence first, and say in your result what you did not get to.'
+}
 
 // An agent that reaches its model's usage limit, or dies on an error, returns
 // nothing. The stage is then run on another model, the log says so, and the
@@ -58,14 +121,16 @@ const steps = cfg.steps || 45
 const failed = []
 const missed = label => { if (!failed.includes(label)) failed.push(label) }
 const substituted = []
-const ask = async (prompt, opts) => {
+const ask = async (prompt, asked) => {
+  const stage = asked.label.split(':')[0]
+  const opts = Object.assign({ limits: share(stage, asked.model) }, asked)
   const first = await agent(note + prompt, opts)
   if (first) return first
   for (const model of models.fallback.filter(m => m !== opts.model)) {
     log(opts.label + ' returned nothing on ' + opts.model + '; running it on ' + model + '.')
     const again = await agent(
       note + 'An attempt at this task on another model returned nothing. Do the whole task below from the start.\n\n' + prompt,
-      Object.assign({}, opts, { model, label: opts.label + ' (' + model + ')' }))
+      Object.assign({}, opts, { model, label: opts.label + ' (' + model + ')', limits: share(stage, model) }))
     if (again) {
       substituted.push({ stage: opts.label, asked: opts.model, ran: model })
       return again
@@ -81,26 +146,10 @@ const methodRules = [
   'This is research: you change nothing.',
   'A claim is verified only if you opened its source in this session. Give the URL, or the file path with its line, and the date of the source.',
   'Say what you did not check.',
-  'Hold yourself to about ' + steps + ' tool calls. Spend them on the strongest evidence for and against each avenue, and stop when more would not change your ranking.',
+  'Spend what you have on the strongest evidence for and against each avenue, and stop when more would not change your ranking.',
 ]
 const runRules = Array.isArray(cfg.rules) ? cfg.rules : (cfg.rules ? [String(cfg.rules)] : [])
 const rules = methodRules.concat(runRules).join('\n- ')
-
-const everyone = cfg.researchers || [
-  { model: 'fable', lens: 'fit',
-    brief: 'Fit to this repository. Read the code and the owning records you cite in full (read the files; do not stop at a search match). Start from the places named below. Read the existing research records named in the context first and say what they already establish, so that nothing is researched twice. For each avenue say what exists today with file and line, what it would cost and break here, which rule or record it meets or breaks, and which measurement exists or is missing. Use the web only to confirm a fact about a dependency or a tool-chain version.' },
-  { model: 'opus', lens: 'primary-sources',
-    brief: 'Primary sources only: papers, official documentation, specifications, release notes, maintainers\' own statements and the projects\' own repositories. For each avenue establish what is implemented, supported, stable, experimental or abandoned as of today, and the measured results the source itself reports, each figure with its conditions. No summaries by third parties unless written by the system\'s own engineers.' },
-  { model: 'opus', lens: 'trend',
-    brief: 'Adoption and direction of travel, with dated figures: which production systems use each avenue and since when, who moved away and why, release cadence and maintainer activity, published migration or post-mortem accounts, and conference papers of the last twenty-four months. Say which way each avenue is moving and how strong the evidence is.' },
-]
-
-const absent = (cfg.lenses || []).filter(lens => !everyone.some(r => r.lens === lens))
-if (absent.length) throw new Error('no researcher has the lens: ' + absent.join(', '))
-const researchers = cfg.lenses ? everyone.filter(r => cfg.lenses.includes(r.lens)) : everyone
-
-const uniq = xs => Array.from(new Set((xs || []).filter(Boolean)))
-const list = xs => (xs && xs.length ? '- ' + xs.join('\n- ') : '(none)')
 
 const CAPTURE = {
   type: 'object',
@@ -223,7 +272,7 @@ const captureOpts = { label: 'capture', phase: 'Capture', schema: CAPTURE, model
 if (captureAgentType) captureOpts.agentType = captureAgentType
 const capture = finished.capture || await ask(
   (captureAgentType ? '' : 'Work as the specialist described in the file ' + intakeRecord + ': read it whole and the records it lists under "Reads first" before anything else.\n\n') +
-  'Capture the request below as your specialist record says, and name in your result the records you read.\n\n' +
+  'Capture the request below as your specialist record says, and name in your result the records you read. ' + hold('capture', models.capture) + '\n\n' +
   'Then name the decisions the request opens, at most ' + maxDecisions + ', each with at most ' + maxAvenues + ' avenues, or one avenue with single_path true. For each decision give the question, the avenues, the questions research must answer to choose, and where in the repository a researcher should start.\n\n' +
   seedText + '\n\n' +
   'Today\'s date: ' + date + '.\n\nProject context:\n' + context + '\n\n' +
@@ -245,7 +294,11 @@ const decisions = capture.decisions.slice(0, maxDecisions).map(d => {
     repo_pointers: uniq([].concat(d.repo_pointers || [], s.repo_pointers || [])),
   })
 })
-log(decisions.length + ' decisions: ' + decisions.map(d => d.id + ' (' + d.avenues.length + ' avenues)').join(', '))
+log(decisions.length + ' decisions: ' + decisions.map(d => d.id + ' (' + d.avenues.length + ' avenues)').join(', ') +
+  '. At most ' + ceiling.minutes + ' minutes and $' + ceiling.spend + ' at list price.')
+
+// A reader needs few tools. The plain session lists every tool that is connected, half of what it starts with.
+const reader = researchAgentType ? { agentType: researchAgentType } : {}
 
 const decisionBrief = d =>
   'Requirement, as captured by intake. Work from it: it is the engineering reading of the request.\n' + capture.requirement + '\n\n' +
@@ -267,11 +320,11 @@ const researchStage = async d => {
   const done = finished.research[d.id] || {}
   const answers = await parallel(researchers.map(r => () =>
     done[r.lens] ? Promise.resolve(Object.assign({ lens: r.lens }, done[r.lens])) : ask(
-      'You are one of ' + researchers.length + ' independent researchers on one decision; you do not see the others\' work. Your lens: ' + r.lens + '. ' + r.brief + '\n\n' +
+      'You are one of ' + researchers.length + ' independent researchers on one decision; you do not see the others\' work. Your lens: ' + r.lens + '. ' + r.brief + '\n\n' + hold('research', r.model) + '\n\n' +
       'Rules of this run:\n- ' + rules + '\n\n' +
       'Research every avenue of the decision below from your lens only. If you find an avenue the list misses, add it under added_avenues and treat it like the others. For each avenue give a one-sentence verdict, the evidence (each claim with its source and the source\'s date), the risks, and its direction of travel. Rank the avenues from your lens alone. Name the measurements that would settle the decision in this project: what to measure, with what, and which result would change the ranking.\n\n' +
       decisionBrief(d),
-      { label: 'research:' + d.id + ':' + r.lens, phase: 'Research', schema: FINDINGS, model: r.model, effort: r.effort || effort.research })
+      Object.assign({ label: 'research:' + d.id + ':' + r.lens, phase: 'Research', schema: FINDINGS, model: r.model, effort: r.effort || effort.research }, reader))
   ))
   const missing = researchers.filter((r, i) => !answers[i]).map(r => r.lens)
   missing.forEach(lens => missed('research:' + d.id + ':' + lens))
@@ -289,7 +342,7 @@ const collapseStage = async prev => {
   const d = prev.decision
   const collapse = finished.collapse[d.id] || await ask(
     prev.research.length + ' independent researchers examined one decision, each from one lens; none saw the others. Collapse their findings into one result for the session that asked.\n\n' +
-    'Work from the findings below and do not research again: an independent verifier opens the sources after you. Open a file of this repository only to place a first step.\n\n' +
+    'Work from the findings below and do not research again: an independent verifier opens the sources after you. Open a file of this repository only to place a first step. ' + hold('collapse', models.collapse) + '\n\n' +
     (prev.missing_lenses.length ? 'The ' + prev.missing_lenses.join(' and ') + ' lens returned nothing. Say under unverified what this result therefore cannot settle.\n\n' : '') +
     '- Already established: what the repository\'s existing records settle, as the fit lens reported.\n' +
     '- Agreement: what every lens found.\n' +
@@ -302,7 +355,7 @@ const collapseStage = async prev => {
     decisionBrief(d) + '\n\nFindings, one for each lens:\n' + prev.research.map(r => r.file
       ? 'Lens ' + r.lens + ': the JSON file ' + r.file + '. Read it whole, in parts if one read does not hold it.'
       : 'Lens ' + r.lens + ': ' + JSON.stringify(r)).join('\n'),
-    { label: 'collapse:' + d.id, phase: 'Collapse', schema: COLLAPSE, model: models.collapse, effort: effort.collapse })
+    Object.assign({ label: 'collapse:' + d.id, phase: 'Collapse', schema: COLLAPSE, model: models.collapse, effort: effort.collapse }, reader))
   return Object.assign({}, prev, { collapse })
 }
 
@@ -311,11 +364,11 @@ const verifyStage = async prev => {
   const d = prev.decision
   const verdicts = finished.verify[d.id] || await ask(
     'You are an independent verifier, and your job is to find what is wrong. Below are the claims a ranking rests on, each with the source a researcher gave. For each claim open the source yourself, or a better primary source, and try to refute it: a wrong figure, a wrong date, the wrong system, an overstatement, something out of date as of ' + date + ', or something the source does not say. Mark it confirmed only if you read it in a source you opened in this session; refuted with the corrected statement and its source; unverifiable when no source could be opened, saying what you tried. A claim about this repository is checked by reading the file it names. Then judge: with the refuted and unverifiable claims removed, does the ranking still hold, and if not, what changes?\n\n' +
-    'Rules of this run:\n- ' + rules + '\n\n' +
+    hold('verify', models.verify) + '\n\nRules of this run:\n- ' + rules + '\n\n' +
     'Decision ' + d.id + ': ' + d.title + '\nQuestion: ' + d.question + '\n\n' +
     'Ranking:\n' + prev.collapse.options.map(o => o.rank + '. ' + o.id + ' ' + o.title + ': ' + o.why).join('\n') + '\n\n' +
     'Claims:\n' + JSON.stringify(prev.collapse.key_claims) + '\n\nToday\'s date: ' + date + '.',
-    { label: 'verify:' + d.id, phase: 'Verify', schema: VERDICTS, model: models.verify, effort: effort.verify })
+    Object.assign({ label: 'verify:' + d.id, phase: 'Verify', schema: VERDICTS, model: models.verify, effort: effort.verify }, reader))
   return Object.assign({}, prev, { verdicts })
 }
 
@@ -326,7 +379,7 @@ const chains = ended.filter(Boolean)
 // What is missing is said in the log and carried in the result.
 const finish = (synthesis, critic) => {
   if (failed.length) log('Incomplete: ' + failed.join(', ') + ' returned nothing. Complete it with scripts/dev/agents/workflows.py.')
-  return { date, capture, decisions: chains, synthesis, critic, substituted, failed }
+  return { date, ceiling, capture, decisions: chains, synthesis, critic, substituted, failed }
 }
 
 const researched = chains.filter(c => c.collapse)
@@ -352,7 +405,7 @@ const forSynthesis = researched.map(c => ({
 
 const synthesis = await ask(
   'You are writing the result of a research run for the session that asked. ' + researched.length + ' decisions were researched independently (several lenses each), collapsed, and their key claims checked by an independent verifier. Build one route from them.\n\n' +
-  'Use what was confirmed. Where a point rests on a claim that stayed unverified, say so on that package. Where the verifier refuted a claim or said a ranking does not hold, follow the verifier.\n\n' +
+  'Use what was confirmed. Where a point rests on a claim that stayed unverified, say so on that package. Where the verifier refuted a claim or said a ranking does not hold, follow the verifier. ' + hold('synthesis', models.synthesis) + '\n\n' +
   '- route: ordered packages. Each names the decisions it draws on, what is built, the proof a person can run and see, and what it depends on. Order by dependency and by how early a package yields something measurable.\n' +
   '- conflicts: where the first choice of one decision constrains or contradicts another\'s, and the resolution.\n' +
   '- measurements: what must be measured in this project, how, where the result is recorded, and what each result decides.\n' +
@@ -362,10 +415,10 @@ const synthesis = await ask(
   (synthesisBrief ? 'This run\'s route must also state:\n' + synthesisBrief + '\n\n' : '') +
   'Requirement:\n' + capture.requirement + '\n\nWhat must be observably true:\n' + list(capture.acceptance) + '\n\nConstraints:\n' + list(capture.constraints) + '\n\n' +
   'Today\'s date: ' + date + '.\n\nProject context:\n' + context + '\n\nDecisions:\n' + JSON.stringify(forSynthesis),
-  { label: 'synthesis', phase: 'Synthesize', schema: SYNTHESIS, model: models.synthesis, effort: effort.synthesis })
+  Object.assign({ label: 'synthesis', phase: 'Synthesize', schema: SYNTHESIS, model: models.synthesis, effort: effort.synthesis }, reader))
 
 const critic = synthesis ? await ask(
-  'You are the completeness critic of a research run. You took no part in it. From the captured requirement, the decisions, what each researcher said it did not check, the verifier\'s verdicts and the synthesis, say what is missing: (1) anything the requirement asks that no decision researched; (2) a lens that returned nothing or little; (3) claims the route rests on that stayed unverified or were refuted; (4) sources that should have been read and were not; (5) where the synthesis goes beyond its evidence. For each say why it matters and the smallest next step that closes it. Be specific. Do not praise.\n\n' +
+  'You are the completeness critic of a research run. You took no part in it. From the captured requirement, the decisions, what each researcher said it did not check, the verifier\'s verdicts and the synthesis, say what is missing: (1) anything the requirement asks that no decision researched; (2) a lens that returned nothing or little; (3) claims the route rests on that stayed unverified or were refuted; (4) sources that should have been read and were not; (5) where the synthesis goes beyond its evidence. For each say why it matters and the smallest next step that closes it. Be specific. Do not praise. ' + hold('critic', models.critic) + '\n\n' +
   'Requirement:\n' + capture.requirement + '\n\nWhat must be observably true:\n' + list(capture.acceptance) + '\n\n' +
   'Readings made at intake:\n' + list(capture.readings) + '\n\n' +
   'Decisions, with what each lens did not check and the verdicts:\n' + JSON.stringify(chains.map(c => ({
@@ -381,6 +434,6 @@ const critic = synthesis ? await ask(
     verdicts: c.verdicts ? c.verdicts.verdicts.map(v => v.claim_id + ': ' + v.verdict) : 'not verified',
     ranking_holds: c.verdicts ? c.verdicts.ranking_holds : 'not verified',
   }))) + '\n\nSynthesis:\n' + JSON.stringify(synthesis),
-  { label: 'critic', phase: 'Synthesize', schema: CRITIC, model: models.critic, effort: effort.critic }) : null
+  Object.assign({ label: 'critic', phase: 'Synthesize', schema: CRITIC, model: models.critic, effort: effort.critic }, reader)) : null
 
 return finish(synthesis, critic)

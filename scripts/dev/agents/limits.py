@@ -13,8 +13,9 @@ Run by the client's hooks, with the hook's JSON payload on stdin:
     5. the brake that holds its agents has just been failing.
   A launch that is admitted is written down with what it was admitted for. What cannot be checked is refused.
 - `started`: after a workflow or an agent was started. Ties it to what it was admitted for.
-- `step`: before each call an agent makes. Counts its steps and what it and its run have spent. Over a limit, or when it
-  goes in circles, its call is refused and it is told to finish with what it has; if it goes on, it is stopped.
+- `step`: before each call an agent makes. Counts its steps, its minutes and what it and its run have spent. Near a limit
+  that its workflow gave it, over one of this project's, or when it goes in circles, its call is refused and it is told
+  to finish with what it has; if it goes on, it is stopped.
 - `line`: the client's status line. Keeps what the client reports about its usage windows, and prints one line.
 
 And by hand:
@@ -126,7 +127,35 @@ def planned(tool: str, given: dict, session: str, root: Path) -> list[dict]:
     plan = json.loads(ran.stdout)
     if plan["stopped"]:
         raise Refused(f"what the workflow would start could not be found: {plan['stopped']}")
-    return [{"kind": one["label"].split(":")[0], "family": spend.family(one["model"]) or session} for one in plan["agents"]]
+    return [{"kind": stage_of(one["label"]), "family": spend.family(one["model"]) or session, "limits": one.get("limits") or {}} for one in plan["agents"]]
+
+
+def stage_of(label: str) -> str:
+    """`research:storage:fit (opus)` is an agent of the stage research."""
+    return label.split(":")[0].split(" (")[0]
+
+
+def stages_of(plan: list[dict]) -> dict[str, dict]:
+    """What a workflow gives the agents of each of its stages, by stage and model family; the most, where they differ."""
+    given: dict[str, dict] = {}
+    for one in plan:
+        mine = given.setdefault(f"{one['kind']}/{one['family']}", {})
+        mine.update({name: max(amount, mine.get(name, 0)) for name, amount in (one.get("limits") or {}).items()})
+    return {name: mine for name, mine in given.items() if mine}
+
+
+def ceiling_of(plan: list[dict]) -> dict[str, float]:
+    """The most a run can take, when its workflow gives every agent a limit: dollars over its agents, minutes over its
+    stages, which follow one another."""
+    given, held = [one.get("limits") or {} for one in plan], {}
+    if all("spend" in one for one in given):
+        held["spend"] = round(sum(one["spend"] for one in given), 2)
+    if all("minutes" in one for one in given):
+        longest: dict[str, float] = {}
+        for one in plan:
+            longest[one["kind"]] = max(longest.get(one["kind"], 0), one["limits"]["minutes"])
+        held["minutes"] = round(sum(longest.values()), 1)
+    return held
 
 
 def run_again(given: dict, runs: list[records.Run], limits: dict) -> None:
@@ -186,17 +215,18 @@ def still_to_spend(entries: list[dict], state: Path, now: float, ended=has_ended
 
 
 def cost_of(plan: list[dict], learned: dict, prices: dict) -> dict[str, float]:
-    """What the agents of a plan are likely to spend, by model family."""
+    """What the agents of a plan are likely to spend, by model family: no more than their workflow gives them."""
     by_family: dict[str, float] = {}
     for one in plan:
-        by_family[one["family"]] = by_family.get(one["family"], 0) + spend.likely(one["kind"], one["family"], learned, prices)
+        likely = min(spend.likely(one["kind"], one["family"], learned, prices), (one.get("limits") or {}).get("spend", float("inf")))
+        by_family[one["family"]] = by_family.get(one["family"], 0) + likely
     return by_family
 
 
 def admitted(plan: list[dict], by_family: dict[str, float], waiting: dict[str, float] | None = None, after: float | None = None) -> dict:
     """What is written down of a launch that may start."""
     return {"agents": len(plan), "dollars": round(sum(by_family.values()), 2), "families": {name: round(amount, 2) for name, amount in by_family.items()},
-            "waiting": waiting or {}, "week_after": after and round(after, 1)}
+            "waiting": waiting or {}, "week_after": after and round(after, 1), "ceiling": ceiling_of(plan), "stages": stages_of(plan)}
 
 
 def admit(plan: list[dict], limits: dict, learned: dict, week: spend.Week, held: dict[str, float], entries: list[dict], client: dict, now: float) -> dict:
@@ -267,6 +297,8 @@ def launch(payload: dict, limits: dict, ledger: Ledger, now: float) -> dict:
         return deny(f"{refused}.\nOnly the owner lifts this, for the next launch: ! python scripts/dev/agents/limits.py allow <reason>", f"Launch refused: {refused}.")
     ledger.write("admitted", what=what, call=payload.get("tool_use_id"), session=payload.get("session_id"), limits=limits["stamp"], **held)
     said = f"{what}: {held['agents']} agent{'s' if held['agents'] != 1 else ''}, likely {money(held['dollars'])} at list price"
+    most = [money(amount) if name == "spend" else f"{amount:g} minutes" for name, amount in held["ceiling"].items()]
+    said += f", held to {' and '.join(most)}" if most else ""
     if held.get("week_after"):
         said += f", which takes the week to about {held['week_after']:.0f}%"
     for name, until in held["waiting"].items():
@@ -314,10 +346,18 @@ def find_record(session: Path, agent: str) -> Path | None:
     return None
 
 
-def admitted_for(run: str, entries: list[dict]) -> float | None:
-    """What a run was admitted for, or nothing when it was started before there was a limit."""
+def admission(run: str, entries: list[dict]) -> dict:
+    """What a run was admitted with, or nothing when it was started before there was a limit."""
     call = next((one.get("call") for one in entries if one["event"] == "started" and one.get("run") == run), None)
-    return next((one.get("dollars") for one in entries if call and one["event"] == "admitted" and one.get("call") == call), None)
+    return next((one for one in entries if call and one["event"] == "admitted" and one.get("call") == call), {})
+
+
+def given_to(record: Path, held: dict) -> dict:
+    """What its workflow gave this agent, by its stage and its model: nothing, when the workflow gives no limits."""
+    meta, stages = spend.load(record.with_suffix(".meta.json")), held.get("stages") or {}
+    stage = stage_of(str(meta.get("description") or ""))
+    alike = [mine for name, mine in stages.items() if name.split("/")[0] == stage]
+    return stages.get(f"{stage}/{spend.family(str(meta.get('model') or ''))}") or max(alike, key=lambda mine: mine.get("spend", 0), default={})
 
 
 def circle(calls: list[str], repeats: int) -> int:
@@ -329,8 +369,12 @@ def circle(calls: list[str], repeats: int) -> int:
     return 0
 
 
-def step(payload: dict, limits: dict, ledger: Ledger, state: Path) -> dict | None:
-    """Count one call of an agent, and refuse it when the agent or its run is over."""
+def step(payload: dict, limits: dict, ledger: Ledger, state: Path, now: float) -> dict | None:
+    """Look at one call of an agent, and refuse it when the agent or its run is over.
+
+    An agent makes several calls in one step, up to eighteen were seen, and learns what became of them together. So
+    steps are counted, not calls, and it is told once for each step.
+    """
     agent, tool = str(payload.get("agent_id") or ""), str(payload.get("tool_name") or "")
     if not agent or tool in FINISHING:
         return None
@@ -341,36 +385,51 @@ def step(payload: dict, limits: dict, ledger: Ledger, state: Path) -> dict | Non
     if record is None:
         return None
     run, most = record.parent.name if record.parent.name.startswith("wf_") else "session", limits["agent"]
-    known["record"], known["steps"] = str(record), known.get("steps", 0) + 1
+    if "began" not in known:
+        meta = record.with_suffix(".meta.json")  # the client writes it when it starts the agent
+        known["record"], known["began"] = str(record), (meta if meta.exists() else record).stat().st_mtime
+        known["given"] = given_to(record, admission(run, ledger.entries())) if run != "session" else {}
     given = payload.get("tool_input")
     does = {name: value for name, value in given.items() if name not in SAID_ABOUT} if isinstance(given, dict) else given
     call = hashlib.sha256(json.dumps([tool, does], sort_keys=True, default=str).encode()).hexdigest()[:12]
     known["calls_made"] = [*known.get("calls_made", []), call][-CIRCLE * most["repeats"]:]
     known["read"] = spend.read_on(record, known.get("read", {}))
-    known["spent"] = spend.dollars(known["read"]["families"], limits["prices"])
-    over = max(known["steps"] / most["steps"], known["spent"] / most["spend"])
-    why = f"{known['steps']} steps and {money(known['spent'])} at list price; the limits for one agent are {most['steps']} and {money(most['spend'])}"
+    known["steps"], known["spent"] = known["read"]["calls"], spend.dollars(known["read"]["families"], limits["prices"])
+    used = {"steps": known["steps"], "minutes": (now - known["began"]) / 60, "spend": known["spent"]}
+    held = {name: min(known["given"].get(name, float("inf")), most.get(name, float("inf"))) for name in used}
+    # Its workflow's limits are for the whole stage, and writing the result takes a part of them.
+    parts = {name: used[name] / (held[name] * (most["hand_in"] if name in known["given"] else 1)) for name in used}
+    over, why = max(parts.values()), in_words(used, held)
     going = circle(known["calls_made"], most["repeats"])
     if going:
         over, why = max(over, 1.0), f"the same {f'{tool} call' if going == 1 else f'{going} calls'} {most['repeats']} times in a row"
     if over < 1 and run != "session":
-        likely = admitted_for(run, ledger.entries())
-        if likely:
-            whole = known["spent"] + spent_in(state, run, but=agent)
-            if whole > likely * limits["run"]["over"]:
-                over, why = 1.0, f"its run has spent {money(whole)} at list price and was admitted for {money(likely)}"
-    told = known.get("told", 0)
-    if over >= 1:
-        known["told"] = told + 1
+        admitted_with = admission(run, ledger.entries())
+        room = (admitted_with.get("ceiling") or {}).get("spend") or admitted_with.get("dollars", 0) * limits["run"]["over"]
+        whole = known["spent"] + spent_in(state, run, but=agent)
+        if room and whole > room:
+            over, why = 1.0, f"its run has spent {money(whole)} at list price and may spend {money(room)}"
+    told = known.setdefault("told", [])
+    first = over >= 1 and not told
+    if over >= 1 and known["steps"] not in told:
+        told.append(known["steps"])
     spend.save(state / f"{run}.{agent}.json", known)
     if over < 1:
         return None
-    if told == 0:
+    if first:
         ledger.write("braked", run=run, agent=agent, why=why)
-    if told >= 5 or (told >= 2 and over >= most["stop"]):  # never before it was told, or what it has would be lost
+    unheeded = sum(1 for at in told if at < known["steps"])
+    if unheeded >= 5 or (unheeded >= 2 and max(used[name] / held[name] for name in used) >= most["stop"]):  # never before it was told, or what it has would be lost
         ledger.write("stopped", run=run, agent=agent, why=why)
         return {"continue": False, "stopReason": f"Stopped by the spend limits: {why}."}
-    return deny(f"This agent is over its limit ({why}). Make no more calls: return your result now from what you have, and say in it what you did not get to.")
+    return deny(f"This agent has used up what it was given ({why}). Make no more calls: return your result now from what you have, and say in it what you did not get to.")
+
+
+def in_words(used: dict, held: dict) -> str:
+    """What was used of what: `7 of 20 steps, 5.3 of 7 minutes and $1.20 of $1.51 at list price`."""
+    ways = {"steps": lambda amount: f"{amount:.0f}", "minutes": lambda amount: f"{amount:.1f}", "spend": money}
+    said = {name: f"{ways[name](used[name])} of {ways[name](most)}" for name, most in held.items() if most != float("inf")}
+    return ", ".join(filter(None, (f"{said['steps']} steps" if "steps" in said else "", f"{said['minutes']} minutes" if "minutes" in said else "", f"{said['spend']} at list price" if "spend" in said else "")))
 
 
 # ---- What the client reports, and what there is to see -------------------------------------
@@ -396,6 +455,14 @@ def conversation(payload: dict, limits: dict) -> str | None:
     return told
 
 
+def progress(run: str, entries: list[dict], state: Path, now: float) -> str:
+    """How far a run with a ceiling is: `research 12 of 25 minutes, $9.10 of $35`."""
+    held = admission(run, entries)
+    if not held.get("ceiling"):
+        return ""
+    return f"{held.get('what')}: " + in_words({"minutes": (now - held["at"]) / 60, "spend": spent_in(state, run)}, held["ceiling"])
+
+
 def line(payload: dict, limits: dict, ledger: Ledger, state: Path, now: float) -> str:
     """Keep the client's own usage report, and say in one line where things stand. What is wrong comes first."""
     entries = ledger.entries()
@@ -412,8 +479,9 @@ def line(payload: dict, limits: dict, ledger: Ledger, state: Path, now: float) -
     failed = failures(entries, now - 86400)
     said = [f"LIMITER FAILED {len(failed)} times in a day, last: {failed[-1].get('command')}: {str(failed[-1].get('why'))[:90]}"] if failed else []
     said += [f"{name} OUT until {datetime.fromtimestamp(until):%a %H:%M}" for name, until in week.out.items()]
-    working = sum(1 for one in (*state.glob("wf_*.json"), *state.glob("session.*.json")) if now - one.stat().st_mtime < 120)
-    said += [f"{working} agents working"] if working else []
+    working = [one for one in (*state.glob("wf_*.json"), *state.glob("session.*.json")) if now - one.stat().st_mtime < 120]
+    said += [f"{len(working)} agents working"] if working else []
+    said += [told for run in sorted({one.name.split(".")[0] for one in working} - {"session"}) if (told := progress(run, entries, state, now))]
     for name, label in (("five_hour", "5h"), ("seven_day", "week")):
         used = (windows.get(name) or {}).get("used_percentage")
         if used is not None:
@@ -454,8 +522,9 @@ def status(limits: dict, ledger: Ledger, now: float) -> str:
     told.append("Runs, newest first:")
     for run in records.runs(ROOT, now, HOME)[:8]:
         used = sum(spend.dollars(spend.read_on(agent.record, {})["families"], prices) for agent in run.agents if agent.record.exists())
-        likely = admitted_for(run.id, entries)
-        told.append(f"  {run.id}  {run.state():8s} {len(run.agents):3d} agents  {money(used):>7s}" + (f", admitted for {money(likely)}" if likely else ""))
+        held = admission(run.id, entries)
+        told.append(f"  {run.id}  {run.state():8s} {len(run.agents):3d} agents  {money(used):>7s}" + (f", likely {money(held['dollars'])}" if held.get("dollars") else "")
+                    + (f", held to {money(held['ceiling']['spend'])}" if (held.get("ceiling") or {}).get("spend") else ""))
     return "\n".join(told)
 
 
@@ -483,7 +552,7 @@ def main(argv: list[str] | None = None) -> int:
         elif asked.command == "started":
             started(payload, ledger)
         elif asked.command == "step":
-            answer = step(payload, limits, ledger, STATE)
+            answer = step(payload, limits, ledger, STATE, now)
         else:
             print(line(payload, limits, ledger, STATE, now))
     except Exception as error:  # a launch that cannot be checked is refused; a step or a line that cannot be counted is let through, and said

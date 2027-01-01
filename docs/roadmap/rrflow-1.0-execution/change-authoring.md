@@ -105,8 +105,10 @@ another completion authority.
    passes and identify checks not run.
 8. Reread every changed file and the complete diff. Create one linked journal
    record under [`docs/evidence/change-journals/`](../../evidence/change-journals/),
-   regenerate its index, and push the branch. The pull request merges into
-   `main` only after the candidate CI pipeline passes.
+   regenerate its index, and land the branch with
+   `python scripts/dev/land.py land`. The pull request merges into
+   `main` only after its checks pass
+   ([on the developer's machine until a release](../../operations/ci.md#ci-waits-for-a-release)).
 
 ## Required change checklist
 
@@ -135,7 +137,7 @@ Complete this in the existing PR brief before adding or expanding coverage. Reco
 - [ ] Identify the existing journey and its owning folder. Extend it when the same actions exercise the change. Name the uncovered failure before creating a separate test. Remove a superseded check only after its distinct assertions have an owner.
 - [ ] For a Connectome experience, drive the actual controls with Playwright. Observe a useful result, refusal or recovery in the UI. Record the desktop and engine revisions, environment, credentials class and fixture. Label simulated native responses explicitly. A claim about the joined product requires a real native bridge, a served RRD and its readback.
 - [ ] Keep component coverage for a named invariant a UI journey cannot reliably isolate, such as concurrent conflicts, snapshot visibility or a single-slot quota. State why that test belongs to its layer. A successful HTTP response or sent request alone cannot demonstrate that a user's work succeeded.
-- [ ] Name the exact command, existing CI lane, expected resource cost and any overlapping run it replaces. Capture the first failed action and its visible error. Keep a sanitized trace or screenshot when it explains the outcome. Record the actual duration and uncovered steps. Run full candidate CI once on the ready revision.
+- [ ] Name the exact command, existing CI lane, expected resource cost and any overlapping run it replaces. Capture the first failed action and its visible error. Keep a sanitized trace or screenshot when it explains the outcome. Record the actual duration and uncovered steps. Run the checks once on the ready revision.
 
 ## Pull request and CI binding
 
@@ -155,9 +157,9 @@ through the PR brief rather than concurrently rewriting the same worktree.
 Do not delete another worker's branch, files, worktree, process or evidence
 because it appears stale.
 
-Keep an incomplete or dependency-blocked package draft. After implementation,
-focused checks, complete diff review and the linked journal, mark the candidate
-ready to start the [full candidate pipeline](../../operations/ci.md#candidate-chain).
+Keep an incomplete or dependency-blocked package off `main`. After implementation,
+focused checks, complete diff review and the linked journal, land it; from a
+release on, marking it ready starts the [candidate pipeline](../../operations/ci.md#candidate-chain).
 For a failed run, preserve the failing command, exact revision, native platform
 and retained artifact before changing code or retrying. A green unrelated job
 does not clear that failure. Fix the shared blocker in its owning package,
@@ -177,10 +179,10 @@ does not inherit the running campaign's evidence: retain that run under its
 original identity and explicitly decide which final-candidate qualification
 must be rerun. Report actual soak launch/completion independently of setup.
 
-Every change reaches `main` through a pull request. The
-[candidate CI pipeline](../../operations/ci.md) runs on the pull request and
-must pass before merge; a direct push to `main` is not a landing path. The pull
-request, its CI run, and its merge commit are the effect record; the linked
+Every change reaches `main` through a pull request whose checks passed before
+the merge: [on the developer's machine until a release](../../operations/ci.md#ci-waits-for-a-release),
+in the candidate pipeline from then on. A direct push to `main` is not a landing path. The pull
+request, the result of its checks, and its merge commit are the effect record; the linked
 journal is the evidence record. Neither is a product API, a runtime lifecycle,
 or proof that an implementation is correct.
 

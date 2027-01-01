@@ -10,8 +10,15 @@ independently.
 
 ## Observed deficiency
 
-Changes reach `main` only through pull requests whose candidate CI passes
-(decision of 2026-10-16). The planning-only commit, the
+Changes reach `main` only through pull requests whose checks passed
+(decision of 2026-10-16). Until 2027-01-01 candidate CI ran those checks and the
+server held a merge to them. Since then, on the owner's direction and
+[until a release](../../operations/ci.md#ci-waits-for-a-release),
+`scripts/dev/land.py` runs them on the developer's machine and the server
+requires the pull request alone; a release puts the required check back. What
+follows is how the rule came to be.
+
+The planning-only commit, the
 `docs/roadmap/rrflow-1.0-active-change.json` record, and the
 `scripts/ci/check_change_plan.py` validator were retired at the same time:
 between 2026-08-20 and 2026-09-15, 442 commits reached `main` without a pull
@@ -22,9 +29,9 @@ the service-protocol suite's backup kill-matrix test failed while the
 per-change validator passed.
 
 The pull request rule is now enforced. On 2026-10-19 ruleset `25439032` was
-created and made active on `main` of `rrflow/rrflow-development`: it requires
-a pull request and the GitHub Actions `pipeline / ci-gate` check, and denies
-force pushes and branch deletion. Since 2026-10-24 the merge queue qualifies
+created and made active on `main` of `rrflow/rrflow-development`: it required
+a pull request and the GitHub Actions `pipeline / ci-gate` check, and denied
+force pushes and branch deletion. From 2026-10-24 to 2026-12-09 a merge queue qualified
 each merged result against current `main`; the separate up-to-date-branch
 requirement is disabled. Repository
 administrators may bypass only while merging a pull request. A direct push of

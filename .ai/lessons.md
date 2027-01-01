@@ -84,6 +84,10 @@ The plan was section 6 of `docs/architecture/code-structure-and-conventions.md`,
 - The scripts that ran those proofs were in a session folder that is not kept, so no one else could run them. They belong in `scripts/dev/real_project/`.
 - The owner saw several days of work as chaos: each pull request was clean, and nothing showed the series. A session writes its record in `.ai/sessions/` in the pull request of the work, and a reply ends with what changed, where, and what is open.
 - A message of the owner used the engine's earlier product name and the gate failed on the record that quoted it. Before a quote is committed, the name checks are run on it.
+- Agents ran without a limit of their own. One researcher at the highest effort cost more than ten at a lower one and brought back as much; six runs took 12 to 80 and more minutes of work. A stage gets its steps, minutes and dollars before the run starts, and the default comes from kept traces.
+- The limiter counted calls and not answers, and would have stopped an agent inside the step that first told it to finish. What a rule counts is written in its test, with the case where the two readings differ.
+- Agents searched the repository through the shell: one command took five and a half minutes, and the waits were longer than the thinking. An agent that reads gets the tools that read, and no shell.
+- A pull request was said to be merged because the watch had ended without an error. It had ended because nothing was listed. Landed is what GitHub says of that pull request, and a program that waits names what it saw.
 
 ## Standing
 
