@@ -2,6 +2,18 @@
 
 Each entry is something that cost the owner time, what the repository shows about it, and the rule that replaces it. Newest first.
 
+## 2026-12-31: a commit that was not checked failed its gate and raised an alarm
+
+1. **A commit was built without a checkout.** Two research runs were reading the working tree, so a one-paragraph framework change and its session record were written as a commit with git's plumbing, on a branch that was never checked out.
+2. **No check ran on that tree.** The pull request said so, and the gate then failed on it: the session record named no file in a table, which the editor extension's test requires of every session record. A merge-blocked alarm opened.
+3. **The same session's other record passed** only because it happened to have a table of files.
+
+**Rules that replace it**
+
+- A tree that no check has run on is not pushed. When the checkout is in use, the tree is checked where it can be: at the least, each new record through the parser or test that reads that kind of record.
+- A session record has an `Asked` section and names the files it changed in a table. The editor extension reads both (`.ai/vscode/model.js`), and its test fails a record without them.
+- Saying in a pull request that a check was not run does not replace running it.
+
 ## 2026-12-24: the plugin was called installed for a day and had never run
 
 1. **A listing was taken for proof.** On 2026-12-23 the editor plugin was copied into the editor's extensions folder, and `code --list-extensions` listed it. The owner was told it was installed and to reload the window, four times over two days.
