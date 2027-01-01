@@ -4,14 +4,17 @@
     python scripts/dev/agents/workflows.py runs            the runs on this machine, newest first, and where each one is
     python scripts/dev/agents/workflows.py show [RUN]      what a run has found so far, as a page; --open puts it in the editor
     python scripts/dev/agents/workflows.py complete RUN    keep what a stopped run finished, and write the script that runs the rest
+    python scripts/dev/agents/workflows.py record RUN DECISION FILE --title T --coordinate C
+                                                    one decision's research as a tracked record, with every source and verdict
 
-It reads the client's own records on this machine, and writes only under `.ai/runs/`, which is not tracked. It starts no
-agent and uses no model.
+It reads the client's own records on this machine, starts no agent and uses no model. `show` and `complete` write under
+`.ai/runs/`, which is not tracked.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -157,6 +160,56 @@ def page(run: records.Run, have: dict) -> str:
     return "\n".join(out)
 
 
+# ---- One decision's research, as a record of the repository --------------------------
+
+def public(text: object, root: Path) -> str:
+    """A finding's text as the repository may hold it: paths from its root, and no path of this machine."""
+    said = str(text or "").strip()
+    for prefix in {str(root), root.as_posix(), str(root).replace("\\", "\\\\")}:
+        said = re.sub(re.escape(prefix) + r"[\\/]*", "", said, flags=re.I)
+    said = re.sub(r"[A-Za-z]:[\\/]+Users[\\/]+[^\s`),;]+", "a record on the development machine", said)
+    return re.sub(r"\n{2,}", "\n\n", said)
+
+
+def bullets(entries: list, root: Path) -> list[str]:
+    return [f"- {' '.join(public(entry, root).split())}" for entry in entries or []] or ["- Nothing."]
+
+
+def cell(text: object, root: Path) -> str:
+    return " ".join(public(text, root).split()).replace("|", "\\|")
+
+
+def record(decision: dict, ranked: dict, verdicts: dict | None, lenses_read: list[str], title: str, coordinate: str, days: str, root: Path) -> str:
+    """A research record: what was asked, what was found, how it was checked, and what it does not settle."""
+    by_claim = {one["claim_id"]: one for one in (verdicts or {}).get("verdicts") or []}
+    out = [f"# {title}", "", "**Status:** active research; it ranks ways to build and decides nothing",
+           f"**Coordinate:** `{coordinate}`", f"**Owner:** research on one question, {days}; a decision is the owner's and is held by a decision record",
+           f"**Method:** researched independently from {len(lenses_read)} sides ({', '.join(lenses_read)}), collapsed into one ranking, and the claims it rests on checked at their sources by another session ([the workflow](WORKFLOW))",
+           "", "## Question", "", public(decision.get("question"), root), "", "## In brief", "", public(ranked.get("fold_back"), root), "",
+           "## What the check changed", "", f"{checked(verdicts)[:1].upper()}{checked(verdicts)[1:]}.", ""]
+    if (verdicts or {}).get("change"):
+        out += [public(verdicts["change"], root), ""]
+    refuted = [one for one in by_claim.values() if one["verdict"] == "refuted"]
+    if refuted:
+        out += ["Corrected statements:", ""] + bullets([one.get("corrected") or one.get("evidence") for one in refuted], root) + [""]
+    out += ["## Options, ranked", "", "The order and its reasons are as they were before the check; read them with the section above.", ""]
+    for option in ranked.get("options") or []:
+        out += [f"### {option.get('rank')}. {cell(option.get('title'), root)}", "", public(option.get("why"), root), "", f"**Where it is heading.** {public(option.get('trend'), root)}", ""]
+        for name, label in (("first_step", "First step here"), ("proof", "Proof")):
+            if option.get(name):
+                out += [f"**{label}.** {public(option[name], root)}", ""]
+    for heading, name in (("Settled already in this repository", "already_established"), ("Where the researchers agree", "agreement"), ("Where they differ", "disagreement")):
+        out += [f"## {heading}", ""] + bullets(ranked.get(name), root) + [""]
+    out += ["## To be measured here", "", "| What | How | What it settles |", "|---|---|---|"]
+    out += [f"| {cell(one.get('what'), root)} | {cell(one.get('how'), root)} | {cell(one.get('settles'), root)} |" for one in ranked.get("measurements") or []]
+    out += ["", "## The claims it rests on", "", "| Claim | Source | Check |", "|---|---|---|"]
+    for one in ranked.get("key_claims") or []:
+        verdict = by_claim.get(one["id"], {}).get("verdict", "not checked")
+        out.append(f"| {cell(one.get('claim'), root)} | {cell(one.get('source'), root)} | {verdict} |")
+    out += ["", "## Not verified", ""] + bullets([*(ranked.get("unverified") or []), *[f"Not checked by the verifier: {one}" for one in (verdicts or {}).get("not_checked") or []]], root)
+    return "\n".join(out) + "\n"
+
+
 # ---- Completing a run that stopped ------------------------------------------------
 
 def completion(run: records.Run, asked: dict, have: dict, names: list[str], folder: Path) -> tuple[dict, dict[str, dict], list[str]]:
@@ -223,6 +276,11 @@ def main(argv: list[str] | None = None) -> int:
     show.add_argument("run", nargs="?")
     show.add_argument("--open", action="store_true")
     commands.add_parser("complete").add_argument("run")
+    kept_record = commands.add_parser("record")
+    for name in ("run", "decision", "file"):
+        kept_record.add_argument(name)
+    for name in ("--title", "--coordinate"):
+        kept_record.add_argument(name, required=True)
     asked = parser.parse_args(argv)
 
     found = records.runs(ROOT, time.time())
@@ -241,6 +299,19 @@ def main(argv: list[str] | None = None) -> int:
         (ROOT / where).write_bytes(page(run, have).encode())
         print(where)
         return clyffy.main(["show", where]) if asked.open else 0
+    if asked.command == "record":
+        decision = next((one for one in (have["capture"] or {}).get("decisions") or [] if one["id"] == asked.decision), None)
+        if not decision or asked.decision not in have["collapse"]:
+            print(f"{run.id} has no ranked decision {asked.decision}; it has: {', '.join(have['collapse']) or 'none'}")
+            return 1
+        file = ROOT / asked.file
+        days = " to ".join(sorted({f"{datetime.fromtimestamp(when):%Y-%m-%d}" for when in (run.started, time.time())}))
+        text = record(decision, have["collapse"][asked.decision], have["verify"].get(asked.decision), list(have["research"].get(asked.decision, {})), asked.title, asked.coordinate, days, ROOT)
+        link = Path(os.path.relpath(ROOT / WORKFLOWS / "research" / "README.md", file.parent)).as_posix()
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(text.replace("](WORKFLOW)", f"]({link})").encode())
+        print(f"wrote {asked.file}: {len(text.splitlines())} lines")
+        return 0
     if run.state() == "working":
         print(f"{run.id} is still working ({standing(run)}). Stop it before completing it, or the same work runs twice.")
         return 1

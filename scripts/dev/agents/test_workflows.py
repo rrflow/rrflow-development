@@ -128,6 +128,24 @@ class Pages(WithRecords):
         self.assertEqual(workflows.brief("One is short. Two is rather longer than that. Three.", 20), "One is short.")
 
 
+class Records(WithRecords):
+    def test_a_record_has_every_claim_with_its_source_and_verdict_and_no_path_of_the_machine(self):
+        root = str(self.root)
+        ranked = {**RANKED, "options": [{"rank": 1, "title": "A", "why": f"See {root}{os.sep}rrflow{os.sep}a.rs:3.", "trend": "rising", "first_step": "Build it."}],
+                  "key_claims": [{"id": "k1", "claim": "It is 21.", "source": self.root.as_posix() + "/rrflow/b.rs:1"}, {"id": "k2", "claim": "c", "source": "https://example.test, 2026-12-01"}],
+                  "agreement": ["all agree"], "disagreement": [], "unverified": ["a source behind a login"], "measurements": [{"what": "w", "how": "h", "settles": "s"}]}
+        verdicts = {"ranking_holds": True, "verdicts": [{"claim_id": "k1", "verdict": "refuted", "evidence": "C:\\Users\\someone\\.claude\\x.jsonl says so", "corrected": "It is 12."}]}
+        text = workflows.record(DECISIONS[0], ranked, verdicts, ["fit", "trend"], "One question", "rrflow://x/y", "2027-01-01", self.root)
+        self.assertNotIn(root, text)
+        self.assertNotIn(self.root.as_posix(), text)
+        self.assertIn(f"See rrflow{os.sep}a.rs:3.", text)
+        self.assertIn("| It is 21. | rrflow/b.rs:1 | refuted |", text)
+        self.assertIn("| c | https://example.test, 2026-12-01 | not checked |", text)
+        self.assertIn("- It is 12.", text)
+        self.assertIn("**First step here.** Build it.", text)
+        self.assertEqual(workflows.public("in C:\\Users\\someone\\.claude\\x.jsonl, line 3", self.root), "in a record on the development machine, line 3")
+
+
 class Completion(WithRecords):
     def complete(self, agents, given=None):
         self.client.run("wf_1", agents)
