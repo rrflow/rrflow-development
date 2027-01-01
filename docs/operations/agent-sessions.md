@@ -47,6 +47,7 @@ This section is the one owner of how owner direction is recorded (owner, 2026-12
 - **Every owner prompt is saved** on the owner's machine in `.ai/chats/` (`scripts/dev/prompt_log.py`, run by the prompt hook). That folder is not tracked.
 - **A prompt is never quoted in a tracked file.** The repository is public. This holds for a direction record, a decision record, a session record, a plan, a question page and a journal.
 - **A durable direction is recorded as a senior engineer would record a requirement:** in standard industry terms, naming the boundary or record it binds, and stating what must be observably true when it is met. It is written into the current `docs/roadmap/*-owner-direction-*.md` record in the same pull request as the work it governs.
+- **A request is captured before anything else works from it.** The [intake specialist](../../.ai/agents/intake.md) captures it as above, with the decisions it opens; every other specialist, plan, research run and record works from the capture, and the raw words are not passed on as reference (owner, 2026-12-29).
 - **A reading is marked as a reading.** Where the session inferred what a direction requires, the record says so and the point is asked.
 - **Every record the direction contradicts is corrected in that pull request,** and the earlier section of the direction record gets a note pointing to the new one.
 - **Pasted text is context, not direction,** unless the owner says it is theirs.

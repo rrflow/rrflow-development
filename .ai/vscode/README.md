@@ -80,7 +80,7 @@ In a Claude Code chat in this repository:
 
 From any terminal the same words follow `python scripts/dev/clyffy.py`. In the editor: **RRFlow: Show the instructions for agents** (Ctrl+Alt+A).
 
-"Agents" are every `AGENTS.md` of the project and every specialist's file under `.ai/agents/` (six today). With more than 20, you are asked first: 10 at a time, 5 at a time, 20 at a time, or all at once ("memory may be affected"). After each batch a notice says how many are open and offers the next. A page that is already open is not opened twice.
+"Agents" are every `AGENTS.md` of the project and every specialist's file under `.ai/agents/` (seven today). With more than 20, you are asked first: 10 at a time, 5 at a time, 20 at a time, or all at once ("memory may be affected"). After each batch a notice says how many are open and offers the next. A page that is already open is not opened twice.
 
 The chat command (`.claude/commands/clyffy.md`) only runs the script, and the script only builds a link; the plugin does the work.
 

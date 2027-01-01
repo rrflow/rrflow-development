@@ -149,10 +149,10 @@ Connectome is the optional UI, a separate repository pinned at `connectome/`; it
 
 ### Specialist agents
 
-Four specialists, each a file that says what it owns, what it does not touch and what it runs.
+Five specialists, each a file that says what it owns, what it does not touch and what it runs.
 
 - **Go to:** [how a session uses `.ai`](../../.ai/AGENTS.md)
-- **Then:** [warden](../../.ai/agents/warden.md) · [security](../../.ai/agents/security.md) · [UI](../../.ai/agents/ui.md) · [normalization](../../.ai/agents/normalization.md)
+- **Then:** [intake](../../.ai/agents/intake.md) · [warden](../../.ai/agents/warden.md) · [security](../../.ai/agents/security.md) · [UI](../../.ai/agents/ui.md) · [normalization](../../.ai/agents/normalization.md)
 
 ### Editor plugin
 
