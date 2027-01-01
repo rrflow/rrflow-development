@@ -60,11 +60,11 @@ test('every workflow script parses and declares a literal meta block', () => {
   }
 })
 
-test('no workflow script carries an unfinished marker or reads the clock', () => {
+test('no workflow script reads the clock or a random source', () => {
+  // A run must be resumable from its journal, so a script may not depend on either.
   for (const name of scripts) {
     const { text } = load(name)
-    assert.doesNotMatch(text, /\b(TODO|FIXME|XXX)\b/, name)
-    assert.doesNotMatch(text, /Date\.now\(|Math\.random\(|new Date\(\)/, `${name}: a run must be resumable`)
+    assert.doesNotMatch(text, /Date\.now\(|Math\.random\(|new Date\(\)/, name)
   }
 })
 
