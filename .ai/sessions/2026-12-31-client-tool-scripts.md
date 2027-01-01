@@ -15,13 +15,20 @@
 | Failure oracle | an existing rule changed or weakened |
 | Stop conditions | a check failing |
 
+## What changed
+
+| Where | What |
+|---|---|
+| `docs/architecture/code-structure-and-conventions.md` | section 1.7: one paragraph that places a client-tool script; section 3: one row saying what of it a machine enforces |
+
 ## Checks
 
 | Command | Result |
 |---|---|
 | links of the two changed files resolved by hand against `main` | all exist |
+| `.ai/vscode/model.js` `parseSession` on this record | an `Asked` section, and one file named |
 
-The documentation check was not run on this tree before the push: the commit was built without switching the checkout, which two research runs were reading. The gate runs it.
+The first push of this branch failed its gate: this record named no file in a table, which the editor extension's test requires of every session record (`.ai/vscode/model.test.js`). The record was wrong, not the test; this section is the repair. The commit was built without switching the checkout, which two research runs were reading, so the extension's tests were not run on the tree before the first push. They were run against this record before the second.
 
 ## Not done
 
