@@ -49,6 +49,11 @@ class RefusalTests(unittest.TestCase):
         self.assertIn("not committed", reason)
         self.assertIn("scripts/a.py", reason)
 
+    def test_what_a_command_prints_is_read_as_utf8_whatever_the_console_code_page(self):
+        # A diff that held a character outside the Windows code page came back as nothing, and every push was refused.
+        said = gate.run([sys.executable, "-c", "import sys; sys.stdout.buffer.write('a \u00b7 b \u010f \u201d'.encode())"])
+        self.assertEqual(said, "a \u00b7 b \u010f \u201d")
+
     def test_a_line_that_quotes_the_owner_refuses_a_push(self):
         runs = {hash(tuple("this is what the owner said word for word".split()[:gate.prompt_log.RUN]))}
         found = gate.quoted_lines(self.adding("docs/a.md", "> This is what the owner said, word for word"), runs)

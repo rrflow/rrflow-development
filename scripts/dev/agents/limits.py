@@ -45,7 +45,7 @@ import spend  # noqa: E402
 ROOT = HERE.parents[2]
 HOME = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
 LIMITS = ROOT / ".ai" / "limits.toml"
-STATE = ROOT / ".ai" / "runs" / "limits"
+STATE = Path(os.environ.get("AGENT_LIMITS_STATE") or ROOT / ".ai" / "runs" / "limits")
 ALLOWED_FOR = 600
 FINISHING = {"StructuredOutput", "SubagentHandback"}
 """The calls with which an agent hands in what it has. They are never refused."""
@@ -354,7 +354,7 @@ def main(argv: list[str] | None = None) -> int:
     if asked.command == "status":
         print(status(read_limits(LIMITS), ledger, now))
         return 0
-    payload = json.load(sys.stdin)
+    payload = json.load(sys.stdin.buffer)  # UTF-8, whatever code page the console has
     answer = None
     try:
         limits = read_limits(LIMITS)
@@ -372,7 +372,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             ledger.write("failed", command=asked.command, why=f"{type(error).__name__}: {error}")
     if answer:
-        print(json.dumps(answer, ensure_ascii=False))
+        print(json.dumps(answer))
     return 0
 
 

@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -207,6 +209,20 @@ class Steps(Place):
             self.step(given=at)
         self.assertIsNone(self.step(tool="StructuredOutput"))
         self.assertIsNone(limits.step({"tool_name": "Read", "transcript_path": "s.jsonl"}, LIMITS, self.ledger, self.place / "state"))
+
+
+class Hook(unittest.TestCase):
+    def setUp(self):
+        self.place = tempfile.TemporaryDirectory()
+        self.addCleanup(self.place.cleanup)
+
+    def test_a_payload_is_read_as_utf8_and_answered_in_ascii_whatever_the_console_code_page(self):
+        payload = {"tool_name": "Workflow", "tool_input": {"script": "export const meta = {name: 'x'}\nfor (let i = 0; i < 99; i++) await agent('look', {label: '\u010d \u2192 \u201d'})"}, "transcript_path": ""}
+        ran = subprocess.run([sys.executable, str(Path(limits.__file__)), "launch"], input=json.dumps(payload, ensure_ascii=False).encode(), capture_output=True,
+                             env={**os.environ, "PYTHONUTF8": "0", "PYTHONIOENCODING": "cp1252", "CLAUDE_CONFIG_DIR": self.place.name, "AGENT_LIMITS_STATE": self.place.name})
+        answer = json.loads(ran.stdout.decode("ascii"))["hookSpecificOutput"]
+        self.assertEqual(answer["permissionDecision"], "deny")
+        self.assertIn("would start 99 agents", answer["permissionDecisionReason"])
 
 
 class Policy(unittest.TestCase):

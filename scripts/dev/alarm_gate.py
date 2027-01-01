@@ -65,7 +65,7 @@ class Alarm:
 
 
 def run(arguments: list[str], cwd: Path | None = None) -> str:
-    completed = subprocess.run(arguments, cwd=cwd, capture_output=True, text=True, timeout=20)
+    completed = subprocess.run(arguments, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20)
     if completed.returncode != 0:
         raise RuntimeError(completed.stderr.strip() or f"{arguments[0]} exited {completed.returncode}")
     return completed.stdout
