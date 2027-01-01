@@ -377,6 +377,8 @@ jobs:
           python3 scripts/ci/check_code_shape.py
           python3 scripts/ci/test_architecture.py
           python3 scripts/ci/check_architecture.py
+          python3 scripts/ci/test_client_stubs.py
+          python3 scripts/ci/client_stubs.py --check
           python3 scripts/ci/test_read_closure.py
           python3 scripts/ci/check_read_closure.py
       - name: Check that every test name CI selects still exists
@@ -1000,8 +1002,8 @@ jobs:
         run: node --test .ai/vscode/model.test.js .ai/vscode/present.test.js .ai/vscode/instructions.test.js .ai/vscode/code.test.js .ai/vscode/strays.test.js .ai/vscode/extension.test.js
       - name: Test the script that runs the development version on a real project
         run: node --test scripts/dev/real_project/app_run.test.mjs
-      - name: Test the client-tool workflow scripts
-        run: node --test scripts/dev/workflow_scripts.test.mjs
+      - name: Test the agent workflows
+        run: node --test .ai/workflows/*/workflow.test.js
       - name: Check generated navigation, inventory and capacity projections
         run: |
           set -euo pipefail
@@ -1043,6 +1045,7 @@ jobs:
           python3 scripts/dev/test_connectome_dev.py
           python3 scripts/dev/test_prompt_log.py
           python3 scripts/dev/test_alarm_gate.py
+          python3 scripts/dev/agents/test_workflows.py
           python3 scripts/dev/real_project/test_supply_vectors.py
           python3 scripts/dev/real_project/test_store_proof.py
       - name: Verify recovered workbench report outcomes
@@ -1160,6 +1163,8 @@ jobs:
           python3 scripts/ci/check_code_shape.py
           python3 scripts/ci/test_architecture.py
           python3 scripts/ci/check_architecture.py
+          python3 scripts/ci/test_client_stubs.py
+          python3 scripts/ci/client_stubs.py --check
           python3 scripts/ci/test_read_closure.py
           python3 scripts/ci/check_read_closure.py
       - name: Check that every test name CI selects still exists

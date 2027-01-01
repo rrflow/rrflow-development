@@ -1,31 +1,25 @@
-// Tests for the client-tool workflow scripts under .claude/workflows/.
+// Tests for the research workflow: node --test .ai/workflows/research/workflow.test.js
 //
 // A workflow script runs inside an AI client, which supplies `args`, `agent`,
 // `parallel`, `pipeline`, `phase`, `log`, `budget` and `workflow`. These tests
-// run each script with stand-ins for those, so that its control flow is
-// exercised without starting a session: node --test scripts/dev/
+// run it with stand-ins for those, so that its control flow is exercised
+// without starting a session.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
-const folder = join(root, '.claude', 'workflows')
-const scripts = readdirSync(folder).filter(name => name.endsWith('.js'))
+const here = dirname(fileURLToPath(import.meta.url))
+const text = readFileSync(join(here, 'workflow.js'), 'utf8')
+const variants = readdirSync(join(here, 'variants')).map(file => [file, JSON.parse(readFileSync(join(here, 'variants', file), 'utf8'))])
 
-/** The script's text as the body of an async function, and its `meta` value. */
-function load(name) {
-  const text = readFileSync(join(folder, name), 'utf8')
-  assert.match(text, /^export const meta = \{/, `${name} must begin with its meta block`)
-  const body = text.replace('export const meta', 'const meta')
-  const run = new Function('args', 'agent', 'parallel', 'pipeline', 'phase', 'log', 'budget', 'workflow',
-    `return (async () => {${body}\n})()`)
-  // The meta block alone, evaluated with nothing in scope: it must be a literal.
-  const end = text.indexOf('\n}\n')
-  const meta = new Function(`"use strict"; return (${text.slice('export const meta = '.length, end + 2)})`)()
-  return { text, run, meta }
-}
+/** The script's text as the body of an async function. */
+const script = new Function('args', 'agent', 'parallel', 'pipeline', 'phase', 'log', 'budget', 'workflow',
+  `return (async () => {${text.replace('export const meta', 'const meta')}\n})()`)
+
+/** The meta block alone, evaluated with nothing in scope: it must be a literal. */
+const meta = new Function(`"use strict"; return (${text.slice('export const meta = '.length, text.indexOf('\n}\n') + 2)})`)()
 
 /** Stand-ins that record every call and answer in the shape each stage asks for. */
 function harness(answer) {
@@ -46,26 +40,26 @@ function harness(answer) {
       return null
     }
   }))
-  return { calls, logs, phases, agent, parallel, pipeline, phase: title => phases.push(title), log: line => logs.push(line) }
+  const phase = title => phases.push(title)
+  const log = line => logs.push(line)
+  return { calls, logs, phases, run: args => script(args, agent, parallel, pipeline, phase, log, { total: null }, null) }
 }
 
-test('every workflow script parses and declares a literal meta block', () => {
-  assert.ok(scripts.length > 0, 'no workflow script found')
-  for (const name of scripts) {
-    const { meta } = load(name)
-    assert.equal(typeof meta.name, 'string')
-    assert.equal(`${meta.name}.js`, name, 'a script is named for its meta.name')
-    assert.equal(typeof meta.description, 'string')
-    for (const entry of meta.phases ?? []) assert.equal(typeof entry.title, 'string')
-  }
+test('it is named for its folder, and its meta block is a literal', () => {
+  assert.match(text, /^export const meta = \{/, 'a script begins with its meta block')
+  assert.equal(meta.name, basename(here))
+  for (const entry of meta.phases) assert.equal(typeof entry.title, 'string')
 })
 
-test('no workflow script reads the clock or a random source', () => {
+test('it reads neither the clock nor a random source', () => {
   // A run must be resumable from its journal, so a script may not depend on either.
-  for (const name of scripts) {
-    const { text } = load(name)
-    assert.doesNotMatch(text, /Date\.now\(|Math\.random\(|new Date\(\)/, name)
-  }
+  assert.doesNotMatch(text, /Date\.now\(|Math\.random\(|new Date\(\)/)
+})
+
+test('the README names exactly the arguments it takes', () => {
+  const taken = new Function(`return ${text.match(/const ARGUMENTS = (\[[^\]]+\])/)[1]}`)()
+  const table = readFileSync(join(here, 'README.md'), 'utf8').split('## Arguments')[1].split('\n## ')[0]
+  assert.deepEqual([...table.matchAll(/^\| `([a-z_]+)` \|/gm)].map(m => m[1]).sort(), [...taken].sort())
 })
 
 /** Stands for the requester's own words: only the capture stage may receive it. */
@@ -98,21 +92,18 @@ function researchAnswers(_prompt, opts) {
   throw new Error(`unexpected stage ${label}`)
 }
 
-test('capture-research-collapse: a request is required', async () => {
-  const { run } = load('capture-research-collapse.js')
+test('a request is required', async () => {
   const h = harness(researchAnswers)
-  await assert.rejects(run({}, h.agent, h.parallel, h.pipeline, h.phase, h.log, { total: null }, null), /args\.request is required/)
+  await assert.rejects(h.run({}), /a request is required/)
   assert.equal(h.calls.length, 0)
 })
 
-test('capture-research-collapse: capture, three lenses, collapse, verify, synthesis and critic', async () => {
-  const { run, meta } = load('capture-research-collapse.js')
+test('capture, three lenses, collapse, verify, synthesis and critic', async () => {
   const h = harness(researchAnswers)
-  const result = await run(
+  const result = await h.run(
     { request: RAW, date: '2026-12-31', rules: ['run no build', 'open nothing under target'],
       synthesis_brief: 'state the defaults',
-      decisions: [{ id: 'one', repo_pointers: ['src/place.rs'], research_questions: ['from seed'] }] },
-    h.agent, h.parallel, h.pipeline, h.phase, h.log, { total: null }, null)
+      decisions: [{ id: 'one', repo_pointers: ['src/place.rs'], research_questions: ['from seed'] }] })
 
   const labels = h.calls.map(call => call.opts.label)
   assert.deepEqual(labels, ['capture', 'research:one:fit', 'research:one:primary-sources', 'research:one:trend',
@@ -137,6 +128,7 @@ test('capture-research-collapse: capture, three lenses, collapse, verify, synthe
   // A run's rules reach every researcher and the verifier as one bullet each.
   for (const call of h.calls.filter(c => /^(research|verify):/.test(c.opts.label))) {
     assert.match(call.prompt, /\n- This is research: you change nothing\.\n- /)
+    assert.match(call.prompt, /\n- Hold yourself to about 45 tool calls\./)
     assert.match(call.prompt, /\n- run no build\n- open nothing under target\n/)
   }
   // The researchers never see the request itself.
@@ -150,12 +142,10 @@ test('capture-research-collapse: capture, three lenses, collapse, verify, synthe
   assert.equal(result.critic.verdict, 'nothing missing')
 })
 
-test('capture-research-collapse: rules as one string, a plain capture session, and no verification', async () => {
-  const { run } = load('capture-research-collapse.js')
+test('rules as one string, a plain capture session, and no verification', async () => {
   const h = harness(researchAnswers)
-  const result = await run(
-    { request: 'the request', rules: 'one rule', capture_agent_type: '', verify: false, synthesize: false },
-    h.agent, h.parallel, h.pipeline, h.phase, h.log, { total: null }, null)
+  const result = await h.run(
+    { request: 'the request', rules: 'one rule', capture_agent_type: '', verify: false, synthesize: false })
   const capture = h.calls[0]
   assert.equal(capture.opts.agentType, undefined)
   assert.match(capture.prompt, /Work as the specialist described in the file \.ai\/agents\/intake\.md/)
@@ -168,11 +158,10 @@ test('capture-research-collapse: rules as one string, a plain capture session, a
 /** Answers as `researchAnswers` does, except for the stages whose label `refused` matches. */
 const refusing = refused => (prompt, opts) => (refused.test(opts.label) ? null : researchAnswers(prompt, opts))
 
-test('capture-research-collapse: a stage whose model returns nothing runs on another, and the result says so', async () => {
-  const { run } = load('capture-research-collapse.js')
+test('a stage whose model returns nothing runs on another, and the result says so', async () => {
   // One model's usage limit is reached after the research: the collapse, synthesis and critic are refused.
   const h = harness((prompt, opts) => (opts.model === 'fable' && !/^(capture|research)/.test(opts.label) ? null : researchAnswers(prompt, opts)))
-  const result = await run({ request: RAW }, h.agent, h.parallel, h.pipeline, h.phase, h.log, { total: null }, null)
+  const result = await h.run({ request: RAW })
   assert.deepEqual(result.substituted, [
     { stage: 'collapse:one', asked: 'fable', ran: 'opus' },
     { stage: 'synthesis', asked: 'fable', ran: 'opus' },
@@ -187,10 +176,9 @@ test('capture-research-collapse: a stage whose model returns nothing runs on ano
   assert.ok(again.prompt.endsWith(h.calls.find(c => c.opts.label === 'collapse:one').prompt), 'and is given the same task')
 })
 
-test('capture-research-collapse: a run that could not collapse anything says so', async () => {
-  const { run } = load('capture-research-collapse.js')
+test('a run that could not collapse anything says so', async () => {
   const h = harness(refusing(/^collapse:/))
-  const result = await run({ request: RAW }, h.agent, h.parallel, h.pipeline, h.phase, h.log, { total: null }, null)
+  const result = await h.run({ request: RAW })
   assert.equal(result.synthesis, null)
   assert.deepEqual(result.failed, ['collapse:one'])
   assert.equal(result.decisions[0].research.length, 3, 'the finished research is still returned')
@@ -198,10 +186,9 @@ test('capture-research-collapse: a run that could not collapse anything says so'
   assert.ok(h.logs.some(line => line.startsWith('Incomplete: collapse:one returned nothing.')))
 })
 
-test('capture-research-collapse: a missing lens is named to the collapse and in the result', async () => {
-  const { run } = load('capture-research-collapse.js')
+test('a missing lens is named to the collapse and in the result', async () => {
   const h = harness(refusing(/^research:one:fit/))
-  const result = await run({ request: RAW }, h.agent, h.parallel, h.pipeline, h.phase, h.log, { total: null }, null)
+  const result = await h.run({ request: RAW })
   assert.deepEqual(h.calls.filter(c => c.opts.label.startsWith('research:one:fit')).map(c => c.opts.model), ['fable', 'opus'])
   assert.deepEqual(result.decisions[0].missing_lenses, ['fit'])
   assert.equal(result.decisions[0].research.length, 2)
@@ -210,23 +197,21 @@ test('capture-research-collapse: a missing lens is named to the collapse and in 
   assert.ok(h.logs.some(line => line.includes('1 of 3 researchers returned nothing (fit)')))
 })
 
-test('capture-research-collapse: the fallback can be turned off', async () => {
-  const { run } = load('capture-research-collapse.js')
+test('the fallback can be turned off', async () => {
   const h = harness(refusing(/^verify:/))
-  const result = await run({ request: RAW, models: { fallback: [] } }, h.agent, h.parallel, h.pipeline, h.phase, h.log, { total: null }, null)
+  const result = await h.run({ request: RAW, models: { fallback: [] } })
   assert.equal(h.calls.filter(c => c.opts.label.startsWith('verify:')).length, 1)
   assert.deepEqual(result.failed, ['verify:one'])
   assert.deepEqual(result.substituted, [])
 })
 
-test('capture-research-collapse: what an earlier run finished is not run again', async () => {
-  const { run } = load('capture-research-collapse.js')
+test('what an earlier run finished is not run again', async () => {
   const h = harness(researchAnswers)
   const kept = lens => ({ file: `C:/kept/one.${lens}.json`, avenues: 4, evidence: 30, not_checked: ['a source behind a login'] })
-  const result = await run({
+  const result = await h.run({
     request: RAW, note: 'Completing an earlier run.',
     finished: { capture: captureAnswer, research: { one: { fit: kept('fit'), trend: kept('trend') } } },
-  }, h.agent, h.parallel, h.pipeline, h.phase, h.log, { total: null }, null)
+  })
   assert.deepEqual(h.calls.map(c => c.opts.label), ['research:one:primary-sources', 'collapse:one', 'verify:one', 'synthesis', 'critic'])
   assert.ok(h.logs.includes('one: finished earlier, not run again: fit, trend.'))
   // The collapse gets the finished lenses by file and the new one in full.
@@ -239,7 +224,54 @@ test('capture-research-collapse: what an earlier run finished is not run again',
   assert.deepEqual(result.failed, [])
 })
 
-test('capture-research-collapse: only one place starts an agent', () => {
-  const { text } = load('capture-research-collapse.js')
+test('each stage has its own effort, and an argument changes one', async () => {
+  const efforts = async args => {
+    const h = harness(researchAnswers)
+    await h.run({ request: RAW, ...args })
+    return Object.fromEntries(h.calls.map(c => [c.opts.label.split(':')[0], c.opts.effort]))
+  }
+  assert.deepEqual(await efforts({}), { capture: 'high', research: 'high', collapse: 'xhigh', verify: 'high', synthesis: 'xhigh', critic: 'high' })
+  assert.equal((await efforts({ effort: { research: 'medium' } })).research, 'medium')
+})
+
+test('text alone is the request', async () => {
+  const h = harness(researchAnswers)
+  await h.run(RAW)
+  assert.ok(h.calls[0].prompt.endsWith(RAW))
+})
+
+test('an unknown argument or lens is refused before anything starts', async () => {
+  const h = harness(researchAnswers)
+  await assert.rejects(h.run({ request: RAW, max_decision: 1 }), /unknown argument: max_decision\. The arguments are request,/)
+  await assert.rejects(h.run({ request: RAW, lenses: ['fit', 'rumour'] }), /no researcher has the lens: rumour/)
+  assert.equal(h.calls.length, 0)
+})
+
+test('a finished collapse and check are not run again', async () => {
+  const h = harness(researchAnswers)
+  const done = lens => ({ file: `C:/kept/one.${lens}.json`, avenues: 2, evidence: 9, not_checked: [] })
+  const result = await h.run({ request: RAW, finished: { capture: captureAnswer,
+    research: { one: { fit: done('fit'), 'primary-sources': done('primary-sources'), trend: done('trend') } },
+    collapse: { one: researchAnswers('', { label: 'collapse:one' }) }, verify: { one: researchAnswers('', { label: 'verify:one' }) } } })
+  assert.deepEqual(h.calls.map(c => c.opts.label), ['synthesis', 'critic'])
+  assert.ok(h.logs.includes('one: finished earlier, not run again: fit, primary-sources, trend, collapse, verify.'))
+  assert.equal(result.synthesis.fold_back, 'short')
+})
+
+test('every variant runs, with the lenses and stages it names', async () => {
+  const expected = {
+    'research.json': ['capture', 'research:one:fit', 'research:one:primary-sources', 'research:one:trend', 'collapse:one', 'verify:one', 'synthesis', 'critic'],
+    'research-quick.json': ['capture', 'research:one:fit', 'research:one:primary-sources', 'collapse:one', 'verify:one'],
+  }
+  assert.deepEqual(variants.map(([file]) => file).sort(), Object.keys(expected).sort())
+  for (const [file, variant] of variants) {
+    assert.equal(typeof variant.description, 'string', file)
+    const h = harness(researchAnswers)
+    await h.run({ ...variant.arguments, request: RAW })
+    assert.deepEqual(h.calls.map(c => c.opts.label), expected[file], file)
+  }
+})
+
+test('only one place starts an agent', () => {
   assert.equal(text.match(/\bagent\(/g).length, 2, 'the first attempt and the second, both in ask()')
 })
