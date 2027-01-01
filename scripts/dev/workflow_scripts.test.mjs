@@ -84,7 +84,7 @@ const captureAnswer = {
 }
 
 function researchAnswers(_prompt, opts) {
-  const label = opts.label
+  const label = opts.label.replace(/ \([a-z]+\)$/, '') // a second attempt carries its model in the label
   if (label === 'capture') return captureAnswer
   if (label.startsWith('research:')) {
     return { lens: label, avenues: [{ id: 'a', verdict: 'v', evidence: [{ claim: 'c', source: 's', verified: true }], risks: [], direction: 'steady' }], ranking: ['a', 'b'], not_checked: ['x'] }
@@ -165,10 +165,81 @@ test('capture-research-collapse: rules as one string, a plain capture session, a
   assert.equal(result.decisions[0].verdicts, null)
 })
 
-test('capture-research-collapse: a researcher that returns nothing is reported, not hidden', async () => {
+/** Answers as `researchAnswers` does, except for the stages whose label `refused` matches. */
+const refusing = refused => (prompt, opts) => (refused.test(opts.label) ? null : researchAnswers(prompt, opts))
+
+test('capture-research-collapse: a stage whose model returns nothing runs on another, and the result says so', async () => {
   const { run } = load('capture-research-collapse.js')
-  const h = harness((prompt, opts) => (opts.label === 'research:one:trend' ? null : researchAnswers(prompt, opts)))
-  const result = await run({ request: 'the request' }, h.agent, h.parallel, h.pipeline, h.phase, h.log, { total: null }, null)
-  assert.ok(h.logs.some(line => line.includes('1 of 3 researchers returned nothing')))
+  // One model's usage limit is reached after the research: the collapse, synthesis and critic are refused.
+  const h = harness((prompt, opts) => (opts.model === 'fable' && !/^(capture|research)/.test(opts.label) ? null : researchAnswers(prompt, opts)))
+  const result = await run({ request: RAW }, h.agent, h.parallel, h.pipeline, h.phase, h.log, { total: null }, null)
+  assert.deepEqual(result.substituted, [
+    { stage: 'collapse:one', asked: 'fable', ran: 'opus' },
+    { stage: 'synthesis', asked: 'fable', ran: 'opus' },
+    { stage: 'critic', asked: 'fable', ran: 'opus' },
+  ])
+  assert.deepEqual(result.failed, [])
+  assert.equal(result.synthesis.fold_back, 'short')
+  assert.ok(h.logs.includes('collapse:one returned nothing on fable; running it on opus.'))
+  const again = h.calls.find(c => c.opts.label === 'collapse:one (opus)')
+  assert.equal(again.opts.model, 'opus')
+  assert.ok(again.opts.schema, 'the second attempt is held to the same schema')
+  assert.ok(again.prompt.endsWith(h.calls.find(c => c.opts.label === 'collapse:one').prompt), 'and is given the same task')
+})
+
+test('capture-research-collapse: a run that could not collapse anything says so', async () => {
+  const { run } = load('capture-research-collapse.js')
+  const h = harness(refusing(/^collapse:/))
+  const result = await run({ request: RAW }, h.agent, h.parallel, h.pipeline, h.phase, h.log, { total: null }, null)
+  assert.equal(result.synthesis, null)
+  assert.deepEqual(result.failed, ['collapse:one'])
+  assert.equal(result.decisions[0].research.length, 3, 'the finished research is still returned')
+  assert.ok(h.logs.includes('No decision was collapsed, so there is no route.'))
+  assert.ok(h.logs.some(line => line.startsWith('Incomplete: collapse:one returned nothing.')))
+})
+
+test('capture-research-collapse: a missing lens is named to the collapse and in the result', async () => {
+  const { run } = load('capture-research-collapse.js')
+  const h = harness(refusing(/^research:one:fit/))
+  const result = await run({ request: RAW }, h.agent, h.parallel, h.pipeline, h.phase, h.log, { total: null }, null)
+  assert.deepEqual(h.calls.filter(c => c.opts.label.startsWith('research:one:fit')).map(c => c.opts.model), ['fable', 'opus'])
+  assert.deepEqual(result.decisions[0].missing_lenses, ['fit'])
   assert.equal(result.decisions[0].research.length, 2)
+  assert.deepEqual(result.failed, ['research:one:fit'])
+  assert.match(h.calls.find(c => c.opts.label === 'collapse:one').prompt, /The fit lens returned nothing\. Say under unverified/)
+  assert.ok(h.logs.some(line => line.includes('1 of 3 researchers returned nothing (fit)')))
+})
+
+test('capture-research-collapse: the fallback can be turned off', async () => {
+  const { run } = load('capture-research-collapse.js')
+  const h = harness(refusing(/^verify:/))
+  const result = await run({ request: RAW, models: { fallback: [] } }, h.agent, h.parallel, h.pipeline, h.phase, h.log, { total: null }, null)
+  assert.equal(h.calls.filter(c => c.opts.label.startsWith('verify:')).length, 1)
+  assert.deepEqual(result.failed, ['verify:one'])
+  assert.deepEqual(result.substituted, [])
+})
+
+test('capture-research-collapse: what an earlier run finished is not run again', async () => {
+  const { run } = load('capture-research-collapse.js')
+  const h = harness(researchAnswers)
+  const kept = lens => ({ file: `C:/kept/one.${lens}.json`, avenues: 4, evidence: 30, not_checked: ['a source behind a login'] })
+  const result = await run({
+    request: RAW, note: 'Completing an earlier run.',
+    finished: { capture: captureAnswer, research: { one: { fit: kept('fit'), trend: kept('trend') } } },
+  }, h.agent, h.parallel, h.pipeline, h.phase, h.log, { total: null }, null)
+  assert.deepEqual(h.calls.map(c => c.opts.label), ['research:one:primary-sources', 'collapse:one', 'verify:one', 'synthesis', 'critic'])
+  assert.ok(h.logs.includes('one: finished earlier, not run again: fit, trend.'))
+  // The collapse gets the finished lenses by file and the new one in full.
+  const collapse = h.calls.find(c => c.opts.label === 'collapse:one').prompt
+  assert.match(collapse, /Lens fit: the JSON file C:\/kept\/one\.fit\.json\. Read it whole/)
+  assert.match(collapse, /Lens primary-sources: \{"lens"/)
+  // The critic is told how much each lens found, finished earlier or not.
+  assert.match(h.calls.find(c => c.opts.label === 'critic').prompt, /"lens":"fit","avenues":4,"evidence":30,"not_checked":\["a source behind a login"\]/)
+  for (const call of h.calls) assert.ok(call.prompt.startsWith('Completing an earlier run.\n\n'), call.opts.label)
+  assert.deepEqual(result.failed, [])
+})
+
+test('capture-research-collapse: only one place starts an agent', () => {
+  const { text } = load('capture-research-collapse.js')
+  assert.equal(text.match(/\bagent\(/g).length, 2, 'the first attempt and the second, both in ask()')
 })
