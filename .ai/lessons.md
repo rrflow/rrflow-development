@@ -2,6 +2,19 @@
 
 Each entry is something that cost the owner time, what the repository shows about it, and the rule that replaces it. Newest first.
 
+## 2027-01-01: a resume ran finished work again and spent 8.5 million tokens in three minutes
+
+1. **Two research runs had stopped when one model's usage limit was reached.** They reported themselves completed, with nothing collapsed and no word of it.
+2. **They were resumed with the client's own resume.** Every prompt had been compared with the first run's, byte for byte, and was the same. The client replays calls in the order they are made, though: the first collapse had changed, so every researcher that came after it ran again. 34 agents started, and the work of 21 researchers that had finished the night before was being done a second time.
+3. **Nothing could refuse it.** What a launch would spend was not known before it started, and no limit existed. It was found by reading the run's journal and stopped after three minutes.
+
+**Rules that replace it**
+
+- What a launch spends is admitted before it starts ([what agents spend](../docs/operations/agent-sessions.md#what-agents-spend)). The same resume is now refused in about a second, with its price.
+- A stopped run is completed from what it finished, never resumed.
+- A check made before a costly step has to check the thing that can go wrong. Comparing the prompts proved that they were the same, not that they would not run.
+- A run that could not do its work says so in its result.
+
 ## 2026-12-31: a commit that was not checked failed its gate and raised an alarm
 
 1. **A commit was built without a checkout.** Two research runs were reading the working tree, so a one-paragraph framework change and its session record were written as a commit with git's plumbing, on a branch that was never checked out.

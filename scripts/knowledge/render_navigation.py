@@ -88,8 +88,22 @@ def _index_children(index: Path) -> list[tuple[str, Path]]:
     return children
 
 
+def session_index_body(sessions: Path) -> str:
+    """One row for each session record, in order of day, from the record's own heading."""
+    rows = ["| Session | Subject |", "|---|---|"]
+    for record in sorted(sessions.glob("*.md"), key=lambda value: value.name.encode()):
+        heading = HEADING.search(record.read_text(encoding="utf-8"))
+        day, _, subject = (heading.group(1) if heading else "").partition(": ")
+        if not subject:
+            raise NavigationError(f"{record}: a session record's heading is `<date>: <subject>`")
+        rows.append(f"| [{day}]({sessions.name}/{record.name}) | {subject.replace('|', chr(92) + '|')} |")
+    return "\n".join(rows)
+
+
 def generated_index_body(index: Path) -> str:
     """Render immediate coordinated children without copying their content."""
+    if index.parent.name == ".ai":
+        return session_index_body(index.parent / "sessions")
     rows: list[str] = []
     seen_coordinates: dict[str, Path] = {}
     for target, record in _index_children(index):
@@ -131,7 +145,8 @@ def marked_indexes(root: Path) -> list[Path]:
     if not docs.is_dir():
         return []
     result: list[Path] = []
-    for path in docs.rglob("README.md"):
+    working = root / ".ai" / "README.md"
+    for path in [*docs.rglob("README.md"), *([working] if working.is_file() else [])]:
         source = path.read_text(encoding="utf-8")
         if INDEX_START_LINE.search(source) or INDEX_END_LINE.search(source):
             result.append(path)

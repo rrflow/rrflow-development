@@ -10,7 +10,8 @@ Two ways in:
   prompt they hold that the files do not have yet, including messages typed while a turn ran.
 
 `.ai/chats/` is ignored by Git. The prompts stay on this machine unless the owner decides to
-publish them; this repository is public.
+publish them; this repository is public. So that none gets out in a record, `quoted <file>...` and
+the push gate (`alarm_gate.py`) name every added line that repeats a run of an owner prompt's words.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -33,6 +35,8 @@ NOT_OWNER_TEXT = (
     "<agent-message", "This session is being continued", "Caveat:", "[Request interrupted",
 )
 HEADER = re.compile(r"^### (\S+) \[(\w+)\] (\w+)$", re.M)
+RUN = 8
+"""This many of the owner's words in a row, in the same order, are a quotation and not a shared phrase."""
 
 
 def fingerprint(text: str) -> str:
@@ -126,13 +130,54 @@ def capture(stream) -> int:
     return 0
 
 
+def words(text: str) -> list[str]:
+    """A text's words. A path or an address is not one of them: naming a file is not quoting whoever named it before."""
+    return re.findall(r"[a-z0-9]+", re.sub(r"\S*[/\\]\S*", " ", text).lower().replace("'", "").replace("\u2019", ""))
+
+
+def owner_runs(chats: Path = CHATS) -> set[int]:
+    """Every run of `RUN` words in the saved prompts, as hashes."""
+    runs: set[int] = set()
+    for path in chats.glob("*.md"):
+        for prompt in HEADER.split(path.read_text(encoding="utf-8"))[4::4]:
+            said = words(prompt)
+            runs.update(hash(tuple(said[at:at + RUN])) for at in range(len(said) - RUN + 1))
+    return runs
+
+
+def tracked(run: tuple[str, ...], base: str, checkout: Path = ROOT) -> bool:
+    """Whether the base revision already holds a run of words: a prompt often pastes a path, or a session's own words."""
+    phrase = "[^a-z0-9]+".join(run)
+    return subprocess.run(["git", "grep", "-qiE", phrase, base], cwd=checkout, capture_output=True).returncode == 0
+
+
+def quoted(lines: list[str], runs: set[int], already=lambda run: False) -> list[str]:
+    """The lines in which a run of an owner prompt's words begins, unless it is `already` public. A run may cross a line's end."""
+    said = [(word, number) for number, line in enumerate(lines) for word in words(line)]
+    found: list[str] = []
+    for at in range(len(said) - RUN + 1):
+        run = tuple(word for word, _ in said[at:at + RUN])
+        if hash(run) in runs and lines[said[at][1]] not in found and not already(run):
+            found.append(lines[said[at][1]])
+    return found
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("capture", help="read one hook payload on stdin")
     backfill = commands.add_parser("backfill", help="add the owner prompts in session transcripts")
     backfill.add_argument("transcripts", nargs="+", type=Path)
+    commands.add_parser("quoted", help="name the lines that repeat an owner prompt").add_argument("files", nargs="+", type=Path)
     arguments = parser.parse_args(argv)
+    if arguments.command == "quoted":
+        runs, count = owner_runs(), 0
+        for file in arguments.files:
+            for line in quoted(file.read_text(encoding="utf-8").splitlines(), runs, lambda run: tracked(run, "development/main")):
+                print(f"{file}: {line.strip()[:160]}")
+                count += 1
+        print(f"prompt-log: {count} lines repeat an owner prompt" if count else "prompt-log: no owner prompt is quoted")
+        return 1 if count else 0
     if arguments.command == "capture":
         # Windows gives Python's text stdin the ANSI code page, which turned "—" into "â€”".
         return capture(sys.stdin.buffer)

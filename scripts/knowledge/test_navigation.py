@@ -83,6 +83,25 @@ class NavigationTests(unittest.TestCase):
             )
             self.assertEqual(NAVIGATION.index_drift_failures(root), [])
 
+    def test_the_session_index_is_made_from_the_records_headings(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "docs").mkdir()
+            write(root / ".ai/README.md", f"# .ai\n\n{NAVIGATION.INDEX_START}\nold\n{NAVIGATION.INDEX_END}\n")
+            write(root / ".ai/sessions/2027-01-02-b.md", "# 2027-01-02: later, a | b\n")
+            write(root / ".ai/sessions/2027-01-01-a.md", "# 2027-01-01: earlier\n")
+            self.assertEqual(NAVIGATION.index_drift_failures(root), [".ai/README.md: generated index is stale"])
+            NAVIGATION.write_indexes(root)
+            rendered = (root / ".ai/README.md").read_text(encoding="utf-8")
+            self.assertIn(
+                "| [2027-01-01](sessions/2027-01-01-a.md) | earlier |\n"
+                "| [2027-01-02](sessions/2027-01-02-b.md) | later, a \\| b |\n",
+                rendered,
+            )
+            self.assertEqual(NAVIGATION.index_drift_failures(root), [])
+            write(root / ".ai/sessions/2027-01-03-c.md", "# A heading with no day\n")
+            self.assertIn("a session record's heading is", NAVIGATION.index_drift_failures(root)[0])
+
     def test_new_child_causes_drift_until_regenerated(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

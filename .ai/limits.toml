@@ -1,0 +1,40 @@
+# What AI agents may spend on this project.
+#
+# scripts/dev/agents/limits.py reads this before every agent starts and before every step an agent takes. A number
+# changed here holds from the next one on. It is changed by the owner, or on the owner's word.
+#
+# A spend is in weighted tokens: each kind of token counts by its list price against new input, so that one number
+# compares them. What the numbers rest on was measured on 2027-01-01, from the client's own records.
+version = 1
+
+[weights]                 # the price list's ratios
+input = 1.0
+write = 1.25
+read = 0.1
+output = 5.0
+
+[launch]                  # one workflow run, or one agent that a session starts
+spend = 30_000_000        # refused above this; the two full research runs took 43 and 25 million
+agents = 40               # refused above this; the largest planned run had 33
+a_minute = 6              # refused above this many launches in a minute
+again = 500_000           # refused when a resume can run finished work worth more than this again; on 2027-01-01 it was 17.7 million
+
+[agent]                   # one agent: here it is told to finish with what it has
+steps = 120               # a researcher averaged 90 before it was given a number of steps
+spend = 8_000_000         # three in four researchers took less than 0.9 million; the dearest took 5.5
+repeats = 5               # the same call with the same input, this many times in a row
+stop = 1.25               # told to finish twice and this much over, it is stopped
+
+[run]
+over = 1.5                # a run may pass what it was admitted for by this much before its agents are told to finish
+
+[week]
+resets = "Monday 10:00"   # what the client said when a limit was reached: "resets Jan 4, 10am"
+keep = 0.10               # of a known allowance, left for the conversation itself
+
+[week.allowance]          # by model family, when it has been measured; a family not named here has never been refused
+fable = 135_000_000       # the first refusal came at 135.8 million, on 2027-01-01 at 00:26
+
+[client]                  # what the client itself reports, when its status line has reported it, as a percentage
+five_hour = 90            # no new launch at or above this
+seven_day = 92            # nor one that is likely to pass this; on 2027-01-01 one percent was worth 5.6 million

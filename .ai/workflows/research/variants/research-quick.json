@@ -1,0 +1,13 @@
+{
+  "description": "Research one or two decisions: this repository and primary sources, ranked options, claims checked, no route",
+  "whenToUse": "One question with more than one way to answer it, when a full run is not needed",
+  "arguments": {
+    "max_decisions": 2,
+    "max_avenues": 3,
+    "lenses": [
+      "fit",
+      "primary-sources"
+    ],
+    "synthesize": false
+  }
+}

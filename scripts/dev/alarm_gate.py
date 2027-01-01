@@ -10,7 +10,8 @@ Run by the editor's hooks, with the hook's JSON payload on stdin:
   for merge is refused while any of these holds:
     1. an alarm is open, unless the command works on the alarmed pull request's own branch;
     2. the checkout has changes that are not committed;
-    3. the lines the branch adds to code carry a marker of unfinished work.
+    3. the lines the branch adds to code carry a marker of unfinished work;
+    4. a line the branch adds repeats an owner prompt: the repository is public (`prompt_log.py`).
   Any other command is let through untouched. If the alarms cannot be read, a push is refused:
   the gate does not guess.
 
@@ -27,6 +28,9 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import prompt_log  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 REPOSITORIES = ("rrflow/rrflow-development", "rrflow/connectome-development")
@@ -61,7 +65,7 @@ class Alarm:
 
 
 def run(arguments: list[str], cwd: Path | None = None) -> str:
-    completed = subprocess.run(arguments, cwd=cwd, capture_output=True, text=True, timeout=20)
+    completed = subprocess.run(arguments, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20)
     if completed.returncode != 0:
         raise RuntimeError(completed.stderr.strip() or f"{arguments[0]} exited {completed.returncode}")
     return completed.stdout
@@ -121,8 +125,20 @@ def unfinished_lines(diff: str) -> list[str]:
     return found
 
 
+def quoted_lines(diff: str, runs: set[int], already=lambda run: False) -> list[str]:
+    """Added lines of any file that repeat an owner prompt and are not `already` public, as `path: line`."""
+    added: dict[str, list[str]] = {}
+    path = None
+    for line in diff.splitlines():
+        if line.startswith("+++ "):
+            path = line[6:] if line.startswith("+++ b/") else None
+        elif line.startswith("+") and not line.startswith("+++") and path:
+            added.setdefault(path, []).append(line[1:])
+    return [f"{name}: {line.strip()[:120]}" for name, lines in added.items() for line in prompt_log.quoted(lines, runs, already)]
+
+
 def refusal(command: str, alarms: list[Alarm], branches: list[str], dirty: list[str],
-            unfinished: list[str]) -> str | None:
+            unfinished: list[str], quoted: list[str] = ()) -> str | None:
     """Why this pushing command is refused, or None when it may run."""
     blocking = [alarm for alarm in alarms
                 if not (alarm.branch and (alarm.branch in command or alarm.branch in branches))]
@@ -134,20 +150,26 @@ def refusal(command: str, alarms: list[Alarm], branches: list[str], dirty: list[
     if unfinished:
         return ("The branch adds code marked as unfinished. Finish it before it is pushed:\n"
                 + "\n".join(f"- {entry}" for entry in unfinished[:20]))
+    if quoted:
+        return ("The branch adds lines that repeat an owner prompt. Say what is required in engineering terms instead:\n"
+                + "\n".join(f"- {entry}" for entry in quoted[:20]))
     return None
 
 
-def checkout_state() -> tuple[list[str], list[str], list[str]]:
-    """Current branches, uncommitted paths and unfinished added lines over both checkouts."""
-    branches, dirty, unfinished = [], [], []
+def checkout_state() -> tuple[list[str], list[str], list[str], list[str]]:
+    """Current branches, uncommitted paths, and added lines that are unfinished or quote the owner, over both checkouts."""
+    branches, dirty, unfinished, quoted = [], [], [], []
+    runs = prompt_log.owner_runs()
     for checkout, base in CHECKOUTS:
         if not (checkout / ".git").exists():
             continue
         branches.append(run(["git", "branch", "--show-current"], cwd=checkout).strip())
         status = run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=checkout)
         dirty += [f"{checkout.name}: {entry.strip()}" for entry in status.splitlines() if entry.strip()]
-        unfinished += unfinished_lines(run(["git", "diff", f"{base}...HEAD"], cwd=checkout))
-    return branches, dirty, unfinished
+        diff = run(["git", "diff", f"{base}...HEAD"], cwd=checkout)
+        unfinished += unfinished_lines(diff)
+        quoted += quoted_lines(diff, runs, lambda run: prompt_log.tracked(run, base, checkout))
+    return branches, dirty, unfinished, quoted
 
 
 def gate_output(payload: dict) -> dict | None:
