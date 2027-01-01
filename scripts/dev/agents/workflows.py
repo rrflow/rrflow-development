@@ -137,8 +137,12 @@ def page(run: records.Run, have: dict) -> str:
         found, ranked = have["research"].get(decision["id"], {}), have["collapse"].get(decision["id"])
         out += [f"## {number}. {decision['title']}", "", brief(decision.get("question"), 500), ""]
         if ranked:
-            out += [ranked.get("fold_back", ""), "", f"Claims: {checked(have['verify'].get(decision['id']))}.", "",
-                    "| Rank | Option | Why | Where it is heading |", "|---|---|---|---|"]
+            verdicts = have["verify"].get(decision["id"])
+            out += [ranked.get("fold_back", ""), "", f"Claims: {checked(verdicts)}.", ""]
+            if (verdicts or {}).get("change"):
+                out += [f"**What the check changes.** {brief(verdicts['change'], 900)}", ""]
+            out += [f"- Refuted: {brief(one.get('corrected') or one.get('evidence'), 500)}" for one in (verdicts or {}).get("verdicts") or [] if one["verdict"] == "refuted"]
+            out += ["", "| Rank | Option | Why | Where it is heading |", "|---|---|---|---|"]
             out += [f"| {option.get('rank')} | {brief(option.get('title'), 160)} | {brief(option.get('why'))} | {brief(option.get('trend'))} |"
                     for option in ranked.get("options") or []]
         elif found:

@@ -146,6 +146,13 @@ def admit(plan: list[dict], limits: dict, learned: dict, week: dict[str, float],
     likely = sum(by_family.values())
     if likely > launch["spend"]:
         raise Refused(f"its {len(plan)} agents are likely to spend {millions(likely)} weighted tokens; the limit for one launch is {millions(launch['spend'])}")
+    window = (client.get("rate_limits") or {}).get("seven_day") or {}
+    used, whole, most = window.get("used_percentage") or 0, sum(week.values()), limits.get("client", {}).get("seven_day", 100)
+    after = None
+    if used >= 5 and whole and (window.get("resets_at") or 0) > now:  # what this week spent, and the percentage the client gives it, say what one percent is worth
+        after = used + likely / (whole / used)
+        if after > most:
+            raise Refused(f"the client reports {used:.0f}% of the week used, and this launch is likely to take {millions(likely)} weighted tokens, which makes it {after:.0f}%; the limit is {most}%")
     waiting = {name: until for name, until in out.items() if name in by_family}
     if waiting and set(by_family) <= set(waiting):
         name, until = next(iter(waiting.items()))
@@ -157,7 +164,7 @@ def admit(plan: list[dict], limits: dict, learned: dict, week: dict[str, float],
             if amount > left:
                 raise Refused(f"{name} has used {millions(week.get(name, 0))} of about {millions(allowance[name])} this week; this launch is likely to take {millions(amount)}, "
                               f"and {keep:.0%} is kept for the conversation itself")
-    return {"agents": len(plan), "likely": round(likely), "families": {name: round(amount) for name, amount in by_family.items()}, "waiting": waiting}
+    return {"agents": len(plan), "likely": round(likely), "families": {name: round(amount) for name, amount in by_family.items()}, "waiting": waiting, "week_after": after and round(after, 1)}
 
 
 def launch(payload: dict, limits: dict, ledger: Ledger, now: float) -> dict:
@@ -187,6 +194,8 @@ def launch(payload: dict, limits: dict, ledger: Ledger, now: float) -> dict:
         return deny(f"{refused}.\nOnly the owner lifts this, for the next launch: ! python scripts/dev/agents/limits.py allow <reason>", f"Launch refused: {refused}.")
     ledger.write("admitted", what=what, call=payload.get("tool_use_id"), session=payload.get("session_id"), limits=limits["stamp"], **held)
     said = f"{what}: {held['agents']} agent{'s' if held['agents'] != 1 else ''}, likely {millions(held['likely'])} weighted tokens"
+    if held.get("week_after"):
+        said += f", which takes the week to about {held['week_after']:.0f}%"
     for name, until in held["waiting"].items():
         said += f"; {name} is out until {datetime.fromtimestamp(until):%a %H:%M}, so its stages must fall back"
     return {"systemMessage": f"Admitted {said}.", "hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": f"Admitted by the spend limits: {said}."}}
@@ -312,7 +321,10 @@ def status(limits: dict, ledger: Ledger, now: float) -> str:
     windows = spend.load(STATE / "client.json")
     for name, held in (windows.get("rate_limits") or {}).items():
         if isinstance(held, dict) and held.get("used_percentage") is not None:
-            told.append(f"  the client reported {held['used_percentage']:.0f}% of its {name.replace('_', '-')} window at {datetime.fromtimestamp(windows['at']):%H:%M}")
+            told.append(f"  the client reported {held['used_percentage']:.0f}% of its {name.replace('_', '-')} window at {datetime.fromtimestamp(windows['at']):%H:%M}, until {datetime.fromtimestamp(held.get('resets_at') or now):%a %b %d %H:%M}")
+            if name == "seven_day" and held["used_percentage"] >= 5:
+                worth = sum(spend.weighted(tokens, limits["weights"]) for tokens in families.values()) / held["used_percentage"]
+                told.append(f"  one percent of the week is worth about {millions(worth)}, so about {millions((100 - held['used_percentage']) * worth)} is left")
     entries = ledger.entries()
     counts = Counter(one["event"] for one in entries)
     told.append("Launches: " + (", ".join(f"{counts[event]} {event}" for event in ("admitted", "refused", "passed") if counts[event]) or "none yet")

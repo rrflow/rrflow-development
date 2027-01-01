@@ -1,39 +1,59 @@
-# 2027-01-01: the framework gives workflows a nested place under .ai, and limits on agent spend a place as data
+# 2027-01-01: agent workflows nested under .ai, and what agents spend limited before it is spent
 
 ## Asked
 
+- The agents of three research runs that had failed are repaired.
 - A saved agent workflow is reviewed, built properly and organised under `.ai/` in nested folders aligned with the rest of it.
 - What AI agents spend is limited by a tool of this repository's own, designed from researched current practice and built so that it can evolve.
 
-Both are in [the owner direction record](../../docs/roadmap/engine-identity-owner-direction-20261130.md), section of 2027-01-01.
+The last two are in [the owner direction record](../../docs/roadmap/engine-identity-owner-direction-20261130.md), section of 2027-01-01.
 
 ## Change brief
 
 | | |
 |---|---|
-| Outcome | rules only: [the framework](../../docs/architecture/code-structure-and-conventions.md#17-entry-points-at-a-boundary), sections 1.1, 1.7 and 3. No code and no script |
-| Before | a client-tool script lived in the client's own folder; nothing placed a limit on what agents spend |
-| After | a workflow is a folder under `.ai/workflows/`, a client's folder holds stubs, a workflow's stubs are generated; `.ai/limits.toml` holds the limits; `.ai/runs/`, not tracked, holds what runs have found |
-| Failure oracle | a rule that stands weakened; a name given as the owner's that is this record's |
+| Outcome | tooling and records for AI-assisted work; no product code, no roadmap status |
+| Before | a run whose model reached its limit ended as completed with nothing collapsed; a workflow lived in the client's folder; nothing measured or limited what agents spend |
+| After | a stage whose model returns nothing runs on another, and a run says what failed; a workflow is a folder under `.ai/workflows/` with generated stubs; every launch is admitted against limits before it starts, and an agent over a limit is braked |
+| Failure oracle | the launch that went wrong on this day being admitted; finished work run again; a count that disagrees with an independent one |
+| Research | two bounded researchers, one on limiting practice and one on what the client can enforce: [the record](../../docs/research/agent-spend-limits-architecture-research.md) |
 | Stop conditions | a check failing |
 
 ## What changed
 
 | Where | What |
 |---|---|
-| `docs/architecture/code-structure-and-conventions.md` | 1.1: the client's folder; 1.7: `workflows/`, `limits.toml` and `runs/`, and three paragraphs in place of one; section 3: three rows in place of one |
-| `docs/roadmap/engine-identity-owner-direction-20261130.md` | the section of 2027-01-01 |
-| `.gitignore` | `.ai/runs/`, whose files carry the request a run was given |
+| `.ai/workflows/research/` | the script, its tests, its README with every argument, two variants. New: a fallback model, finished work taken as an argument, an effort for each stage, a number of steps for a researcher |
+| `scripts/ci/client_stubs.py` | makes the client's stubs from the variants; its check names a copy that the client's save key left, as it had on this day |
+| `scripts/dev/agents/workflows.py` | lists runs, shows what one has found before it ends, completes one that stopped |
+| `.ai/limits.toml`, `scripts/dev/agents/limits.py` | the limits, and what holds to them: before a launch, before each step, in the status line |
+| `scripts/dev/agents/spend.py`, `scripts/dev/agents/workflow_plan.mjs`, `scripts/dev/agents/claude_code_records.py` | what was spent and what a like agent is likely to spend; what a workflow would start; the client's records, read |
+| `scripts/knowledge/render_navigation.py` | makes the session index in `.ai/README.md`, which was missing twelve records |
+| `docs/operations/agent-sessions.md` | the rule: what agents spend |
 
-The warden audited the draft: it found the nesting aligned with the boundary folders, and corrected eight points of wording and the place of the check. All are applied. `limits.toml` and its row were added after that audit.
+## Shown
+
+| What | How |
+|---|---|
+| The launch that went wrong is refused | the same call given to `limits.py launch`: refused in 1.1 seconds, "19 agents finished, for 38.1M weighted tokens" |
+| A launch over a limit is refused in the client | sixty agents at once: refused by the hook before one started |
+| The brake works inside a workflow's agent | an agent told to repeat one command was refused at the fifth and returned what it had. The first try did not brake: the agent described the command anew each time; the call is now compared by what it does |
+| The count is right | the week's Fable spend by the program and by a separate script: 135.8 million weighted tokens, both |
+| A researcher costs less | three in four took under 0.88 million before, 0.61 million with an effort and a number of steps; the dearest 5.48 and 0.69 million; evidence items 40 and 37. Whether the quality held is for the check of claims to say |
 
 ## Checks
 
 | Command | Result |
 |---|---|
-| `python scripts/ci/check_documentation.py`, `scripts/knowledge/render_navigation.py --check` | OK |
-| `node --test` in `.ai/vscode/` | 42 pass |
+| `node --test .ai/workflows/research/workflow.test.js` | 17 pass |
+| `python scripts/dev/agents/test_limits.py`, `test_workflows.py` | 21 and 9 pass |
+| `python scripts/ci/test_client_stubs.py`, `scripts/knowledge/test_navigation.py` | 4 and 7 pass |
+| `check_documentation.py`, `check_architecture.py`, `check_code_shape.py`, `check_workflow.py`, `client_stubs.py --check` | OK |
 
-## Not done
+## Not done, and found
 
-- The move of the one workflow, its stubs and the check; and the program that holds the limits: the next pull request.
+- The hooks are in the owner's local client settings, which are not tracked: another machine has to add them. The limits hold only where they run.
+- Concurrency is not adapted to refusals, and a cycle of several different calls is not recognised, only one call repeated.
+- What other machines spend on the same account is not seen, except in the percentage that the client reports.
+- The client relays the message that started a run to every agent of it, so the capture is not the only stage that sees the request ([known about the client](../workflows/research/README.md#known-about-the-client-that-runs-it)).
+- The stubs of the five specialists and of one command are still kept by hand.

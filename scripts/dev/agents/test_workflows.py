@@ -114,6 +114,16 @@ class Pages(WithRecords):
         self.assertIn("Not ranked yet. Each finished researcher's own order, best first:", text)
         self.assertIn("| fit | a, b |", text)
 
+    def test_it_shows_what_a_check_refuted_and_what_that_changes(self):
+        verdicts = {"ranking_holds": False, "change": "B comes first.", "verdicts": [
+            {"claim_id": "k1", "verdict": "refuted", "evidence": "e", "corrected": "It was 12, not 21."}, {"claim_id": "k2", "verdict": "confirmed", "evidence": "e"}]}
+        self.client.run("wf_1", [("capture", CAPTURE), ("collapse:one", RANKED), ("verify:one", verdicts)])
+        run = self.only("wf_1")
+        text = workflows.page(run, workflows.results(run, {}))
+        self.assertIn("Claims: 1 confirmed, 1 refuted; the ranking does not hold as it stands.", text)
+        self.assertIn("**What the check changes.** B comes first.", text)
+        self.assertIn("- Refuted: It was 12, not 21.", text)
+
     def test_a_long_text_is_cut_at_a_sentence(self):
         self.assertEqual(workflows.brief("One is short. Two is rather longer than that. Three.", 20), "One is short.")
 

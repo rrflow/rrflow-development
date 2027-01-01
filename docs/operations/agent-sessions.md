@@ -75,6 +75,16 @@ Sessions share the owner's machine with other projects. A session removes only w
 - Never remove a container, image, volume or folder this session did not create. List it, say whose it appears to be and leave the decision to the owner.
 - Before ending, list what the session created and removed.
 
+## What agents spend
+
+The owner's usage limits are shared by every session and project on the account. What a launch spends is decided before it starts, not found out after (owner, 2027-01-01).
+
+- **Every launch is admitted first.** The client's hooks run [`scripts/dev/agents/limits.py`](../../scripts/dev/agents/limits.py) before a workflow or an agent starts and before each step an agent takes. The limits are data, in [`.ai/limits.toml`](../../.ai/limits.toml).
+- **A refusal stands.** A session does not split a launch, rename it or start it another way to get under a limit, and it does not run `limits.py allow`: that is the owner's word for one launch.
+- **Finished work is not run again.** A run that stopped is completed with `scripts/dev/agents/workflows.py complete`, which keeps what it had. The client's own resume is not used on a run with unfinished agents.
+- **A limit is changed in the file, with its reason,** by the owner or on the owner's word.
+- **A session says what it spent** when a launch was large: `limits.py status`.
+
 ## End
 
 1. Push the package branch, open or update its pull request, and enable auto-merge. Read the gate result for that exact commit.
@@ -89,6 +99,7 @@ Sessions share the owner's machine with other projects. A session removes only w
 | Clean tree, no stash or archive ref, every branch pushed with an open pull request, none merged and left behind | `scripts/ci/check_session_end.py`, tested by `scripts/ci/test_session_end.py` in the scripts lane |
 | Red candidate or red main repaired first | The `merge-alarm` workflow opens `merge-blocked` and `Main is red` issues. On a developer's machine, [`scripts/dev/alarm_gate.py`](../../scripts/dev/alarm_gate.py), run by the editor's hooks, shows an open alarm to the owner on every prompt and refuses a push, a new pull request or a merge request while one is open, while work is uncommitted, or while added code is marked unfinished ([merge alarms](ci.md#the-alarm-gate-on-a-developers-machine)) |
 | Pull request and `pipeline / ci-gate` required on `main`; force push and deletion denied | The `main` ruleset on `rrflow/rrflow-development` (applied 2026-11-17; the merge queue was removed from it on 2026-12-09) |
+| What agents spend is admitted first, and braked | on a developer's machine, `scripts/dev/agents/limits.py`, run by the client's hooks |
 | Code shape does not regress | `scripts/ci/check_code_shape.py` |
 | Every crate sits in its tier, folder and name, and depends only downward | `scripts/ci/check_architecture.py` over `architecture.toml` |
 | Records link, classify and name their owner | `scripts/ci/check_documentation.py` |

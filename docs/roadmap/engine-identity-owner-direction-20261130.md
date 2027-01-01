@@ -1899,10 +1899,10 @@ Every "Observably true when" cell is the session's proposed criterion, as in the
 
 | # | Requirement | Observably true when | Against earlier records |
 |---|---|---|---|
-| 1 | A saved agent workflow is reviewed, built properly and organised under `.ai/` in nested folders aligned with the rest of it | a workflow is a folder of its own under `.ai/workflows/` with fixed names; the client's folder holds only stubs; a copy saved from the client fails a check | replaces the place given on 2026-12-31 to a client-tool script, the client's own folder |
-| 2 | What AI agents spend is limited by a tool of this repository's own, designed from researched current practice and built so that it can evolve | no agent starts before its projected cost is admitted against a limit; a run over its limit is braked while it goes; finished work is not run again; the limits are data and the estimates come from measured runs | extends the direction of 2026-12-21 that a session does not spend on polling and that a turn of AI work is measured |
+| 1 | A saved agent workflow is reviewed, built properly and organised under `.ai/` in nested folders aligned with the rest of it | a workflow is a folder of its own under `.ai/workflows/` with fixed names; the client's folder holds only stubs; a copy saved from the client fails a check | replaces the place given on 2026-12-31 to a client-tool script, the client's own folder. Built on this day |
+| 2 | What AI agents spend is limited by a tool of this repository's own, designed from researched current practice and built so that it can evolve | no agent starts before its projected cost is admitted against a limit; a run over its limit is braked while it goes; finished work is not run again; the limits are data and the estimates come from measured runs | extends the direction of 2026-12-21 that a session does not spend on polling and that a turn of AI work is measured. Owned by [agent sessions](../operations/agent-sessions.md#what-agents-spend); built on this day for the client in use |
 
-Requirement 2 follows a mistake of this day: a resumed research run started 34 agents, most of whose work was finished, and spent about 8.5 million tokens of new input, cache writes and output in three minutes before it was stopped.
+Requirement 2 follows a mistake of this day: two resumed research runs started 34 agents, most of whose work was finished, and spent about 8.5 million tokens of new input, cache writes and output in three minutes before it was stopped.
 
 ## Records changed with this record
 

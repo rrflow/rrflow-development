@@ -35,6 +35,6 @@ keep = 0.10               # of a known allowance, left for the conversation itse
 [week.allowance]          # by model family, when it has been measured; a family not named here has never been refused
 fable = 135_000_000       # the first refusal came at 135.8 million, on 2027-01-01 at 00:26
 
-[client]                  # what the client itself reports, when its status line has reported it
-five_hour = 90            # no new launch at or above this percentage of a window
-seven_day = 92
+[client]                  # what the client itself reports, when its status line has reported it, as a percentage
+five_hour = 90            # no new launch at or above this
+seven_day = 92            # nor one that is likely to pass this; on 2027-01-01 one percent was worth 5.6 million

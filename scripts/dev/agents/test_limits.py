@@ -20,7 +20,7 @@ LIMITS = {
     "launch": {"spend": 1000, "agents": 5, "a_minute": 3, "again": 500},
     "agent": {"steps": 10, "spend": 1000, "repeats": 3, "stop": 1.25},
     "run": {"over": 1.5}, "week": {"resets": "Monday 10:00", "keep": 0.1, "allowance": {"fable": 1000}},
-    "client": {"five_hour": 90},
+    "client": {"five_hour": 90, "seven_day": 92},
 }
 LEARNED = {f"a{at}": {"kind": "research", "tokens": [100, 0, 0, 0], "calls": 1, "at": at} for at in range(4)}
 
@@ -103,7 +103,7 @@ class Admission(unittest.TestCase):
         return str(held.exception)
 
     def test_within_the_limits_it_is_admitted_for_what_its_like_spent(self):
-        self.assertEqual(self.admit(["opus"] * 3), {"agents": 3, "likely": 300, "families": {"opus": 300}, "waiting": {}})
+        self.assertEqual(self.admit(["opus"] * 3), {"agents": 3, "likely": 300, "families": {"opus": 300}, "waiting": {}, "week_after": None})
 
     def test_too_many_agents_too_dear_or_too_fast(self):
         self.assertIn("would start 6 agents; the limit for one launch is 5", self.refused(["opus"] * 6))
@@ -127,6 +127,12 @@ class Admission(unittest.TestCase):
         self.assertIn("90% of its five-hour window used", self.refused(["opus"], client=nearly))
         nearly["rate_limits"]["five_hour"]["resets_at"] = NOW - 60
         self.admit(["opus"], client=nearly)
+
+
+    def test_the_week_is_projected_with_what_one_percent_of_it_was_worth(self):
+        at_80 = {"rate_limits": {"seven_day": {"used_percentage": 80, "resets_at": NOW + 60}}}
+        self.assertEqual(self.admit(["opus"], week={"opus": 800}, client=at_80)["week_after"], 90, "800 spent is 80%, so 100 more is 10%")
+        self.assertIn("which makes it 100%; the limit is 92%", self.refused(["opus"] * 2, week={"opus": 800}, client=at_80))
 
 
 class Resuming(Place):
