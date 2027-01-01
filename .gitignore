@@ -29,3 +29,5 @@
 
 # Owner prompts saved by scripts/dev/prompt_log.py; local only, this repository is public.
 .ai/chats/
+# what a workflow run has found, and what agents have spent: written by scripts/dev/agents/
+.ai/runs/
