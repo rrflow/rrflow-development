@@ -1884,7 +1884,18 @@ Readings that are the session's and are to be confirmed: that item 4's "overlay"
 
 [`AGENTS.md`](../../AGENTS.md) was changed with this section: its block on recording direction now links to the session standard (item 20), and its passage on outside products links to ADR-0013 (items 13 to 15).
 
+## 2026-12-31: intake before anything else, and research as a run with a fixed shape
+
+Two requirements of 2026-12-29 that no tracked record held, recorded with the tooling that meets them. Every "Observably true when" cell is the session's proposed criterion, as in the section above.
+
+| # | Requirement | Observably true when | Against earlier records |
+|---|---|---|---|
+| 1 | What the owner says is captured by a specialist, as a senior platform engineer records a requirement, before anything else works from it; the raw words are not passed on as reference | a plan, a research run, a specialist's audit and a record each start from the capture, and none is handed the raw request | extends item 18 of the section above (specialist sub-sessions). Owned by [agent sessions](../operations/agent-sessions.md#owner-direction-is-recorded-not-remembered); the specialist is [intake](../../.ai/agents/intake.md) |
+| 2 | A request with more than one way to be met is researched as one run with a fixed shape: the capture names the decisions and their avenues; each decision is researched by independent researchers, one reading this repository and the others outside sources and adoption; their findings are collapsed into ranked options whose first place shows its direction of travel with dated figures; and the claims a ranking rests on are checked. The shape is changed by arguments, not by rewriting it | one saved script runs it, and a variant (other researchers, lenses, limits) is a different set of arguments | new. The script is a client-tool script, which [the framework, 1.7](../architecture/code-structure-and-conventions.md#17-entry-points-at-a-boundary) places |
+
 ## Records changed with this record
+
+- Change of 2026-12-31: a request is captured by the intake specialist before anything else works from it ([agent sessions](../operations/agent-sessions.md#owner-direction-is-recorded-not-remembered), [intake](../../.ai/agents/intake.md)); a research run has one saved, configurable shape.
 
 - Change of 2026-12-29: direction is recorded in engineering terms and not quoted, owned by [agent sessions](../operations/agent-sessions.md#owner-direction-is-recorded-not-remembered); the prompts quoted in this record's sections of 2026-12-29 are restated. Adapters for outside systems are [ADR-0013](../../.ai/decisions/0013-adapters-for-outside-systems.md); the [framework](../architecture/code-structure-and-conventions.md), the [agent bootstrap](../reference/agent-bootstrap.md), [ARCHITECTURE.md](../../ARCHITECTURE.md) ENG-12 and ENG-42, the [lab's instructions](../../eval/lab/README.md#add-a-system) and the [rrflowCX page](../reference/components/rrflowcx.md) link to it. The Fjall baseline's path is owned by [the benchmark harness](../reference/storage/rrflowkv-benchmark-harness.md#fjall-comparison-baseline), and six records that gave an earlier path are corrected.
 
