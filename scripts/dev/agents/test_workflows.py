@@ -87,12 +87,6 @@ class Runs(WithRecords):
         self.assertEqual({stage: agent.state for stage, agent in self.only("wf_1").latest().items()},
                          {"research:one:fit": "done", "research:one:trend": "done"})
 
-    def test_what_an_agent_spent_counts_a_repeated_line_once(self):
-        self.client.run("wf_1", [("capture", CAPTURE)])
-        usage, calls = records.spent_by(self.only("wf_1").agents[0].record)
-        self.assertEqual((usage, calls), (records.Usage(1, 100, 1000, 10), 1))
-        self.assertEqual(usage.spent, 111)
-
     def test_the_arguments_are_the_variants_with_the_launch_laid_over_them(self):
         self.client.run("wf_1", [("capture", CAPTURE)])
         self.client.call("wf_1", {"name": "research-quick", "args": {"request": "r", "max_decisions": 1}})

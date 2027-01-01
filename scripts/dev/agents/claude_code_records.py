@@ -16,31 +16,16 @@ import json
 import os
 import re
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 QUIET_SECONDS = 300
 """An unfinished agent whose record has not grown for this long is stopped, not working."""
 REFUSED = "You've hit your"
 """How the client says that a model's usage limit was reached."""
-
-
-@dataclass(frozen=True)
-class Usage:
-    """Tokens, by the four kinds a model call reports."""
-
-    input: int = 0
-    write: int = 0
-    read: int = 0
-    output: int = 0
-
-    def __add__(self, other: Usage) -> Usage:
-        return Usage(self.input + other.input, self.write + other.write, self.read + other.read, self.output + other.output)
-
-    @property
-    def spent(self) -> int:
-        """New input, cache writes and output: everything but what was read back from the cache."""
-        return self.input + self.write + self.output
+KINDS = ("input", "write", "write_hour", "read", "output")
+"""The kinds of token that have a price of their own: new input, what a call puts in the cache for five minutes and for
+an hour, what it reads from the cache, and output."""
 
 
 @dataclass(frozen=True)
@@ -108,17 +93,14 @@ def lines(path: Path, holding: str = "") -> Iterator[dict]:
                 yield value
 
 
-def spent_by(record: Path) -> tuple[Usage, int]:
-    """What the model calls of one record spent, and how many there were. A call written twice is counted once."""
-    calls: dict[str, Usage] = {}
-    for row in lines(record, '"usage"'):
-        message = row.get("message")
-        if row.get("type") != "assistant" or not isinstance(message, dict) or not isinstance(message.get("usage"), dict):
-            continue
-        usage = message["usage"]
-        calls[str(message.get("id"))] = Usage(*(int(usage.get(name) or 0) for name in (
-            "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")))
-    return sum(calls.values(), Usage()), len(calls)
+def tokens(usage: dict) -> list[int]:
+    """What one model call used, by `KINDS`: the sum of its parts when it has them, for in some calls the whole reads nothing."""
+    used = [0] * len(KINDS)
+    for part in usage.get("iterations") or [usage]:
+        hour = int((part.get("cache_creation") or {}).get("ephemeral_1h_input_tokens") or 0)
+        counts = (part.get("input_tokens"), int(part.get("cache_creation_input_tokens") or 0) - hour, hour, part.get("cache_read_input_tokens"), part.get("output_tokens"))
+        used = [held + int(count or 0) for held, count in zip(used, counts)]
+    return used
 
 
 def _last_line(path: Path) -> str:

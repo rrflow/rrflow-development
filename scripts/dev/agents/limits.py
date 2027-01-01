@@ -8,11 +8,13 @@ Run by the client's hooks, with the hook's JSON payload on stdin:
     1. a resume can run finished agents again: on resume the client runs every agent after the first changed one;
     2. it is over the limits for one launch: agents, spend, launches in a minute;
     3. its model family is out until a reset, or its week's allowance would not hold it;
-    4. the client reports a usage window as nearly full.
+    4. the client reports a usage window as nearly full, or it would be with this launch and with what the launches
+       under way have yet to spend;
+    5. the brake that holds its agents has just been failing.
   A launch that is admitted is written down with what it was admitted for. What cannot be checked is refused.
-- `started`: after a workflow was started. Ties its run to what it was admitted for.
+- `started`: after a workflow or an agent was started. Ties it to what it was admitted for.
 - `step`: before each call an agent makes. Counts its steps and what it and its run have spent. Over a limit, or when it
-  repeats itself, its call is refused and it is told to finish with what it has; if it goes on, it is stopped.
+  goes in circles, its call is refused and it is told to finish with what it has; if it goes on, it is stopped.
 - `line`: the client's status line. Keeps what the client reports about its usage windows, and prints one line.
 
 And by hand:
@@ -20,8 +22,9 @@ And by hand:
     python scripts/dev/agents/limits.py status         what was spent, this week and by run, against the limits
     python scripts/dev/agents/limits.py allow REASON   the owner lets the next launch through, once, within ten minutes
 
-The limits are data: `.ai/limits.toml`. The estimates are learned from the client's records (`spend.py`), so a new model
-or a cheaper way of working changes them without a change here.
+The limits and the prices are data: `.ai/limits.toml`. The estimates are learned from the client's records (`spend.py`),
+and what one percent of the week is worth from the client's own reports, so a new model or a cheaper way of working
+changes them without a change here.
 """
 from __future__ import annotations
 
@@ -29,6 +32,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -47,22 +51,32 @@ HOME = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
 LIMITS = ROOT / ".ai" / "limits.toml"
 STATE = Path(os.environ.get("AGENT_LIMITS_STATE") or ROOT / ".ai" / "runs" / "limits")
 ALLOWED_FOR = 600
+BRAKE_WATCHED = 600
+"""The brake is taken as broken when it failed three times in this many seconds."""
+NOT_SEEN_FOR = 600
+"""A launch whose start was never written down holds what it was admitted for this many seconds, and no longer."""
 FINISHING = {"StructuredOutput", "SubagentHandback"}
 """The calls with which an agent hands in what it has. They are never refused."""
 SAID_ABOUT = {"description", "timeout", "run_in_background"}
 """What an agent says about a call, not what the call does. An agent that repeats itself often words these anew."""
+CIRCLE = 3
+"""The longest circle that is looked for: this many calls, one after another, again and again."""
 
 
 class Refused(Exception):
     """Why a launch may not start."""
 
 
-def millions(amount: float) -> str:
-    return f"{amount / 1e6:.1f}M" if amount >= 1e5 else f"{amount / 1e3:.0f}K"
+def money(amount: float) -> str:
+    return f"${amount:,.0f}" if amount >= 100 else f"${amount:.2f}"
+
+
+def clock(at: float) -> str:
+    return f"{datetime.fromtimestamp(at):%a %b %d %H:%M}"
 
 
 class Ledger:
-    """What was admitted, refused, allowed and braked, one line each, in the order it happened."""
+    """What was admitted, started, refused, allowed, braked and observed, one line each, in the order it happened."""
 
     def __init__(self, path: Path):
         self.path = path
@@ -80,6 +94,11 @@ def read_limits(path: Path) -> dict:
     """The limits, stamped with what they were read from, so that a decision can be traced to them."""
     text = path.read_bytes()
     return {**tomllib.loads(text.decode()), "stamp": hashlib.sha256(text).hexdigest()[:10]}
+
+
+def failures(entries: list[dict], since: float, command: str | None = None) -> list[dict]:
+    """When this program itself failed: what it should have counted or held went uncounted."""
+    return [one for one in entries if one["event"] == "failed" and one["at"] >= since and command in (None, one.get("command"))]
 
 
 # ---- Before a launch -------------------------------------------------------------------
@@ -121,50 +140,106 @@ def run_again(given: dict, runs: list[records.Run], limits: dict) -> None:
     unfinished = [agent for agent in run.latest().values() if agent.state != "done"]
     if not finished or not unfinished:
         return
-    again = sum(spend.spent(spend.read_on(agent.record, {}), limits["weights"]) for agent in finished if agent.record.exists())
+    again = sum(spend.dollars(spend.read_on(agent.record, {})["families"], limits["prices"]) for agent in finished if agent.record.exists())
     if again > limits["launch"]["again"]:
-        raise Refused(f"{len(finished)} agents of {run.id} finished, for {millions(again)} weighted tokens, and {len(unfinished)} did not. A resume runs every agent after the first "
+        raise Refused(f"{len(finished)} agents of {run.id} finished, for {money(again)} at list price, and {len(unfinished)} did not. A resume runs every agent after the first "
                       f"changed one again, finished or not. Keep what finished: python scripts/dev/agents/workflows.py complete {run.id}")
 
 
-def admit(plan: list[dict], limits: dict, learned: dict, week: dict[str, float], out: dict[str, float], entries: list[dict], client: dict, now: float) -> dict:
-    """What a launch is admitted for, or `Refused`."""
-    launch = limits["launch"]
-    for window, most in limits.get("client", {}).items():
-        held = (client.get("rate_limits") or {}).get(window) or {}
-        used, resets = held.get("used_percentage"), held.get("resets_at") or 0
+def spent_in(state: Path, run: str, but: str | None = None) -> float:
+    """What the agents of a run, or an agent a session started, had spent at their last step."""
+    return sum(spend.load(one).get("spent", 0) for one in (*state.glob(f"{run}.*.json"), *state.glob(f"session.{run}.json"))
+               if but is None or one.name.split(".")[1] != but)
+
+
+def has_ended(run: str | None, admitted: float, now: float) -> bool:
+    """Whether what a launch started has ended, by the client's records."""
+    if run is None:
+        return now - admitted > NOT_SEEN_FOR
+    if now - admitted < 60:
+        return False  # its first agent may not be recorded yet
+    folder = records.records_folder(ROOT, HOME)
+    if run.startswith("wf_"):
+        journal = next(folder.glob(f"*/subagents/workflows/{run}/journal.jsonl"), None)
+        return journal is None or records.read_run(journal.parent, now).state() != "working"
+    record = next(folder.glob(f"*/subagents/agent-{run}.jsonl"), None)
+    return record is None or now - record.stat().st_mtime > records.QUIET_SECONDS
+
+
+def still_to_spend(entries: list[dict], state: Path, now: float, ended=has_ended) -> dict[str, float]:
+    """What the launches under way were admitted for and have not spent yet, by model family.
+
+    No record shows it, so without this two launches close together would each be given the same room.
+    """
+    begun = {one.get("call"): one for one in entries if one["event"] == "started"}
+    held: dict[str, float] = {}
+    for one in entries:
+        if one["event"] != "admitted" or not one.get("dollars") or now - one["at"] > 86400:
+            continue
+        start = begun.get(one.get("call"), {})
+        if start.get("ended") or ended(start.get("run"), one["at"], now):
+            continue
+        left = max(0.0, 1 - (spent_in(state, start["run"]) if start else 0) / one["dollars"])
+        for name, amount in one["families"].items():
+            held[name] = held.get(name, 0) + amount * left
+    return held
+
+
+def cost_of(plan: list[dict], learned: dict, prices: dict) -> dict[str, float]:
+    """What the agents of a plan are likely to spend, by model family."""
+    by_family: dict[str, float] = {}
+    for one in plan:
+        by_family[one["family"]] = by_family.get(one["family"], 0) + spend.likely(one["kind"], one["family"], learned, prices)
+    return by_family
+
+
+def admitted(plan: list[dict], by_family: dict[str, float], waiting: dict[str, float] | None = None, after: float | None = None) -> dict:
+    """What is written down of a launch that may start."""
+    return {"agents": len(plan), "dollars": round(sum(by_family.values()), 2), "families": {name: round(amount, 2) for name, amount in by_family.items()},
+            "waiting": waiting or {}, "week_after": after and round(after, 1)}
+
+
+def admit(plan: list[dict], limits: dict, learned: dict, week: spend.Week, held: dict[str, float], entries: list[dict], client: dict, now: float) -> dict:
+    """What a launch is admitted for, or `Refused`. `held` is what the launches under way have yet to spend."""
+    launch, prices = limits["launch"], limits["prices"]
+    windows = client.get("rate_limits") or {}
+    for window, most in limits["client"].items():
+        report = windows.get(window) or {}
+        used, resets = report.get("used_percentage"), report.get("resets_at") or 0
         if used is not None and resets > now and used >= most:
-            raise Refused(f"the client reports {used:.0f}% of its {window.replace('_', '-')} window used; no launch from {most}% on, until {datetime.fromtimestamp(resets):%a %H:%M}")
+            raise Refused(f"the client reports {used:.0f}% of its {window.replace('_', '-')} window used; no launch from {most}% on, until {clock(resets)}")
+    failed = failures(entries, now - BRAKE_WATCHED, "step")
+    if len(failed) >= 3:
+        raise Refused(f"the brake failed {len(failed)} times in the last ten minutes, last with {failed[-1].get('why')}; until it works nothing would hold the agents of this launch")
     recent = [one for one in entries if one["event"] == "admitted" and now - one["at"] < 60]
     if len(recent) >= launch["a_minute"]:
         raise Refused(f"{len(recent)} launches in the last minute; the limit is {launch['a_minute']}")
     if len(plan) > launch["agents"]:
         raise Refused(f"it would start {len(plan)} agents; the limit for one launch is {launch['agents']}")
-    by_family: dict[str, float] = {}
-    for one in plan:
-        by_family[one["family"]] = by_family.get(one["family"], 0) + spend.likely(one["kind"], learned, limits["weights"])[0]
-    likely = sum(by_family.values())
+    by_family = cost_of(plan, learned, prices)
+    likely, coming = sum(by_family.values()), sum(held.values())
     if likely > launch["spend"]:
-        raise Refused(f"its {len(plan)} agents are likely to spend {millions(likely)} weighted tokens; the limit for one launch is {millions(launch['spend'])}")
-    window = (client.get("rate_limits") or {}).get("seven_day") or {}
-    used, whole, most = window.get("used_percentage") or 0, sum(week.values()), limits.get("client", {}).get("seven_day", 100)
-    after = None
-    if used >= 5 and whole and (window.get("resets_at") or 0) > now:  # what this week spent, and the percentage the client gives it, say what one percent is worth
-        after = used + likely / (whole / used)
+        raise Refused(f"its {len(plan)} agents are likely to spend {money(likely)} at list price; the limit for one launch is {money(launch['spend'])}")
+    under_way = f", launches under way have yet to spend about {money(coming)}" if coming >= 0.01 else ""
+    report, after = windows.get("seven_day") or {}, None
+    used, most = report.get("used_percentage") or 0, limits["client"]["seven_day"]
+    worth = spend.percent_worth(used, spend.dollars(week.families(), prices), reports_of(entries, limits, now))
+    if worth and (report.get("resets_at") or 0) > now:
+        after = used + (coming + likely) / worth
         if after > most:
-            raise Refused(f"the client reports {used:.0f}% of the week used, and this launch is likely to take {millions(likely)} weighted tokens, which makes it {after:.0f}%; the limit is {most}%")
-    waiting = {name: until for name, until in out.items() if name in by_family}
+            raise Refused(f"the client reports {used:.0f}% of the week used{under_way}, and this launch is likely to take {money(likely)}, which makes it {after:.0f}%; the limit is {most}%")
+    waiting = {name: until for name, until in week.out.items() if name in by_family}
     if waiting and set(by_family) <= set(waiting):
         name, until = next(iter(waiting.items()))
-        raise Refused(f"{name} is out until {datetime.fromtimestamp(until):%a %b %d %H:%M}, and every agent of this launch asks for it")
+        raise Refused(f"{name} is out until {clock(until)}, and every agent of this launch asks for it")
     allowance, keep = limits["week"].get("allowance", {}), limits["week"]["keep"]
     for name, amount in by_family.items():
         if name in allowance and name not in waiting:
-            left = allowance[name] * (1 - keep) - week.get(name, 0)
-            if amount > left:
-                raise Refused(f"{name} has used {millions(week.get(name, 0))} of about {millions(allowance[name])} this week; this launch is likely to take {millions(amount)}, "
+            spent = spend.dollars({name: week.families().get(name, [])}, prices)
+            if amount > allowance[name] * (1 - keep) - spent - held.get(name, 0):
+                raise Refused(f"{name} has used {money(spent)} of about {money(allowance[name])} this week{under_way}; this launch is likely to take {money(amount)}, "
                               f"and {keep:.0%} is kept for the conversation itself")
-    return {"agents": len(plan), "likely": round(likely), "families": {name: round(amount) for name, amount in by_family.items()}, "waiting": waiting, "week_after": after and round(after, 1)}
+    return admitted(plan, by_family, waiting, after)
 
 
 def launch(payload: dict, limits: dict, ledger: Ledger, now: float) -> dict:
@@ -176,28 +251,26 @@ def launch(payload: dict, limits: dict, ledger: Ledger, now: float) -> dict:
     passed = bool(pass_held) and pass_held["event"] == "allowed" and now - pass_held["at"] < ALLOWED_FOR
     runs = records.runs(ROOT, now, HOME) if given.get("resumeFromRunId") else []
     try:
-        session = session_family(Path(payload.get("transcript_path") or ""))
-        plan = planned(tool, given, session, ROOT)
+        plan = planned(tool, given, session_family(Path(payload.get("transcript_path") or "")), ROOT)
         learned = spend.learn(ROOT, STATE / "history.json", now, HOME, seconds=15)
-        families, out = spend.this_week(HOME, STATE / "week.json", limits["week"]["resets"], now)
-        week = {name: spend.weighted(tokens, limits["weights"]) for name, tokens in families.items()}
+        week = spend.this_week(HOME, STATE / "week.json", limits["week"]["resets"], now)
         try:
             run_again(given, runs, limits)
-            held = admit(plan, limits, learned, week, out, entries, spend.load(STATE / "client.json"), now)
+            held = admit(plan, limits, learned, week, still_to_spend(entries, STATE, now), entries, spend.load(STATE / "client.json"), now)
         except Refused as refused:
             if not passed:
                 raise
             ledger.write("passed", what=what, over=str(refused))
-            held = {"agents": len(plan), "likely": round(sum(spend.likely(one["kind"], learned, limits["weights"])[0] for one in plan)), "families": {}, "waiting": {}}
+            held = admitted(plan, cost_of(plan, learned, limits["prices"]))
     except Refused as refused:
         ledger.write("refused", what=what, why=str(refused), call=payload.get("tool_use_id"), limits=limits["stamp"])
         return deny(f"{refused}.\nOnly the owner lifts this, for the next launch: ! python scripts/dev/agents/limits.py allow <reason>", f"Launch refused: {refused}.")
     ledger.write("admitted", what=what, call=payload.get("tool_use_id"), session=payload.get("session_id"), limits=limits["stamp"], **held)
-    said = f"{what}: {held['agents']} agent{'s' if held['agents'] != 1 else ''}, likely {millions(held['likely'])} weighted tokens"
+    said = f"{what}: {held['agents']} agent{'s' if held['agents'] != 1 else ''}, likely {money(held['dollars'])} at list price"
     if held.get("week_after"):
         said += f", which takes the week to about {held['week_after']:.0f}%"
     for name, until in held["waiting"].items():
-        said += f"; {name} is out until {datetime.fromtimestamp(until):%a %H:%M}, so its stages must fall back"
+        said += f"; {name} is out until {clock(until)}, so its stages must fall back"
     return {"systemMessage": f"Admitted {said}.", "hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": f"Admitted by the spend limits: {said}."}}
 
 
@@ -224,11 +297,12 @@ def deny(reason: str, shown: str | None = None) -> dict:
 
 
 def started(payload: dict, ledger: Ledger) -> None:
-    """Tie a run to what its launch was admitted for."""
-    said = json.dumps(payload.get("tool_response"), ensure_ascii=False)
-    found = spend.re.search(r"wf_[a-z0-9-]{6,}", said)
-    if found:
-        ledger.write("started", run=found.group(0), call=payload.get("tool_use_id"))
+    """Tie what was started to what it was admitted for. An agent the session waited for has ended by now."""
+    answer = payload.get("tool_response")
+    found = re.search(r"wf_[a-z0-9-]{6,}", json.dumps(answer, ensure_ascii=False))
+    run = answer.get("agentId") if isinstance(answer, dict) and answer.get("agentId") else found and found.group(0)
+    if run:
+        ledger.write("started", run=run, call=payload.get("tool_use_id"), ended=isinstance(answer, dict) and answer.get("status") == "completed")
 
 
 # ---- Before a step -----------------------------------------------------------------------
@@ -243,7 +317,16 @@ def find_record(session: Path, agent: str) -> Path | None:
 def admitted_for(run: str, entries: list[dict]) -> float | None:
     """What a run was admitted for, or nothing when it was started before there was a limit."""
     call = next((one.get("call") for one in entries if one["event"] == "started" and one.get("run") == run), None)
-    return next((one["likely"] for one in entries if call and one["event"] == "admitted" and one.get("call") == call), None)
+    return next((one.get("dollars") for one in entries if call and one["event"] == "admitted" and one.get("call") == call), None)
+
+
+def circle(calls: list[str], repeats: int) -> int:
+    """How many calls make up the circle an agent goes in, or none: the same ones in the same order, this many times."""
+    for length in range(1, CIRCLE + 1):
+        last = calls[-length * repeats:]
+        if len(last) == length * repeats and last == last[:length] * repeats:
+            return length
+    return 0
 
 
 def step(payload: dict, limits: dict, ledger: Ledger, state: Path) -> dict | None:
@@ -257,26 +340,25 @@ def step(payload: dict, limits: dict, ledger: Ledger, state: Path) -> dict | Non
     record = Path(known["record"]) if known.get("record") else find_record(session, agent)
     if record is None:
         return None
-    run = record.parent.name if record.parent.name.startswith("wf_") else "session"
+    run, most = record.parent.name if record.parent.name.startswith("wf_") else "session", limits["agent"]
     known["record"], known["steps"] = str(record), known.get("steps", 0) + 1
     given = payload.get("tool_input")
     does = {name: value for name, value in given.items() if name not in SAID_ABOUT} if isinstance(given, dict) else given
     call = hashlib.sha256(json.dumps([tool, does], sort_keys=True, default=str).encode()).hexdigest()[:12]
-    known["calls_made"] = [*known.get("calls_made", []), call][-10:]
+    known["calls_made"] = [*known.get("calls_made", []), call][-CIRCLE * most["repeats"]:]
     known["read"] = spend.read_on(record, known.get("read", {}))
-    known["spent"] = spend.spent(known["read"], limits["weights"])
-    most = limits["agent"]
+    known["spent"] = spend.dollars(known["read"]["families"], limits["prices"])
     over = max(known["steps"] / most["steps"], known["spent"] / most["spend"])
-    why = f"{known['steps']} steps and {millions(known['spent'])} weighted tokens; the limits for one agent are {most['steps']} and {millions(most['spend'])}"
-    last = known["calls_made"][-most["repeats"]:]
-    if len(last) == most["repeats"] and len(set(last)) == 1:
-        over, why = max(over, 1.0), f"the same {tool} call {most['repeats']} times in a row"
+    why = f"{known['steps']} steps and {money(known['spent'])} at list price; the limits for one agent are {most['steps']} and {money(most['spend'])}"
+    going = circle(known["calls_made"], most["repeats"])
+    if going:
+        over, why = max(over, 1.0), f"the same {f'{tool} call' if going == 1 else f'{going} calls'} {most['repeats']} times in a row"
     if over < 1 and run != "session":
         likely = admitted_for(run, ledger.entries())
         if likely:
-            whole = known["spent"] + sum(spend.load(one).get("spent", 0) for one in state.glob(f"{run}.*.json") if f".{agent}." not in one.name)
+            whole = known["spent"] + spent_in(state, run, but=agent)
             if whole > likely * limits["run"]["over"]:
-                over, why = 1.0, f"its run has spent {millions(whole)} weighted tokens and was admitted for {millions(likely)}"
+                over, why = 1.0, f"its run has spent {money(whole)} at list price and was admitted for {money(likely)}"
     told = known.get("told", 0)
     if over >= 1:
         known["told"] = told + 1
@@ -293,49 +375,87 @@ def step(payload: dict, limits: dict, ledger: Ledger, state: Path) -> dict | Non
 
 # ---- What the client reports, and what there is to see -------------------------------------
 
-def line(payload: dict, limits: dict, state: Path, now: float) -> str:
-    """Keep the client's own usage report, and say in one line where things stand."""
+def reports_of(entries: list[dict], limits: dict, now: float) -> list[dict]:
+    """What the client reported of its week since the week began, with what had been spent by then."""
+    began = spend.week_started(limits["week"]["resets"], now)
+    return [one for one in entries if one["event"] == "reported" and one["at"] >= began]
+
+
+def conversation(payload: dict, limits: dict) -> str | None:
+    """What the conversation costs at every step, and what it will cost to go on when the client has let it go."""
+    usage = (payload.get("context_window") or {}).get("current_usage") or {}
+    size = sum(int(usage.get(name) or 0) for name in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
+    if not size:
+        return None
+    name, cache = spend.family(str((payload.get("model") or {}).get("id") or "")), payload.get("prompt_cache") or {}
+    hour = cache.get("ttl") == "1h"
+    again, anew = (spend.dollars({name: [size if kind == at else 0 for at in records.KINDS]}, limits["prices"]) for kind in ("read", "write_hour" if hour else "write"))
+    told = f"this conversation {size // 1000}K tokens{' (large)' if size > limits['conversation']['large'] else ''}: {money(again)} a step"
+    if cache.get("warm") and cache.get("expires_at"):
+        told += f", {money(anew)} once it is cold at {datetime.fromtimestamp(cache['expires_at']):%H:%M}"
+    return told
+
+
+def line(payload: dict, limits: dict, ledger: Ledger, state: Path, now: float) -> str:
+    """Keep the client's own usage report, and say in one line where things stand. What is wrong comes first."""
+    entries = ledger.entries()
+    week = spend.this_week(HOME, state / "week.json", limits["week"]["resets"], now)
+    spent = spend.dollars(week.families(), limits["prices"])
     windows = payload.get("rate_limits")
     if windows:
         spend.save(state / "client.json", {"at": now, "rate_limits": windows})
+        used, reports = (windows.get("seven_day") or {}).get("used_percentage"), reports_of(entries, limits, now)
+        if used is not None and (not reports or reports[-1]["used"] != used):
+            ledger.write("reported", used=used, spent=round(spent, 2))
     else:
         windows = spend.load(state / "client.json").get("rate_limits") or {}
-    families, out = spend.this_week(HOME, state / "week.json", limits["week"]["resets"], now)
-    said = [f"{name} {millions(spend.weighted(tokens, limits['weights']))} this week"
-            for name, tokens in sorted(families.items(), key=lambda one: -sum(one[1])) if name in ("fable", "opus") or name in limits["week"].get("allowance", {})]
-    said += [f"{name} OUT until {datetime.fromtimestamp(until):%a %H:%M}" for name, until in out.items()]
-    said += [f"{label} {windows[name]['used_percentage']:.0f}%" for name, label in (("five_hour", "5h"), ("seven_day", "week")) if (windows.get(name) or {}).get("used_percentage") is not None]
-    working = sum(1 for one in state.glob("wf_*.json") if now - one.stat().st_mtime < 120)
-    return " | ".join(([f"{working} agents working"] if working else []) + said)
+    failed = failures(entries, now - 86400)
+    said = [f"LIMITER FAILED {len(failed)} times in a day, last: {failed[-1].get('command')}: {str(failed[-1].get('why'))[:90]}"] if failed else []
+    said += [f"{name} OUT until {datetime.fromtimestamp(until):%a %H:%M}" for name, until in week.out.items()]
+    working = sum(1 for one in (*state.glob("wf_*.json"), *state.glob("session.*.json")) if now - one.stat().st_mtime < 120)
+    said += [f"{working} agents working"] if working else []
+    for name, label in (("five_hour", "5h"), ("seven_day", "week")):
+        used = (windows.get(name) or {}).get("used_percentage")
+        if used is not None:
+            worth = spend.percent_worth(used, spent, reports_of(entries, limits, now)) if name == "seven_day" else None
+            said.append(f"{label} {used:.0f}%" + (f", about {money((100 - used) * worth)} left" if worth else ""))
+    told = conversation(payload, limits)
+    return " | ".join([*said, told] if told else said) or "no usage reported yet"
 
 
 def status(limits: dict, ledger: Ledger, now: float) -> str:
-    families, out = spend.this_week(HOME, STATE / "week.json", limits["week"]["resets"], now)
-    began = spend.week_started(limits["week"]["resets"], now)
-    allowance = limits["week"].get("allowance", {})
-    told = [f"Since {datetime.fromtimestamp(began):%a %b %d %H:%M}, in weighted tokens (limits {limits['stamp']}):"]
-    for name, tokens in sorted(families.items(), key=lambda one: -spend.weighted(one[1], limits["weights"])):
-        used = spend.weighted(tokens, limits["weights"])
-        of = f" of about {millions(allowance[name])}, {used / allowance[name]:.0%}" if name in allowance else ", allowance not measured"
-        told.append(f"  {name:8s} {millions(used):>8s}{of}" + (f"; OUT until {datetime.fromtimestamp(out[name]):%a %b %d %H:%M}" if name in out else ""))
-    windows = spend.load(STATE / "client.json")
-    for name, held in (windows.get("rate_limits") or {}).items():
+    prices, entries = limits["prices"], ledger.entries()
+    week = spend.this_week(HOME, STATE / "week.json", limits["week"]["resets"], now)
+    allowance, whole = limits["week"].get("allowance", {}), spend.dollars(week.families(), prices)
+    told = [f"Since {clock(spend.week_started(limits['week']['resets'], now))}, on this machine, in dollars at list price (limits {limits['stamp']}): {money(whole)}"]
+    for place, families in week.tokens.items():
+        cost, calls = spend.dollars(families, prices), week.calls[place]
+        told.append(f"  {place:14s}{money(cost):>8s}  {cost / whole if whole else 0:4.0%}  {calls:6,d} steps at {money(cost / calls) if calls else '-'}")
+    for name, tokens in sorted(week.families().items(), key=lambda one: -spend.dollars({one[0]: one[1]}, prices)):
+        used = spend.dollars({name: tokens}, prices)
+        told.append(f"  {name:14s}{money(used):>8s}" + (f" of about {money(allowance[name])}" if name in allowance else "") + ("" if name in prices else "; no price of its own, counted at the dearest")
+                    + (f"; OUT until {clock(week.out[name])}" if name in week.out else ""))
+    client = spend.load(STATE / "client.json")
+    for name, held in (client.get("rate_limits") or {}).items():
         if isinstance(held, dict) and held.get("used_percentage") is not None:
-            told.append(f"  the client reported {held['used_percentage']:.0f}% of its {name.replace('_', '-')} window at {datetime.fromtimestamp(windows['at']):%H:%M}, until {datetime.fromtimestamp(held.get('resets_at') or now):%a %b %d %H:%M}")
-            if name == "seven_day" and held["used_percentage"] >= 5:
-                worth = sum(spend.weighted(tokens, limits["weights"]) for tokens in families.values()) / held["used_percentage"]
-                told.append(f"  one percent of the week is worth about {millions(worth)}, so about {millions((100 - held['used_percentage']) * worth)} is left")
-    entries = ledger.entries()
+            told.append(f"  the client reported {held['used_percentage']:.0f}% of its {name.replace('_', '-')} window at {datetime.fromtimestamp(client['at']):%H:%M}, until {clock(held.get('resets_at') or now)}")
+            worth = spend.percent_worth(held["used_percentage"], whole, reports_of(entries, limits, now)) if name == "seven_day" else None
+            if worth:
+                told.append(f"  one percent of the week is worth about {money(worth)}, so about {money((100 - held['used_percentage']) * worth)} is left")
+    coming = sum(still_to_spend(entries, STATE, now).values())
+    if coming >= 0.01:
+        told.append(f"  launches under way have yet to spend about {money(coming)}")
     counts = Counter(one["event"] for one in entries)
     told.append("Launches: " + (", ".join(f"{counts[event]} {event}" for event in ("admitted", "refused", "passed") if counts[event]) or "none yet")
-                + "; agents: " + (", ".join(f"{counts[event]} {event}" for event in ("braked", "stopped") if counts[event]) or "none braked"))
-    for one in [entry for entry in entries if entry["event"] in ("refused", "braked", "stopped", "passed")][-6:]:
-        told.append(f"  {datetime.fromtimestamp(one['at']):%m-%d %H:%M} {one['event']}: {one.get('what') or one.get('run')}: {one.get('why') or one.get('over')}")
+                + "; agents: " + (", ".join(f"{counts[event]} {event}" for event in ("braked", "stopped") if counts[event]) or "none braked")
+                + f"; this program failed {counts['failed']} times")
+    for one in [entry for entry in entries if entry["event"] in ("refused", "braked", "stopped", "passed", "failed")][-6:]:
+        told.append(f"  {datetime.fromtimestamp(one['at']):%m-%d %H:%M} {one['event']}: {one.get('what') or one.get('run') or one.get('command')}: {one.get('why') or one.get('over')}")
     told.append("Runs, newest first:")
     for run in records.runs(ROOT, now, HOME)[:8]:
-        used = sum(spend.spent(spend.read_on(agent.record, {}), limits["weights"]) for agent in run.agents if agent.record.exists())
+        used = sum(spend.dollars(spend.read_on(agent.record, {})["families"], prices) for agent in run.agents if agent.record.exists())
         likely = admitted_for(run.id, entries)
-        told.append(f"  {run.id}  {run.state():8s} {len(run.agents):3d} agents  {millions(used):>7s}" + (f", admitted for {millions(likely)}" if likely else ""))
+        told.append(f"  {run.id}  {run.state():8s} {len(run.agents):3d} agents  {money(used):>7s}" + (f", admitted for {money(likely)}" if likely else ""))
     return "\n".join(told)
 
 
@@ -365,12 +485,14 @@ def main(argv: list[str] | None = None) -> int:
         elif asked.command == "step":
             answer = step(payload, limits, ledger, STATE)
         else:
-            print(line(payload, limits, STATE, now))
-    except Exception as error:  # a launch that cannot be checked is refused; a step or a line that cannot be counted is let through
+            print(line(payload, limits, ledger, STATE, now))
+    except Exception as error:  # a launch that cannot be checked is refused; a step or a line that cannot be counted is let through, and said
         if asked.command == "launch":
             answer = deny(f"The spend limits could not check this launch, so it is refused: {type(error).__name__}: {error}")
         else:
             ledger.write("failed", command=asked.command, why=f"{type(error).__name__}: {error}")
+            if asked.command == "line":
+                print(f"LIMITER FAILED: {type(error).__name__}: {error}")
     if answer:
         print(json.dumps(answer))
     return 0
