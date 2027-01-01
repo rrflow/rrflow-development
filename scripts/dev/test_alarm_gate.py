@@ -49,6 +49,17 @@ class RefusalTests(unittest.TestCase):
         self.assertIn("not committed", reason)
         self.assertIn("scripts/a.py", reason)
 
+    def test_a_line_that_quotes_the_owner_refuses_a_push(self):
+        runs = {hash(tuple("this is what the owner said word for word".split()[:gate.prompt_log.RUN]))}
+        found = gate.quoted_lines(self.adding("docs/a.md", "> This is what the owner said, word for word"), runs)
+        self.assertEqual(found, ["docs/a.md: > This is what the owner said, word for word"])
+        self.assertIn("repeat an owner prompt", gate.refusal("git push", [], ["repo/x"], [], [], found))
+        self.assertEqual(gate.quoted_lines(self.adding("docs/a.md", "The owner requires it."), runs), [])
+
+    @staticmethod
+    def adding(path: str, line: str) -> str:
+        return f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n@@ -0,0 +1 @@\n+{line}\n"
+
     def test_code_marked_unfinished_refuses_a_push_and_finished_code_passes(self):
         reason = gate.refusal("gh pr create", [], ["repo/x"], [], ["src/a.rs: later"])
         self.assertIn("marked as unfinished", reason)

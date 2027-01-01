@@ -66,6 +66,19 @@ class LogTests(unittest.TestCase):
         self.assertIn("Owner prompt saved", output.getvalue())
         self.assertIn("not saved", output.getvalue())
 
+    def test_a_line_that_repeats_a_prompt_is_named_and_a_shared_phrase_is_not(self):
+        with tempfile.TemporaryDirectory() as directory:
+            chats = Path(directory)
+            said = "please have every launch checked before it's spent, and the limits in one file for editing"
+            (chats / "2027-01-01.md").write_text(
+                "# Owner prompts, 2027-01-01 (UTC)\n\n" + prompt_log.render("2027-01-01T00:00:00.000Z", "abc", "Something else entirely.")
+                + prompt_log.render("2027-01-01T00:00:01.000Z", "abc", said), encoding="utf-8")
+            runs = prompt_log.owner_runs(chats)
+        self.assertEqual(prompt_log.quoted(["Asked:", '- "every launch checked before its spent,', 'and the limits" (owner)'], runs),
+                         ['- "every launch checked before its spent,'], "found across a line's end and whatever its punctuation")
+        self.assertEqual(prompt_log.quoted(["Every launch is checked before it is spent.", "The limits are in one file."], runs), [], "the requirement restated")
+        self.assertEqual(prompt_log.quoted(["every launch checked before its spent, and"], runs, lambda run: "spent" in run), [], "the repository already holds it")
+
     def test_a_subagent_report_is_not_an_owner_prompt(self):
         # 2026-12-02: a subagent's hand-back reached the hook and was saved as the owner's words.
         report = ('<agent-message from="a3370e1131e8a21f0">\n[Subagent hand-back] The text below is the final '
