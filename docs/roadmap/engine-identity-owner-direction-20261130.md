@@ -1891,9 +1891,22 @@ Two requirements of 2026-12-29 that no tracked record held, recorded with the to
 | # | Requirement | Observably true when | Against earlier records |
 |---|---|---|---|
 | 1 | What the owner says is captured by a specialist, as a senior platform engineer records a requirement, before anything else works from it; the raw words are not passed on as reference | a plan, a research run, a specialist's audit and a record each start from the capture, and none is handed the raw request | extends item 18 of the section above (specialist sub-sessions). Owned by [agent sessions](../operations/agent-sessions.md#owner-direction-is-recorded-not-remembered); the specialist is [intake](../../.ai/agents/intake.md) |
-| 2 | A request with more than one way to be met is researched as one run with a fixed shape: the capture names the decisions and their avenues; each decision is researched by independent researchers, one reading this repository and the others outside sources and adoption; their findings are collapsed into ranked options whose first place shows its direction of travel with dated figures; and the claims a ranking rests on are checked. The shape is changed by arguments, not by rewriting it | one saved script runs it, and a variant (other researchers, lenses, limits) is a different set of arguments | new. The script is a client-tool script, which [the framework, 1.7](../architecture/code-structure-and-conventions.md#17-entry-points-at-a-boundary) places |
+| 2 | A request with more than one way to be met is researched as one run with a fixed shape: the capture names the decisions and their avenues; each decision is researched by independent researchers, one reading this repository and the others outside sources and adoption; their findings are collapsed into ranked options whose first place shows its direction of travel with dated figures; and the claims a ranking rests on are checked. The shape is changed by arguments, not by rewriting it | one saved script runs it, and a variant (other researchers, lenses, limits) is a different set of arguments | new. The script is a workflow, which [the framework, 1.7](../architecture/code-structure-and-conventions.md#17-entry-points-at-a-boundary) places |
+
+## 2027-01-01: workflows are organised under `.ai/`, and what agents spend is limited before it is spent
+
+Every "Observably true when" cell is the session's proposed criterion, as in the sections above.
+
+| # | Requirement | Observably true when | Against earlier records |
+|---|---|---|---|
+| 1 | A saved agent workflow is reviewed, built properly and organised under `.ai/` in nested folders aligned with the rest of it | a workflow is a folder of its own under `.ai/workflows/` with fixed names; the client's folder holds only stubs; a copy saved from the client fails a check | replaces the place given on 2026-12-31 to a client-tool script, the client's own folder |
+| 2 | What AI agents spend is limited by a tool of this repository's own, designed from researched current practice and built so that it can evolve | no agent starts before its projected cost is admitted against a limit; a run over its limit is braked while it goes; finished work is not run again; the limits are data and the estimates come from measured runs | extends the direction of 2026-12-21 that a session does not spend on polling and that a turn of AI work is measured |
+
+Requirement 2 follows a mistake of this day: a resumed research run started 34 agents, most of whose work was finished, and spent about 8.5 million tokens of new input, cache writes and output in three minutes before it was stopped.
 
 ## Records changed with this record
+
+- Change of 2027-01-01: a workflow has a folder of its own under `.ai/workflows/`, and a client's folder holds only stubs ([the framework, 1.7](../architecture/code-structure-and-conventions.md#17-entry-points-at-a-boundary)); what agents may spend is data in `.ai/limits.toml`.
 
 - Change of 2026-12-31: a request is captured by the intake specialist before anything else works from it ([agent sessions](../operations/agent-sessions.md#owner-direction-is-recorded-not-remembered), [intake](../../.ai/agents/intake.md)); a research run has one saved, configurable shape.
 
