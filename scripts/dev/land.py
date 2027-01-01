@@ -36,7 +36,8 @@ AT_ONCE = 8
 BUILD_JOBS = 3
 """Compilers at once, unless `CARGO_BUILD_JOBS` says otherwise: the machine has other work, and a linker takes gigabytes."""
 SHOWN = 30
-"""Of a command that failed, this many of its last lines are shown."""
+"""Of a command that failed, this many of its last lines are shown. All it said is in `KEPT`."""
+KEPT = ROOT / "target" / "land"
 ASKED_AGAIN = 30
 
 
@@ -56,10 +57,17 @@ ENGINE = Repository("rrflow/rrflow-development", ROOT, "development", ".github/w
 CONNECTOME = Repository("rrflow/connectome-development", ROOT / "connectome", "origin", ".github/workflows/connectome-ci.yml")
 JOBS = {"docs": "docs-policy", "scripts": "scripts-policy", "engine": "engine-fast", "sdk": "sdk-conformance"}
 ALWAYS = "repository-invariants"
+ONE_BUILD = {"rrd-process": "native"}
+"""Jobs that build one program. Each has a runner of its own on GitHub and they share a folder here, so the first runs after the second."""
 TOOLS = {"actions/setup-java": "java", "actions/setup-go": "go", "actions/setup-dotnet": "dotnet", "astral-sh/setup-uv": "uv", "pnpm/action-setup": "pnpm", "actions/setup-node": "node"}
 """What a job installs on a runner before its first check, and the program that must be here instead."""
 KEPT_ENGINE = re.compile(r"\$HOME/\.rrflow-[a-z]+/rrflow(?![\w-])")
 """The engine that Connectome's process job builds and keeps in the runner's home folder. Here it is the one this checkout builds."""
+FOR_A_RELEASE = re.compile(r"build-sidecar\.mjs --(from|check)\b")
+"""Staging the engine the app ships with. It takes the release build of the pinned revision, and refuses the development build used here."""
+PROCESS_TESTS = "rrd::client::process:: -- --ignored"
+SHIPPED_ENGINE_ONLY = ("the_bundled_engine_serves_as_the_verified_sidecar", "selected_source_worker_roundtrips_through_installed_ui_adapter")
+"""The process tests that prove which engine the app ships with. Each one refuses any other than the release build of the pinned revision."""
 RUNNER_ONLY = re.compile(r"\b(sudo|apt-get)\b|\$\{?(GITHUB|RUNNER)_|\$HOME/\.rrflow-")
 
 
@@ -137,15 +145,18 @@ def commands(job: str, name: str, env: dict) -> tuple[list[Command], list[str]]:
         met = holds(step.condition, env)
         if met is False:
             continue
-        if met is None or "${{" in run + "".join(step.env.values()) or RUNNER_ONLY.search(run) or (step.shell == "pwsh" and not shutil.which("pwsh")):
+        if met is None or "${{" in run + "".join(step.env.values()) or RUNNER_ONLY.search(run) or FOR_A_RELEASE.search(run) or (step.shell == "pwsh" and not shutil.which("pwsh")):
             left.append(f"{name}: {step.name}")
             continue
+        if PROCESS_TESTS in run and env.get("ENGINE"):
+            run = run.replace(PROCESS_TESTS, PROCESS_TESTS + "".join(f" --skip {test}" for test in SHIPPED_ENGINE_ONLY))
+            left += [f"{name}: {test}" for test in SHIPPED_ENGINE_ONLY]
         lines = [line for line in run.splitlines() if line.strip() and not line.startswith(("set -", "#"))]
         if all(re.match(r"(python3|node|git diff) ?", line) for line in lines):
             # Each is a check of its own. Two calls of one program stay in order: one writes what the other checks.
             told += [Command(line, line.split()[1], step.env) for line in lines]
         else:
-            told.append(Command(f"pwsh -NoProfile -File {run}" if step.shell == "pwsh" else run, name, step.env))
+            told.append(Command(f"pwsh -NoProfile -File {run}" if step.shell == "pwsh" else run, ONE_BUILD.get(name, name), step.env))
     return told, left
 
 
@@ -175,6 +186,8 @@ def run_group(group: list[Command], folder: Path, env: dict) -> list[tuple[Comma
         ran = subprocess.run([bash(), "-c", "set -euo pipefail\n" + line], cwd=folder, env={"CARGO_BUILD_JOBS": str(BUILD_JOBS), **os.environ, **env, **command.env}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
         done.append((command, ran.returncode, time.monotonic() - began, ran.stdout.decode("utf-8", "replace")))
         first = command.line.splitlines()[0]
+        KEPT.mkdir(parents=True, exist_ok=True)
+        (KEPT / f"{re.sub(r'[^A-Za-z0-9.]+', '-', command.line)[:120].strip('-')}.log").write_bytes(ran.stdout)
         print(f"{'ok    ' if ran.returncode == 0 else 'FAILED'} {done[-1][2]:6.1f} s  {first[:150]}", flush=True)
     return done
 
@@ -199,6 +212,8 @@ def check(repository: Repository, base: str) -> list[str]:
         print(f"\n---- {command.line.splitlines()[0]} (exit {code})\n" + "\n".join(output.rstrip().splitlines()[-SHOWN:]))
     for name in left:
         print(f"not run here: {name}")
+    if failed:
+        print(f"all that each check said: {KEPT}")
     print(f"\n{len(done) - len(failed)} of {len(done)} checks passed in {time.monotonic() - began:.0f} s" + (f"; {len(left)} steps cannot run on this machine" if left else ""))
     return [command.line.splitlines()[0] for command, *_ in failed]
 
@@ -260,6 +275,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--title")
     parser.add_argument("--body", type=Path, help="a file with the pull request's text")
     asked = parser.parse_args(argv)
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # what a check said can hold what the console's code page cannot
     repository = CONNECTOME if asked.connectome else ENGINE
     if asked.what == "check":
         return 1 if check(repository, f"{repository.remote}/main") else 0

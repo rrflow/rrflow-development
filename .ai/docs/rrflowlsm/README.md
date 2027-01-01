@@ -18,5 +18,6 @@
 
 - [boundary.md](boundary.md): the plumbing.
 - [status.md](status.md): what is built and what is not.
+- [research/](research/README.md): what was learned from other systems and papers.
 
 Records written before this folder existed, which move here in a later stage: [the component page](../../../docs/reference/components/rrflowlsm.md), [its lineage](../../../docs/architecture/rrflowlsm-lineage.md), [parity with the reference store](../../../docs/reference/storage/rrflowlsm-fjall-parity.md). The owner asked on 2026-12-21 for those notes to become one decision record; that is not done.

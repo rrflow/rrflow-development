@@ -92,6 +92,19 @@ listed were the latest stable ones on 2026-10-24.
   authority.
 - [Limits on what AI agents spend](agent-spend-limits-architecture-research.md): admission on an estimate, braking, runaway, and what the client can enforce; with the corrections of a second reading and what was built from it.
 - [Connectome scaffolding and style recipes](connectome-scaffolding-and-style-recipes-architecture-research.md): folder taxonomies for a large React and TypeScript application, typed style recipes for each component, section and page, the tools that enforce structure, the current state of the stack, and where the findings disagree with the framework.
+- Nine questions about the engine as a whole, each researched from three sides on 2026-12-31 and 2027-01-01, ranked, and its claims checked at their sources. They decide nothing; five more, on storage and tables, are with [rrflowLSM](../../.ai/docs/rrflowlsm/research/README.md) and [rrflowDB](../../.ai/docs/rrflowdb/research/README.md).
+
+  | Record | What it ranks first |
+  |---|---|
+  | [Query, expression and kernel execution](rrflow-query-execution-architecture-research.md) | the engine's own batch operators, compiled ahead of time, for everything that scans; before them, a trace of where a query's time goes and counting without copying rows |
+  | [Instruction sets and the choice of a kernel at run time](rrflow-instruction-set-and-kernel-dispatch-architecture-research.md) | one place for distance code: a plain reference decides every exact score, faster variants only propose |
+  | [A language tailored for AI and the tool chain beneath it](rrflow-language-and-tool-chain-architecture-research.md) | stable Rust stays, rrflowQL is the language the project owns, outside packages leave one boundary at a time |
+  | [From measurements to a baseline configuration](rrflow-baseline-configuration-architecture-research.md) | one setting record that carries the default and its evidence, apart from the ceiling |
+  | [Ranked search from text, relations and time, without a model](rrflow-ranked-search-without-a-model-architecture-research.md) | text and relations answer at once; vectors supplied from outside join as one more source |
+  | [What the engine computes without a model when something changes](rrflow-derived-state-without-a-model-architecture-research.md) | each kind of derived state has its own timing; update or rebuild is chosen by measured cost |
+  | [Events in place of polling](rrflow-events-in-place-of-polling-architecture-research.md) | a commit wakes its readers; the durable cursor stays the guarantee |
+  | [Frontier-model tokens only where nothing else can do the work](rrflow-token-economy-architecture-research.md) | keep each session's live conversation small, and never let a large one go cold |
+  | [Event-driven programs and native execution together](rrflow-events-and-native-execution-architecture-research.md) | event-driven programs first: wake on a commit, then redo only what it touched |
 - [Second-brain visualizer evidence review](second-brain-visualizer-architecture-research.md): rendering, drill-down, live change, second-mind cognition, reasoning traces and memory isolation.
 
 The pinned SurrealDB reference explicitly rejects its namespace → database →
