@@ -617,6 +617,7 @@ fn rrflow_kv_multi_family_transaction_recovers_all_or_none_at_every_wal_boundary
                 (keyspaces::RUNTIME_RECORD_VERSIONS, "record version", 1),
                 (keyspaces::RUNTIME_RELATIONS, "current relation", 1),
                 (keyspaces::RUNTIME_RELATION_VERSIONS, "relation version", 1),
+                (keyspaces::RUNTIME_TABLE_STATISTICS, "table statistics", 2),
                 (keyspaces::RUNTIME_OUTGOING_EDGES, "outgoing edge", 1),
                 (
                     keyspaces::RUNTIME_OUTGOING_EDGE_VERSIONS,
@@ -866,6 +867,33 @@ fn new_rrflow_kv_database_authenticates_and_reopens_typed_key_format() {
         reopened.claims().claims_in_range(0, 1).unwrap(),
         vec![expected]
     );
+}
+
+#[test]
+fn rrflow_kv_open_names_a_store_of_an_earlier_build() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path().join("earlier-rrflow-kv-format");
+    let earlier = u64::from_be_bytes(*b"RRKV0001");
+    drop(
+        Database::create_with_application_format(&root, DatabaseOptions::default(), earlier)
+            .unwrap(),
+    );
+    for error in [
+        RrflowKvStore::open(&root).map(drop).unwrap_err(),
+        RrflowKvInspector::open(&root).map(drop).unwrap_err(),
+    ] {
+        assert!(matches!(
+            error,
+            Error::EarlierStoreFormat { found, current }
+                if found == earlier && current == keyspaces::RRFLOW_KV_FORMAT
+        ));
+        let text = error.to_string();
+        assert!(text.contains("made by an earlier build"), "{text}");
+        assert!(
+            text.contains("RRKV0001") && text.contains("RRKV0002"),
+            "{text}"
+        );
+    }
 }
 
 #[test]

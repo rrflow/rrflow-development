@@ -1,7 +1,7 @@
 use crate::{bind, execute, plan, Catalog, Error, ExecutionBudget, Parameters, QueryRow, Result};
-use crate::{CursorExpr, Query};
+use crate::{CursorExpr, Query, TimeExpr};
 use rrflow_core::{digest, ScopeId};
-use rrflow_kv::{RuntimeReadBudget, StorageEngine};
+use rrflow_kv::{RuntimeReadBudget, SnapshotStore, StorageEngine};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -70,6 +70,13 @@ pub fn poll_live_query<E: StorageEngine>(
             "live queries require KNOWN HEAD; the resume cursor is supplied separately".into(),
         ));
     }
+    if query.temporal.valid_at == TimeExpr::Now {
+        // Both sides of a difference are read at one valid time. A time that
+        // moves between polls would hide a row that started in between.
+        return Err(Error::Binding(
+            "live queries take a number or a parameter as their valid time, not NOW".into(),
+        ));
+    }
     if query.nearest.is_some() {
         return Err(Error::Binding(
             "live queries do not take a NEAREST ranking yet".into(),
@@ -80,8 +87,10 @@ pub fn poll_live_query<E: StorageEngine>(
             "live query delta budget must be greater than zero".into(),
         ));
     }
+    // One capture for the catalogue and for both sides of the difference.
+    let store = SnapshotStore::capture(engine)?;
     let catalogue = Catalog::capture_for_query(
-        engine,
+        &store,
         scope,
         query,
         RuntimeReadBudget::new(budget.execution.max_storage_keys)?,
@@ -96,7 +105,7 @@ pub fn poll_live_query<E: StorageEngine>(
         BTreeMap::new()
     } else {
         execute_at(
-            engine,
+            &store,
             &catalogue,
             query,
             parameters,
@@ -108,7 +117,7 @@ pub fn poll_live_query<E: StorageEngine>(
         BTreeMap::new()
     } else {
         execute_at(
-            engine,
+            &store,
             &catalogue,
             query,
             parameters,
@@ -162,8 +171,8 @@ pub fn poll_live_query<E: StorageEngine>(
     })
 }
 
-fn execute_at<E: StorageEngine>(
-    engine: &E,
+fn execute_at(
+    store: &SnapshotStore<'_>,
     catalogue: &Catalog,
     query: &Query,
     parameters: &Parameters,
@@ -173,7 +182,7 @@ fn execute_at<E: StorageEngine>(
     let mut query = query.clone();
     query.temporal.known_at = CursorExpr::Literal(known_at_cursor);
     let physical = plan(&bind(&query, parameters, catalogue)?)?;
-    let execution = execute(engine, &physical, budget)?;
+    let execution = execute(store, &physical, budget)?;
     if execution.truncated {
         return Err(Error::Budget(
             "live query snapshots must not be truncated".into(),

@@ -139,6 +139,12 @@
       "operation": "exact all-model data reducer oracle"
     },
     {
+      "path": "rrflow/kv/tests/current_rows.rs",
+      "kind": "data_snapshot_reducer",
+      "count": 1,
+      "operation": "current copies against the reduced history oracle"
+    },
+    {
       "path": "rrflow/kv/tests/adjacency_reads.rs",
       "kind": "causal_log_page",
       "count": 2,

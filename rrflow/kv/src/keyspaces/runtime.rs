@@ -93,6 +93,51 @@ pub(crate) fn runtime_kind_prefix(
     )
 }
 
+/// What commits keep about one table: `copies` is the space that holds the
+/// table's current copies, so a record table and a relation table of one kind
+/// never share a key.
+pub(crate) fn runtime_table_statistics_key(
+    scope: &ScopeId,
+    copies: Space,
+    kind: &RuntimeType,
+) -> Vec<u8> {
+    debug_assert!(matches!(
+        copies,
+        Space::RuntimeRecords | Space::RuntimeRelations
+    ));
+    encode(
+        RUNTIME_TABLE_STATISTICS,
+        &[
+            KeyPart::Text(scope.as_str()),
+            KeyPart::U8(copies.subspace()),
+            KeyPart::Text(kind.as_str()),
+        ],
+    )
+}
+
+pub(crate) fn parse_runtime_table_statistics_key(
+    codec: KeyCodec,
+    stored: &[u8],
+) -> Result<CurrentTable> {
+    let [DecodedKeyPart::Text(_), DecodedKeyPart::U8(copies), DecodedKeyPart::Text(kind)] =
+        expect_parts(codec, RUNTIME_TABLE_STATISTICS, stored)?
+    else {
+        return Err(Error::Codec(
+            "table statistics key has invalid field types".into(),
+        ));
+    };
+    let kind = RuntimeType::new(kind)?;
+    if copies == RUNTIME_RECORDS.subspace() {
+        Ok(CurrentTable::Records(kind))
+    } else if copies == RUNTIME_RELATIONS.subspace() {
+        Ok(CurrentTable::Relations(kind))
+    } else {
+        Err(Error::Codec(
+            "table statistics key names no space of current copies".into(),
+        ))
+    }
+}
+
 pub(crate) fn runtime_reference_prefix(
     space: Space,
     scope: &ScopeId,
@@ -100,7 +145,9 @@ pub(crate) fn runtime_reference_prefix(
 ) -> Vec<u8> {
     debug_assert!(matches!(
         space,
-        Space::RuntimeRecordVersions
+        Space::RuntimeRecords
+            | Space::RuntimeRelations
+            | Space::RuntimeRecordVersions
             | Space::RuntimeRelationVersions
             | Space::RuntimeEventVersions
             | Space::RuntimeVectorVersions

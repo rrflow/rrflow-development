@@ -26,8 +26,11 @@ struct QueryCandidates {
     exact: bool,
 }
 
-struct RetrievalExecutionContext<'a> {
+struct RetrievalExecutionContext<'a, 's> {
     engine: &'a RrdEngine,
+    /// The store as it was when the program began, which its keyword stages
+    /// read.
+    store: &'a SnapshotStore<'s>,
     request: &'a ExecuteRetrievalQuery,
     scope: ScopeId,
     read: ReadStamp,
@@ -73,7 +76,8 @@ impl RrdEngine {
             operation_id,
         )?;
         let scope = self.query_scope(&request.scope)?;
-        let read = self.storage.runtime().read_stamp(&scope)?;
+        let store = SnapshotStore::capture(&self.storage)?;
+        let read = store.runtime().read_stamp(&scope)?;
         let catalogue =
             rrflow_vector::VectorCollectionRepository::new(&self.storage, scope.clone())
                 .load()
@@ -111,6 +115,7 @@ impl RrdEngine {
             .collect();
         let mut context = RetrievalExecutionContext {
             engine: self,
+            store: &store,
             request,
             scope,
             read: read.clone(),
@@ -148,7 +153,7 @@ impl RrdEngine {
     }
 }
 
-impl RetrievalExecutionContext<'_> {
+impl RetrievalExecutionContext<'_, '_> {
     fn execute(&mut self, query: &RetrievalQuery, limit: u64) -> Result<QueryCandidates> {
         match query {
             RetrievalQuery::Nearest {

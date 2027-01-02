@@ -67,15 +67,7 @@ impl RrflowKvStore {
     }
 
     fn from_explicit_database(database: Database, created: bool) -> Result<Self> {
-        let _codec = keyspaces::RrflowKvKeyCodec::from_application_format(
-            database.manifest().application_format,
-        )
-        .ok_or_else(|| {
-            Error::Substrate(format!(
-                "unsupported rrflowKV application format {:?}",
-                database.manifest().application_format
-            ))
-        })?;
+        database_codec(&database)?;
         let path = database.anchored_root().clone();
         Ok(Self {
             path,
@@ -140,15 +132,7 @@ impl RrflowKvStore {
             })?
         };
         let database_open_ms = database_started.elapsed().as_millis() as u64;
-        let _codec = keyspaces::RrflowKvKeyCodec::from_application_format(
-            database.manifest().application_format,
-        )
-        .ok_or_else(|| {
-            Error::Substrate(format!(
-                "unsupported rrflowKV application format {:?}",
-                database.manifest().application_format
-            ))
-        })?;
+        database_codec(&database)?;
         let segment_validation = database.segment_open_evidence().clone();
         let cache_before = database.page_cache_stats();
         let io_before = database.segment_io_stats();

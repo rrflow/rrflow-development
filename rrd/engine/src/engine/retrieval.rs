@@ -43,7 +43,10 @@ impl RrdEngine {
             operation_id,
         )?;
         let scope = self.query_scope(&request.scope)?;
-        let read = self.storage.runtime().read_stamp(&scope)?;
+        let store = SnapshotStore::capture(&self.storage)?;
+        let pipeline = rrflow_ql::StampedQueryPipeline::new(&store, &scope, now)
+            .map_err(ServiceError::from)?;
+        let read = pipeline.read().clone();
 
         let query = rrflow_ql::parse(&format!(
             "FROM record:{} AT VALID {} KNOWN {} WHERE {} MATCH $hybrid_text LIMIT {}",
@@ -58,8 +61,6 @@ impl RrdEngine {
             "hybrid_text".into(),
             RuntimeValue::String(request.text_query.clone()),
         )]);
-        let pipeline = rrflow_ql::StampedQueryPipeline::new(&self.storage, read.clone())
-            .map_err(ServiceError::from)?;
         let candidate_limit = usize::try_from(request.candidate_k)
             .map_err(|_| ServiceError::Query("hybrid candidate_k exceeds usize".into()))?;
         let max_input_rows = usize::try_from(request.max_storage_keys)

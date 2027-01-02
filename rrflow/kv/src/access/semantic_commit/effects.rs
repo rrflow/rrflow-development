@@ -2,10 +2,11 @@
 
 use super::*;
 
+/// `current_relations` holds the current copy of every relation the commit
+/// changes, as the mutations before this one left it.
 pub(super) fn encode_domain_effect(
-    reader: &(impl AccessRead + ?Sized),
     plan: &mut SemanticCommitPlan,
-    staged_relations: &mut BTreeMap<RuntimeRef, Option<RuntimeRelation>>,
+    current_relations: &mut BTreeMap<RuntimeRef, RuntimeRelation>,
     retired_relation: Option<&RuntimeRelation>,
     commit: &RuntimeCommit,
     mutation: &RuntimeMutation,
@@ -52,10 +53,8 @@ pub(super) fn encode_domain_effect(
             )
         }
         RuntimeMutation::Relation { relation } => {
-            if let Some(previous) =
-                current_relation(reader, staged_relations, &commit.scope, &relation.reference)?
-            {
-                delete_current_adjacency(plan, &commit.scope, &previous)?;
+            if let Some(previous) = current_relations.get(&relation.reference) {
+                delete_current_adjacency(plan, &commit.scope, previous)?;
             }
             plan.put_json(
                 keyspaces::RUNTIME_RELATIONS,
@@ -78,7 +77,7 @@ pub(super) fn encode_domain_effect(
                 change,
             )?;
             put_adjacency(plan, &commit.scope, relation, relation.valid_from, change)?;
-            staged_relations.insert(relation.reference.clone(), Some(relation.clone()));
+            current_relations.insert(relation.reference.clone(), relation.clone());
             Ok(())
         }
         RuntimeMutation::Vector { vector } => {
@@ -214,15 +213,9 @@ pub(super) fn encode_domain_effect(
                         retirement.effective_at,
                         change,
                     )?;
-                    if let Some(current) = current_relation(
-                        reader,
-                        staged_relations,
-                        &commit.scope,
-                        &retirement.reference,
-                    )? {
+                    if let Some(current) = current_relations.remove(&retirement.reference) {
                         delete_current_adjacency(plan, &commit.scope, &current)?;
                     }
-                    staged_relations.insert(retirement.reference.clone(), None);
                     Some(keyspaces::RUNTIME_RELATIONS)
                 }
                 rrflow_core::RuntimeLogicalModel::Vector => {
@@ -310,24 +303,6 @@ pub(super) fn encode_domain_effect(
             Ok(())
         }
     }
-}
-
-pub(super) fn current_relation(
-    reader: &(impl AccessRead + ?Sized),
-    staged_relations: &mut BTreeMap<RuntimeRef, Option<RuntimeRelation>>,
-    scope: &rrflow_core::ScopeId,
-    reference: &RuntimeRef,
-) -> Result<Option<RuntimeRelation>> {
-    if let Some(staged) = staged_relations.get(reference) {
-        return Ok(staged.clone());
-    }
-    let current = get_json(
-        reader,
-        keyspaces::RUNTIME_RELATIONS,
-        &keyspaces::runtime_identity_key(keyspaces::RUNTIME_RELATIONS, scope, reference),
-    )?;
-    staged_relations.insert(reference.clone(), current.clone());
-    Ok(current)
 }
 
 pub(super) fn put_adjacency(

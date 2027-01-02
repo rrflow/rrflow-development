@@ -119,3 +119,4 @@
 | POAM-103 | High | Open | [accounts and access cannot be changed through the public contract, and no account has a password](rrflow-1.0-alpha/poam-103.md) |
 | POAM-104 | High | Open | [rrflowQL computes only whole numbers, a subquery cannot read the outer row, and a computed query uses no index](rrflow-1.0-alpha/poam-104.md) |
 | POAM-105 | Critical | Open | [a real project added to RRFlow gets no vectors or text index, and its indexing stops when a file is edited](rrflow-1.0-alpha/poam-105.md) |
+| POAM-106 | Critical | Open | [a very large project cannot be loaded](rrflow-1.0-alpha/poam-106.md) |

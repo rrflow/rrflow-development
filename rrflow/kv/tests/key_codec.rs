@@ -4,7 +4,7 @@ use rrflow_core::{Claim, Predicate, Producer, Subject};
 use rrflow_kv::{Repositories, RrflowKvStore};
 use rrflow_lsm::Database;
 
-const FORMAT: u64 = u64::from_be_bytes(*b"RRKV0001");
+const FORMAT: u64 = u64::from_be_bytes(*b"RRKV0002");
 const GOLDEN_LAYOUT: &str = include_str!("../fixtures/rrflow-kv-store-layout-v1.hex");
 
 fn hex(bytes: &[u8]) -> String {

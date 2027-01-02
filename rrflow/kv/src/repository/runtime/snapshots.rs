@@ -136,7 +136,7 @@ impl<'a> RuntimeRepository<'a> {
         let validation = validate_runtime_read_stamp(&*transaction, read)?;
         if limit == 1 && after < read.commit_cursor && read.accumulator_root.is_some() {
             let mut page = authenticated_point_page(&*transaction, read, after + 1)?;
-            if validation.method != "authenticated_current_head" {
+            if !names_current_head(&validation) {
                 page.validation.change_reads = page
                     .validation
                     .change_reads

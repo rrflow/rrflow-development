@@ -297,6 +297,9 @@ pub struct QueryResult {
     pub scope: String,
     pub read_manifest_sha256: String,
     pub known_at_cursor: u64,
+    /// The valid time the statement was answered for, which is the engine's
+    /// own time when the statement says `NOW`.
+    pub valid_at: u64,
     pub result_identity_version: u16,
     pub schema_revision: u64,
     pub plan: QueryPlanSnapshot,

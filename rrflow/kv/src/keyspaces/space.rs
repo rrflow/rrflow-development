@@ -36,6 +36,7 @@ pub(crate) enum Space {
     RuntimeGeoVersions,
     RuntimeObjects,
     RuntimeObjectVersions,
+    RuntimeTableStatistics,
     RuntimeProjectionDeltas,
     RuntimeIndexSourceDeltas,
     RuntimeVectorSourceDeltas,
@@ -85,6 +86,7 @@ pub(crate) const RUNTIME_GEO: Space = Space::RuntimeGeo;
 pub(crate) const RUNTIME_GEO_VERSIONS: Space = Space::RuntimeGeoVersions;
 pub(crate) const RUNTIME_OBJECTS: Space = Space::RuntimeObjects;
 pub(crate) const RUNTIME_OBJECT_VERSIONS: Space = Space::RuntimeObjectVersions;
+pub(crate) const RUNTIME_TABLE_STATISTICS: Space = Space::RuntimeTableStatistics;
 pub(crate) const RUNTIME_PROJECTION_DELTAS: Space = Space::RuntimeProjectionDeltas;
 pub(crate) const RUNTIME_INDEX_SOURCE_DELTAS: Space = Space::RuntimeIndexSourceDeltas;
 pub(crate) const RUNTIME_VECTOR_SOURCE_DELTAS: Space = Space::RuntimeVectorSourceDeltas;
@@ -137,7 +139,8 @@ impl Space {
             | Self::RuntimeRelations
             | Self::RuntimeSeries
             | Self::RuntimeGeo
-            | Self::RuntimeObjects => KeyFamily::Current,
+            | Self::RuntimeObjects
+            | Self::RuntimeTableStatistics => KeyFamily::Current,
             Self::RuntimeVectors | Self::RuntimeVectorVersions => KeyFamily::Vector,
             Self::RuntimeScalarEntries => KeyFamily::Scalar,
             Self::RuntimeUniqueEntries => KeyFamily::Unique,
@@ -194,6 +197,7 @@ impl Space {
             Self::RuntimeSeries => 0x03,
             Self::RuntimeGeo => 0x04,
             Self::RuntimeObjects => 0x05,
+            Self::RuntimeTableStatistics => 0x06,
             Self::RuntimeVectors => 0x01,
             Self::RuntimeVectorVersions => 0x02,
             Self::RuntimeScalarEntries | Self::RuntimeUniqueEntries => 0x01,

@@ -4,9 +4,10 @@ use super::*;
 
 impl<'a> RuntimeRepository<'a> {
     /// Exact BM25 top-k over the current postings of a commit-bound index at
-    /// the head read stamp. A stamp behind the head, a valid time before the
-    /// index's watermark, or an index without a BM25 binding is reported
-    /// as not applicable so the caller can read the versioned history instead.
+    /// the head read stamp. A stamp behind the head, a valid time at which
+    /// more than the indexed records may be visible, or an index without a
+    /// BM25 binding is reported as not applicable so the caller can read the
+    /// versioned history instead.
     /// Reaching `max_keys` refuses the search rather than rank partially.
     pub fn lexical_search(
         &self,
@@ -23,22 +24,31 @@ impl<'a> RuntimeRepository<'a> {
                 read.commit_cursor, head.commit_cursor
             )));
         }
-        let Some((config, _, _)) =
+        let Some((config, _, kind)) =
             crate::access::lexical_binding(&*transaction, &read.scope, index)?
         else {
             return Ok(crate::LexicalSearch::NotApplicable(format!(
                 "index {index} has no BM25 commit binding"
             )));
         };
+        let table = crate::CurrentTable::Records(kind);
+        let kept = crate::access::table_statistics(&*transaction, &read.scope, &table)?;
+        if request.valid_at < kept.exact_from() {
+            return Ok(crate::LexicalSearch::NotApplicable(before_it_holds(
+                index, &table,
+            )));
+        }
         crate::access::lexical_index::search(&*transaction, &read.scope, &config, &request)
     }
 
     /// Current records of a scalar commit-bound index whose leading indexed
     /// values equal `values`, visible at `valid_at`, at the head read stamp.
-    /// Like [`Self::lexical_search`], a stamp behind the head or a valid time
-    /// before the index's watermark is not applicable. The caller
-    /// reads the returned identities at its stamp and evaluates every
-    /// predicate, so the index narrows a read and never answers alone.
+    /// Like [`Self::lexical_search`], a stamp behind the head is not
+    /// applicable, nor is a valid time at which an earlier version or a
+    /// retired record may be visible; an entry carries its interval, so a
+    /// record with an end does not matter. The caller reads the returned
+    /// identities at its stamp and evaluates every predicate, so the index
+    /// narrows a read and never answers alone.
     pub fn index_lookup(
         &self,
         read: &ReadStamp,
@@ -62,10 +72,11 @@ impl<'a> RuntimeRepository<'a> {
                 "index {index} has no commit binding"
             )));
         };
-        let watermark = crate::access::lexical_index::watermark(&*transaction, &read.scope, index)?;
-        if valid_at < watermark {
-            return Ok(crate::IndexLookup::NotApplicable(format!(
-                "valid time {valid_at} precedes the watermark {watermark} of index {index}"
+        let table = crate::CurrentTable::Records(definition.record_kind.clone());
+        let kept = crate::access::table_statistics(&*transaction, &read.scope, &table)?;
+        if valid_at < kept.settled_from() {
+            return Ok(crate::IndexLookup::NotApplicable(before_it_holds(
+                index, &table,
             )));
         }
         let (references, keys_read) = crate::access::scalar_lookup(
@@ -78,7 +89,14 @@ impl<'a> RuntimeRepository<'a> {
         )?;
         Ok(crate::IndexLookup::Records {
             references,
-            keys_read,
+            keys_read: keys_read.saturating_add(1),
         })
     }
+}
+
+fn before_it_holds(index: &rrflow_core::ProjectionId, table: &crate::CurrentTable) -> String {
+    format!(
+        "index {index} describes the current records of {}, which do not decide what was visible at this valid time",
+        table.kind()
+    )
 }

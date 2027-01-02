@@ -115,4 +115,5 @@
 - [POAM-103 — accounts and access cannot be changed through the public contract, and no account has a password](poam-103.md) — [`rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-103`](rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-103) — active parent-owned POA&M detail
 - [POAM-104 — rrflowQL computes only whole numbers, a subquery cannot read the outer row, and a computed query uses no index](poam-104.md) — [`rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-104`](rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-104) — active parent-owned POA&M detail
 - [POAM-105 — a real project added to RRFlow gets no vectors or text index, and its indexing stops when a file is edited](poam-105.md) — [`rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-105`](rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-105) — active parent-owned POA&M detail
+- [POAM-106 — a very large project cannot be loaded](poam-106.md) — [`rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-106`](rrflow://rrflow-instance/data/poam/rrflow-1.0-alpha/poam-106) — active parent-owned POA&M detail
 <!-- rrflow:generated-index:end -->

@@ -48,6 +48,17 @@ impl ExecutionBudget {
     }
 }
 
+impl From<&ExecutionBudget> for FusionBudget {
+    fn from(budget: &ExecutionBudget) -> Self {
+        Self {
+            max_batch_rows: budget.max_batch_rows,
+            max_memory_bytes: budget.max_memory_bytes,
+            max_spill_bytes: budget.max_spill_bytes,
+            max_elapsed_ms: budget.max_elapsed_ms,
+        }
+    }
+}
+
 pub use rrflow_arrow::QueryRow;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

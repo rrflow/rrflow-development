@@ -201,10 +201,14 @@ cursor path; other cursor comparisons retain the current authoritative scan.
 Added on 2026-12-02 ([journal](../../evidence/change-journals/gate-f/ql-order-offset-count-20261202.md)):
 
 ```text
-FROM <source> AT VALID <time> KNOWN <cursor|HEAD>
+FROM <source> AT VALID <time|NOW> KNOWN <cursor|HEAD>
 [WHERE <condition>] PROJECT <*|fields|COUNT(*)>
 [ORDER BY <field> [ASC|DESC] [NULLS FIRST|LAST] {, ...}] [LIMIT <rows>] [OFFSET <rows>]
 ```
+
+- **NOW** (2027-01-01).
+  - `AT VALID NOW` is the engine's own clock, read after the state the statement reads was fixed. It is one moment for the statement and its subqueries, and the answer names it as `valid_at`. With `KNOWN HEAD` it asks for the newest state, whatever the caller's clock says.
+  - A live query refuses it: a row that becomes valid between two polls would be reported by neither. An index definition and GraphQL take a number.
 
 - **WHERE.**
   - A condition combines comparisons with `AND`, `OR`, `NOT`, parentheses, `<field> IN (<values>)` and `<field> NOT IN (<values>)`.
@@ -229,11 +233,13 @@ FROM <source> AT VALID <time> KNOWN <cursor|HEAD>
   - `ORDER BY` names keys or totals other than `AVG`; groups then order by their keys, so the order is total. `LIMIT` and `OFFSET` page the groups.
   - With no `GROUP BY`, totals return exactly one row, identity `aggregate:all`, even when no row is admitted, and refuse `ORDER BY`, `LIMIT` and `OFFSET`.
   - With `MATCH`, only `COUNT(*)` is answered: the rows the ranking returned. Other totals and `GROUP BY` over `MATCH` are refused.
-  - Totals are computed in DataFusion from the filtered snapshot. The count and materialized-view indexes are not yet used to answer them.
+  - Totals are computed in DataFusion. The number of all rows of a table in its newest state is what commits keep for it, and no row is read. The count and materialized-view indexes are not used to answer them.
   - `HAVING <condition>` keeps groups by their keys and totals, named as `PROJECT` names them. It runs after grouping and before `ORDER BY`, `OFFSET` and `LIMIT`, so paging counts only the groups kept. With totals and no `GROUP BY` the one row is returned or not.
 - **Authorization.** A data policy with allowed fields denies a query whose WHERE, ORDER BY, GROUP BY or total names a field outside them; filtering, sorting or totalling a hidden field would reveal it. `ORDER BY` may name a total, whose own field is checked. `COUNT(*)` reads no field and counts only the rows the row policy admits.
 - **Index definitions.** Conditions, `ORDER BY`, `OFFSET`, `GROUP BY` and totals are query clauses; an index definition holds plain comparisons joined by `AND`.
-- **What a query still reads.** These clauses change what a query returns, not what it reads. A paged or counted query still reads the source family at its read stamp, within `max_input_rows`. An ordered index scan or a count index that avoids that read is later work.
+- **What a query reads** (2027-01-01).
+  - About the newest state of one record or relation table: the table's current copies, in pages, until the query has its rows, and then the authenticated version of each row it returns. `LIMIT 5` reads one page. A filter on a field without an index, `ORDER BY`, a total and a group read every copy, one key each.
+  - About an earlier moment, over a join or a walk, or from another source: the source family at its read stamp, within `max_input_rows`, as before. An ordered index scan is later work.
 
 ### Computed values, LEFT JOIN and subqueries
 

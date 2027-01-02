@@ -191,7 +191,7 @@ fn synchronize(
 /// definition, checked against the scope's schema, for filling its index
 /// before the bindings themselves are written.
 pub(crate) fn prospective_index_binding(
-    reader: &(impl super::super::runtime_state::AccessRead + ?Sized),
+    reader: &(impl super::super::reader::AccessRead + ?Sized),
     scope: &ScopeId,
     expected_schema_revision: u64,
     catalogue_revision: u64,
@@ -228,14 +228,14 @@ pub(crate) fn prospective_index_binding(
 
 /// True when the scope has commit bindings already.
 pub(crate) fn has_index_bindings(
-    reader: &(impl super::super::runtime_state::AccessRead + ?Sized),
+    reader: &(impl super::super::reader::AccessRead + ?Sized),
     scope: &ScopeId,
 ) -> Result<bool> {
     Ok(!raw_bindings_for_scope(reader, scope)?.is_empty())
 }
 
 pub(crate) fn encode_record_index_effects(
-    reader: &(impl super::super::runtime_state::AccessRead + ?Sized),
+    reader: &(impl super::super::reader::AccessRead + ?Sized),
     plan: &mut SemanticCommitPlan,
     commit: &RuntimeCommit,
     // The commit's digest covers every mutation: computed once by the caller,
@@ -243,7 +243,7 @@ pub(crate) fn encode_record_index_effects(
     commit_id: &str,
     schema: &RuntimeSchemaRegistry,
     catalogue_revision: u64,
-    starting_cursor: u64,
+    transitions: &BTreeMap<RuntimeRef, Transition<'_, RuntimeRecord>>,
 ) -> Result<()> {
     let source_control_key = format!("server/state/index-catalogue/{}", commit.scope);
     let source_control = get(
@@ -359,17 +359,6 @@ pub(crate) fn encode_record_index_effects(
         )?;
     }
 
-    let transitions = record_transitions(reader, commit, starting_cursor)?;
-    let removals = commit
-        .mutations
-        .iter()
-        .filter_map(|mutation| match mutation {
-            RuntimeMutation::Retire { retirement } if retirement.model.is_record_like() => {
-                Some((&retirement.reference, retirement.effective_at))
-            }
-            _ => None,
-        })
-        .collect::<BTreeMap<_, _>>();
     for binding in bindings {
         let relevant = transitions
             .iter()
@@ -384,75 +373,20 @@ pub(crate) fn encode_record_index_effects(
         ) {
             validate_unique_transition(reader, &commit.scope, &binding, &relevant)?;
         }
-        let mut lexical = binding.definition.lexical.as_ref().map(|config| {
-            super::super::lexical_index::LexicalChanges::new(
+        if let Some(config) = &binding.definition.lexical {
+            let mut changes = super::super::lexical_index::LexicalChanges::new(
                 &commit.scope,
                 &binding.definition.id,
                 config,
                 binding.definition.fields[0].as_str(),
-            )
-        });
-        for (reference, transition) in &relevant {
-            if let Some(changes) = lexical.as_mut() {
-                let before_text = transition
-                    .before
-                    .as_ref()
-                    .map(|record| source_row(record, &binding.definition.fields));
-                let after_text = transition
-                    .after
-                    .as_ref()
-                    .map(|record| source_row(record, &binding.definition.fields));
-                if before_text != after_text {
-                    if let Some(before) = &transition.before {
-                        changes.remove(before, removed_at(&removals, reference, transition))?;
-                    }
-                    if let Some(after) = &transition.after {
-                        changes.add(after)?;
-                    }
-                }
+            );
+            for (_, transition) in &relevant {
+                changes.replace(transition.before.as_ref(), transition.after())?;
             }
-        }
-        let mut put = |space, key: Vec<u8>, value: Option<Vec<u8>>| match value {
-            Some(value) => plan.put_bytes(space, &key, value),
-            None => plan.delete(space, &key),
-        };
-        if let Some(changes) = lexical {
-            changes.write(reader, &mut put)?;
-        } else {
-            // Scalar entries describe current versions too, so the same
-            // watermark bounds the valid times they answer for.
-            let watermark = relevant
-                .iter()
-                .filter(|(_, transition)| {
-                    transition
-                        .before
-                        .as_ref()
-                        .map(|record| source_row(record, &binding.definition.fields))
-                        != transition
-                            .after
-                            .as_ref()
-                            .map(|record| source_row(record, &binding.definition.fields))
-                })
-                .flat_map(|(reference, transition)| {
-                    [
-                        removed_at(&removals, reference, transition),
-                        transition
-                            .after
-                            .as_ref()
-                            .map(super::super::lexical_index::addition_watermark),
-                    ]
-                })
-                .flatten()
-                .max();
-            if let Some(at) = watermark {
-                super::super::lexical_index::raise_watermark(
-                    reader,
-                    &mut put,
-                    &commit.scope,
-                    &binding.definition.id,
-                    at,
-                )?;
-            }
+            changes.write(reader, &mut |space, key, value| match value {
+                Some(value) => plan.put_bytes(space, &key, value),
+                None => plan.delete(space, &key),
+            })?;
         }
         for (reference, transition) in relevant {
             let before = transition
@@ -460,8 +394,7 @@ pub(crate) fn encode_record_index_effects(
                 .as_ref()
                 .map(|record| source_row(record, &binding.definition.fields));
             let after = transition
-                .after
-                .as_ref()
+                .after()
                 .map(|record| source_row(record, &binding.definition.fields));
             if before == after {
                 continue;
@@ -545,7 +478,7 @@ pub(crate) fn encode_record_index_effects(
 }
 
 pub(crate) fn index_source_deltas(
-    reader: &(impl super::super::runtime_state::AccessRead + ?Sized),
+    reader: &(impl super::super::reader::AccessRead + ?Sized),
     scope: &ScopeId,
     index: &ProjectionId,
     after: u64,
@@ -585,7 +518,7 @@ pub(crate) fn index_source_deltas(
 }
 
 pub(super) fn raw_bindings_for_scope(
-    reader: &(impl super::super::runtime_state::AccessRead + ?Sized),
+    reader: &(impl super::super::reader::AccessRead + ?Sized),
     scope: &ScopeId,
 ) -> Result<Vec<IndexCommitBinding>> {
     let prefix = keyspaces::runtime_index_binding_scope_prefix(scope);

@@ -57,6 +57,11 @@ impl SemanticCommitPlan {
         self.put_bytes(keyspaces::META, key, sequence.to_string().into_bytes())
     }
 
+    /// The value this plan stores under `key`, when it stores one.
+    pub(crate) fn staged(&self, key: &[u8]) -> Option<&[u8]> {
+        self.writes.get(key).flatten()
+    }
+
     pub(crate) fn delete(&mut self, space: Space, key: &[u8]) -> Result<()> {
         Ok(self.writes.delete(checked_key(space, key)?)?)
     }
@@ -183,7 +188,12 @@ pub(crate) fn prepare_semantic_commit(
         },
     };
     let mut outbox_count = 0;
-    let mut staged_relations = BTreeMap::<RuntimeRef, Option<RuntimeRelation>>::new();
+    let transitions = super::super::CommitTransitions::read(reader, commit, start)?;
+    let mut current_relations = transitions
+        .relations
+        .iter()
+        .filter_map(|(reference, transition)| Some((reference.clone(), transition.before.clone()?)))
+        .collect::<BTreeMap<_, _>>();
     for (ordinal, mutation) in commit.mutations.iter().enumerate() {
         if let RuntimeMutation::Claim { claim } = mutation {
             claim.validate()?;
@@ -246,9 +256,8 @@ pub(crate) fn prepare_semantic_commit(
             outbox_count += 1;
         }
         encode_domain_effect(
-            reader,
             &mut plan,
-            &mut staged_relations,
+            &mut current_relations,
             retired_relations.get(&ordinal),
             commit,
             mutation,
@@ -257,6 +266,7 @@ pub(crate) fn prepare_semantic_commit(
         previous_digest = Some(change.digest);
     }
 
+    super::super::encode_table_statistics(reader, &mut plan, &commit.scope, &transitions)?;
     if let Some(schema) = effective_schema.as_ref() {
         super::super::encode_record_index_effects(
             reader,
@@ -265,7 +275,7 @@ pub(crate) fn prepare_semantic_commit(
             &commit_id,
             schema,
             catalogue_revision,
-            start,
+            &transitions.records,
         )?;
     }
     super::super::encode_vector_source_effects(reader, &mut plan, commit, &commit_id, start)?;

@@ -110,6 +110,20 @@ pub enum RuntimeVersionedSource {
         model: RuntimeLogicalModel,
         reference: RuntimeRef,
     },
+    /// The newest version of one record or relation as it stands at
+    /// `valid_at`, found through its current copy: one version however long
+    /// its history is. The history is read whole when the copy starts later,
+    /// or when the identity's last change is not its latest-starting one. The
+    /// copy must equal the version it stands for.
+    ///
+    /// One exchange goes unseen here: a copy replaced by the identity's
+    /// latest-starting version when its last change starts earlier. Counting
+    /// the table again finds it.
+    Current {
+        model: RuntimeLogicalModel,
+        reference: RuntimeRef,
+        valid_at: u64,
+    },
     /// Complete histories for a lexical interval of IDs in one typed family.
     /// Bounds select identities, never individual temporal versions. At least
     /// one bound is required; use the family source for an unbounded scan.
@@ -173,9 +187,9 @@ impl RuntimeVersionedSource {
             Self::Series { .. } => Ok(RuntimeReadAccessPath::SeriesVersions),
             Self::Geo { .. } => Ok(RuntimeReadAccessPath::GeoVersions),
             Self::Objects { .. } => Ok(RuntimeReadAccessPath::ObjectVersions),
-            Self::Identity { model, .. } | Self::IdentityRange { model, .. } => {
-                access_path_for_model(*model)
-            }
+            Self::Identity { model, .. }
+            | Self::Current { model, .. }
+            | Self::IdentityRange { model, .. } => access_path_for_model(*model),
             Self::Adjacency { .. } | Self::Incident { .. } => {
                 Ok(RuntimeReadAccessPath::AdjacencyVersions)
             }
@@ -200,6 +214,12 @@ pub enum RuntimeReadAccessPath {
     SeriesVersions,
     GeoVersions,
     ObjectVersions,
+    /// Current copies of records.
+    CurrentRecords,
+    /// Current copies of relations.
+    CurrentRelations,
+    /// What commits keep about a table.
+    TableStatistics,
     AccumulatorProof,
 }
 

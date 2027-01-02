@@ -496,7 +496,8 @@ fn typed_patterns<E: StorageEngine>(engine: &E) -> Vec<Vec<Vec<String>>> {
         assert_eq!(found, expected, "{text}");
         results.push(found);
     }
-    let pipeline = StampedQueryPipeline::new(engine, read.clone()).unwrap();
+    let snapshot = SnapshotStore::capture(engine).unwrap();
+    let pipeline = StampedQueryPipeline::new(&snapshot, &read.scope, 100).unwrap();
     for (invalid, reason) in [
         ("STEP located_in OUTGOING", "cannot follow"),
         (

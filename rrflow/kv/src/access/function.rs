@@ -7,7 +7,7 @@
 //! function contract is decoded and validated by `RrdEngine`, while this
 //! module owns the physical record closure shared by rrflowMX and rrflowKV.
 
-use super::runtime_state::{checked_key, get, AccessRead};
+use super::reader::{checked_key, get, AccessRead};
 use super::SemanticCommitPlan;
 use crate::keyspaces;
 use crate::{Error, Result};

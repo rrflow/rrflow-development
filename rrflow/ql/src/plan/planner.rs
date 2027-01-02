@@ -75,7 +75,7 @@ pub fn plan(bound: &BoundQuery) -> Result<PhysicalPlan> {
     let event_cursor = event_cursor_filter(bound);
     let identity_read = matches!(
         bound.version_sources.as_slice(),
-        [RuntimeVersionedSource::Identity { .. }]
+        [RuntimeVersionedSource::Identity { .. } | RuntimeVersionedSource::Current { .. }]
     );
     let adjacency_read = matches!(
         bound.version_sources.as_slice(),
@@ -102,7 +102,7 @@ pub fn plan(bound: &BoundQuery) -> Result<PhysicalPlan> {
                     candidate.state == ProjectionState::Ready
                         && candidate.source_cursor == bound.source_cursor
                         && candidate.source_cursor <= bound.known_at_cursor
-                        && candidate.built_valid_at == Some(bound.valid_at)
+                        && candidate.holds
                         && candidate.artifact_rows.is_some()
                         && match (&candidate.kind, match_field) {
                             (IndexKind::Scalar | IndexKind::Geo, None) => {
@@ -141,6 +141,13 @@ pub fn plan(bound: &BoundQuery) -> Result<PhysicalPlan> {
             )
         })
         .flatten();
+    let counted = counts_whole_table(bound);
+    // What reads the source when nothing narrower does.
+    let source_read = if bound.current.is_some() {
+        "current_rows_read"
+    } else {
+        "versioned_source_read"
+    };
     let mut candidates = if traversal {
         vec![
             CandidatePath {
@@ -165,13 +172,23 @@ pub fn plan(bound: &BoundQuery) -> Result<PhysicalPlan> {
     } else if identity_range_read {
         vec![
             CandidatePath {
-                name: "versioned_identity_range_read".into(),
+                name: if bound.current.is_some() {
+                    "current_identity_range_read"
+                } else {
+                    "versioned_identity_range_read"
+                }
+                .into(),
                 selected: true,
                 exact: true,
-                reason: "reads complete identity histories inside the bound ID interval before temporal and residual predicate evaluation".into(),
+                reason: if bound.current.is_some() {
+                    "reads the current copies inside the bound ID interval in pages until the statement has its rows, then the authenticated version of each row it returns"
+                } else {
+                    "reads complete identity histories inside the bound ID interval before temporal and residual predicate evaluation"
+                }
+                .into(),
             },
             CandidatePath {
-                name: "versioned_source_read".into(),
+                name: source_read.into(),
                 selected: false,
                 exact: true,
                 reason: "rejected: identities outside the ID interval cannot satisfy the query".into(),
@@ -237,34 +254,72 @@ pub fn plan(bound: &BoundQuery) -> Result<PhysicalPlan> {
                 },
             },
             CandidatePath {
-                name: "versioned_source_read".into(),
+                name: source_read.into(),
                 selected: false,
                 exact: true,
-                reason: "fallback: read when the index cannot answer for this stamp or valid time"
+                reason: "rejected: rows the index does not name cannot satisfy the predicate"
                     .into(),
             },
         ]
-    } else {
+    } else if counted {
         vec![
             CandidatePath {
-                name: "versioned_source_read".into(),
-                selected: selected_index.is_none(),
+                name: "table_statistics_read".into(),
+                selected: true,
                 exact: true,
-                reason: if selected_index.is_none() {
-                    "selects only the typed semantic version ranges required by the bound sources"
-                        .into()
-                } else {
-                    "rejected: a verified exact scalar index requests fewer materialized rows"
-                        .into()
-                },
+                reason: "commits keep the number of rows of the table, and at this known cursor and valid time it is the answer".into(),
             },
             CandidatePath {
-                name: "derived_projection".into(),
+                name: source_read.into(),
                 selected: false,
-                exact: false,
-                reason: "rejected: no projection generation and grounding proof supplied".into(),
+                exact: true,
+                reason: "rejected: reading the rows cannot change the number commits keep".into(),
             },
         ]
+    } else {
+        let mut source_reads = vec![CandidatePath {
+            name: source_read.into(),
+            selected: selected_index.is_none(),
+            exact: true,
+            reason: if selected_index.is_some() {
+                "rejected: a verified exact scalar index requests fewer materialized rows"
+            } else if bound.current.is_some() && bound.projection.is_aggregate() {
+                "reads every current copy of the table once and compares what it met with what commits counted"
+            } else if bound.current.is_some() {
+                "reads the current copies of the table in pages until the statement has its rows, then the authenticated version of each row it returns"
+            } else {
+                "selects only the typed semantic version ranges required by the bound sources"
+            }
+            .into(),
+        }];
+        if bound.current.is_some() {
+            source_reads.push(CandidatePath {
+                name: "versioned_source_read".into(),
+                selected: false,
+                exact: true,
+                reason: "rejected: at this known cursor and valid time earlier versions cannot change the answer".into(),
+            });
+        }
+        source_reads.push(CandidatePath {
+            name: "derived_projection".into(),
+            selected: false,
+            exact: false,
+            reason: "rejected: no projection generation and grounding proof supplied".into(),
+        });
+        let unanswered = bound.commit_indexes.iter().filter(|index| {
+            !index.holds
+                && bound
+                    .filters
+                    .iter()
+                    .any(|filter| index.fields.first() == Some(&filter.field))
+        });
+        source_reads.extend(unanswered.map(|index| CandidatePath {
+            name: format!("commit_index:{}", index.id),
+            selected: false,
+            exact: false,
+            reason: "rejected: its entries do not decide what is visible at this known cursor and valid time".into(),
+        }));
+        source_reads
     };
     candidates.extend(bound.index_candidates.iter().map(|index| {
         let state = format!("{:?}", index.state).to_ascii_lowercase();
@@ -303,6 +358,66 @@ pub fn plan(bound: &BoundQuery) -> Result<PhysicalPlan> {
             },
         }
     }));
+    let access = if let Some(index) = selected_index {
+        PhysicalOperator::MaterializedIndex {
+            id: index.id.clone(),
+            kind: index.kind.clone(),
+            generation: index.generation,
+            source_cursor: index.source_cursor,
+            schema_revision: bound.schema_revision,
+            valid_at: index
+                .built_valid_at
+                .expect("selected indexes have a build time"),
+            config_digest: index.config_digest.clone(),
+            artifact_digest: index.artifact_digest.clone(),
+            artifact_rows: index
+                .artifact_rows
+                .expect("selected indexes have a row count"),
+            exact: true,
+            stable_order: if matches!(index.kind, IndexKind::Bm25 { .. }) {
+                "bm25_score_desc_identity_ascending".into()
+            } else {
+                "identity_ascending".into()
+            },
+        }
+    } else if let Some((index, probe)) = commit_index {
+        PhysicalOperator::CommitIndexRead {
+            id: index.id.clone(),
+            stable_order: if matches!(probe, CommitIndexProbe::Bm25 { .. }) {
+                "bm25_score_desc_identity_ascending".into()
+            } else {
+                "global_cursor".into()
+            },
+            probe,
+            model: index.model,
+            exact: true,
+        }
+    } else if traversal {
+        PhysicalOperator::AdjacencyTraversal {
+            sources: bound.version_sources.clone(),
+            exact: true,
+            stable_order: "global_cursor".into(),
+        }
+    } else if counted {
+        PhysicalOperator::TableStatisticsRead {
+            sources: bound.version_sources.clone(),
+            exact: true,
+            stable_order: "single_row".into(),
+        }
+    } else if let Some(current) = &bound.current {
+        PhysicalOperator::CurrentRowsRead {
+            model: current.model,
+            sources: bound.version_sources.clone(),
+            exact: true,
+            stable_order: "identity_ascending".into(),
+        }
+    } else {
+        PhysicalOperator::VersionedRead {
+            sources: bound.version_sources.clone(),
+            exact: true,
+            stable_order: "global_cursor".into(),
+        }
+    };
     let explanation = PlanExplanation {
         contract: ExecutionContract {
             read_manifest: bound.read.manifest_id.clone(),
@@ -340,7 +455,7 @@ pub fn plan(bound: &BoundQuery) -> Result<PhysicalPlan> {
                     .collect::<Vec<_>>()
                     .join(", ")
             },
-            read_authentication: "rfc9162_authenticated_semantic_versions".into(),
+            read_authentication: read_authentication(&access, &bound.projection).into(),
             read_budget_unit: "physical_keys_examined".into(),
             network_required: false,
             gpu_required: false,
@@ -348,53 +463,11 @@ pub fn plan(bound: &BoundQuery) -> Result<PhysicalPlan> {
         },
         candidates,
     };
-    let access = if let Some(index) = selected_index {
-        PhysicalOperator::MaterializedIndex {
-            id: index.id.clone(),
-            kind: index.kind.clone(),
-            generation: index.generation,
-            source_cursor: index.source_cursor,
-            schema_revision: bound.schema_revision,
-            valid_at: bound.valid_at,
-            config_digest: index.config_digest.clone(),
-            artifact_digest: index.artifact_digest.clone(),
-            artifact_rows: index
-                .artifact_rows
-                .expect("selected indexes have a row count"),
-            exact: true,
-            stable_order: if matches!(index.kind, IndexKind::Bm25 { .. }) {
-                "bm25_score_desc_identity_ascending".into()
-            } else {
-                "identity_ascending".into()
-            },
-        }
-    } else if let Some((index, probe)) = commit_index {
-        PhysicalOperator::CommitIndexRead {
-            id: index.id.clone(),
-            stable_order: if matches!(probe, CommitIndexProbe::Bm25 { .. }) {
-                "bm25_score_desc_identity_ascending".into()
-            } else {
-                "global_cursor".into()
-            },
-            probe,
-            model: index.model,
-            fallback: bound.version_sources.clone(),
-            exact: true,
-        }
-    } else if traversal {
-        PhysicalOperator::AdjacencyTraversal {
-            sources: bound.version_sources.clone(),
-            exact: true,
-            stable_order: "global_cursor".into(),
-        }
+    let physical_operators = if counted {
+        vec![access]
     } else {
-        PhysicalOperator::VersionedRead {
-            sources: bound.version_sources.clone(),
-            exact: true,
-            stable_order: "global_cursor".into(),
-        }
+        vec![access, PhysicalOperator::DataFusionEvaluate]
     };
-    let physical_operators = vec![access, PhysicalOperator::DataFusionEvaluate];
     let digest = plan_digest(&logical, &physical_operators, &explanation)?;
     Ok(PhysicalPlan {
         logical,

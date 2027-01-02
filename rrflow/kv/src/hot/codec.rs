@@ -67,22 +67,10 @@ pub(super) fn storage_key(space: keyspaces::Space, key: &[u8]) -> Vec<u8> {
 
 pub(super) fn database_codec(database: &Database) -> Result<keyspaces::RrflowKvKeyCodec> {
     keyspaces::RrflowKvKeyCodec::from_application_format(database.manifest().application_format)
-        .ok_or_else(|| {
-            Error::Substrate(format!(
-                "unsupported rrflowKV application format {:?}",
-                database.manifest().application_format
-            ))
-        })
 }
 
 pub(super) fn snapshot_codec(bundle: &SnapshotBundleFile) -> Result<keyspaces::RrflowKvKeyCodec> {
     keyspaces::RrflowKvKeyCodec::from_application_format(bundle.source_manifest.application_format)
-        .ok_or_else(|| {
-            Error::Substrate(format!(
-                "unsupported rrflowKV snapshot application format {:?}",
-                bundle.source_manifest.application_format
-            ))
-        })
 }
 
 pub(super) fn encoded_storage_key(

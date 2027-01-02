@@ -8,7 +8,11 @@
 //! recovery keep their explicit paged-log APIs.
 
 use super::proof_nodes::ProofNodes;
-use super::runtime_state::{read_accumulator_node, validate_read_stamp, AccessRead};
+use super::reader::{get, read_sequence, AccessRead};
+use super::runtime_state::{names_current_head, read_accumulator_node, validate_read_stamp};
+use super::table_statistics::{
+    scope_table_statistics, table_statistics, CurrentTable, TableStatistics,
+};
 use super::vector::{VectorSourceAddress, VectorSourceDelta, VectorSourceVersion};
 use crate::key_codec::{prefix_end, KeyCodec};
 use crate::keyspaces::{self, Space};
@@ -22,13 +26,17 @@ use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Bound;
 
+mod current;
 mod metering;
 mod ranges;
 mod reads;
 mod types;
 mod validation;
 
+use current::{require_current_head, select_current};
+pub use current::{CurrentRow, CurrentRows, CurrentScan};
 use metering::*;
+pub(crate) use ranges::key_after;
 use ranges::*;
 pub(crate) use reads::*;
 pub use types::*;

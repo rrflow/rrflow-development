@@ -65,12 +65,12 @@ fn run<E: StorageEngine>(
     text: &str,
     given: &[(&str, RuntimeValue)],
 ) -> Result<Vec<rrflow_ql::QueryRow>, Error> {
-    let read = engine.runtime().read_stamp(&scope()).unwrap();
     let parameters = given
         .iter()
         .map(|(name, value)| ((*name).to_owned(), value.clone()))
         .collect::<Parameters>();
-    StampedQueryPipeline::new(engine, read)
+    let snapshot = SnapshotStore::capture(engine).unwrap();
+    StampedQueryPipeline::new(&snapshot, &scope(), 100)
         .unwrap()
         .run(
             &parse(text).unwrap(),

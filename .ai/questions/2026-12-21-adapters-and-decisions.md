@@ -42,6 +42,8 @@ What I would choose: **A**. It matches "pure Rust for storage" and "no other pro
 
 - [.ai/decisions/0007-rrflowdb-postgresql-compatibility.md](../decisions/0007-rrflowdb-postgresql-compatibility.md).
 
+**Since 2027-01-01** the baseline asks for tables and columns first: those a loaded project already declares, and rrflowDB's own inside the program, without the PostgreSQL network surface. [ADR-0016](../decisions/0016-the-application-database-comes-first-as-a-library.md) and [ADR-0017](../decisions/0017-a-projects-existing-tables-are-found.md) hold that order; whether it changes the answer below is card 2 of [the project baseline](2027-01-01-the-project-baseline.md).
+
 **The options**
 
 - **A. The decision stands, and it is not alpha work.** The alpha is the reasoning and developer engine. PostgreSQL comes after.

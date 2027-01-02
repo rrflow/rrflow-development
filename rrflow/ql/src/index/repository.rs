@@ -1,7 +1,8 @@
 //! The index catalogue repository: ensure, build, publish and read.
 
 use super::*;
-use rrflow_kv::Repositories;
+use crate::{StampedQueryExecution, StampedQueryPipeline};
+use rrflow_kv::{Repositories, SnapshotStore};
 
 impl<'a, E: StorageEngine> IndexCatalogueRepository<'a, E> {
     pub fn new(engine: &'a E, scope: ScopeId) -> Self {
@@ -227,15 +228,18 @@ impl<'a, E: StorageEngine> IndexCatalogueRepository<'a, E> {
         );
         query.filters = definition.filters.clone();
         query.projection = Projection::All;
-        let query_catalogue = Catalog::capture_for_query(
-            self.engine,
-            &self.scope,
-            &query,
-            RuntimeReadBudget::new(budget.max_storage_keys)?,
-        )?;
-        let bound = bind(&query, &Parameters::new(), &query_catalogue)?;
-        let physical = plan(&bound)?;
-        let execution = execute(self.engine, &physical, budget)?;
+        // The capture ends with the read; nothing is written beside it.
+        let (
+            read_cursor,
+            StampedQueryExecution {
+                bound, execution, ..
+            },
+        ) = {
+            let store = SnapshotStore::capture(self.engine)?;
+            let pipeline = StampedQueryPipeline::new(&store, &self.scope, valid_at)?;
+            let run = pipeline.run(&query, &Parameters::new(), budget)?;
+            (pipeline.read().commit_cursor, run)
+        };
         if execution.truncated {
             return Err(Error::Budget(
                 "index build execution was truncated by its budget".into(),
@@ -298,7 +302,7 @@ impl<'a, E: StorageEngine> IndexCatalogueRepository<'a, E> {
             definition,
             generation,
             source_cursor: bound.source_cursor,
-            read_cursor: query_catalogue.read.commit_cursor,
+            read_cursor,
             schema_revision: bound.schema_revision,
             valid_at,
             rows,

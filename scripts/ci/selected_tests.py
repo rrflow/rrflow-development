@@ -41,6 +41,7 @@ LIFECYCLE_CASES = frozenset({
     "adaptive_installed::selected_inventory_completes_and_replans_across_primary_process_restarts",
     "scoped_configuration::scoped_configuration_two_installed_projects_observe_corrections_without_restart",
     "project_configuration::project_policy_edits_are_live_isolated_and_temporal_after_restart",
+    "verification::full_verification_names_the_table_whose_rows_were_altered",
 })
 NATIVE_CAPACITY_CASE = "capacity::cases::installed_native_capacity_recovers_acknowledged_history"
 SUSTAINED_CAPACITY_CASE = "sustained::campaign::installed_sustained_capacity"

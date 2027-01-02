@@ -14,6 +14,7 @@ use std::collections::BTreeMap;
 
 mod binding;
 mod commit_index;
+mod current_rows;
 mod expression;
 mod fields;
 mod planner;
@@ -22,6 +23,7 @@ mod types;
 
 pub use binding::*;
 pub use commit_index::*;
+pub use current_rows::*;
 pub use expression::*;
 pub(crate) use fields::*;
 pub use planner::*;

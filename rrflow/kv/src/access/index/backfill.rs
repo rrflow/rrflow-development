@@ -92,11 +92,30 @@ pub(super) fn backfill_index_entries(
     if let Some(config) = &binding.definition.lexical {
         return backfill_postings(transaction, binding, config);
     }
-    let prefix = keyspaces::runtime_scope_prefix(keyspaces::RUNTIME_RECORDS, &binding.scope);
+    let records = bound_records(&*transaction, binding)?;
+    let source_cursor = read_sequence(transaction, &keyspaces::runtime_cursor_key())?;
+    if matches!(
+        binding.definition.kind,
+        IndexCommitBindingKind::Scalar { unique: true }
+    ) {
+        validate_unique_records(
+            &binding.definition.id,
+            &binding.definition.fields,
+            &records.iter().collect::<Vec<_>>(),
+        )?;
+    }
+    put_scalar_entries(transaction, binding, &records, source_cursor)
+}
+
+/// Every current record of the kind a binding indexes, refused past the bound.
+pub(super) fn bound_records(
+    reader: &(impl super::super::reader::AccessRead + ?Sized),
+    binding: &IndexCommitBinding,
+) -> Result<Vec<RuntimeRecord>> {
     let records = scan_space_bounded(
-        &*transaction,
+        reader,
         keyspaces::RUNTIME_RECORDS,
-        &prefix,
+        &bound_records_prefix(binding),
         MAX_INDEX_BACKFILL_RECORDS + 1,
     )?;
     if records.len() > MAX_INDEX_BACKFILL_RECORDS {
@@ -105,37 +124,35 @@ pub(super) fn backfill_index_entries(
             binding.definition.id
         )));
     }
-    let records = records
+    decode_records(records)
+}
+
+fn bound_records_prefix(binding: &IndexCommitBinding) -> Vec<u8> {
+    keyspaces::runtime_kind_prefix(
+        keyspaces::RUNTIME_RECORDS,
+        &binding.scope,
+        &binding.definition.record_kind,
+    )
+}
+
+fn decode_records(
+    stored: impl IntoIterator<Item = (Vec<u8>, Vec<u8>)>,
+) -> Result<Vec<RuntimeRecord>> {
+    stored
         .into_iter()
-        .map(|(_, bytes)| serde_json::from_slice::<RuntimeRecord>(&bytes).map_err(Error::from))
-        .collect::<Result<Vec<_>>>()?;
-    let source_cursor = read_sequence(transaction, &keyspaces::runtime_cursor_key())?;
-    let relevant = records
-        .iter()
-        .filter(|record| record.reference.kind == binding.definition.record_kind)
-        .collect::<Vec<_>>();
-    if matches!(
-        binding.definition.kind,
-        IndexCommitBindingKind::Scalar { unique: true }
-    ) {
-        validate_unique_records(
-            &binding.definition.id,
-            &binding.definition.fields,
-            &relevant,
-        )?;
-    }
-    put_scalar_entries(transaction, binding, &relevant, source_cursor)
+        .map(|(_, bytes)| serde_json::from_slice(&bytes).map_err(Error::from))
+        .collect()
 }
 
 /// One scalar index entry for each of `records`. No uniqueness check.
 fn put_scalar_entries(
     transaction: &mut dyn StorageTransaction<crate::Error>,
     binding: &IndexCommitBinding,
-    records: &[&RuntimeRecord],
+    records: &[RuntimeRecord],
     source_cursor: u64,
 ) -> Result<()> {
     let space = scalar_space(binding.definition.kind);
-    for record in records.iter().copied() {
+    for record in records {
         let row = source_row(record, &binding.definition.fields);
         if matches!(
             binding.definition.kind,
@@ -169,9 +186,9 @@ fn put_scalar_entries(
     Ok(())
 }
 
-/// Indexes one page of a scope's records for `binding`: at most `limit`
-/// stored records from `from` on, whatever their kind. Returns where the next
-/// page starts, or `None` when the scope is done. A restore fills an index
+/// Indexes one page of the records `binding` covers: at most `limit` of them
+/// from `from` on. Returns where the next page starts, or `None` when its
+/// table is done. A restore fills an index
 /// this way, a page to a transaction, because every record at once does not
 /// fit one. Uniqueness is not checked: the records are a copy of ones that
 /// were admitted under the same index.
@@ -182,7 +199,7 @@ pub(crate) fn backfill_index_page(
     limit: usize,
 ) -> Result<Option<Vec<u8>>> {
     binding.validate()?;
-    let prefix = keyspaces::runtime_scope_prefix(keyspaces::RUNTIME_RECORDS, &binding.scope);
+    let prefix = bound_records_prefix(binding);
     let page = match from {
         Some(from) => scan_space_bounded_from(
             &*transaction,
@@ -199,67 +216,12 @@ pub(crate) fn backfill_index_page(
         )?,
     };
     let next = (page.len() > limit).then(|| page[limit].0.clone());
-    let records = page
-        .into_iter()
-        .take(limit)
-        .map(|(_, bytes)| serde_json::from_slice::<RuntimeRecord>(&bytes).map_err(Error::from))
-        .collect::<Result<Vec<_>>>()?;
-    let relevant = records
-        .iter()
-        .filter(|record| record.reference.kind == binding.definition.record_kind)
-        .collect::<Vec<_>>();
+    let records = decode_records(page.into_iter().take(limit))?;
     if let Some(config) = &binding.definition.lexical {
-        put_postings(transaction, binding, config, &relevant)?;
+        put_postings(transaction, binding, config, &records)?;
     } else {
         let source_cursor = read_sequence(transaction, &keyspaces::runtime_cursor_key())?;
-        put_scalar_entries(transaction, binding, &relevant, source_cursor)?;
+        put_scalar_entries(transaction, binding, &records, source_cursor)?;
     }
     Ok(next)
-}
-
-pub(super) fn record_transitions(
-    reader: &(impl super::super::runtime_state::AccessRead + ?Sized),
-    commit: &RuntimeCommit,
-    starting_cursor: u64,
-) -> Result<BTreeMap<RuntimeRef, RecordTransition>> {
-    let mut transitions = BTreeMap::new();
-    for (ordinal, mutation) in commit.mutations.iter().enumerate() {
-        let (reference, after) = match mutation {
-            RuntimeMutation::Record { record } => (&record.reference, Some(record.clone())),
-            RuntimeMutation::Retire { retirement } if retirement.model.is_record_like() => {
-                (&retirement.reference, None)
-            }
-            _ => continue,
-        };
-        let ordinal = u64::try_from(ordinal)
-            .map_err(|_| Error::Substrate("commit ordinal exceeds u64".into()))?;
-        let source_cursor = starting_cursor
-            .checked_add(ordinal)
-            .and_then(|cursor| cursor.checked_add(1))
-            .ok_or(Error::SequenceOverflow)?;
-        let transition = match transitions.entry(reference.clone()) {
-            std::collections::btree_map::Entry::Occupied(entry) => entry.into_mut(),
-            std::collections::btree_map::Entry::Vacant(entry) => {
-                let before = get_json(
-                    reader,
-                    keyspaces::RUNTIME_RECORDS,
-                    &keyspaces::runtime_identity_key(
-                        keyspaces::RUNTIME_RECORDS,
-                        &commit.scope,
-                        reference,
-                    ),
-                )?;
-                entry.insert(RecordTransition {
-                    before,
-                    after: None,
-                    source_cursor,
-                    commit_ordinal: ordinal,
-                })
-            }
-        };
-        transition.after = after;
-        transition.source_cursor = source_cursor;
-        transition.commit_ordinal = ordinal;
-    }
-    Ok(transitions)
 }

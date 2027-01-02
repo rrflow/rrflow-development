@@ -142,6 +142,7 @@ mod plans;
 mod project_configuration;
 mod replan;
 mod scoped_configuration;
+mod verification;
 
 use commands::*;
 use lifecycle::*;

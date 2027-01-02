@@ -110,13 +110,11 @@ impl RrdEngine {
             .map(|(name, value)| Ok((name.clone(), runtime_value(value)?)))
             .collect::<Result<rrflow_ql::Parameters>>()?;
         let budget = query_execution_budget(&request.budget)?;
-        let read = self
-            .storage
-            .runtime()
-            .read_stamp(&scope)
-            .map_err(super::error::query_storage_error)?;
-        let mut pipeline = rrflow_ql::StampedQueryPipeline::new(&self.storage, read)
-            .map_err(ServiceError::from)?;
+        let store =
+            SnapshotStore::capture(&self.storage).map_err(super::error::query_storage_error)?;
+        let at = super::clock::statement_time(now)?;
+        let mut pipeline =
+            rrflow_ql::StampedQueryPipeline::new(&store, &scope, at).map_err(ServiceError::from)?;
         if let Some(functions) = &functions {
             pipeline = pipeline.with_functions(functions);
         }
@@ -155,6 +153,7 @@ impl RrdEngine {
             scope: request.scope.clone(),
             read_manifest_sha256: execution.read_manifest.clone(),
             known_at_cursor: execution.known_at_cursor,
+            valid_at: execution.valid_at,
             result_identity_version: rrflow_core::result_identity::RESULT_IDENTITY_VERSION,
             schema_revision: bound.schema_revision,
             plan: QueryPlanSnapshot {

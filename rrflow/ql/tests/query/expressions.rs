@@ -130,11 +130,8 @@ fn try_run<E: StorageEngine>(
         query,
         "{text}"
     );
-    let read = engine
-        .runtime()
-        .read_stamp(&ScopeId::new("instance:test").unwrap())
-        .unwrap();
-    StampedQueryPipeline::new(engine, read)
+    let snapshot = SnapshotStore::capture(engine).unwrap();
+    StampedQueryPipeline::new(&snapshot, &ScopeId::new("instance:test").unwrap(), 100)
         .unwrap()
         .run(&query, parameters, &ExecutionBudget::default())
         .map(|run| flattened_rows(&run.execution))
@@ -781,12 +778,10 @@ fn comments_are_skipped_and_parameters_enter_expressions() {
 #[test]
 fn a_plan_names_what_it_computes_and_reads_its_source() {
     let (memory, _kv, _root) = engines();
-    let read = memory
-        .runtime()
-        .read_stamp(&ScopeId::new("instance:test").unwrap())
-        .unwrap();
-    let run = StampedQueryPipeline::new(&memory, read)
-        .unwrap()
+    let snapshot = SnapshotStore::capture(&memory).unwrap();
+    let pipeline =
+        StampedQueryPipeline::new(&snapshot, &ScopeId::new("instance:test").unwrap(), 100).unwrap();
+    let run = pipeline
         .run(
             &parse(&order(
                 "WHERE qty * price > 20 PROJECT customer, SUM(qty * 2) AS doubled GROUP BY customer HAVING doubled > 2",
@@ -805,20 +800,13 @@ fn a_plan_names_what_it_computes_and_reads_its_source() {
     assert!(operators.contains("__ql.total.0") && operators.contains("__ql.test.0"));
     assert!(run.bound.index_candidates.is_empty() && run.bound.commit_indexes.is_empty());
     // A plain query's plan holds neither operator, so its digest is unchanged.
-    let plain = StampedQueryPipeline::new(
-        &memory,
-        memory
-            .runtime()
-            .read_stamp(&ScopeId::new("instance:test").unwrap())
-            .unwrap(),
-    )
-    .unwrap()
-    .run(
-        &parse(&order("WHERE qty > 1 PROJECT id")).unwrap(),
-        &Parameters::new(),
-        &ExecutionBudget::default(),
-    )
-    .unwrap();
+    let plain = pipeline
+        .run(
+            &parse(&order("WHERE qty > 1 PROJECT id")).unwrap(),
+            &Parameters::new(),
+            &ExecutionBudget::default(),
+        )
+        .unwrap();
     let operators = serde_json::to_string(&plain.plan.logical.operators).unwrap();
     assert!(!operators.contains("compute") && !operators.contains("having"));
 }

@@ -153,7 +153,7 @@ pub enum Command {
         #[arg(long, value_name = "NAMESPACE::PROJECT")]
         served_as: Option<String>,
     },
-    /// Perform bounded, read-only verification of an installed engram.
+    /// Verify an installed engram that is stopped.
     Verify {
         #[arg(long, default_value = ".")]
         project: std::path::PathBuf,
@@ -532,5 +532,8 @@ pub enum InstallMode {
 
 #[derive(ValueEnum, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum VerifyLevel {
+    /// Bounded and read-only: the installation's own records and files.
     Quick,
+    /// The same, and every table counted again from its whole history.
+    Full,
 }

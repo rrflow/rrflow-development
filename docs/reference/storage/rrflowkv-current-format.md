@@ -18,8 +18,9 @@ open qualification boundaries.
 
 ## Current and target boundary
 
-The current application-key format is the C-01 `RRKV0001` typed ordered tuple
-grammar. All live `RrflowKvStore` key construction and decoding uses it, and a
+The current application-key format is `RRKV0002`: the C-01 typed ordered tuple
+grammar, unchanged, in a store whose commits also keep numbers about each
+table. All live `RrflowKvStore` key construction and decoding uses it, and a
 store whose manifest does not authenticate that application identity is
 rejected. The mutable path remains a write-optimized WAL plus MVCC memtable.
 Flush now transforms that sorted mutable state into segment v6: an ordered
@@ -56,7 +57,7 @@ otherwise.
 
 | Object | New-write format | Current role | Implementation |
 |---|---:|---|---|
-| Application keys | `RRKV0001` | Typed ordered family/address/tuple spine for every `RrflowKvStore` key | [`key_codec.rs`](../../../rrflow/kv/src/key_codec.rs) and [`keyspaces.rs`](../../../rrflow/kv/src/keyspaces.rs) |
+| Application keys | `RRKV0002` | Typed ordered family/address/tuple spine for every `RrflowKvStore` key | [`key_codec.rs`](../../../rrflow/kv/src/key_codec.rs) and [`keyspaces.rs`](../../../rrflow/kv/src/keyspaces.rs) |
 | WAL | 1 | Ordered atomic-batch frames and durability boundary | [`wal.rs`](../../../rrflow/lsm/src/wal.rs) |
 | Mutation batch | 2 | Canonical put/delete payload inside one WAL frame | [`batch.rs`](../../../rrflow/lsm/src/batch.rs) |
 | Manifest | 3 | Immutable reachable-state inventory, sequence boundary, and authenticated segment schema/codec/page-format identities | [`manifest.rs`](../../../rrflow/lsm/src/manifest.rs) |
@@ -91,12 +92,12 @@ the ordinary crash-ordered flush path. It never splits one accepted atomic
 batch. An individually oversized batch remains one frame and is reported in
 maintenance evidence.
 
-## Typed application keys (`RRKV0001`)
+## Typed application keys (`RRKV0002`)
 
 Every application key is one self-describing tuple:
 
 ```text
-format-tag / RRKV0001 / optional tenant / optional scope / family-tag / family / typed fields
+format-tag / RRKV0002 / optional tenant / optional scope / family-tag / family / typed fields
 ```
 
 The format and family tags are `0xf0` and `0xf1`. An absent address component
@@ -129,6 +130,7 @@ not delimiter-concatenated strings.
 
 | Family | Subspace | Current key purpose |
 |---|---:|---|
+| current | `0x06` | what commits keep about one record table or relation kind |
 | catalogue | `0x20` / `0x21` | current runtime schema / retained runtime snapshot |
 | catalogue | `0x30` / `0x31` / `0x32` | current schema-bound index commit binding / immutable binding revision / scope-level binding-set integrity head |
 | scalar | `0x01` | current non-unique scalar entry keyed by scope, index, typed values, record, and descending valid-from |
@@ -151,6 +153,33 @@ closed instead of silently bypassing an index constraint. The transaction also
 rewrites the catalogue watermark value it observed, so a concurrent catalogue
 transition conflicts at physical commit rather than publishing data under an
 unobserved definition.
+
+Each commit that writes or retires a record or a relation also writes, in the
+same transaction, one value for each table it changed (since 2027-01-01):
+
+| Field | Meaning |
+|---|---|
+| `rows` | current copies without an end |
+| `copies`, `bytes` | every current copy, and the bytes stored for them |
+| `newest_start` | not before the start of any copy |
+| `newest_end` | not before the end of any copy |
+| `newest_retirement` | not before the retirement of any identity without a copy |
+| `changed_at` | the cursor of the table's last change |
+
+A current copy is the last change of its identity, and of the changes that
+have started the one written last decides. So from `newest_retirement` on, an
+identity without a copy is not visible, and a table can be read through its
+copies. From the later of it and `newest_start` on, every copy is the visible
+version of its identity until its end: a scalar or unique index answers from
+there. From the latest of the three on, exactly the copies without an end are
+visible: `rows` counts them, and a BM25 index ranks them. An index keeps no
+time of its own, because the time depends on every change to the table and not
+on the values the index was told about. The three times are upper bounds: they
+rise with a change and fall only when no copy is left that could hold them. A
+copy is made from a version and is proven by it when its row is returned.
+Counting a table again reads every version and compares each identity's newest
+one with its copy, byte for byte
+([`table_statistics.rs`](../../../rrflow/kv/src/access/table_statistics.rs)).
 
 Current vector values are stored as heads containing the exact source commit
 coordinate. Every vector insert, replacement, or retirement also writes a
@@ -252,7 +281,9 @@ sequence ranges, entry count, and byte count. L0 may overlap; higher levels
 must contain ordered, non-overlapping key ranges.
 
 Manifest v3 may carry one non-zero opaque `application_format`. `rrflow-db`
-binds the eight ASCII bytes `RRKV0001` as a big-endian `u64`. Every reachable
+binds the eight ASCII bytes `RRKV0002` as a big-endian `u64`. A store with the
+lower number was made by an earlier build. Opening it is refused with one
+typed error that says so, and no build converts a store before a release. Every reachable
 segment descriptor additionally authenticates segment format v6 plus the
 current schema, key-codec, and page-format SHA-256 identities. Unknown, absent,
 or different identities fail closed, and physical snapshot installation
@@ -285,7 +316,7 @@ A v6 segment contains a fixed 256-byte `RRDSEG06` header, 64-byte-aligned page
 payloads, a bounded `RRDIX006` row-group index, and a 64-byte lowercase ASCII
 SHA-256 footer over every preceding physical byte. Segment and page integers
 are little-endian because the page values are Arrow-compatible native buffers;
-the `RRKV0001` ordered key grammar above remains byte-order-preserving and is
+the `RRKV0002` ordered key grammar above remains byte-order-preserving and is
 not re-encoded by this layer.
 
 Flush emits rows in `(key ascending, sequence ascending)` order and never

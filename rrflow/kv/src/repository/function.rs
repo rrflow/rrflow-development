@@ -1,5 +1,5 @@
 use crate::access::put_standalone_function_receipt;
-use crate::access::runtime_state::{checked_key, get, get_json, AccessRead};
+use crate::access::reader::{checked_key, get, get_json, AccessRead};
 use crate::access::validate_coordinate;
 use crate::keyspaces;
 use crate::{

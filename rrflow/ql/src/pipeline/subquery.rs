@@ -4,15 +4,16 @@
 //! query. It runs first, at the same read stamp, and its values take its
 //! place: a list after `IN`, one value where a value stands.
 
-use super::{evidence, StampedQueryPipeline};
+use super::StampedQueryPipeline;
+use crate::execute::evidence;
 use crate::{
     ComparisonOperator, Condition, Error, ExecutionBudget, Expression, Parameters, Projection,
     Query, Result, ValueExpr, MAX_IN_VALUES,
 };
 use rrflow_core::RuntimeValue;
-use rrflow_kv::{RuntimeReadEvidence, StorageEngine};
+use rrflow_kv::RuntimeReadEvidence;
 
-impl<E: StorageEngine> StampedQueryPipeline<'_, E> {
+impl StampedQueryPipeline<'_, '_> {
     /// `query` with every subquery replaced by what it returned, and the
     /// storage work the subqueries did.
     pub(super) fn resolve_subqueries(
@@ -50,14 +51,14 @@ impl<E: StorageEngine> StampedQueryPipeline<'_, E> {
     }
 }
 
-struct Run<'p, 'a, E: StorageEngine> {
-    pipeline: &'p StampedQueryPipeline<'a, E>,
+struct Run<'p, 'a, 's> {
+    pipeline: &'p StampedQueryPipeline<'a, 's>,
     parameters: &'p Parameters,
     budget: &'p ExecutionBudget,
     used: Option<RuntimeReadEvidence>,
 }
 
-impl<E: StorageEngine> Run<'_, '_, E> {
+impl Run<'_, '_, '_> {
     fn condition(&mut self, condition: &mut Condition) -> Result<()> {
         match condition {
             Condition::Compare(_) | Condition::In { .. } => {}

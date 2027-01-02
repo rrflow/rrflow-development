@@ -26,10 +26,10 @@ impl RrdEngine {
             &serde_json::to_vec(request).map_err(|error| ServiceError::Query(error.to_string()))?,
         );
         let (definition, valid_at) = query_index_definition(request)?;
-        let query_catalogue = rrflow_ql::Catalog::capture_for_sources(
-            &self.storage,
+        let query_catalogue = rrflow_ql::Catalog::capture_for_index(
+            &SnapshotStore::capture(&self.storage)?,
             &scope,
-            std::slice::from_ref(&definition.source),
+            &definition.source,
             rrflow_kv::RuntimeReadBudget::new(request.budget.max_storage_keys)
                 .map_err(|error| ServiceError::Query(error.to_string()))?,
         )

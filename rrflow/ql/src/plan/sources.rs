@@ -2,10 +2,14 @@
 
 use super::*;
 
+/// The semantic ranges that answer a query. With `current_at`, the newest
+/// state is read at that valid time and one named identity is read from its
+/// current copy.
 pub(super) fn bound_version_sources(
     query: &Query,
     filters: &[BoundFilter],
     schema: &RuntimeSchemaRegistry,
+    current_at: Option<u64>,
 ) -> Result<Vec<RuntimeVersionedSource>> {
     if query.join.is_none() {
         // ID equality addresses one temporal identity. Preserve every logical
@@ -25,7 +29,14 @@ pub(super) fn bound_version_sources(
                         let model = schema
                             .logical_model(kind)
                             .map_err(|error| Error::Binding(error.to_string()))?;
-                        return Ok(vec![RuntimeVersionedSource::Identity { model, reference }]);
+                        return Ok(vec![match current_at {
+                            Some(valid_at) => RuntimeVersionedSource::Current {
+                                model,
+                                reference,
+                                valid_at,
+                            },
+                            None => RuntimeVersionedSource::Identity { model, reference },
+                        }]);
                     }
                 }
             }
@@ -269,6 +280,9 @@ pub(super) fn resolve_u64_time(
     label: &str,
 ) -> Result<u64> {
     match value {
+        TimeExpr::Now => Err(Error::Binding(format!(
+            "{label} NOW needs the clock of the engine that runs the statement; this path takes a number or a parameter"
+        ))),
         TimeExpr::Literal(value) => Ok(*value),
         TimeExpr::Parameter(name) => parameter_u64(parameters, name, label),
     }

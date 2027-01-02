@@ -101,6 +101,33 @@ impl ReadDataSchema {
     }
 }
 
+/// The two families of which every commit counts the rows.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum DataTableFamily {
+    Record,
+    Relation,
+}
+
+/// What commits kept about one table, as of the cursor of its snapshot. A
+/// statement names the table as `family:kind`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DataTable {
+    pub family: DataTableFamily,
+    pub kind: String,
+    /// Rows that have no end.
+    pub rows: u64,
+    /// Bytes stored for the newest version of every row.
+    pub bytes: u64,
+    /// The valid time from which on `rows` is what a statement finds.
+    pub exact_from: u64,
+    /// The cursor of the table's last change.
+    pub changed_at_cursor: u64,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct DataSchemaSnapshot {
@@ -108,6 +135,8 @@ pub struct DataSchemaSnapshot {
     pub known_at_cursor: u64,
     pub read_manifest_sha256: String,
     pub schema: Option<DataSchema>,
+    /// Every table anything was ever written to, by family and kind.
+    pub tables: Vec<DataTable>,
     pub read_evidence: ReadEvidence,
 }
 
@@ -122,6 +151,21 @@ impl DataSchemaSnapshot {
         self.read_evidence.validate()?;
         if let Some(schema) = &self.schema {
             schema.validate()?;
+        }
+        if self
+            .tables
+            .iter()
+            .any(|table| table.kind.is_empty() || table.changed_at_cursor > self.known_at_cursor)
+        {
+            return invalid("a table of the data schema has no name or changed after the snapshot");
+        }
+        if !self
+            .tables
+            .is_sorted_by(|left, right| (left.family, &left.kind) < (right.family, &right.kind))
+        {
+            return invalid(
+                "the tables of a data schema are ordered by family and kind, each once",
+            );
         }
         Ok(())
     }

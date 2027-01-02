@@ -36,6 +36,22 @@ pub enum BoundCondition {
     },
 }
 
+impl BoundCondition {
+    /// Names every field the condition reads.
+    pub(crate) fn fields(&self, read: &mut dyn FnMut(&str)) {
+        match self {
+            Self::Compare(filter) => read(&filter.field),
+            Self::In { field, .. } => read(field),
+            Self::Any { members } | Self::All { members } => {
+                for member in members {
+                    member.fields(read);
+                }
+            }
+            Self::Not { member } => member.fields(read),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BoundQuery {
     pub contract_version: u16,
@@ -77,6 +93,10 @@ pub struct BoundQuery {
     /// current at the head without a built artifact.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub commit_indexes: Vec<BoundCommitIndex>,
+    /// Set when the newest state decides the statement at its known cursor
+    /// and valid time and the catalogue did not read the table's versions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub current: Option<BoundCurrentRows>,
 }
 
 /// A NEAREST ranking with its query vector resolved.
@@ -113,6 +133,9 @@ pub struct BoundCommitIndex {
     pub kind: IndexKind,
     pub fields: Vec<String>,
     pub model: rrflow_core::RuntimeLogicalModel,
+    /// Whether its entries decide at the statement's known cursor and valid
+    /// time.
+    pub holds: bool,
 }
 
 /// What a commit-bound index is asked for.
@@ -141,6 +164,9 @@ pub struct BoundIndexCandidate {
     pub config_digest: String,
     pub artifact_digest: String,
     pub built_valid_at: Option<u64>,
+    /// Whether what was visible when it was built is what is visible at the
+    /// statement's valid time.
+    pub holds: bool,
     pub artifact_rows: Option<u64>,
     pub fields: Vec<String>,
     pub matched_prefix: usize,
@@ -248,13 +274,27 @@ pub enum PhysicalOperator {
     },
     /// Narrows the read to the identities a commit-bound index selects at the
     /// head, then reads those identities' authenticated versions; every
-    /// predicate is still evaluated. When the index cannot answer for this
-    /// stamp or valid time, `fallback` is read instead.
+    /// predicate is still evaluated.
     CommitIndexRead {
         id: ProjectionId,
         probe: CommitIndexProbe,
         model: rrflow_core::RuntimeLogicalModel,
-        fallback: Vec<RuntimeVersionedSource>,
+        exact: bool,
+        stable_order: String,
+    },
+    /// Reads the current copies of one table, or of a range of its
+    /// identities, in pages while the statement is evaluated, and then the
+    /// authenticated version of each row it returns.
+    CurrentRowsRead {
+        model: rrflow_core::RuntimeLogicalModel,
+        sources: Vec<RuntimeVersionedSource>,
+        exact: bool,
+        stable_order: String,
+    },
+    /// Answers from the number of rows commits keep for the table. Nothing is
+    /// evaluated after it.
+    TableStatisticsRead {
+        sources: Vec<RuntimeVersionedSource>,
         exact: bool,
         stable_order: String,
     },

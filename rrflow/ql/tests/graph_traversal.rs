@@ -19,7 +19,8 @@ use rrflow_core::{
     ScopeId,
 };
 use rrflow_kv::{
-    RrflowKvStore, RuntimeReadAccessPath, RuntimeReadBudget, RuntimeVersionedSource, StorageEngine,
+    RrflowKvStore, RuntimeReadAccessPath, RuntimeReadBudget, RuntimeVersionedSource, SnapshotStore,
+    StorageEngine,
 };
 use rrflow_mx::RrflowMxStore;
 use rrflow_ql::{
@@ -450,7 +451,8 @@ fn oracle_rows(
 
 fn run<E: StorageEngine>(engine: &E, read: &ReadStamp, text: &str) -> QueryExecution {
     let query = parse(text).unwrap();
-    let run = StampedQueryPipeline::new(engine, read.clone())
+    let snapshot = SnapshotStore::capture(engine).unwrap();
+    let run = StampedQueryPipeline::new(&snapshot, &read.scope, 100)
         .unwrap()
         .run(&query, &Parameters::new(), &ExecutionBudget::default())
         .unwrap_or_else(|error| panic!("{text}: {error}"));
@@ -870,7 +872,8 @@ fn traversal_evidence_follows_visited_edges_not_engram_size() {
     assert_eq!(adjacency_scans, 4);
     // Keep the original executor bound. A complete pipeline now additionally
     // reports its authenticated schema-capture work instead of hiding it.
-    let pipeline = StampedQueryPipeline::new(&large, large_read.clone()).unwrap();
+    let snapshot = SnapshotStore::capture(&large).unwrap();
+    let pipeline = StampedQueryPipeline::new(&snapshot, &large_read.scope, 100).unwrap();
     let bound = pipeline
         .bind(
             &parse(text).unwrap(),
@@ -1238,7 +1241,8 @@ fn edge_filtered<E: StorageEngine>(engine: &E) -> Vec<BTreeMap<String, RuntimeVa
         "FROM traverse:road START node:a DIRECTION OUTGOING DEPTH 4 EDGE WHERE weight < null AT VALID 100 KNOWN HEAD PROJECT node_id",
     ] {
         let query = parse(invalid).unwrap();
-        let refused = StampedQueryPipeline::new(engine, read.clone())
+        let snapshot = SnapshotStore::capture(engine).unwrap();
+        let refused = StampedQueryPipeline::new(&snapshot, &read.scope, 100)
             .unwrap()
             .run(&query, &Parameters::new(), &ExecutionBudget::default());
         assert!(refused.is_err(), "{invalid}");

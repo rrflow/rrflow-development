@@ -37,6 +37,11 @@ pub enum Error {
     },
     /// Propagated from the substrate.
     Substrate(String),
+    /// An earlier build made the store, in a format this build does not read.
+    EarlierStoreFormat {
+        found: u64,
+        current: u64,
+    },
     /// Another handle already holds the database's single writer lock, so
     /// the engram is open in another process. Carries the lock's display path.
     ActiveWriter(String),
@@ -126,6 +131,9 @@ pub enum Error {
     ReadStampUnavailable(String),
     /// A stamped transaction read does not match the retained hash/schema state.
     ReadStampMismatch(String),
+    /// A table's current copies, or what commits keep about them, are not what
+    /// its versions say.
+    CurrentCopyMismatch(String),
     /// A direct semantic read would examine more keys than its declared bound.
     RuntimeReadBudgetExceeded {
         limit: u64,
@@ -165,6 +173,15 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Error::Substrate(m) => write!(f, "substrate: {m}"),
+            Error::EarlierStoreFormat { found, current } => write!(
+                f,
+                "this store was made by an earlier build: its format is {}, and this build reads {}. \
+                 No build converts a store before a release, so it has to be made again. That loses \
+                 what sessions wrote into it, such as memories, a worker's commits that were not \
+                 merged, and the use of its physical backups",
+                format_name(*found),
+                format_name(*current)
+            ),
             Error::ActiveWriter(path) => write!(f, "the database already has an active writer: {path}"),
             Error::ProjectedReadLimit { resource, limit, observed } => write!(f, "projected-read {} limit {limit} would be exceeded by {observed}", resource.as_str()),
             Error::SegmentHandleLimit { limit, observed } => write!(f, "segment open-file limit {limit} would be exceeded by {observed}"),
@@ -238,6 +255,7 @@ impl fmt::Display for Error {
             Error::ReadStampMismatch(id) => {
                 write!(f, "runtime read stamp does not match retained state: {id}")
             }
+            Error::CurrentCopyMismatch(message) => write!(f, "current copy mismatch: {message}"),
             Error::RuntimeReadBudgetExceeded { limit, observed } => write!(
                 f,
                 "runtime versioned read exceeded key budget {limit}: observed {observed}"
@@ -264,6 +282,11 @@ impl fmt::Display for Error {
             Error::FaultInjected(point) => write!(f, "failure injected at {point}"),
         }
     }
+}
+
+/// A store's format number as it is written in the records: `RRKV0002`.
+fn format_name(format: u64) -> String {
+    String::from_utf8_lossy(&format.to_be_bytes()).into_owned()
 }
 
 impl std::error::Error for Error {}

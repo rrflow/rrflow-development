@@ -2,17 +2,20 @@
 //! The transaction retains its native snapshot pin until this view drops.
 use crate::{Error, Result, StorageEngine};
 use rrflow_tx::{Durability, StorageTransaction, TransactionCommit, TransactionRollback};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard};
 
-/// A read-only view of a store at the moment of capture, for a backup that
-/// must read one consistent state while the store keeps accepting writes.
+type Captured<'a, 'source> = MutexGuard<'a, Box<dyn StorageTransaction<Error> + 'source>>;
+
+/// A read-only view of a store at the moment of capture, for a backup or a
+/// statement that reads one consistent state while the store keeps accepting
+/// writes.
 pub struct SnapshotStore<'a> {
     transaction: Mutex<Box<dyn StorageTransaction<crate::Error> + 'a>>,
     sequence: u64,
 }
 
 impl<'a> SnapshotStore<'a> {
-    pub fn capture(source: &'a impl StorageEngine) -> Result<Self> {
+    pub fn capture(source: &'a (impl StorageEngine + ?Sized)) -> Result<Self> {
         let transaction = source.begin_transaction()?;
         let sequence = transaction.snapshot_sequence();
         Ok(Self {
@@ -26,8 +29,18 @@ struct SnapshotRead<'a, 'source> {
     view: &'a SnapshotStore<'source>,
 }
 
+impl<'source> SnapshotRead<'_, 'source> {
+    /// The captured transaction, held for one read.
+    fn captured(&self) -> Result<Captured<'_, 'source>> {
+        self.view
+            .transaction
+            .lock()
+            .map_err(|_| Error::Substrate("a read of this snapshot panicked".into()))
+    }
+}
+
 fn read_only() -> Error {
-    Error::Archive("captured backup snapshot does not permit mutation".into())
+    Error::Substrate("a captured snapshot does not permit mutation".into())
 }
 
 impl StorageTransaction<crate::Error> for SnapshotRead<'_, '_> {
@@ -35,32 +48,16 @@ impl StorageTransaction<crate::Error> for SnapshotRead<'_, '_> {
         self.view.sequence
     }
     fn get(&self, key: &[u8]) -> Result<Option<Vec<u8>>> {
-        self.view
-            .transaction
-            .lock()
-            .map_err(|_| Error::Archive("backup snapshot lock poisoned".into()))?
-            .get(key)
+        self.captured()?.get(key)
     }
     fn scan(&self, start: &[u8], end: &[u8], limit: usize) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
-        self.view
-            .transaction
-            .lock()
-            .map_err(|_| Error::Archive("backup snapshot lock poisoned".into()))?
-            .scan(start, end, limit)
+        self.captured()?.scan(start, end, limit)
     }
     fn contains_key(&self, key: &[u8]) -> Result<bool> {
-        self.view
-            .transaction
-            .lock()
-            .map_err(|_| Error::Archive("backup snapshot lock poisoned".into()))?
-            .contains_key(key)
+        self.captured()?.contains_key(key)
     }
     fn size_of(&self, key: &[u8]) -> Result<Option<u64>> {
-        self.view
-            .transaction
-            .lock()
-            .map_err(|_| Error::Archive("backup snapshot lock poisoned".into()))?
-            .size_of(key)
+        self.captured()?.size_of(key)
     }
     fn scan_reverse(
         &self,
@@ -68,11 +65,7 @@ impl StorageTransaction<crate::Error> for SnapshotRead<'_, '_> {
         end: &[u8],
         limit: usize,
     ) -> Result<Vec<(Vec<u8>, Vec<u8>)>> {
-        self.view
-            .transaction
-            .lock()
-            .map_err(|_| Error::Archive("backup snapshot lock poisoned".into()))?
-            .scan_reverse(start, end, limit)
+        self.captured()?.scan_reverse(start, end, limit)
     }
     fn put(&mut self, _key: Vec<u8>, _value: Vec<u8>) -> Result<()> {
         Err(read_only())

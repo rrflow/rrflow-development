@@ -268,3 +268,17 @@ On a fresh clone of this repository (1,659 parsed files, debug build, Windows) t
 Three faults were found by that run and corrected before this record: links across languages through a shared name (551 pairs, retired by the next pass once names joined within one language); a name defined in several files joined to each (one file "used" 41 others; now one definer or none); and a fault already in Parse, which asked the store to measure an empty commit whenever a job had nothing left to parse, failed, and was replaced at every pass. The last has a test that fails without the correction.
 
 Not done: items 36 to 42 above. Nothing in Connectome shows the links by name. Seven of the eleven steps still have no code. The record is [the session record](../../../.ai/sessions/2026-12-29-files-linked.md).
+
+## Statements about the newest state read pages, 2027-01-01
+
+A statement over one record or relation table as it is now is evaluated while the table's current copies are read, one key a row, and each commit keeps the table's number of rows. [The change](../../evidence/change-journals/gate-f/statements-read-current-rows-20270101.md) holds the measurements.
+
+- **Items 5 and 27, and item 36 for filters and counts: repaired in the engine.** A count is the number commits keep; a filter, a sort or a group reads each row once, in pages, instead of copying every version first. A join over links is unchanged.
+- **Item 26: the engine's half.** The schema read gives each table's rows, its bytes and the time from which the number holds. Home shows them when Connectome takes this contract.
+- **Item 24: open.** An index over a scalar or text field that loading makes is kept at commit and stores no copy. One asked for through the public operation still stores its whole result as one value.
+
+Found while this was built, and not repaired:
+
+43. A commit to a table with a unique property reads that whole table, each time (`rrflow/kv/src/access/semantic_commit/constraints.rs`).
+44. The evidence of an answer (keys examined, versions selected, rows read) tells a caller whose grant shows it only some rows how large the table is. The plan and the refusals no longer do.
+45. Ensuring a materialized index at a new valid time builds it again from the table.

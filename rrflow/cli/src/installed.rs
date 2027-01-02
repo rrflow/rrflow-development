@@ -576,12 +576,19 @@ fn verify(
 ) -> Result<Execution, BoxError> {
     let started = Instant::now();
     let executable = distribution_executable_path(distribution_executable)?;
-    let report = match level {
-        VerifyLevel::Quick => RrdEngine::inspect_installed(project, &executable)?,
+    let (operation, report) = match level {
+        VerifyLevel::Quick => (
+            "verify.quick",
+            RrdEngine::inspect_installed(project, &executable)?,
+        ),
+        VerifyLevel::Full => (
+            "verify.full",
+            RrdEngine::verify_installed(project, &executable)?,
+        ),
     };
     tracing::info!(
         target: "rrflow::installed",
-        operation = "verify.quick",
+        operation,
         instance_id = %report.instance_id,
         plan_sha256 = %report.plan_sha256,
         runtime_cursor = report.runtime_cursor,
@@ -603,7 +610,7 @@ fn verify(
     );
     let passed_checks = report.checks.iter().filter(|check| check.passed).count();
     let success = report.status == InstallationVerificationStatus::Passed;
-    let human = format!(
+    let mut human = format!(
         "RRFlow installation verification: {:?}\ninstance: {}\nplan: {}\nattunement source current: {}\nclock: {:?}\nclock anchor: {}\nclock rollback: {:?} ms\nruntime cursor: {}\ncontrol journal: {}\nchecks: {}/{} passed",
         report.status,
         report.instance_id,
@@ -617,6 +624,18 @@ fn verify(
         passed_checks,
         report.checks.len(),
     );
+    if let Some(tables) = &report.tables {
+        human.push_str(&format!("\ntables counted again: {}", tables.counted));
+        for differing in &tables.differing {
+            human.push_str(&format!(
+                "\n  {}: {} rows kept, {} counted, {} copies that are not the newest version",
+                differing.table,
+                differing.kept_rows,
+                differing.counted_rows,
+                differing.differing_rows,
+            ));
+        }
+    }
     Ok(Execution {
         text: render(&report, json, human)?,
         success,

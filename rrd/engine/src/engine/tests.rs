@@ -83,6 +83,7 @@ fn commit_request(object: &str) -> CommitTransaction {
 mod attunement;
 mod catalogue;
 mod context;
+mod current_state;
 mod data_crud;
 mod deployment_conformance;
 mod developer_feature;

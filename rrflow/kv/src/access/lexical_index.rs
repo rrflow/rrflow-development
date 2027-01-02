@@ -1,20 +1,17 @@
 //! Persistent BM25 postings maintained in the same transaction as the records
 //! they index (E-03).
 //!
-//! A BM25 commit binding keeps, for every current record of its kind, one
-//! posting per distinct term of the bound text field, the term's document
-//! frequency, and the index's document and token totals. Postings describe the
-//! current records only, like scalar entries: a lookup is exact at the head
-//! read stamp for a valid time at or after the index's watermark, the latest
-//! valid time at which the set of visible indexed versions changed (a version
-//! became valid, was replaced or was retired), and reports itself not
-//! applicable otherwise so the caller can read history. A current version with
-//! an explicit end of validity would change the set later, so it raises the
-//! watermark past every valid time until the index is rebuilt. Scalar
-//! bindings keep the same watermark in the same statistics record.
+//! A BM25 commit binding keeps one posting per distinct term of the bound text
+//! field, the term's document frequency, and the index's document and token
+//! totals, over the current records of its kind that have no end. A ranking
+//! depends on every document it counts, so it holds at the head read stamp
+//! from the valid time on at which exactly those records are visible. What
+//! commits keep about the table says when that is
+//! ([`TableStatistics::exact_from`](super::TableStatistics::exact_from)); an
+//! index keeps no time of its own.
 
 use super::super::keyspaces::{self, Space};
-use super::runtime_state::{checked_key, get_json, scan_space_bounded, AccessRead};
+use super::reader::{checked_key, get_json, scan_space_bounded, AccessRead};
 use crate::lexical::{analyze, bm25_contribution, Bm25Config, TermMatch};
 use crate::{Error, Result};
 use rrflow_core::{ProjectionId, RuntimeRecord, RuntimeRef, RuntimeValue, ScopeId};
@@ -31,70 +28,15 @@ pub(crate) struct Posting {
     pub record: RuntimeRef,
     pub term_frequency: u32,
     pub document_tokens: u32,
-    pub valid_from: u64,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub valid_to: Option<u64>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct IndexStatistics {
-    /// Documents with postings; zero for a scalar index.
+    /// Documents with postings.
     pub documents: u64,
-    /// Tokens across those documents; zero for a scalar index.
+    /// Tokens across those documents.
     pub tokens: u64,
-    /// The latest valid time at which the visible indexed set changed; a
-    /// lookup for an earlier valid time needs history.
-    pub watermark: u64,
-}
-
-/// The watermark a newly current version imposes: its valid time, or the
-/// end of time when it carries an explicit end of validity.
-pub(crate) fn addition_watermark(record: &RuntimeRecord) -> u64 {
-    if record.valid_to.is_some() {
-        u64::MAX
-    } else {
-        record.valid_from
-    }
-}
-
-/// Raises the watermark of any commit-bound index.
-pub(crate) fn raise_watermark(
-    reader: &(impl AccessRead + ?Sized),
-    put: &mut dyn FnMut(Space, Vec<u8>, Option<Vec<u8>>) -> Result<()>,
-    scope: &ScopeId,
-    index: &ProjectionId,
-    at: u64,
-) -> Result<()> {
-    let key = keyspaces::runtime_term_statistics_key(scope, index);
-    let current: IndexStatistics =
-        get_json(reader, keyspaces::RUNTIME_TERM_STATISTICS, &key)?.unwrap_or_default();
-    if at <= current.watermark {
-        return Ok(());
-    }
-    put(
-        keyspaces::RUNTIME_TERM_STATISTICS,
-        key,
-        Some(serde_json::to_vec(&IndexStatistics {
-            watermark: at,
-            ..current
-        })?),
-    )
-}
-
-/// The watermark of a commit-bound index.
-pub(crate) fn watermark(
-    reader: &(impl AccessRead + ?Sized),
-    scope: &ScopeId,
-    index: &ProjectionId,
-) -> Result<u64> {
-    Ok(get_json::<IndexStatistics>(
-        reader,
-        keyspaces::RUNTIME_TERM_STATISTICS,
-        &keyspaces::runtime_term_statistics_key(scope, index),
-    )?
-    .unwrap_or_default()
-    .watermark)
 }
 
 /// What one document contributes: its distinct terms with frequencies.
@@ -115,9 +57,11 @@ fn document(config: &Bm25Config, text: &str) -> Result<Document> {
     Ok(Document { terms, tokens })
 }
 
-fn text_of(record: &RuntimeRecord, field: &str) -> Option<String> {
+/// The text a record contributes. One with an end is not a document: it would
+/// have to leave the totals the moment it ends, and no commit happens then.
+fn indexed_text<'a>(record: &'a RuntimeRecord, field: &str) -> Option<&'a str> {
     match record.properties.get(field) {
-        Some(RuntimeValue::String(text)) => Some(text.clone()),
+        Some(RuntimeValue::String(text)) if record.valid_to.is_none() => Some(text),
         _ => None,
     }
 }
@@ -133,7 +77,6 @@ pub(crate) struct LexicalChanges<'a> {
     frequencies: BTreeMap<String, i64>,
     documents: i64,
     tokens: i64,
-    watermark: u64,
 }
 
 impl<'a> LexicalChanges<'a> {
@@ -152,49 +95,56 @@ impl<'a> LexicalChanges<'a> {
             frequencies: BTreeMap::new(),
             documents: 0,
             tokens: 0,
-            watermark: 0,
         }
     }
 
-    /// Removes the postings of a record version that is no longer current.
-    /// `removed_at` is the valid time it stopped being visible: its
-    /// retirement, or the valid time of the version that replaced it.
-    pub(crate) fn remove(&mut self, record: &RuntimeRecord, removed_at: Option<u64>) -> Result<()> {
-        if let Some(at) = removed_at {
-            self.watermark = self.watermark.max(at);
-        }
-        let Some(text) = text_of(record, self.field) else {
-            return Ok(());
+    /// Replaces what one record contributes: the copy before the change by the
+    /// copy after it. A copy whose text did not change keeps its postings.
+    pub(crate) fn replace(
+        &mut self,
+        before: Option<&RuntimeRecord>,
+        after: Option<&RuntimeRecord>,
+    ) -> Result<()> {
+        let field = self.field;
+        let text = |record: Option<&'_ RuntimeRecord>| {
+            record.and_then(|record| indexed_text(record, field).map(str::to_owned))
         };
-        let document = document(self.config, &text)?;
-        self.documents -= 1;
-        self.tokens -= i64::from(document.tokens);
-        for term in document.terms.into_keys() {
-            *self.frequencies.entry(term.clone()).or_default() -= 1;
-            self.postings.insert((term, record.reference.clone()), None);
+        let (old, new) = (text(before), text(after));
+        if old == new {
+            return Ok(());
+        }
+        if let (Some(record), Some(text)) = (before, old) {
+            self.remove(&record.reference, &text)?;
+        }
+        if let (Some(record), Some(text)) = (after, new) {
+            self.add(&record.reference, &text)?;
         }
         Ok(())
     }
 
-    /// Adds the postings of the current version of a record.
-    pub(crate) fn add(&mut self, record: &RuntimeRecord) -> Result<()> {
-        self.watermark = self.watermark.max(addition_watermark(record));
-        let Some(text) = text_of(record, self.field) else {
-            return Ok(());
-        };
-        let document = document(self.config, &text)?;
+    fn remove(&mut self, record: &RuntimeRef, text: &str) -> Result<()> {
+        let document = document(self.config, text)?;
+        self.documents -= 1;
+        self.tokens -= i64::from(document.tokens);
+        for term in document.terms.into_keys() {
+            *self.frequencies.entry(term.clone()).or_default() -= 1;
+            self.postings.insert((term, record.clone()), None);
+        }
+        Ok(())
+    }
+
+    fn add(&mut self, record: &RuntimeRef, text: &str) -> Result<()> {
+        let document = document(self.config, text)?;
         self.documents += 1;
         self.tokens += i64::from(document.tokens);
         for (term, term_frequency) in document.terms {
             *self.frequencies.entry(term.clone()).or_default() += 1;
             self.postings.insert(
-                (term, record.reference.clone()),
+                (term, record.clone()),
                 Some(Posting {
-                    record: record.reference.clone(),
+                    record: record.clone(),
                     term_frequency,
                     document_tokens: document.tokens,
-                    valid_from: record.valid_from,
-                    valid_to: record.valid_to,
                 }),
             );
         }
@@ -230,14 +180,13 @@ impl<'a> LexicalChanges<'a> {
                 (next > 0).then(|| next.to_string().into_bytes()),
             )?;
         }
-        if self.documents != 0 || self.tokens != 0 || self.watermark != 0 {
+        if self.documents != 0 || self.tokens != 0 {
             let key = keyspaces::runtime_term_statistics_key(self.scope, self.index);
             let current: IndexStatistics =
                 get_json(reader, keyspaces::RUNTIME_TERM_STATISTICS, &key)?.unwrap_or_default();
             let next = IndexStatistics {
                 documents: apply(current.documents, self.documents, "BM25 document count")?,
                 tokens: apply(current.tokens, self.tokens, "BM25 token count")?,
-                watermark: current.watermark.max(self.watermark),
             };
             put(
                 keyspaces::RUNTIME_TERM_STATISTICS,
@@ -303,7 +252,8 @@ pub enum LexicalSearch {
         hits: Vec<LexicalHit>,
         /// Documents scored and admitted before the top-k cut.
         candidates: u64,
-        /// Index keys read: totals, frequencies and postings.
+        /// Keys read: what commits kept about the table, and the index's
+        /// totals, frequencies and postings.
         keys_read: u64,
         documents: u64,
     },
@@ -325,9 +275,9 @@ pub struct LexicalQuery<'a> {
     pub max_keys: u64,
 }
 
-/// Exact BM25 top-k over the current postings of one index. The request's
-/// `max_keys` bounds the keys read; reaching it refuses the search rather than
-/// return a partial ranking.
+/// Exact BM25 top-k over the current postings of one index, for a valid time
+/// its caller found them to hold at. The request's `max_keys` bounds the keys
+/// read; reaching it refuses the search rather than return a partial ranking.
 pub(crate) fn search(
     reader: &(impl AccessRead + ?Sized),
     scope: &ScopeId,
@@ -338,7 +288,7 @@ pub(crate) fn search(
         index,
         text: query,
         terms: term_match,
-        valid_at,
+        valid_at: _,
         top_k,
         max_keys,
     } = *request;
@@ -347,19 +297,14 @@ pub(crate) fn search(
             "BM25 top_k must be greater than zero".into(),
         ));
     }
-    let mut keys_read = 1_u64;
+    // What commits kept about the table, and the index's totals.
+    let mut keys_read = 2_u64;
     let statistics: IndexStatistics = get_json(
         reader,
         keyspaces::RUNTIME_TERM_STATISTICS,
         &keyspaces::runtime_term_statistics_key(scope, index),
     )?
     .unwrap_or_default();
-    if valid_at < statistics.watermark {
-        return Ok(LexicalSearch::NotApplicable(format!(
-            "valid time {valid_at} precedes the watermark {} of index {index}",
-            statistics.watermark
-        )));
-    }
     let terms = analyze(config, query).into_iter().collect::<BTreeSet<_>>();
     let term_count = terms.len();
     if terms.is_empty() || statistics.documents == 0 {
@@ -404,13 +349,6 @@ pub(crate) fn search(
         }
         for (_, bytes) in postings {
             let posting: Posting = serde_json::from_slice(&bytes)?;
-            if posting.valid_from > valid_at
-                || posting
-                    .valid_to
-                    .is_some_and(|valid_to| valid_to <= valid_at)
-            {
-                continue;
-            }
             let contribution = bm25_contribution(
                 config,
                 documents,
@@ -456,7 +394,8 @@ pub(crate) fn search(
 pub enum IndexLookup {
     Records {
         references: Vec<RuntimeRef>,
-        /// Index entries read.
+        /// Keys read: what commits kept about the table, and the index's
+        /// entries.
         keys_read: u64,
     },
     NotApplicable(String),

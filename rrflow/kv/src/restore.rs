@@ -6,7 +6,7 @@
 //! entry by entry. Those writes skip the read stamp, so they are reachable
 //! only through [`RestoreTarget`], which a caller has to ask for by name.
 
-use crate::access::runtime_state::{checked_key, get};
+use crate::access::reader::{checked_key, get};
 use crate::repository::prepare_control_batch;
 use crate::{keyspaces, ControlTransition, Error, Result, RrflowKvStore, StorageEngine};
 use rrflow_core::{digest, AuditEnvelope, RuntimeCommit, RuntimeCommitOutcome};

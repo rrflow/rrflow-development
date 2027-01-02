@@ -27,7 +27,22 @@ pub fn execute_with<E: StorageEngine>(
         ));
     }
     let shape = PlanShape::read(plan)?;
-    let access = ReadPath::from_plan(plan, &shape)?;
+    let evaluator = Evaluator::new(functions);
+    let access = match Access::from_plan(plan, &shape)? {
+        Access::CurrentRows(source) => {
+            return CurrentEvaluation {
+                engine,
+                plan,
+                shape: &shape,
+                source: &source,
+                budget,
+                evaluator: &evaluator,
+            }
+            .run()
+        }
+        Access::TableStatistics(table) => return count_table(engine, plan, &shape, &table, budget),
+        Access::Load(access) => access,
+    };
     let mut loaded = access.load(
         engine,
         &plan.logical.read,
@@ -63,7 +78,6 @@ pub fn execute_with<E: StorageEngine>(
         ));
     }
     // Computed columns exist on every row before WHERE reads them.
-    let evaluator = Evaluator::new(functions);
     evaluator.materialize(&mut loaded.rows, &shape.computed)?;
     // BM25 corpus statistics are calculated from the complete authoritative
     // source snapshot, before relational predicates narrow the result set.
@@ -78,14 +92,7 @@ pub fn execute_with<E: StorageEngine>(
     let snapshot = rows_to_arrow_snapshot(
         &loaded.rows,
         &plan.logical.field_types,
-        ArrowReadStamp {
-            read_manifest: plan.logical.read.manifest_id.clone(),
-            scope: plan.logical.read.scope.to_string(),
-            valid_at: shape.valid_at,
-            known_at_cursor: shape.known_at_cursor,
-            source_cursor: plan.logical.source_cursor,
-            schema_revision: plan.logical.schema_revision,
-        },
+        arrow_stamp(plan, &shape),
         budget.max_batch_rows,
     )?;
     loaded.rows.clear();
@@ -102,14 +109,8 @@ pub fn execute_with<E: StorageEngine>(
             offset: shape.offset.filter(|_| shape.having.is_none()),
             ranked: has_match || shape.nearest.is_some(),
         },
-        &FusionBudget {
-            max_batch_rows: budget.max_batch_rows,
-            max_memory_bytes: budget.max_memory_bytes,
-            max_spill_bytes: budget.max_spill_bytes,
-            max_elapsed_ms: budget.max_elapsed_ms,
-        },
+        &budget.into(),
     )?;
-    let analysis = plan.logical.explain_analyze.then_some(fusion.analysis);
     let mut rows = fusion.rows;
     let fuse = shape
         .nearest
@@ -135,86 +136,76 @@ pub fn execute_with<E: StorageEngine>(
         return Err(Error::Integrity("NEAREST plan loaded no distances".into()));
     }
     if has_match {
-        rows.retain(|row| bm25_scores.contains_key(&row.identity));
-        rows.sort_by(|left, right| {
-            bm25_scores[&right.identity]
-                .score
-                .total_cmp(&bm25_scores[&left.identity].score)
-                .then_with(|| left.identity.cmp(&right.identity))
-        });
-        // The ranking owns OFFSET, LIMIT and COUNT for a MATCH query.
-        if let Projection::Aggregate(aggregation) = &shape.projection {
-            rows = vec![crate::fusion::ranked_count_row(aggregation, rows.len())];
-        } else {
-            rows.drain(..shape.offset.unwrap_or(0).min(rows.len()));
-            if let Some(query_limit) = shape.limit {
-                rows.truncate(query_limit);
-            }
-        }
+        rows = rank_text(rows, &bm25_scores, &shape);
         for row in &mut rows {
             if let Some(evidence) = bm25_scores.get(&row.identity) {
                 annotate_text(row, evidence);
             }
         }
     }
-    if let Some(having) = &shape.having {
-        let mut kept = Vec::with_capacity(rows.len());
-        for row in rows {
-            if evaluator.holds(having, &row)? {
-                kept.push(row);
-            }
-        }
-        kept.drain(..shape.offset.unwrap_or(0).min(kept.len()));
-        if let Some(limit) = shape.limit {
-            kept.truncate(limit);
-        }
-        rows = kept;
-    }
-    let semantic_rows = rows.len();
-    rows.truncate(budget.max_rows);
-    let row_truncated = rows.len() < semantic_rows;
-    let mut accepted = Vec::with_capacity(rows.len());
-    let mut output_bytes = 0usize;
-    let mut byte_truncated = false;
-    for mut row in rows {
-        apply_projection(&mut row, &shape.projection);
-        row.values
-            .retain(|field, _| !field.starts_with(HIDDEN_PREFIX));
-        let bytes = serde_json::to_vec(&row)?.len();
-        if output_bytes.saturating_add(bytes) > budget.max_output_bytes {
-            byte_truncated = true;
-            break;
-        }
-        output_bytes += bytes;
-        accepted.push(row);
-    }
-    let returned_rows = accepted.len();
-    let truncated = byte_truncated || row_truncated;
-    let chunk_count = returned_rows.div_ceil(budget.max_batch_rows);
-    let batches = accepted
-        .chunks(budget.max_batch_rows)
-        .enumerate()
-        .map(|(ordinal, rows)| QueryBatch {
-            ordinal,
-            rows: rows.to_vec(),
-            done: ordinal + 1 == chunk_count,
-        })
-        .collect();
-    Ok(QueryExecution {
-        plan_digest: plan.digest.clone(),
-        read_manifest: plan.logical.read.manifest_id.clone(),
-        valid_at: contract.valid_at,
-        known_at_cursor: contract.known_at_cursor,
-        selected_versions: loaded.selected_versions,
-        read_evidence: loaded.read_evidence,
-        returned_rows,
-        output_bytes,
-        truncated,
-        batches,
-        analysis,
-    })
+    let mut answer = Answer::new(plan, &shape.projection, budget);
+    answer.take(keep_groups(rows, &shape, &evaluator)?)?;
+    Ok(answer.finish(
+        loaded.selected_versions,
+        loaded.read_evidence,
+        Some(fusion.analysis),
+    ))
 }
 
+/// Orders the rows a MATCH admits by score, then by identity. The ranking
+/// owns OFFSET, LIMIT and COUNT.
+pub(super) fn rank_text(
+    mut rows: Vec<QueryRow>,
+    scores: &BTreeMap<String, Bm25Evidence>,
+    shape: &PlanShape,
+) -> Vec<QueryRow> {
+    rows.retain(|row| scores.contains_key(&row.identity));
+    if let Projection::Aggregate(aggregation) = &shape.projection {
+        return vec![crate::fusion::ranked_count_row(aggregation, rows.len())];
+    }
+    rows.sort_by(|left, right| {
+        scores[&right.identity]
+            .score
+            .total_cmp(&scores[&left.identity].score)
+            .then_with(|| left.identity.cmp(&right.identity))
+    });
+    offset_and_limit(rows, shape)
+}
+
+/// Keeps the groups HAVING admits. OFFSET and LIMIT count only those.
+pub(super) fn keep_groups(
+    rows: Vec<QueryRow>,
+    shape: &PlanShape,
+    evaluator: &Evaluator<'_>,
+) -> Result<Vec<QueryRow>> {
+    let Some(having) = &shape.having else {
+        return Ok(rows);
+    };
+    let mut kept = Vec::with_capacity(rows.len());
+    for row in rows {
+        if evaluator.holds(having, &row)? {
+            kept.push(row);
+        }
+    }
+    Ok(offset_and_limit(kept, shape))
+}
+
+fn offset_and_limit(mut rows: Vec<QueryRow>, shape: &PlanShape) -> Vec<QueryRow> {
+    rows.drain(..shape.offset.unwrap_or(0).min(rows.len()));
+    rows.truncate(shape.limit.unwrap_or(usize::MAX));
+    rows
+}
+
+pub(super) fn arrow_stamp(plan: &PhysicalPlan, shape: &PlanShape) -> ArrowReadStamp {
+    ArrowReadStamp {
+        read_manifest: plan.logical.read.manifest_id.clone(),
+        scope: plan.logical.read.scope.to_string(),
+        valid_at: shape.valid_at,
+        known_at_cursor: shape.known_at_cursor,
+        source_cursor: plan.logical.source_cursor,
+        schema_revision: plan.logical.schema_revision,
+    }
+}
 pub(super) enum ReadPath {
     Versioned {
         sources: Vec<RuntimeVersionedSource>,
@@ -223,22 +214,11 @@ pub(super) enum ReadPath {
         sources: Vec<RuntimeVersionedSource>,
         traversals: Vec<TraversalPlan>,
     },
-    Index {
-        id: rrflow_core::ProjectionId,
-        kind: IndexKind,
-        generation: u64,
-        source_cursor: u64,
-        schema_revision: u64,
-        valid_at: u64,
-        config_digest: String,
-        artifact_digest: String,
-        artifact_rows: u64,
-    },
+    Index(MaterializedIndex),
     CommitIndex {
         id: rrflow_core::ProjectionId,
         probe: crate::plan::CommitIndexProbe,
         model: rrflow_core::RuntimeLogicalModel,
-        fallback: Vec<RuntimeVersionedSource>,
     },
 }
 

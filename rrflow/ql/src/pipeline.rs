@@ -1,22 +1,27 @@
+use crate::execute::{evidence, moved_on};
 use crate::{
     execute_with, plan, BoundQuery, Catalog, Error, ExecutionBudget, Parameters, PhysicalPlan,
-    Query, QueryExecution, Result, StoredFunctions,
+    Query, QueryExecution, Result, StoredFunctions, TimeExpr,
 };
-use rrflow_core::ReadStamp;
-use rrflow_kv::{RuntimeReadBudget, RuntimeReadEvidence, StorageEngine};
+use rrflow_core::{ReadStamp, ScopeId};
+use rrflow_kv::{Repositories, RuntimeReadBudget, RuntimeReadEvidence, SnapshotStore};
+use std::borrow::Cow;
 
-#[path = "pipeline/evidence.rs"]
-mod evidence;
 mod subquery;
 
-/// One provider-neutral rrflowQL pipeline bound to a caller-owned read stamp.
+/// One provider-neutral rrflowQL pipeline over a store as its caller
+/// captured it.
 ///
-/// The caller decides when the read coordinate is captured. Every catalogue,
-/// bound query, physical plan, and execution produced here must retain that
-/// coordinate, including when observability writes advance the live head.
-pub struct StampedQueryPipeline<'a, E: StorageEngine> {
-    engine: &'a E,
+/// The caller decides when the store is captured. Every catalogue, bound
+/// query, physical plan, and execution produced here reads that capture, so
+/// writers that go on meanwhile change neither which rows a statement finds
+/// nor whether the newest state still answers it.
+pub struct StampedQueryPipeline<'a, 's> {
+    store: &'a SnapshotStore<'s>,
     read: ReadStamp,
+    /// What `NOW` is for every statement of this pipeline, in the unit of the
+    /// project's valid times.
+    now: u64,
     /// The engine's function catalogue, for a query that calls `fn:name(...)`.
     functions: Option<&'a dyn StoredFunctions>,
 }
@@ -28,13 +33,15 @@ pub struct StampedQueryExecution {
     pub execution: QueryExecution,
 }
 
-impl<'a, E: StorageEngine> StampedQueryPipeline<'a, E> {
-    pub fn new(engine: &'a E, read: ReadStamp) -> Result<Self> {
-        read.validate()
-            .map_err(|error| Error::Integrity(error.to_string()))?;
+impl<'a, 's> StampedQueryPipeline<'a, 's> {
+    /// Reads `scope` at the newest commit of `store`. `now` is read from the
+    /// caller's clock after the capture: a row that was committed before the
+    /// capture then starts no later than it.
+    pub fn new(store: &'a SnapshotStore<'s>, scope: &ScopeId, now: u64) -> Result<Self> {
         Ok(Self {
-            engine,
-            read,
+            store,
+            read: store.runtime().read_stamp(scope)?,
+            now,
             functions: None,
         })
     }
@@ -67,12 +74,13 @@ impl<'a, E: StorageEngine> StampedQueryPipeline<'a, E> {
         parameters: &Parameters,
         budget: &ExecutionBudget,
     ) -> Result<(BoundQuery, RuntimeReadEvidence)> {
+        let query = self.timed(query);
         let mut holds_subquery = false;
         query.subqueries(&mut |_| holds_subquery = true);
         if !holds_subquery {
-            return self.bind_resolved(query, parameters, budget);
+            return self.bind_resolved(&query, parameters, budget);
         }
-        let (resolved, used) = self.resolve_subqueries(query, parameters, budget)?;
+        let (resolved, used) = self.resolve_subqueries(&query, parameters, budget)?;
         let mut outer = budget.clone();
         outer.max_storage_keys = evidence::remaining(budget.max_storage_keys, used.keys_examined)?;
         let (bound, captured) = self.bind_resolved(&resolved, parameters, &outer)?;
@@ -82,16 +90,26 @@ impl<'a, E: StorageEngine> StampedQueryPipeline<'a, E> {
         ))
     }
 
+    /// `query` with this pipeline's time in the place of `NOW`.
+    fn timed<'q>(&self, query: &'q Query) -> Cow<'q, Query> {
+        if query.temporal.valid_at != TimeExpr::Now {
+            return Cow::Borrowed(query);
+        }
+        let mut timed = query.clone();
+        timed.temporal.valid_at = TimeExpr::Literal(self.now);
+        Cow::Owned(timed)
+    }
+
     fn bind_resolved(
         &self,
         query: &Query,
         parameters: &Parameters,
         budget: &ExecutionBudget,
     ) -> Result<(BoundQuery, RuntimeReadEvidence)> {
-        let catalog = Catalog::capture_for_sources_at(
-            self.engine,
+        let catalog = Catalog::capture_for_statement(
+            self.store,
             self.read.clone(),
-            &[],
+            query,
             RuntimeReadBudget::new(budget.max_storage_keys)?,
         )?;
         let (candidate, required) =
@@ -102,7 +120,7 @@ impl<'a, E: StorageEngine> StampedQueryPipeline<'a, E> {
             let remaining =
                 evidence::remaining(budget.max_storage_keys, catalog.read_evidence.keys_examined)?;
             let full = Catalog::capture_for_query_at(
-                self.engine,
+                self.store,
                 self.read.clone(),
                 query,
                 RuntimeReadBudget::new(remaining)?,
@@ -134,7 +152,7 @@ impl<'a, E: StorageEngine> StampedQueryPipeline<'a, E> {
         budget: &ExecutionBudget,
     ) -> Result<QueryExecution> {
         self.require_plan_read(physical)?;
-        let execution = execute_with(self.engine, physical, budget, self.functions)?;
+        let execution = execute_with(self.store, physical, budget, self.functions)?;
         let contract = &physical.explanation.contract;
         if execution.plan_digest != physical.digest
             || execution.read_manifest != self.read.manifest_id
@@ -170,23 +188,31 @@ impl<'a, E: StorageEngine> StampedQueryPipeline<'a, E> {
     }
 
     fn require_bound_read(&self, bound: &BoundQuery) -> Result<()> {
-        if bound.read != self.read {
-            return Err(Error::Integrity(
-                "bound query does not retain the pipeline read stamp".into(),
-            ));
-        }
-        Ok(())
+        self.require_read(&bound.read, "bound query")
     }
 
     fn require_plan_read(&self, physical: &PhysicalPlan) -> Result<()> {
         physical.verify()?;
-        if physical.logical.read != self.read
-            || physical.explanation.contract.read_manifest != self.read.manifest_id
-        {
+        self.require_read(&physical.logical.read, "physical plan")?;
+        if physical.explanation.contract.read_manifest != self.read.manifest_id {
             return Err(Error::Integrity(
                 "physical plan does not retain the pipeline read stamp".into(),
             ));
         }
         Ok(())
+    }
+
+    /// What was bound or planned at another commit of this project is out of
+    /// date; anything else that differs is not what this pipeline made.
+    fn require_read(&self, read: &ReadStamp, what: &str) -> Result<()> {
+        if read == &self.read {
+            return Ok(());
+        }
+        if read.scope == self.read.scope && read.commit_cursor != self.read.commit_cursor {
+            return Err(moved_on());
+        }
+        Err(Error::Integrity(format!(
+            "{what} does not retain the pipeline read stamp"
+        )))
     }
 }

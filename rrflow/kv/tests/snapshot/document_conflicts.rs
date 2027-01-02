@@ -268,6 +268,72 @@ fn writers_of_different_things_do_not_conflict_whatever_they_write() {
     ));
 }
 
+/// A vector computed from a record belongs to what the record held when it was
+/// read. The record changed since: the vector is refused, and computed again.
+/// A change of another record does not disturb it, and a vector supplied as it
+/// is, without an origin, depends on nothing its subject says.
+#[test]
+fn a_vector_computed_from_a_record_needs_that_record_as_it_was_read() {
+    let store = RrflowMxStore::new();
+    let runtime = store.runtime();
+    let scope = linked_scope(&runtime, "instance:computed-vectors");
+    let mut tables = item(&scope, runtime.cursor().unwrap(), "unused");
+    let mut registry = runtime.schema(&scope).unwrap().unwrap();
+    registry.revision += 1;
+    registry.migration = "add vectors".into();
+    registry.tables.insert(
+        RuntimeType::new("embedding").unwrap(),
+        rrflow_core::RuntimeTableSchema::schemaless(RuntimeLogicalModel::Vector),
+    );
+    tables.mutations = vec![RuntimeMutation::Schema { registry }];
+    runtime.commit(&tables).unwrap();
+
+    let before = runtime.read_stamp(&scope).unwrap();
+    runtime
+        .commit_data_transaction(&put(&before, "a", 102, None))
+        .unwrap();
+    let vector = |subject: &str, computed: bool| {
+        let mut commit = item(&scope, before.commit_cursor, "unused");
+        commit.mutations = vec![RuntimeMutation::Vector {
+            vector: rrflow_core::RuntimeVector {
+                reference: RuntimeRef::new("embedding", subject).unwrap(),
+                subject: RuntimeRef::new("item", subject).unwrap(),
+                collection: rrflow_core::VectorCollectionAddress {
+                    collection_id: "items".into(),
+                    vector_name: "body".into(),
+                },
+                field: "body".into(),
+                valid_from: 102,
+                valid_to: None,
+                value: rrflow_core::VectorValue::Dense {
+                    values: vec![1.0, 0.0],
+                },
+                provenance: computed.then(|| rrflow_core::EmbeddingProvenance {
+                    source_digest: "11".repeat(32),
+                    model: "test".into(),
+                    model_digest: "22".repeat(32),
+                    dimensions: 2,
+                    normalization: rrflow_core::VectorNormalization::UnitL2,
+                    generation_parameters: RuntimeProperties::new(),
+                }),
+                properties: RuntimeProperties::new(),
+            },
+        }];
+        DataTransaction::new(before.clone(), commit).unwrap()
+    };
+    let written = runtime.cursor().unwrap();
+    assert!(matches!(
+        runtime.commit_data_transaction(&vector("a", true)),
+        Err(Error::RuntimeConflict { .. })
+    ));
+    assert_eq!(runtime.cursor().unwrap(), written);
+    runtime.commit_data_transaction(&vector("b", true)).unwrap();
+    runtime
+        .commit_data_transaction(&vector("a", false))
+        .unwrap();
+    assert_eq!(runtime.cursor().unwrap(), written + 2);
+}
+
 /// The first writer of one thing wins whatever its kind, and a write that
 /// replaces what every writer depends on still needs the head.
 #[test]

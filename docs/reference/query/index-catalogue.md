@@ -39,6 +39,18 @@ bound query. A newer artifact is not valid for an older bitemporal read.
 Absent, building, quarantined, retiring, stale, or differently-timed entries
 fall back to the current authoritative path.
 
+That rule is about artifacts. A scalar or BM25 entry over a record table is also
+kept up to date by every commit that writes the table
+(`rrflow/kv/src/access/index.rs`), and such an entry answers at `KNOWN HEAD`
+without an artifact. It holds current rows only, so it is selected when the
+statement's valid time is late enough for the table: a scalar entry when every
+current copy is the row's visible version until its end, a BM25 entry when the
+rows without an end are exactly the visible ones
+(`CurrentCoverage::{Settled, Exact}`, `rrflow/ql/src/plan/current_rows.rs`).
+An earlier moment is answered from versions. Such an entry is still listed as
+`building` when no artifact was asked for: the listing tells the artifact's
+state, not whether commits keep the entry (POAM-105, item 24).
+
 The catalogue and artifact also bind the derived result-identity version.
 Entries without the current version cannot be selected, even if their stored
 projection state is `ready`. The public snapshot retains that stored state and

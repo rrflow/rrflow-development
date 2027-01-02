@@ -389,10 +389,11 @@ impl Parser {
         let token = self.next("valid-time literal or parameter")?;
         match &token.kind {
             TokenKind::Number(value) => Ok(TimeExpr::Literal(*value)),
+            TokenKind::Word(value) if value.eq_ignore_ascii_case("NOW") => Ok(TimeExpr::Now),
             TokenKind::Word(value) => parameter(value, token.offset).map(TimeExpr::Parameter),
             _ => Err(ParseError::new(
                 token.offset,
-                "expected valid-time literal or $parameter",
+                "expected a valid time, NOW, or $parameter",
             )),
         }
     }

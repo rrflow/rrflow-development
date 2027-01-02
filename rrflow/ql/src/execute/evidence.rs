@@ -3,7 +3,7 @@ use crate::{Error, Result};
 use rrflow_kv::RuntimeReadEvidence;
 use std::collections::BTreeMap;
 
-pub(super) fn remaining(limit: u64, used: u64) -> Result<u64> {
+pub(crate) fn remaining(limit: u64, used: u64) -> Result<u64> {
     limit
         .checked_sub(used)
         .filter(|remaining| *remaining > 0)
@@ -17,7 +17,7 @@ fn add(left: u64, right: u64) -> Result<u64> {
         .ok_or_else(|| Error::Budget("stamped query evidence counter overflow".into()))
 }
 
-pub(super) fn combine(
+pub(crate) fn combine(
     mut left: RuntimeReadEvidence,
     right: RuntimeReadEvidence,
     limit: u64,

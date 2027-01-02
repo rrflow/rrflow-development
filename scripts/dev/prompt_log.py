@@ -17,6 +17,7 @@ the push gate (`alarm_gate.py`) name every added line that repeats a run of an o
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import json
 import re
@@ -145,10 +146,16 @@ def owner_runs(chats: Path = CHATS) -> set[int]:
     return runs
 
 
+@functools.lru_cache(maxsize=4)
+def published(base: str, checkout: Path) -> str:
+    """The words of every text file of a revision, one space apart. Read once: a search of the tree for each run took an hour."""
+    text = subprocess.run(["git", "grep", "-Ih", "", base], cwd=checkout, capture_output=True, check=True).stdout
+    return f" {' '.join(words(text.decode('utf-8', 'replace')))} "
+
+
 def tracked(run: tuple[str, ...], base: str, checkout: Path = ROOT) -> bool:
     """Whether the base revision already holds a run of words: a prompt often pastes a path, or a session's own words."""
-    phrase = "[^a-z0-9]+".join(run)
-    return subprocess.run(["git", "grep", "-qiE", phrase, base], cwd=checkout, capture_output=True).returncode == 0
+    return f" {' '.join(run)} " in published(base, checkout)
 
 
 def quoted(lines: list[str], runs: set[int], already=lambda run: False) -> list[str]:
@@ -171,6 +178,8 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser("quoted", help="name the lines that repeat an owner prompt").add_argument("files", nargs="+", type=Path)
     arguments = parser.parse_args(argv)
     if arguments.command == "quoted":
+        # A line may hold any character, and Windows gives Python's output the ANSI code page.
+        sys.stdout.reconfigure(encoding="utf-8")
         runs, count = owner_runs(), 0
         for file in arguments.files:
             for line in quoted(file.read_text(encoding="utf-8").splitlines(), runs, lambda run: tracked(run, "development/main")):

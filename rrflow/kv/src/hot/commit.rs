@@ -7,7 +7,7 @@ pub(super) struct RrflowKvSnapshotRead<'a> {
     pub(super) snapshot: Snapshot,
 }
 
-impl crate::access::runtime_state::AccessRead for RrflowKvSnapshotRead<'_> {
+impl crate::access::reader::AccessRead for RrflowKvSnapshotRead<'_> {
     fn read_key(&self, key: &[u8]) -> Result<Option<Vec<u8>>> {
         self.database.get(key, self.snapshot).map_err(Error::from)
     }
@@ -58,7 +58,7 @@ pub fn rrflow_kv_commit_context(
         snapshot: database.snapshot(),
     };
     let read = crate::access::runtime_state::read_stamp_with(&reader, scope)?;
-    let schema = crate::access::runtime_state::get_json(
+    let schema = crate::access::reader::get_json(
         &reader,
         keyspaces::RUNTIME_SCHEMAS,
         &keyspaces::runtime_schema_key(scope),

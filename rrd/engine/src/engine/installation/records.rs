@@ -199,6 +199,30 @@ pub struct InstallationVerificationReport {
     pub clock: ClockAssessment,
     pub physical: rrflow_kv::RrflowKvInspection,
     pub checks: Vec<InstallationVerificationCheck>,
+    /// Every table counted again, which only the full level does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tables: Option<TableVerification>,
+}
+
+/// Every table of the store counted again from its versions, beside what
+/// commits kept about it and the copies statements read.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TableVerification {
+    pub counted: u64,
+    pub differing: Vec<DifferingTable>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DifferingTable {
+    /// The table as a statement names it.
+    pub table: String,
+    pub kept_rows: u64,
+    pub counted_rows: u64,
+    /// Rows whose current copy is not their newest version.
+    pub differing_rows: u64,
+    pub first_differing: Option<String>,
 }
 
 // Private inspection facts deliberately contain no claimed current-source

@@ -563,6 +563,42 @@ pub(super) fn compiled_role_policy_injects_tenant_rows_and_fields_before_query_p
     .unwrap();
     assert_eq!(grouped.rows.len(), 1);
     assert_eq!(grouped.rows[0].values["seen"], QueryValue::Unsigned(1));
+    // The same at the engine's own time, where the table's kept number of
+    // rows would answer a caller without a policy.
+    for (text, request) in [
+        (
+            "FROM record:document AT VALID NOW KNOWN HEAD PROJECT COUNT(*) AS seen",
+            "request-policy-count-now",
+        ),
+        (
+            "FROM record:document AT VALID NOW KNOWN HEAD PROJECT body, COUNT(*) AS seen GROUP BY body",
+            "request-policy-group-now",
+        ),
+        (
+            "FROM record:document AT VALID NOW KNOWN HEAD PROJECT id, 0 + (FROM record:document AT VALID NOW KNOWN HEAD PROJECT COUNT(*) AS n) AS seen",
+            "request-policy-subquery-now",
+        ),
+        (
+            "FROM record:document AT VALID NOW KNOWN HEAD PROJECT COUNT(*) AS seen EXPLAIN CONTRACT",
+            "request-policy-explain-now",
+        ),
+        (
+            "FROM record:document AT VALID NOW KNOWN HEAD PROJECT COUNT(*) AS seen EXPLAIN ANALYZE",
+            "request-policy-analyze-now",
+        ),
+    ] {
+        let answer = run(text, request).unwrap();
+        assert_eq!(answer.rows.len(), 1, "{text}");
+        assert_eq!(answer.rows[0].values["seen"], QueryValue::Unsigned(1), "{text}");
+        // No path is told apart by a number or a time of the whole table.
+        for candidate in &answer.plan.candidates {
+            assert!(
+                candidate.name != "table_statistics_read"
+                    && !candidate.reason.bytes().any(|byte| byte.is_ascii_digit()),
+                "{text}: {candidate:?}"
+            );
+        }
+    }
     let ordered = run(
         "FROM record:document AT VALID 20 KNOWN HEAD PROJECT id ORDER BY body DESC LIMIT 5 OFFSET 0",
         "request-allowed-order",

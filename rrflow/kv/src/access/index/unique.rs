@@ -3,15 +3,15 @@
 use super::*;
 
 pub(super) fn validate_unique_transition(
-    reader: &(impl super::super::runtime_state::AccessRead + ?Sized),
+    reader: &(impl super::super::reader::AccessRead + ?Sized),
     scope: &ScopeId,
     binding: &IndexCommitBinding,
-    transitions: &[(&RuntimeRef, &RecordTransition)],
+    transitions: &[(&RuntimeRef, &Transition<'_, RuntimeRecord>)],
 ) -> Result<()> {
     let candidates = transitions
         .iter()
         .filter_map(|(reference, transition)| {
-            transition.after.as_ref().map(|record| {
+            transition.after().map(|record| {
                 (
                     (*reference).clone(),
                     source_row(record, &binding.definition.fields),

@@ -127,6 +127,13 @@ pub(super) fn observe_required(
     }
 }
 
+/// What `NOW` is for a statement on a store captured just before this call:
+/// read from the clock after the capture, so that a row committed before it has
+/// started, and never earlier than the time the caller came with.
+pub(super) fn statement_time(caller: u64) -> Result<u64> {
+    Ok(caller.max(observe_required(&HostSystemClock, "statement")?.observed_at_unix_ms))
+}
+
 pub(super) fn assess(
     observed: std::result::Result<ClockObservation, ClockObservationFailure>,
     anchor: &ClockObservation,

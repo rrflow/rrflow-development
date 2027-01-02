@@ -6,14 +6,15 @@
 //! effects without depending on rrflowQL or replaying the runtime log.
 
 use super::super::keyspaces::{self, Space};
-use super::runtime_state::{
+use super::reader::{
     checked_key, get, get_json, read_sequence, scan_space_bounded, scan_space_bounded_from,
 };
 use super::semantic_commit::SemanticCommitPlan;
+use super::Transition;
 use crate::{Error, Result};
 use rrflow_core::{
-    digest, ProjectionId, RuntimeCommit, RuntimeMutation, RuntimeRecord, RuntimeRef,
-    RuntimeSchemaRegistry, RuntimeType, RuntimeValue, RuntimeValueType, ScopeId,
+    digest, ProjectionId, RuntimeCommit, RuntimeRecord, RuntimeRef, RuntimeSchemaRegistry,
+    RuntimeType, RuntimeValue, RuntimeValueType, ScopeId,
 };
 use rrflow_tx::StorageTransaction;
 use serde::{Deserialize, Serialize};

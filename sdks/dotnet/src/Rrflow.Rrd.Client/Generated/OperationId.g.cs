@@ -1,5 +1,5 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: 5e092f8f95e8cda55374841ecb05c1d2f071b0b30bf843281a4bb552815bbbd0
+// OpenAPI SHA-256: a560c746b407874842a28d382e8ffbc85b4b081ae88252c5284481aafab7624a
 namespace Rrflow.Rrd;
 
 public enum OperationId
@@ -128,7 +128,7 @@ public sealed record Endpoint(
 
 public static class EndpointCatalog
 {
-    public const string OpenApiDocumentSha256 = "5e092f8f95e8cda55374841ecb05c1d2f071b0b30bf843281a4bb552815bbbd0";
+    public const string OpenApiDocumentSha256 = "a560c746b407874842a28d382e8ffbc85b4b081ae88252c5284481aafab7624a";
     public const int Count = 106;
 
     public static Endpoint Get(OperationId operation) => operation switch

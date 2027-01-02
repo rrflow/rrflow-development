@@ -4,7 +4,8 @@ use rrflow_core::{
     RuntimeType, ScopeId,
 };
 use rrflow_kv::{
-    Repositories, RuntimeReadBudget, RuntimeReadEvidence, RuntimeVersionedSource, StorageEngine,
+    CurrentTable, Repositories, RuntimeReadBudget, RuntimeReadEvidence, RuntimeVersionedSource,
+    SnapshotStore, StorageEngine, TableStatistics,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -13,6 +14,14 @@ use std::collections::BTreeMap;
 pub struct SchemaVersion {
     pub cursor: u64,
     pub registry: RuntimeSchemaRegistry,
+}
+
+/// What commits kept about the one table a statement reads, as of the
+/// catalogue's read stamp.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct KeptTable {
+    pub source: Source,
+    pub statistics: TableStatistics,
 }
 
 /// Schema history and the immutable read stamp against which it was captured.
@@ -25,6 +34,10 @@ pub struct Catalog {
     pub schemas: Vec<SchemaVersion>,
     pub indexes: IndexCatalogue,
     pub source_watermarks: SourceWatermarks,
+    /// The one record or relation table the catalogue was captured for, when
+    /// its stamp is the newest state.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub table: Option<KeptTable>,
     /// Exact typed semantic ranges used to construct this catalogue.
     pub version_sources: Vec<RuntimeVersionedSource>,
     /// Logical storage evidence for the stamped catalogue read.
@@ -176,6 +189,20 @@ impl SourceWatermarks {
         }
     }
 
+    /// The last change of a table whose versions were not read.
+    fn keep(&mut self, table: &KeptTable) {
+        let changed_at = table.statistics.changed_at;
+        let (watermarks, kind) = match &table.source {
+            Source::Record { kind } => (&mut self.records, kind),
+            Source::Relation { kind } => (&mut self.relations, kind),
+            _ => return,
+        };
+        if changed_at > 0 {
+            let watermark = watermarks.entry(kind.clone()).or_default();
+            *watermark = changed_at.max(*watermark);
+        }
+    }
+
     /// Last source or schema change visible at `known_at_cursor`.
     ///
     /// A latest-only watermark is not a valid historical coordinate: a source
@@ -317,14 +344,70 @@ impl Catalog {
         sources: &[Source],
         budget: RuntimeReadBudget,
     ) -> Result<Self> {
+        let table = match sources {
+            [only] => Some(only),
+            _ => None,
+        };
+        let versions = version_sources_for_sources(sources);
+        Self::capture(engine, read, versions, table, budget)
+    }
+
+    /// What binding one statement needs: the schema, and what commits kept
+    /// about the one table it reads. The table's versions are not read.
+    pub(crate) fn capture_for_statement<E: StorageEngine>(
+        engine: &E,
+        read: ReadStamp,
+        query: &Query,
+        budget: RuntimeReadBudget,
+    ) -> Result<Self> {
+        let table = query.join.is_none().then_some(&query.source);
+        Self::capture(engine, read, Vec::new(), table, budget)
+    }
+
+    /// What creating an index over `source` needs: the schema, and the last
+    /// change of its table. A table's versions are not read for it.
+    pub fn capture_for_index(
+        store: &SnapshotStore<'_>,
+        scope: &ScopeId,
+        source: &Source,
+        budget: RuntimeReadBudget,
+    ) -> Result<Self> {
+        let versions = match table_of(source) {
+            Some(_) => Vec::new(),
+            None => version_sources_for_source(source),
+        };
+        let read = store.runtime().read_stamp(scope)?;
+        Self::capture(store, read, versions, Some(source), budget)
+    }
+
+    fn capture<E: StorageEngine>(
+        engine: &E,
+        read: ReadStamp,
+        versions: Vec<RuntimeVersionedSource>,
+        table: Option<&Source>,
+        budget: RuntimeReadBudget,
+    ) -> Result<Self> {
         read.validate()
             .map_err(|error| Error::Catalog(error.to_string()))?;
         let mut version_sources = vec![RuntimeVersionedSource::Schema];
-        version_sources.extend(version_sources_for_sources(sources));
+        version_sources.extend(versions);
         let version_sources = normalize_version_sources(version_sources);
-        let versioned = engine
-            .runtime()
-            .read_versioned(&read, &version_sources, budget)?;
+        let runtime = engine.runtime();
+        let (versioned, table) = match table.and_then(|source| Some((source, table_of(source)?))) {
+            Some((source, table)) => {
+                let (versioned, statistics) =
+                    runtime.read_versioned_with_table(&read, &version_sources, &table, budget)?;
+                let kept = statistics.map(|statistics| KeptTable {
+                    source: source.clone(),
+                    statistics,
+                });
+                (versioned, kept)
+            }
+            None => (
+                runtime.read_versioned(&read, &version_sources, budget)?,
+                None,
+            ),
+        };
         let selected_versions = versioned.changes.len();
         let mut source_watermarks = SourceWatermarks::default();
         let mut schemas = Vec::new();
@@ -337,6 +420,9 @@ impl Catalog {
                 });
             }
         }
+        if let Some(table) = &table {
+            source_watermarks.keep(table);
+        }
         let indexes = IndexCatalogueRepository::new(engine, read.scope.clone()).load()?;
         Ok(Self {
             read,
@@ -344,6 +430,7 @@ impl Catalog {
             schemas,
             indexes,
             source_watermarks,
+            table,
             version_sources,
             read_evidence: versioned.evidence,
         })
@@ -385,6 +472,15 @@ impl Catalog {
     pub fn source_cursor(&self, source: &Source) -> u64 {
         self.source_watermarks
             .for_source_at(source, self.read.commit_cursor)
+    }
+}
+
+/// The table of current copies behind a source, when it has one.
+pub(crate) fn table_of(source: &Source) -> Option<CurrentTable> {
+    match source {
+        Source::Record { kind } => Some(CurrentTable::Records(kind.clone())),
+        Source::Relation { kind } => Some(CurrentTable::Relations(kind.clone())),
+        _ => None,
     }
 }
 
@@ -452,7 +548,8 @@ pub(crate) fn version_source_covers(
 ) -> bool {
     use RuntimeVersionedSource as Version;
     match (available, required) {
-        (Version::IdentityRange { .. }, Version::IdentityRange { .. }) => available == required,
+        (Version::IdentityRange { .. }, Version::IdentityRange { .. })
+        | (Version::Current { .. }, Version::Current { .. }) => available == required,
         (Version::Schema, Version::Schema) => true,
         (
             Version::Claims {

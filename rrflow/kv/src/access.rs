@@ -8,9 +8,11 @@ mod function;
 mod index;
 pub(crate) mod lexical_index;
 mod proof_nodes;
+pub(crate) mod reader;
 mod referential;
 pub(crate) mod runtime_state;
 mod semantic_commit;
+mod table_statistics;
 mod vector;
 mod versioned_read;
 
@@ -36,6 +38,11 @@ pub use lexical_index::{IndexLookup, LexicalHit, LexicalQuery, LexicalSearch};
 pub(crate) use referential::relation_actions;
 pub use semantic_commit::SemanticCommitPlan;
 pub(crate) use semantic_commit::{prepare_semantic_commit, FoldRead};
+pub(crate) use table_statistics::{
+    encode_table_statistics, recount_table, scope_table_statistics, table_statistics,
+    CommitTransitions, Transition,
+};
+pub use table_statistics::{CurrentTable, TableRecount, TableStatistics};
 pub(crate) use vector::{
     encode_vector_retirement, encode_vector_source_effects, encode_vector_version,
     RuntimeVectorHead,
@@ -45,10 +52,11 @@ pub use vector::{
     VECTOR_SOURCE_DELTA_CONTRACT_VERSION,
 };
 pub(crate) use versioned_read::{
-    read_vector_deltas, read_versioned, read_versioned_expanding, schema_at_read,
+    read_vector_deltas, read_versioned, read_versioned_expanding, read_versioned_with_table,
+    read_versioned_with_tables, schema_at_read,
 };
 pub use versioned_read::{
-    RuntimeAdjacencyDirection, RuntimeReadAccessPath, RuntimeReadBudget, RuntimeReadEvidence,
-    RuntimeReadPathEvidence, RuntimeVectorDeltaRead, RuntimeVersionedRead, RuntimeVersionedSource,
-    RUNTIME_VERSIONED_READ_CONTRACT_VERSION,
+    CurrentRow, CurrentRows, CurrentScan, RuntimeAdjacencyDirection, RuntimeReadAccessPath,
+    RuntimeReadBudget, RuntimeReadEvidence, RuntimeReadPathEvidence, RuntimeVectorDeltaRead,
+    RuntimeVersionedRead, RuntimeVersionedSource, RUNTIME_VERSIONED_READ_CONTRACT_VERSION,
 };

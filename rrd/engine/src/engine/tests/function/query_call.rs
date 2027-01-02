@@ -132,8 +132,9 @@ pub(super) fn a_query_calls_a_stored_function_on_each_row() {
             ),
         ]
     );
-    // Three calls per row: the comparison, and the two columns.
-    assert_eq!(test_execution_count(), 9);
+    // The comparison for each of the three rows, and the two columns for the
+    // two rows that are returned.
+    assert_eq!(test_execution_count(), 7);
     assert!(
         result.canonical_query.contains("fn:shout(title) AS loud"),
         "{}",

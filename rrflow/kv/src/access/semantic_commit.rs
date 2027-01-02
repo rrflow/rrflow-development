@@ -8,10 +8,8 @@
 //! transaction and only that transaction's commit receipt makes its effects
 //! authoritative.
 
-use super::runtime_state::{
-    checked_key, current_accumulator, get, get_json, read_sequence, read_stamp_with,
-    validate_read_stamp, values_for_scope, AccessRead,
-};
+use super::reader::{checked_key, get, get_json, read_sequence, values_for_scope, AccessRead};
+use super::runtime_state::{current_accumulator, read_stamp_with, validate_read_stamp};
 use super::{read_versioned, schema_at_read, RuntimeReadBudget, RuntimeVersionedSource};
 use crate::keyspaces::{self, Space};
 use crate::{Error, FunctionInvocationReceiptRecord, Result};

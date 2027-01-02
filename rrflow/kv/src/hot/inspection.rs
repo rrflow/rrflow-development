@@ -40,7 +40,7 @@ impl RrflowKvInspector {
     pub fn control_record(&self, key: &str) -> Result<Option<Vec<u8>>> {
         crate::control::validate_control_key(key)?;
         let logical = keyspaces::control_record_key(key);
-        let physical = crate::access::runtime_state::checked_key(keyspaces::META, &logical)?;
+        let physical = crate::access::reader::checked_key(keyspaces::META, &logical)?;
         self.database.get(&physical).map_err(Error::from)
     }
 
@@ -51,7 +51,7 @@ impl RrflowKvInspector {
     }
 }
 
-impl crate::access::runtime_state::AccessRead for ReadOnlyDatabase {
+impl crate::access::reader::AccessRead for ReadOnlyDatabase {
     fn read_key(&self, key: &[u8]) -> Result<Option<Vec<u8>>> {
         self.get(key).map_err(Error::from)
     }
@@ -69,14 +69,7 @@ impl crate::access::runtime_state::AccessRead for ReadOnlyDatabase {
 }
 
 pub(super) fn inspect_database(database: &ReadOnlyDatabase) -> Result<RrflowKvInspection> {
-    if keyspaces::RrflowKvKeyCodec::from_application_format(database.manifest().application_format)
-        .is_none()
-    {
-        return Err(Error::Substrate(format!(
-            "unsupported rrflowKV application format {:?}",
-            database.manifest().application_format
-        )));
-    }
+    keyspaces::RrflowKvKeyCodec::from_application_format(database.manifest().application_format)?;
     let claim_sequence = inspect_sequence(database, &keyspaces::sequence_watermark_key())?;
     let runtime_cursor = inspect_sequence(database, &keyspaces::runtime_cursor_key())?;
     let control_journal_sequence =
@@ -107,7 +100,7 @@ impl RrflowKvTailRepair {
     pub fn control_record(&self, key: &str) -> Result<Option<Vec<u8>>> {
         crate::control::validate_control_key(key)?;
         let logical = keyspaces::control_record_key(key);
-        let physical = crate::access::runtime_state::checked_key(keyspaces::META, &logical)?;
+        let physical = crate::access::reader::checked_key(keyspaces::META, &logical)?;
         self.repair.reader().get(&physical).map_err(Error::from)
     }
     pub fn plan(&self) -> Result<rrflow_lsm::TailRepairPlan> {
@@ -123,12 +116,12 @@ impl RrflowKvTailRepair {
 }
 
 pub(super) fn inspect_sequence(database: &ReadOnlyDatabase, key: &[u8]) -> Result<u64> {
-    let physical = crate::access::runtime_state::checked_key(keyspaces::META, key)?;
+    let physical = crate::access::reader::checked_key(keyspaces::META, key)?;
     database
         .get(&physical)
         .map_err(Error::from)?
         .as_deref()
-        .map(crate::access::runtime_state::decode_sequence)
+        .map(crate::access::reader::decode_sequence)
         .transpose()
         .map(Option::unwrap_or_default)
 }

@@ -54,8 +54,7 @@ pub(super) fn bm25_scores(
     }
     let artifact = match artifact {
         Some(artifact) => {
-            if artifact.source_cursor != shape.source_cursor || artifact.valid_at != shape.valid_at
-            {
+            if artifact.source_cursor != shape.source_cursor {
                 return Err(Error::Integrity(
                     "selected BM25 artifact is not fresh for the bound query".into(),
                 ));
@@ -211,12 +210,6 @@ pub(super) fn public_bm25_offset(offset: &Bm25Offset) -> RuntimeValue {
             RuntimeValue::Unsigned(u64::from(offset.byte_end)),
         ),
     ]))
-}
-
-pub(super) fn apply_projection(row: &mut QueryRow, projection: &Projection) {
-    if let Projection::Fields(fields) = projection {
-        row.values.retain(|field, _| fields.contains(field));
-    }
 }
 
 pub(crate) fn string(value: String) -> RuntimeValue {

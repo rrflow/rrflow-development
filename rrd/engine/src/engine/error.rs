@@ -401,6 +401,7 @@ impl From<rrflow_ql::Error> for ServiceError {
             rrflow_ql::Error::StorageAdmission(message) => Self::StorageAdmission(message),
             rrflow_ql::Error::Budget(message) => Self::ConfigurationLimit(message),
             rrflow_ql::Error::DeadlineExceeded(_) => Self::DeadlineExceeded,
+            rrflow_ql::Error::Conflict(message) => Self::StorageConflict(message),
             other => Self::Query(other.to_string()),
         }
     }

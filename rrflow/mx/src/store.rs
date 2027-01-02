@@ -71,11 +71,13 @@ impl RrflowMxStore {
             .cloned()
     }
 
-    /// Every key in `[start, end)` that held a value at `snapshot_sequence`.
+    /// The first `limit` keys in `[start, end)` that held a value at
+    /// `snapshot_sequence`.
     pub fn scan(
         &self,
         start: &[u8],
         end: &[u8],
+        limit: usize,
         snapshot_sequence: u64,
     ) -> BTreeMap<Vec<u8>, Vec<u8>> {
         self.lock()
@@ -84,6 +86,7 @@ impl RrflowMxStore {
             .filter_map(|(key, versions)| {
                 visible(versions, snapshot_sequence).map(|value| (key.clone(), value.clone()))
             })
+            .take(limit)
             .collect()
     }
 

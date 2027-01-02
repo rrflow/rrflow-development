@@ -18,7 +18,8 @@ complete.
 
 rrflowQL requires both coordinates:
 
-- `AT VALID <millis>` selects modeled valid time; and
+- `AT VALID <millis>` selects modeled valid time, and `AT VALID NOW` takes the
+  engine's own clock; and
 - `KNOWN <cursor|HEAD>` selects the accepted transaction-log prefix visible to
   the query.
 

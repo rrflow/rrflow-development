@@ -1,4 +1,5 @@
-//! DataFusion execution over one immutable, stamped RRD Arrow snapshot.
+//! DataFusion execution over one immutable, stamped RRD Arrow snapshot, or
+//! over pages its caller reads while the statement is evaluated.
 
 use crate::{
     record_batch_to_rows, ArrowSnapshot, BoundCondition, BoundFilter, ComparisonOperator, Error,
@@ -7,6 +8,7 @@ use crate::{
 use aggregate::AggregatePlan;
 use async_trait::async_trait;
 use datafusion::{
+    arrow::{array::RecordBatch, datatypes::SchemaRef},
     common::ScalarValue,
     datasource::TableProvider,
     execution::{
@@ -26,12 +28,14 @@ use serde::{Deserialize, Serialize};
 use std::{
     sync::{
         atomic::{AtomicUsize, Ordering},
-        Arc,
+        mpsc, Arc,
     },
     time::{Duration, Instant},
 };
+use stream::{PageRequest, RrflowKvTableProvider};
 
 mod aggregate;
+mod stream;
 
 pub(crate) use aggregate::ranked_count_row;
 pub use aggregate::AGGREGATE_IDENTITY;
@@ -72,11 +76,47 @@ pub struct FusionExecution {
     pub analysis: FusionAnalysis,
 }
 
+/// What a statement's table was asked for and what it gave.
 #[derive(Debug, Default)]
 struct ProviderEvidence {
     scans: AtomicUsize,
     projected_columns: AtomicUsize,
     pushed_limit: AtomicUsize,
+    rows: AtomicUsize,
+    batches: AtomicUsize,
+    /// The most bytes of input held at once.
+    held_bytes: AtomicUsize,
+}
+
+impl ProviderEvidence {
+    fn scanned(
+        &self,
+        schema: &SchemaRef,
+        projection: Option<&Vec<usize>>,
+        filters: &[Expr],
+        limit: Option<usize>,
+    ) -> datafusion::common::Result<()> {
+        if !filters.is_empty() {
+            return Err(datafusion::common::DataFusionError::Execution(
+                "RRD table provider received a filter it declared unsupported".into(),
+            ));
+        }
+        self.scans.fetch_add(1, Ordering::Relaxed);
+        self.projected_columns.store(
+            projection.map_or(schema.fields().len(), Vec::len),
+            Ordering::Relaxed,
+        );
+        self.pushed_limit
+            .store(limit.unwrap_or(usize::MAX), Ordering::Relaxed);
+        Ok(())
+    }
+
+    fn received(&self, batches: &[RecordBatch], held_bytes: usize) {
+        let rows = batches.iter().map(RecordBatch::num_rows).sum();
+        self.rows.fetch_add(rows, Ordering::Relaxed);
+        self.batches.fetch_add(batches.len(), Ordering::Relaxed);
+        self.held_bytes.fetch_max(held_bytes, Ordering::Relaxed);
+    }
 }
 
 #[derive(Debug)]
@@ -109,19 +149,8 @@ impl TableProvider for RrdSnapshotTableProvider {
         filters: &[Expr],
         limit: Option<usize>,
     ) -> datafusion::common::Result<Arc<dyn ExecutionPlan>> {
-        if !filters.is_empty() {
-            return Err(datafusion::common::DataFusionError::Execution(
-                "RRD snapshot provider received a filter it declared unsupported".into(),
-            ));
-        }
-        self.evidence.scans.fetch_add(1, Ordering::Relaxed);
-        self.evidence.projected_columns.store(
-            projection.map_or(self.snapshot.schema.fields().len(), Vec::len),
-            Ordering::Relaxed,
-        );
         self.evidence
-            .pushed_limit
-            .store(limit.unwrap_or(usize::MAX), Ordering::Relaxed);
+            .scanned(&self.snapshot.schema, projection, filters, limit)?;
         let partitions = [self.snapshot.batches.clone()];
         let source = MemorySourceConfig::try_new(
             &partitions,
@@ -180,27 +209,73 @@ pub fn execute_snapshot(
     evaluation: &Evaluation<'_>,
     budget: &FusionBudget,
 ) -> Result<FusionExecution> {
-    let execute = move || {
-        tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .map_err(|error| Error::Execution(format!("query runtime creation failed: {error}")))?
-            .block_on(execute_snapshot_async(snapshot, evaluation, budget))
-    };
+    let execute = move || run_evaluation(Input::Snapshot(snapshot), evaluation, budget);
     if tokio::runtime::Handle::try_current().is_ok() {
-        std::thread::scope(|scope| {
-            scope
-                .spawn(execute)
-                .join()
-                .map_err(|_| Error::Execution("DataFusion query runtime panicked".into()))?
-        })
+        std::thread::scope(|scope| scope.spawn(execute).join().map_err(|_| panicked())?)
     } else {
         execute()
     }
 }
 
-async fn execute_snapshot_async(
-    snapshot: ArrowSnapshot,
+/// As [`execute_snapshot`], over rows that arrive in identity order as the
+/// evaluation asks for them: `pages` reads the next ones on the calling
+/// thread and gives `None` after the last. An evaluation that has its rows
+/// asks for no more.
+pub(crate) fn execute_pages(
+    schema: SchemaRef,
+    pages: &mut dyn FnMut() -> Result<Option<Vec<RecordBatch>>>,
+    evaluation: &Evaluation<'_>,
+    budget: &FusionBudget,
+) -> Result<FusionExecution> {
+    let (ask, asked) = mpsc::channel();
+    std::thread::scope(|scope| {
+        let evaluating =
+            scope.spawn(move || run_evaluation(Input::Pages { schema, ask }, evaluation, budget));
+        let mut refused = None;
+        // Ends when the evaluation no longer holds its side of the channel.
+        while let Ok(answer) = asked.recv() {
+            match pages() {
+                // An evaluation that ran out of time no longer waits for it.
+                Ok(page) => drop(answer.send(page)),
+                Err(error) => {
+                    refused = Some(error);
+                    break;
+                }
+            }
+        }
+        drop(asked);
+        let evaluated = evaluating.join().map_err(|_| panicked())?;
+        refused.map_or(evaluated, Err)
+    })
+}
+
+fn panicked() -> Error {
+    Error::Execution("DataFusion query runtime panicked".into())
+}
+
+/// The rows an evaluation reads: all given to it, or asked for as it goes.
+enum Input {
+    Snapshot(ArrowSnapshot),
+    Pages {
+        schema: SchemaRef,
+        ask: mpsc::Sender<PageRequest>,
+    },
+}
+
+fn run_evaluation(
+    input: Input,
+    evaluation: &Evaluation<'_>,
+    budget: &FusionBudget,
+) -> Result<FusionExecution> {
+    tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|error| Error::Execution(format!("query runtime creation failed: {error}")))?
+        .block_on(evaluate(input, evaluation, budget))
+}
+
+async fn evaluate(
+    input: Input,
     evaluation: &Evaluation<'_>,
     budget: &FusionBudget,
 ) -> Result<FusionExecution> {
@@ -222,32 +297,42 @@ async fn execute_snapshot_async(
             "all DataFusion execution budgets must be greater than zero".into(),
         ));
     }
-    snapshot.validate()?;
-    let input_memory_bytes = snapshot.resident_bytes()?;
+    let started = Instant::now();
+    let evidence = Arc::new(ProviderEvidence::default());
+    // A snapshot is held beside the operators for the whole evaluation; a
+    // page is held among them, only while it is read.
+    let (table, schema, snapshot_bytes) = match input {
+        Input::Snapshot(snapshot) => {
+            snapshot.validate()?;
+            let held = snapshot.resident_bytes()?;
+            evidence.received(&snapshot.batches, held);
+            let schema = Arc::clone(&snapshot.schema);
+            let table = RrdSnapshotTableProvider::try_new(snapshot, Arc::clone(&evidence))?;
+            (Arc::new(table) as Arc<dyn TableProvider>, schema, held)
+        }
+        Input::Pages { schema, ask } => {
+            let table = RrflowKvTableProvider::new(Arc::clone(&schema), ask, Arc::clone(&evidence));
+            (Arc::new(table) as Arc<dyn TableProvider>, schema, 0)
+        }
+    };
     let operator_memory_bytes = budget
         .max_memory_bytes
-        .checked_sub(input_memory_bytes)
+        .checked_sub(snapshot_bytes)
         .filter(|remaining| *remaining > 0)
         .ok_or_else(|| {
             Error::Budget(format!(
-                "Arrow snapshot requires {input_memory_bytes} bytes, query memory budget allows {}",
+                "Arrow snapshot requires {snapshot_bytes} bytes, query memory budget allows {}",
                 budget.max_memory_bytes
             ))
         })?;
-    let started = Instant::now();
-    let input_rows = snapshot.rows;
     let aggregation = match projection {
         Projection::Aggregate(aggregation) if !ranked => Some(AggregatePlan::new(
             aggregation,
-            &snapshot.schema,
-            input_rows,
+            &schema,
+            evidence.rows.load(Ordering::Relaxed),
         )?),
         _ => None,
     };
-    let input_batches = snapshot.batches.len();
-    let source_columns = snapshot.schema.fields().len();
-    let evidence = Arc::new(ProviderEvidence::default());
-    let table = RrdSnapshotTableProvider::try_new(snapshot, Arc::clone(&evidence))?;
     let recorder = Arc::new(PeakRecordingPool::new(Arc::new(FairSpillPool::new(
         operator_memory_bytes,
     ))));
@@ -267,7 +352,7 @@ async fn execute_snapshot_async(
         .with_sort_spill_reservation_bytes(sort_reservation);
     let context = SessionContext::new_with_config_rt(config, Arc::new(runtime));
     context
-        .register_table(SNAPSHOT_TABLE, Arc::new(table))
+        .register_table(SNAPSHOT_TABLE, table)
         .map_err(datafusion_error)?;
     let mut frame = context
         .table(SNAPSHOT_TABLE)
@@ -386,11 +471,11 @@ async fn execute_snapshot_async(
         analysis: FusionAnalysis {
             engine: "datafusion-55".into(),
             provider_scans: evidence.scans.load(Ordering::Relaxed),
-            input_rows,
-            input_batches,
-            input_memory_bytes,
+            input_rows: evidence.rows.load(Ordering::Relaxed),
+            input_batches: evidence.batches.load(Ordering::Relaxed),
+            input_memory_bytes: evidence.held_bytes.load(Ordering::Relaxed),
             output_batches,
-            projection_pushdown: if projected_columns < source_columns {
+            projection_pushdown: if projected_columns < schema.fields().len() {
                 "exact".into()
             } else {
                 "not_requested".into()
@@ -410,7 +495,7 @@ async fn execute_snapshot_async(
                 "not_requested".into()
             },
             physical_operators: metrics.operators,
-            peak_memory_bytes: input_memory_bytes.saturating_add(recorder.peak_reserved()),
+            peak_memory_bytes: snapshot_bytes.saturating_add(recorder.peak_reserved()),
             spill_count: metrics.spill_count,
             spilled_bytes: metrics.spilled_bytes,
             spilled_rows: metrics.spilled_rows,

@@ -5872,6 +5872,7 @@ dependencies = [
  "rrflow-lab-qualification-storage",
  "rrflow-ql",
  "rrflow-security",
+ "rrflow-tx",
  "serde",
  "serde_json",
  "sha2",
