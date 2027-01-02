@@ -178,6 +178,7 @@ pub(super) fn query_contract_is_transport_neutral_bounded_and_strict() {
         scope: request.scope.clone(),
         read_manifest_sha256: "a".repeat(64),
         known_at_cursor: 7,
+        valid_at: 42,
         result_identity_version: rrflow_core::result_identity::RESULT_IDENTITY_VERSION,
         schema_revision: 1,
         plan: QueryPlanSnapshot {

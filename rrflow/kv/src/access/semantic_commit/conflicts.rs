@@ -1,8 +1,9 @@
 //! Admission of writes whose begin snapshot precedes publication.
 //!
-//! A commit that names an older cursor is admitted when nothing it writes was
-//! written after its read: first committer wins on each identity, and writers
-//! of different identities do not disturb each other. References, schema rules
+//! A commit that names an older cursor is admitted when nothing it writes, and
+//! nothing a value in it was computed from, was written after its read: first
+//! committer wins on each identity, and writers of different identities do not
+//! disturb each other. References, schema rules
 //! and constraints are validated afterwards against the head, in the same
 //! physical transaction, so integrity never depends on the older read.
 
@@ -44,8 +45,10 @@ pub(super) fn validate_writes_behind_head(
         return Err(conflict());
     }
 
-    // The identities this commit writes. An event is an appended fact with no
-    // identity to overwrite; a claim's identity is its subject and predicate.
+    // The identities that must still be as this writer read them: what it
+    // writes, and what a value it writes was computed from. An event is an
+    // appended fact with no identity to overwrite; a claim's identity is its
+    // subject and predicate.
     // A schema replaces the registry this writer read: it is admitted because
     // the check below refuses it when another writer replaced the registry
     // first, and everything written since still met the registry it replaces,
@@ -53,7 +56,7 @@ pub(super) fn validate_writes_behind_head(
     // head itself.
     let mut claims = BTreeSet::new();
     let mut targets = Vec::<RuntimeVersionedSource>::new();
-    let mut write = |model: RuntimeLogicalModel, reference: &RuntimeRef| {
+    let mut as_read = |model: RuntimeLogicalModel, reference: &RuntimeRef| {
         // All record-like table models share the record identity range.
         let model = if model.is_record_like() {
             RuntimeLogicalModel::Document
@@ -71,20 +74,26 @@ pub(super) fn validate_writes_behind_head(
     for mutation in &commit.mutations {
         match mutation {
             RuntimeMutation::Record { record } => {
-                write(RuntimeLogicalModel::Document, &record.reference)
+                as_read(RuntimeLogicalModel::Document, &record.reference)
             }
             RuntimeMutation::Relation { relation } => {
-                write(RuntimeLogicalModel::GraphRelation, &relation.reference)
+                as_read(RuntimeLogicalModel::GraphRelation, &relation.reference)
             }
             RuntimeMutation::Vector { vector } => {
-                write(RuntimeLogicalModel::Vector, &vector.reference)
+                as_read(RuntimeLogicalModel::Vector, &vector.reference);
+                // A vector with a provenance was computed from what its
+                // subject held. One that was supplied as it is depends on
+                // nothing the subject says.
+                if vector.provenance.is_some() {
+                    as_read(RuntimeLogicalModel::Document, &vector.subject);
+                }
             }
             RuntimeMutation::SeriesSample { sample } => {
-                write(RuntimeLogicalModel::TimeSeries, &sample.reference)
+                as_read(RuntimeLogicalModel::TimeSeries, &sample.reference)
             }
-            RuntimeMutation::Geo { geo } => write(RuntimeLogicalModel::Geo, &geo.reference),
+            RuntimeMutation::Geo { geo } => as_read(RuntimeLogicalModel::Geo, &geo.reference),
             RuntimeMutation::Retire { retirement } => {
-                write(retirement.model, &retirement.reference)
+                as_read(retirement.model, &retirement.reference)
             }
             RuntimeMutation::Claim { claim } => {
                 claims.insert((claim.predicate.clone(), claim.subject.clone()));

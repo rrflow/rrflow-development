@@ -604,10 +604,15 @@ pub(crate) fn fields_for_source(
             Vec::new(),
         ),
     };
-    Ok(builtins
-        .iter()
-        .map(|(field, accepted)| ((*field).to_owned(), accepted.to_vec()))
-        .chain(properties)
+    // A row carries the built-in value under a built-in name, so that is what
+    // the name means even where a property has the same one.
+    Ok(properties
+        .into_iter()
+        .chain(
+            builtins
+                .iter()
+                .map(|(field, accepted)| ((*field).to_owned(), accepted.to_vec())),
+        )
         .collect())
 }
 

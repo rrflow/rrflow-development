@@ -413,6 +413,9 @@ pub struct TemporalSelector {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", content = "value", rename_all = "snake_case")]
 pub enum TimeExpr {
+    /// The clock of the engine that runs the statement, read once for it and
+    /// the statements inside it.
+    Now,
     Literal(u64),
     Parameter(String),
 }
@@ -420,6 +423,7 @@ pub enum TimeExpr {
 impl TimeExpr {
     fn canonical(&self) -> String {
         match self {
+            Self::Now => "NOW".into(),
             Self::Literal(value) => value.to_string(),
             Self::Parameter(value) => format!("${value}"),
         }

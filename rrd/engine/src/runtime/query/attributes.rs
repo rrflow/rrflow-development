@@ -492,6 +492,7 @@ pub(super) fn query_error_class(error: &rrflow_ql::Error) -> &'static str {
         rrflow_ql::Error::StorageAdmission(_) => "storage_admission",
         rrflow_ql::Error::Execution(_) => "execution",
         rrflow_ql::Error::Integrity(_) => "integrity",
+        rrflow_ql::Error::Conflict(_) => "conflict",
     }
 }
 

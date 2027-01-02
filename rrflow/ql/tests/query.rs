@@ -8,7 +8,7 @@ use rrflow_core::{
 };
 use rrflow_kv::{
     Repositories, RrflowKvStore, RuntimeReadAccessPath, RuntimeReadBudget, RuntimeVersionedSource,
-    StorageEngine,
+    SnapshotStore, StorageEngine,
 };
 use rrflow_mx::RrflowMxStore;
 use rrflow_ql::{
@@ -482,42 +482,54 @@ fn stamped_pipeline_matches_manual_execution_and_retains_its_read_coordinate() {
     let manual_plan = plan(&manual_bound).unwrap();
     let manual_execution = execute(&engine, &manual_plan, &budget).unwrap();
 
-    let pipeline = StampedQueryPipeline::new(&engine, read.clone()).unwrap();
+    let snapshot = SnapshotStore::capture(&engine).unwrap();
+    let pipeline = StampedQueryPipeline::new(&snapshot, &scope, 100).unwrap();
     let stamped = pipeline.run(&query, &parameters, &budget).unwrap();
     assert_eq!(pipeline.read(), &read);
-    assert_eq!(stamped.bound, manual_bound);
-    assert_eq!(stamped.plan, manual_plan);
-    // The public pipeline also admits and reports both catalogue phases.
-    // Standalone execution reports only the executor's semantic read work.
+    // The pipeline binds the same statement at the same read. What it knows
+    // beyond a plan bound by hand is that the table's current rows hold.
+    let mut bound = stamped.bound.clone();
+    assert!(bound.current.take().is_some());
+    assert_eq!(bound, manual_bound);
+    assert_eq!(stamped.execution.batches, manual_execution.batches);
+    assert_eq!(
+        stamped.execution.read_manifest,
+        manual_execution.read_manifest
+    );
+    // It is its own three steps, and also admits and reports the catalogue
+    // phases, which a step alone does not.
+    let steps = pipeline.bind(&query, &parameters, &budget).unwrap();
+    let steps = pipeline.plan(&steps).unwrap();
+    assert_eq!(steps, stamped.plan);
+    let steps = pipeline.execute(&steps, &budget).unwrap();
     let schema_catalog =
         Catalog::capture_for_sources_at(&engine, read.clone(), &[], read_budget()).unwrap();
-    assert_eq!(
-        stamped.execution.read_evidence.keys_examined,
-        schema_catalog.read_evidence.keys_examined
-            + catalog.read_evidence.keys_examined
-            + manual_execution.read_evidence.keys_examined
-    );
-    assert_eq!(
-        stamped.execution.read_evidence.values_decoded,
-        schema_catalog.read_evidence.values_decoded
-            + catalog.read_evidence.values_decoded
-            + manual_execution.read_evidence.values_decoded
+    assert!(
+        stamped.execution.read_evidence.keys_examined
+            >= schema_catalog.read_evidence.keys_examined + steps.read_evidence.keys_examined
     );
     assert_eq!(
         stamped.execution.read_evidence.key_budget,
         budget.max_storage_keys
     );
     stamped.execution.read_evidence.validate().unwrap();
-    let mut expected = manual_execution;
+    let mut expected = steps;
     expected.read_evidence = stamped.execution.read_evidence.clone();
     assert_eq!(stamped.execution, expected);
     assert_eq!(stamped.bound.read, read);
     assert_eq!(stamped.plan.logical.read, read);
     assert_eq!(stamped.execution.read_manifest, read.manifest_id);
     assert!(matches!(
-        stamped.plan.operators.as_slice(),
+        manual_plan.operators.as_slice(),
         [
             PhysicalOperator::VersionedRead { .. },
+            PhysicalOperator::DataFusionEvaluate
+        ]
+    ));
+    assert!(matches!(
+        stamped.plan.operators.as_slice(),
+        [
+            PhysicalOperator::CurrentRowsRead { .. },
             PhysicalOperator::DataFusionEvaluate
         ]
     ));
@@ -555,7 +567,13 @@ fn stamped_pipeline_matches_manual_execution_and_retains_its_read_coordinate() {
     );
     assert_eq!(replay.execution.batches, stamped.execution.batches);
     assert_eq!(
-        replay.execution.read_evidence.stamp_validation.method,
+        replay.execution.read_evidence.stamp_validation.method, "authenticated_current_head",
+        "a pipeline keeps the store it was opened on, whose head is the stamp"
+    );
+    let retained = execute(&engine, &manual_plan, &budget).unwrap();
+    assert_eq!(retained.batches, stamped.execution.batches);
+    assert_eq!(
+        retained.read_evidence.stamp_validation.method,
         "rfc9162_direct_versions",
         "retained-stamp evidence must authenticate direct semantic versions after the head advances"
     );
@@ -564,7 +582,7 @@ fn stamped_pipeline_matches_manual_execution_and_retains_its_read_coordinate() {
     let current_bound = bind(&query, &parameters, &current_catalog).unwrap();
     assert!(matches!(
         pipeline.plan(&current_bound),
-        Err(Error::Integrity(reason)) if reason.contains("pipeline read stamp")
+        Err(Error::Conflict(reason)) if reason.contains("changed after")
     ));
 }
 

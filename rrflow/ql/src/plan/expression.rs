@@ -151,6 +151,42 @@ pub enum BoundExpression {
     },
 }
 
+impl BoundExpression {
+    fn members(&self) -> Vec<&Self> {
+        match self {
+            Self::Field { .. } | Self::Value { .. } => Vec::new(),
+            Self::Negate { operand } | Self::In { operand, .. } => vec![operand],
+            Self::Arithmetic { left, right, .. } | Self::Compare { left, right, .. } => {
+                vec![left, right]
+            }
+            Self::Holds { member } | Self::Not { member } => vec![member],
+            Self::Call {
+                arguments: members, ..
+            }
+            | Self::Stored {
+                arguments: members, ..
+            }
+            | Self::Any { members }
+            | Self::All { members } => members.iter().collect(),
+        }
+    }
+
+    /// Names every field the expression reads.
+    pub(crate) fn fields(&self, read: &mut dyn FnMut(&str)) {
+        if let Self::Field { name } = self {
+            read(name);
+        }
+        for member in self.members() {
+            member.fields(read);
+        }
+    }
+
+    /// Whether evaluating it runs a stored function.
+    pub(crate) fn calls_stored(&self) -> bool {
+        matches!(self, Self::Stored { .. }) || self.members().into_iter().any(Self::calls_stored)
+    }
+}
+
 /// One column the executor computes for every row before WHERE.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BoundComputed {

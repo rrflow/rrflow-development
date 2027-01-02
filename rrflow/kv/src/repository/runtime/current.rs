@@ -33,6 +33,20 @@ impl<'a> RuntimeRepository<'a> {
         crate::access::read_versioned_with_table(&*transaction, read, sources, table, budget)
     }
 
+    /// The same with every table of the scope anything was ever written to.
+    pub fn read_versioned_with_tables(
+        &self,
+        read: &ReadStamp,
+        sources: &[RuntimeVersionedSource],
+        budget: RuntimeReadBudget,
+    ) -> Result<(
+        RuntimeVersionedRead,
+        Option<BTreeMap<CurrentTable, TableStatistics>>,
+    )> {
+        let transaction = self.storage.begin_transaction()?;
+        crate::access::read_versioned_with_tables(&*transaction, read, sources, budget)
+    }
+
     /// Every record table and relation kind anything was ever written to in
     /// `scope`, with what commits keep about it now.
     pub fn tables(&self, scope: &ScopeId) -> Result<BTreeMap<CurrentTable, TableStatistics>> {

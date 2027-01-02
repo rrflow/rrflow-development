@@ -46,18 +46,17 @@ fn pipeline<E: StorageEngine>(
     text: &str,
     keys: u64,
 ) -> Result<rrflow_ql::StampedQueryExecution, Error> {
-    let read = engine
-        .runtime()
-        .read_stamp(&ScopeId::new("instance:test").unwrap())
-        .unwrap();
-    StampedQueryPipeline::new(engine, read).unwrap().run(
-        &parse(text).unwrap(),
-        &Parameters::new(),
-        &ExecutionBudget {
-            max_storage_keys: keys,
-            ..ExecutionBudget::default()
-        },
-    )
+    let snapshot = SnapshotStore::capture(engine).unwrap();
+    StampedQueryPipeline::new(&snapshot, &ScopeId::new("instance:test").unwrap(), 100)
+        .unwrap()
+        .run(
+            &parse(text).unwrap(),
+            &Parameters::new(),
+            &ExecutionBudget {
+                max_storage_keys: keys,
+                ..ExecutionBudget::default()
+            },
+        )
 }
 
 fn check<E: StorageEngine>(engine: &E) {
@@ -124,12 +123,16 @@ fn stamped_query_addressed_history_remains_exact_after_head_and_schema_changes()
     let query =
         parse("FROM record:document AT VALID 100 KNOWN HEAD WHERE id = $id PROJECT *").unwrap();
     let parameters = BTreeMap::from([("id".into(), value("a"))]);
-    let pipeline = StampedQueryPipeline::new(&engine, read.clone()).unwrap();
+    let before = SnapshotStore::capture(&engine).unwrap();
+    let pipeline = StampedQueryPipeline::new(&before, &scope, 100).unwrap();
     let budget = ExecutionBudget {
         max_storage_keys: 128,
         ..ExecutionBudget::default()
     };
     let original = pipeline.run(&query, &parameters, &budget).unwrap();
+    let catalog =
+        Catalog::capture_for_query_at(&engine, read.clone(), &query, read_budget()).unwrap();
+    let by_versions = plan(&bind(&query, &parameters, &catalog).unwrap()).unwrap();
     let RuntimeMutation::Schema { mut registry } = schema() else {
         unreachable!()
     };
@@ -159,6 +162,18 @@ fn stamped_query_addressed_history_remains_exact_after_head_and_schema_changes()
     assert_eq!(replay.execution.batches, original.execution.batches);
     assert_eq!(
         replay.execution.read_evidence.stamp_validation.method,
+        "authenticated_current_head"
+    );
+    // On the store as it is now the stamp is no longer the head. The current
+    // rows are those of a later commit, and only the versions still answer.
+    assert!(matches!(
+        execute(&engine, &original.plan, &budget),
+        Err(Error::Conflict(_))
+    ));
+    let retained = execute(&engine, &by_versions, &budget).unwrap();
+    assert_eq!(retained.batches, original.execution.batches);
+    assert_eq!(
+        retained.read_evidence.stamp_validation.method,
         "rfc9162_direct_versions"
     );
     transactions::publish(
@@ -177,8 +192,8 @@ fn stamped_query_addressed_history_remains_exact_after_head_and_schema_changes()
             }],
         },
     );
-    let current =
-        StampedQueryPipeline::new(&engine, engine.runtime().read_stamp(&scope).unwrap()).unwrap();
+    let after = SnapshotStore::capture(&engine).unwrap();
+    let current = StampedQueryPipeline::new(&after, &scope, 100).unwrap();
     assert_eq!(
         current
             .run(&query, &parameters, &budget)

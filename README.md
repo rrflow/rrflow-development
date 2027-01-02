@@ -345,7 +345,10 @@ before-acknowledgement boundaries; public function-catalogue limits fit one
 physical batch; corrupt runtime-build substitution fails closed; and a durable
 receipt closes a lost acknowledgement without guest re-execution. C-04 is
 reopened: current and temporal state is selected through authenticated,
-budgeted semantic-version point/range reads at one `ReadStamp`, and normal
+budgeted semantic-version point/range reads at one `ReadStamp`. Since
+2027-01-01 a statement about the newest state of one record or relation table
+reads that table's current copies in pages while it is evaluated, and proves
+each row it returns by its authenticated version. Normal
 query, retrieval, context, memory, inference, and vector-candidate paths no
 longer reconstruct state from the runtime change log. Vector search now reads
 artifact and quantization catalogues with its candidates at one authenticated

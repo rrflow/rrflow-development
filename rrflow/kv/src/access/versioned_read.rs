@@ -10,7 +10,9 @@
 use super::proof_nodes::ProofNodes;
 use super::reader::{get, read_sequence, AccessRead};
 use super::runtime_state::{names_current_head, read_accumulator_node, validate_read_stamp};
-use super::table_statistics::{table_statistics, CurrentTable, TableStatistics};
+use super::table_statistics::{
+    scope_table_statistics, table_statistics, CurrentTable, TableStatistics,
+};
 use super::vector::{VectorSourceAddress, VectorSourceDelta, VectorSourceVersion};
 use crate::key_codec::{prefix_end, KeyCodec};
 use crate::keyspaces::{self, Space};

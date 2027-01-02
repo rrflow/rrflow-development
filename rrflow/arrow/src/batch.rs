@@ -117,6 +117,19 @@ pub fn rows_to_arrow_snapshot(
     Ok(snapshot)
 }
 
+/// The schema of rows that hold only declared fields, known before a row is
+/// read.
+pub fn declared_row_schema(declared: &QueryFieldTypes) -> Result<SchemaRef> {
+    validate_identity_column(&[], declared)?;
+    Ok(row_schema(&[], declared, HashMap::new()))
+}
+
+/// One batch under a schema made by [`declared_row_schema`]. Values of fields
+/// the schema does not name are left out.
+pub fn rows_to_declared_batch(rows: &[QueryRow], schema: &SchemaRef) -> Result<RecordBatch> {
+    rows_to_record_batch_with_schema(rows, Arc::clone(schema))
+}
+
 fn validate_identity_column(rows: &[QueryRow], declared: &QueryFieldTypes) -> Result<()> {
     if declared.contains_key(IDENTITY) || rows.iter().any(|row| row.values.contains_key(IDENTITY)) {
         return Err(Error::Binding(format!(
@@ -502,9 +515,11 @@ fn type_metadata(semantic: SemanticType) -> HashMap<String, String> {
     HashMap::from([(TYPE_METADATA.into(), semantic.name().into())])
 }
 
+/// A version written under an earlier declaration can hold another type than
+/// the one declared now.
 fn type_mismatch<T>(name: &str, expected: &str) -> Result<T> {
-    Err(Error::Integrity(format!(
-        "RRD field {name:?} does not match Arrow {expected} representation"
+    Err(Error::Execution(format!(
+        "a row holds a value of {name:?} that is not the declared {expected}"
     )))
 }
 

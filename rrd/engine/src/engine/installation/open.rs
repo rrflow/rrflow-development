@@ -165,6 +165,29 @@ impl RrdEngine {
         Self::inspect_installed_with_clock(project, executable, &clock)
     }
 
+    /// The same inspection, and every table of the stopped engine counted
+    /// again from its versions. It opens the store as serving it does, so the
+    /// store recovers what a crash left, and it reads the whole history.
+    pub fn verify_installed(
+        project: &Path,
+        executable: &Path,
+    ) -> Result<InstallationVerificationReport> {
+        let mut report = Self::inspect_installed(project, executable)?;
+        let tables = Self::open_installed(project, executable)?.verify_tables()?;
+        let passed = tables.differing.is_empty();
+        if !passed {
+            report.status = InstallationVerificationStatus::Failed;
+        }
+        report.checks.push(InstallationVerificationCheck {
+            id: CanonicalId::new("tables")
+                .map_err(|error| ServiceError::Contract(error.to_string()))?,
+            passed,
+            evidence_sha256: json_sha256(&tables)?,
+        });
+        report.tables = Some(tables);
+        Ok(report)
+    }
+
     pub(in super::super) fn inspect_installed_with_clock(
         project: &Path,
         executable: &Path,
@@ -232,6 +255,7 @@ impl RrdEngine {
                     clock: binding.clock,
                     physical: binding.physical,
                     checks: binding.checks,
+                    tables: None,
                 })
             },
         )

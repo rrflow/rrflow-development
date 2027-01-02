@@ -53,7 +53,7 @@ pub use vector::{
 };
 pub(crate) use versioned_read::{
     read_vector_deltas, read_versioned, read_versioned_expanding, read_versioned_with_table,
-    schema_at_read,
+    read_versioned_with_tables, schema_at_read,
 };
 pub use versioned_read::{
     CurrentRow, CurrentRows, CurrentScan, RuntimeAdjacencyDirection, RuntimeReadAccessPath,

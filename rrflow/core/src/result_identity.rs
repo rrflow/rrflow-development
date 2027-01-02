@@ -93,6 +93,11 @@ pub fn typed(family: ResultIdentityFamily, reference: &RuntimeRef) -> String {
     encode(family, &[reference.kind.as_str(), reference.id.as_str()])
 }
 
+/// Decode what [`typed`] encodes for one result family.
+pub fn parse_typed(family: ResultIdentityFamily, value: &str) -> Option<RuntimeRef> {
+    parse_reference(value.strip_prefix(family.label())?.strip_prefix(':')?)
+}
+
 /// A claim's existing context identity is opaque so its subject is not added
 /// to logs or candidate IDs. Both inputs exclude NUL by their owning types.
 pub fn claim(subject: &crate::Subject, predicate: &crate::Predicate) -> String {
@@ -119,7 +124,13 @@ mod tests {
         for value in &references {
             let path = reference(value);
             assert_eq!(parse_reference(&path), Some(value.clone()));
-            assert!(encoded.insert(typed(ResultIdentityFamily::Record, value)));
+            let identity = typed(ResultIdentityFamily::Record, value);
+            assert_eq!(
+                parse_typed(ResultIdentityFamily::Record, &identity),
+                Some(value.clone())
+            );
+            assert_eq!(parse_typed(ResultIdentityFamily::Relation, &identity), None);
+            assert!(encoded.insert(identity));
         }
         assert_eq!(reference(&references[3]), "observed:cursor%3A7");
         for invalid in ["a:b:c", "a:%", "a:%3a", "a:%41", ":a", "a:"] {

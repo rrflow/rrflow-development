@@ -3,6 +3,7 @@
 
 import io
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -79,6 +80,17 @@ class LogTests(unittest.TestCase):
         self.assertEqual(prompt_log.quoted(["Every launch is checked before it is spent.", "The limits are in one file."], runs), [], "the requirement restated")
         self.assertEqual(prompt_log.quoted(["every launch checked before its spent, and"], runs, lambda run: "spent" in run), [], "the repository already holds it")
         self.assertEqual(prompt_log.words("See docs/a-b.md or https://example.test/x, it's there"), ["see", "or", "its", "there"])
+
+    def test_what_the_base_revision_holds_is_public_already(self):
+        folder = Path(self.folder.name)
+        (folder / "record.md").write_bytes("# A record \u2192 kept\n\nEvery launch is checked before\nit's spent, by one program.\n".encode("utf-8"))
+        for command in (["init", "-q"], ["add", "."], ["-c", "user.name=t", "-c", "user.email=t@example.test", "commit", "-qm", "base"]):
+            subprocess.run(["git", *command], cwd=folder, check=True, capture_output=True)
+        held = tuple("launch is checked before its spent by one".split())
+        self.assertTrue(prompt_log.tracked(held, "HEAD", folder), "across a line's end and whatever its punctuation")
+        self.assertFalse(prompt_log.tracked((*held[:-1], "two"), "HEAD", folder))
+        with self.assertRaises(subprocess.CalledProcessError):
+            prompt_log.tracked(held, "no-such-revision", folder)
 
     def test_a_subagent_report_is_not_an_owner_prompt(self):
         # 2026-12-02: a subagent's hand-back reached the hook and was saved as the owner's words.

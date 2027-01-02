@@ -17,6 +17,13 @@ A code read at `de435238` on 2026-11-11 found the following:
 - An rrflowQL `MATCH` against a stale index rebuilds BM25 on every query (`rrflow/ql/src/execute.rs:1338-1360`).
 - Context assembly builds its own BM25 index on every request (`rrd/engine/src/engine/context.rs:216`).
 
+**Changed since.** Commits write BM25 postings, and `MATCH` reads them
+(`rrflow/kv/src/access/lexical_index.rs`). Since 2027-01-01 an index answers
+only from the valid time at which every one of its documents is visible, which
+the table's kept times decide; before that a rebuilt index over a table with a
+history could leave out a visible row. Context assembly still builds its own
+ranking for a table without such an index.
+
 ## Impact
 
 Lexical search is never incremental. Its cost grows with the corpus on every query. A tuned BM25 index cannot change what context assembly returns. This is concrete evidence for [POAM-005](poam-005.md).

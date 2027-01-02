@@ -59,6 +59,16 @@ reads at one valid time and `ReadStamp`. Each value obtains its model only from
 the registry's explicit table map. A missing type fails closed; the mutation
 family or caller cannot supply a fallback model.
 
+Reading the schema also tells how large the tables are. Each commit keeps, for
+every record and relation table it writes, the number of rows that have no
+end, the bytes of every row's newest version, the newest start, end and
+retirement among them, and the cursor of the table's last change
+(`rrflow/kv/src/access/table_statistics.rs`). The
+`data-schema-read` answer lists them as `tables`, from the same read stamp as
+the schema, with `exact_from`: the valid time from which on a statement finds
+exactly that many rows. No row is read for it. A table that never had a row is
+not in the list.
+
 ## Required 1.0 convergence
 
 The kernel `RuntimeSchemaRegistry` and public `DataSchemaRegistry` now require

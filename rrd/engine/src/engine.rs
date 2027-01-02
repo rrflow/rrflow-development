@@ -82,7 +82,7 @@ use rrflow_core::{
 };
 use rrflow_kv::{
     ControlTransition, MemoryObjectStore, ObjectStoreBox, Repositories, RrflowKvStore,
-    RuntimeDataSnapshotRead, StorageEngine, StorageProfile,
+    RuntimeDataSnapshotRead, SnapshotStore, StorageEngine, StorageProfile,
 };
 use rrflow_ql::{ComparisonOperator, CursorExpr, Filter, Projection, TimeExpr, ValueExpr};
 use serde::{Deserialize, Serialize};
@@ -177,12 +177,12 @@ pub use error::{Result, ServiceError, ServiceErrorKind};
 pub use installation::{
     attunement_proposal_schema, load_attunement_proposal, load_engram_configuration,
     AttunementProposal, AttunementProposalStep, DefaultAttunementPhase, DefaultInstallProfile,
-    DeletedKind, DeletedPath, ExecutableBinding, InstallationPlanningOptions, InstallationPreview,
-    InstallationVerificationCheck, InstallationVerificationReport, InstallationVerificationStatus,
-    InstalledEngramRecord, KeptPath, NestedRepositoryDiscovery, ProjectDeletionPlan,
-    ProjectDeletionReceipt, ProjectLocator, UpgradePlan, UpgradeReceipt, WorkerFoldPlan,
-    WorkerFoldReceipt, WorkerStoreReceipt, WorkerStoreStatus, ATTUNEMENT_PROPOSAL_FORMAT_VERSION,
-    INSTALLATION_PREVIEW_FORMAT_VERSION,
+    DeletedKind, DeletedPath, DifferingTable, ExecutableBinding, InstallationPlanningOptions,
+    InstallationPreview, InstallationVerificationCheck, InstallationVerificationReport,
+    InstallationVerificationStatus, InstalledEngramRecord, KeptPath, NestedRepositoryDiscovery,
+    ProjectDeletionPlan, ProjectDeletionReceipt, ProjectLocator, TableVerification, UpgradePlan,
+    UpgradeReceipt, WorkerFoldPlan, WorkerFoldReceipt, WorkerStoreReceipt, WorkerStoreStatus,
+    ATTUNEMENT_PROPOSAL_FORMAT_VERSION, INSTALLATION_PREVIEW_FORMAT_VERSION,
 };
 pub use instance::RrdEngine;
 pub use instance_registry::{

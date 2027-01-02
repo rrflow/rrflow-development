@@ -1,7 +1,7 @@
 //! Executing a traced rrflowQL query and linking its storage evidence.
 
 use super::*;
-use rrflow_kv::Repositories;
+use rrflow_kv::SnapshotStore;
 
 pub(super) const MAX_QUERY_BYTES: usize = 64 * 1024;
 pub(super) const MAX_QUERY_PARAMETERS: usize = 128;
@@ -65,8 +65,11 @@ pub fn execute_traced_query<E: StorageEngine>(
     actor: &str,
     at: Millis,
 ) -> Result<TracedQueryExecution, Box<dyn std::error::Error>> {
-    let read = store.runtime().read_stamp(&scope)?;
-    let pipeline = StampedQueryPipeline::new(store, read.clone())?;
+    // The statement reads this capture. Its trace is written to the store
+    // beside it, so the trace's own commits do not move what is read.
+    let captured = SnapshotStore::capture(store)?;
+    let pipeline = StampedQueryPipeline::new(&captured, &scope, at)?;
+    let read = pipeline.read().clone();
     let query_digest = digest::sha256_hex(source.as_bytes());
     let parameter_bytes = serde_json::to_vec(parameters)?;
     let parameter_digest = digest::sha256_hex(&parameter_bytes);

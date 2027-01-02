@@ -23,6 +23,15 @@ stamped asynchronous `TableProvider`/`ExecutionPlan` proving provider backpressu
 semantics, shared request-budget enforcement, or borrowed `RecordBatch` lifetime through the
 full analytical path.
 
+**Reduced 2027-01-01.** A statement about the newest state of one record or
+relation table no longer materializes the table. `RrflowKvTableProvider`
+(`rrflow/ql/src/fusion/stream.rs`) gives the library the table's current copies
+page by page, each page is read when it is asked for, and reading ends when the
+statement has its rows. The pages are copied out of the store and are not
+borrowed buffers. Still open: history, joins, traversals, events, series, geo
+values, vectors and claims, which arrive as one materialized batch; the C-06g
+stream underneath; spill and cancellation across the whole path.
+
 The bounded query-result writer lives in
 [`rrflow-cld/src/interchange.rs`](../../../rrflow/cld/src/interchange.rs).
 For background history, the installed engine publishes derived generations

@@ -227,20 +227,12 @@ pub(in super::super) fn ensure_indexes(
     if missing.is_empty() {
         return Ok(());
     }
-    let mut sources = Vec::new();
-    for definition in &missing {
-        if !sources.contains(&definition.source) {
-            sources.push(definition.source.clone());
-        }
-    }
-    let catalogue = rrflow_ql::Catalog::capture_for_sources(
-        &engine.storage,
-        scope,
-        &sources,
-        RuntimeReadBudget::new(engine.engram_configuration.query.max_storage_keys)?,
-    )
-    .map_err(|error| ServiceError::Query(error.to_string()))?;
+    let budget = RuntimeReadBudget::new(engine.engram_configuration.query.max_storage_keys)?;
+    let store = SnapshotStore::capture(&engine.storage)?;
     for definition in missing {
+        let catalogue =
+            rrflow_ql::Catalog::capture_for_index(&store, scope, &definition.source, budget)
+                .map_err(|error| ServiceError::Query(error.to_string()))?;
         repository
             .create(context, &catalogue, definition)
             .map_err(|error| ServiceError::Query(error.to_string()))?;

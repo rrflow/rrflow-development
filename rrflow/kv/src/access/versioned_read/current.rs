@@ -169,6 +169,11 @@ impl<'a> CurrentRows<'a> {
         })
     }
 
+    /// What commits kept about the table this pass reads.
+    pub fn kept(&self) -> &TableStatistics {
+        &self.kept
+    }
+
     /// The next rows visible at the scan's valid time, from at least one and
     /// at most `copies` copies at a time. Empty only after the last row.
     pub fn page(&mut self, copies: usize) -> Result<Vec<CurrentRow>> {

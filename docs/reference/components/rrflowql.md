@@ -42,7 +42,7 @@ FROM <record|relation|event|series|geo|vector>:<type>
    | claim[:<predicate>]
 [[LEFT] JOIN <source> ON a = b
    | JOIN traverse:<relation>|pattern START EACH <kind> … ON id = start_id]
-AT VALID <time> KNOWN <cursor|HEAD>
+AT VALID <time|NOW> KNOWN <cursor|HEAD>
 [WHERE …] [NEAREST TO $q|<kind>:<id> [METRIC …] [FUSE <field> MATCH [ALL] … [RRF k]]] [PROJECT …] [GROUP BY …] [HAVING …] [ORDER BY …] [OFFSET n] [LIMIT n] [EXPLAIN CONTRACT|ANALYZE]
 -- a comment to the end of the line        /* a comment between marks */
 ```
@@ -50,6 +50,7 @@ AT VALID <time> KNOWN <cursor|HEAD>
 | Clause | State |
 |---|---|
 | `AT VALID … KNOWN …` | required on every query |
+| `AT VALID NOW`: the engine's own clock, one moment for the statement and its subqueries; the answer carries it as `valid_at` | built on 2027-01-01 (refused in a live query, an index definition and GraphQL) |
 | `WHERE` with `=`, `!=`, `<`, `<=`, `>`, `>=`, `MATCH` | built |
 | `AND`, `OR`, `NOT`, `IN`, parentheses | built on 2026-12-02 |
 | `ORDER BY` (ascending, descending, nulls first or last, up to 16 keys) | built on 2026-12-02 |
@@ -84,15 +85,18 @@ The owner-direction record of 2026-11-30 says `ORDER BY`, `OFFSET` and `COUNT` a
 
 1. The parser builds a `Query` (`src/syntax/`).
 2. Binding checks it against the catalogue: the types, the fields, the indexes.
-3. The planner chooses one exact way to read the rows and records every way it rejected and why. The ways are a versioned source read, a read by identity or identity range, an adjacency read or traversal, a ready materialized index, or an index kept at commit (used only when the query asks for what is known now) (`src/plan/`).
-4. Execution loads the rows within a budget of storage keys, joins them exactly, and scores BM25 over the source (`src/execute/`).
-5. The rows become one stamped Arrow table in memory, and the DataFusion library evaluates the remaining filter, the sort, the projection, the limit, the offset and the count over it (`src/fusion.rs`). Filters are not pushed into the read, and one partition is used.
-6. `MATCH` is not given to the library: BM25 ranking keeps its own order, offset, limit and count.
-7. A live query runs the query at the cursor a client last saw and again at the head, and returns the difference.
+3. The planner chooses one exact way to read the rows and records every way it rejected and why. The ways are a versioned source read, a read by identity or identity range, an adjacency read or traversal, a ready materialized index, and, only when the query asks for what is known now, an index kept at commit, the table's current copies, or the number of rows commits keep for the table (`src/plan/`).
+4. The whole statement, its subqueries and its stored functions run on one snapshot of the store, so what was planned is what is read while others commit (`src/pipeline.rs`).
+5. A statement about the newest state of one record or relation table is evaluated while the table's current copies are read in pages of 64 to 1,024: the library asks for a page when it needs one, and reading ends when the statement has its rows (`src/execute/current_rows.rs`, `src/fusion/stream.rs`). A filter that the identity range cannot express is evaluated over the pages, not pushed into the store. Each row that is returned is then read as its authenticated version and compared. A total or a group reads every copy once and compares what it met with what commits counted.
+6. Every other statement loads its rows within a budget of storage keys, joins them exactly, and scores BM25 over the source (`src/execute/`). The rows become one stamped Arrow table in memory, and the library evaluates the remaining filter, the sort, the projection, the limit, the offset and the count over it, in one partition (`src/fusion.rs`).
+7. `MATCH` is not given to the library: BM25 ranking keeps its own order, offset, limit and count.
+8. A live query runs the query at the cursor a client last saw and again at the head, and returns the difference.
 
 The GraphQL adapter parses one query and lowers it to the same `Query`. Nothing in the daemon calls it, so there is no GraphQL endpoint.
 
-A paged or counted query still reads the whole source family before the library trims it.
+When does a statement ask for the newest state? At `KNOWN HEAD`, when its valid time is not before the times commits keep for the table: its newest start, its newest end and its newest retirement (`src/plan/current_rows.rs`). A statement about an earlier moment, a join, a walk over relations, and an event, series, geo, vector or claim source still read the whole source family before the library trims it.
+
+A statement that must read every copy of a table its key budget cannot hold is refused before it reads, and says what would help: a filter on an indexed field, a `LIMIT` without `ORDER BY`, or a larger budget.
 
 ### Schema authoring
 
@@ -100,7 +104,7 @@ A paged or counted query still reads the whole source family before the library 
 
 ## Settings
 
-The crate has no `config.rs`.
+`src/execute/config.rs` holds the page sizes of the current read.
 
 | Budget | Default in the crate |
 |---|---|
@@ -127,6 +131,7 @@ The daemon builds the budget from its own contract, whose default output is 512 
 | Queries are right at each valid time and known cursor, and equal on rrflowMX and rrflowKV | `query` and its submodules, including `ordering_and_counting` |
 | Traversal equals an exact graph | `graph_traversal` |
 | An index read equals a full scan | `commit_index_read`, `index_catalogue` |
+| A statement over the current copies equals the one over every version, at each time named in the commits; it reads the keys it needs; an altered or missing copy is refused | `current_rows`; `rrd-engine` tests `current_state`, `security::policy` |
 | Live queries; GraphQL equals the native form | `live_query`, `graphql_equivalence` |
 | A stored parameter is written, listed, read at the known cursor, replaced by the caller's value, and dropped | `query`, submodule `parameters`; `rrd-engine` test `query_parameters` |
 | Computed columns, functions, `HAVING`, `LEFT JOIN`, subqueries and comments return values worked out by hand, the same on rrflowMX and rrflowKV, and each query's canonical text reads back as the same query | `query`, submodule `expressions` |
@@ -144,7 +149,7 @@ The daemon builds the budget from its own contract, whose default output is 512 
 | An index used by a query that computes a value (it reads its source); a subquery or a stored function in a live query, an index definition or GraphQL | Gate F |
 | Date, time, math and list functions; a comment inside a transaction program | Gate F |
 | A statement that changes some fields of a record, writes many records from a query, or writes an event, a vector, a series sample, a geospatial value or an object reference | not assigned to a gate |
-| A paged or counted query that does not read the whole family | Gate F |
+| A paged or counted query that does not read the whole family, about an earlier moment or over a join, a walk, or a source that is not a record or relation table | Gate F |
 | `NEAREST` through the HNSW index; weighted fusion, and fusion of a record's words with its vectors; `NEAREST` in a live query | Gates E and F |
 | Refusals a client can act on; checking a query without running it ([POAM-044](../../poam/rrflow-1.0-alpha/poam-044.md)) | Gates E and H |
 | BM25 changes written at commit are never applied ([POAM-075](../../poam/rrflow-1.0-alpha/poam-075.md)) | Gate E |

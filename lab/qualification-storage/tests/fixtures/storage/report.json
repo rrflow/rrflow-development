@@ -78,10 +78,10 @@
   "evidence_class": "synthetic",
   "failed": 0,
   "format_version": 1,
-  "manifest_sha256": "f56d2e10207792c12e6408192b30dd7393fe887f296445ddfb8efb651b0d2d96",
+  "manifest_sha256": "c49fcbfd5d318aa747fb08883fb75d3407e2a1378862bc3c774a11c2f52e98ef",
   "passed": 1,
   "required": 1,
-  "result_sha256": "7524deb31714d50e228fd5774f552756ce846978fe562758c0f85ba58266d6f0",
+  "result_sha256": "3e25d74df51a7be3b5b4b285ad808fce311c1d4c531b26c4510797537da9b6df",
   "skipped": 0,
   "unimplemented": 0
 }

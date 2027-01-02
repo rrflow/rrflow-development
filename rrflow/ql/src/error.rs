@@ -10,6 +10,8 @@ pub enum Error {
     Budget(String),
     DeadlineExceeded(String),
     StorageAdmission(String),
+    /// The project moved on between the plan and the read.
+    Conflict(String),
     Execution(String),
     Integrity(String),
 }
@@ -23,6 +25,7 @@ impl fmt::Display for Error {
             Self::Budget(value) => ("budget", value),
             Self::DeadlineExceeded(value) => ("deadline", value),
             Self::StorageAdmission(value) => ("storage admission", value),
+            Self::Conflict(value) => ("conflict", value),
             Self::Execution(value) => ("execution", value),
             Self::Integrity(value) => ("integrity", value),
         };
@@ -34,17 +37,15 @@ impl std::error::Error for Error {}
 
 impl From<rrflow_kv::Error> for Error {
     fn from(value: rrflow_kv::Error) -> Self {
-        if matches!(
-            value,
+        let message = value.to_string();
+        match value {
             rrflow_kv::Error::SegmentHandleLimit { .. }
-                | rrflow_kv::Error::SourcePageLimit { .. }
-                | rrflow_kv::Error::ProjectedReadLimit { .. }
-        ) {
-            Self::StorageAdmission(value.to_string())
-        } else if matches!(value, rrflow_kv::Error::RuntimeReadBudgetExceeded { .. }) {
-            Self::Budget(value.to_string())
-        } else {
-            Self::Execution(value.to_string())
+            | rrflow_kv::Error::SourcePageLimit { .. }
+            | rrflow_kv::Error::ProjectedReadLimit { .. } => Self::StorageAdmission(message),
+            rrflow_kv::Error::RuntimeReadBudgetExceeded { .. } => Self::Budget(message),
+            rrflow_kv::Error::RuntimeConflict { .. } => Self::Conflict(message),
+            rrflow_kv::Error::CurrentCopyMismatch(_) => Self::Integrity(message),
+            _ => Self::Execution(message),
         }
     }
 }

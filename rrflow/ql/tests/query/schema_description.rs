@@ -32,11 +32,8 @@ fn commit_schema<E: StorageEngine>(engine: &E, text: &str, revision: u64) -> u64
 }
 
 fn rows<E: StorageEngine>(engine: &E, text: &str) -> Vec<rrflow_ql::QueryRow> {
-    let read = engine
-        .runtime()
-        .read_stamp(&ScopeId::new("instance:test").unwrap())
-        .unwrap();
-    let run = StampedQueryPipeline::new(engine, read)
+    let snapshot = SnapshotStore::capture(engine).unwrap();
+    let run = StampedQueryPipeline::new(&snapshot, &ScopeId::new("instance:test").unwrap(), 100)
         .unwrap()
         .run(
             &parse(text).unwrap(),
@@ -167,18 +164,16 @@ fn a_schema_description_filters_projects_and_reads_history() {
 #[test]
 fn an_engram_with_no_schema_and_an_unknown_section_are_refused() {
     let engine = RrflowMxStore::new();
-    let read = engine
-        .runtime()
-        .read_stamp(&ScopeId::new("instance:test").unwrap())
-        .unwrap();
-    let refused = StampedQueryPipeline::new(&engine, read)
-        .unwrap()
-        .run(
-            &parse("FROM schema:table AT VALID 0 KNOWN HEAD PROJECT *").unwrap(),
-            &Parameters::new(),
-            &ExecutionBudget::default(),
-        )
-        .unwrap_err();
+    let snapshot = SnapshotStore::capture(&engine).unwrap();
+    let refused =
+        StampedQueryPipeline::new(&snapshot, &ScopeId::new("instance:test").unwrap(), 100)
+            .unwrap()
+            .run(
+                &parse("FROM schema:table AT VALID 0 KNOWN HEAD PROJECT *").unwrap(),
+                &Parameters::new(),
+                &ExecutionBudget::default(),
+            )
+            .unwrap_err();
     assert!(
         refused.to_string().contains("no schema was visible"),
         "as every read of an engram with no schema is: {refused}"

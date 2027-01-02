@@ -33,8 +33,7 @@
    "rrflow/cli": 1,
    "rrflow/kv": 5,
    "rrflow/lsm": 5,
-   "rrflow/lsm/fuzz/fuzz_targets": 1,
-   "rrflow/ql": 1
+   "rrflow/lsm/fuzz/fuzz_targets": 1
   },
   "sha2_crate": {
    "lab/core": 1,

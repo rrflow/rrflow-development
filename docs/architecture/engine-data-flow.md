@@ -124,7 +124,11 @@ Retained runtime changes can still construct the explicit test, diagnostic, and
 structural-differential oracle. Accepted C-03 atomically maintains direct
 versions and both adjacency directions, while accepted C-04 serves normal
 current and temporal selection from authenticated semantic-version keys rather
-than rebuilding the log. rrflowQL traversal now selects the native adjacency
+than rebuilding the log. A statement about the newest state of one record or
+relation table reads the table's current copies instead, in pages while it is
+evaluated, and each row it returns by its authenticated version; a number of
+rows comes from what commits keep about the table
+([how a query passes](../reference/components/rrflowql.md#how-a-query-passes-through-it)). rrflowQL traversal now selects the native adjacency
 reader: it reads each start identity, then per breadth-first level the
 frontier's temporal adjacency ranges and the identity history of every relation
 they name, and matches an independent full-replay oracle. Context graph
@@ -169,13 +173,17 @@ Implementation placement and present gap:
   `rrflow-lsm/src/transaction/scan.rs::bounded`, which already uses the C-06g
   projected reader underneath, then copies the batches into owned rows. This
   is not a streamed Arrow query or proof that every point/other read uses the
-  physical page cache.
+  physical page cache. Only a statement over the current copies of one record
+  or relation table is evaluated while its pages are read
+  (`rrflow/ql/src/execute/current_rows.rs`, `rrflow/ql/src/fusion/stream.rs`);
+  its pages are still copied out of the store.
 - `rrflow-lsm/src/database.rs::begin_projected_read` and
   `rrflow-lsm/src/segment/reader.rs::ProjectedReadStream` own the existing C-06g
   physical stream and page/lease accounting. F-01 must adapt it through the
   same stamped query boundary; F-03 must make relationship expansion consume
-  that path. The F-01 provider and streamed relationship execution do not yet
-  exist. Native physical execution may optimize this stream; it cannot bypass
+  that path. A provider that streams one table's current copies exists
+  (`RrflowKvTableProvider`, 2027-01-01); one over history and the physical
+  stream, and streamed relationship execution, do not yet exist. Native physical execution may optimize this stream; it cannot bypass
   its identity, authorization, limits, cache policy or lifetime accounting.
 
 For a selected neighborhood, the design goal is work proportional to visited

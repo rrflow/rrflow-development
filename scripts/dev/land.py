@@ -33,8 +33,9 @@ import alarm_gate  # noqa: E402
 import connectome_dev  # noqa: E402
 
 AT_ONCE = 8
-BUILD_JOBS = 3
-"""Compilers at once, unless `CARGO_BUILD_JOBS` says otherwise: the machine has other work, and a linker takes gigabytes."""
+BUILT_WITH = {"CARGO_BUILD_JOBS": "3", "CARGO_PROFILE_DEV_DEBUG": "0", "CARGO_PROFILE_TEST_DEBUG": "0"}
+"""How the checks build, unless the environment says otherwise. Three compilers at once, because the machine has other
+work. No debug information, as in CI: with it, linking one test program takes over 5 GB and one example does not link."""
 SHOWN = 30
 """Of a command that failed, this many of its last lines are shown. All it said is in `KEPT`."""
 KEPT = ROOT / "target" / "land"
@@ -164,7 +165,7 @@ def selected(repository: Repository, base: str) -> tuple[list[str], dict]:
     """The jobs that the branch's changes call for, and the crates they name."""
     if repository is CONNECTOME:
         print("building this checkout's engine, which the process tests drive", flush=True)
-        return ["frontend", "native", "rrd-process"], {"ENGINE": connectome_dev.build_engine(jobs=BUILD_JOBS).as_posix()}
+        return ["frontend", "native", "rrd-process"], {"ENGINE": connectome_dev.build_engine(jobs=int(BUILT_WITH["CARGO_BUILD_JOBS"])).as_posix()}
     said = subprocess.run([sys.executable, "scripts/ci/select_ci_lanes.py", "--base", base, "--head", "HEAD"], cwd=repository.folder, capture_output=True, text=True, check=True).stdout
     lanes = dict(line.split("=", 1) for line in said.splitlines() if "=" in line)
     return [job for lane, job in JOBS.items() if lanes.get(lane) == "true"] + [ALWAYS], {name.upper(): lanes.get(name, "") for name in ("packages", "dependents", "binaries")}
@@ -183,7 +184,7 @@ def run_group(group: list[Command], folder: Path, env: dict) -> list[tuple[Comma
     for command in group:
         line = re.sub(r"(?m)^(\s*)python3 ", lambda found: f'{found.group(1)}"{Path(sys.executable).as_posix()}" ', command.line)
         began = time.monotonic()
-        ran = subprocess.run([bash(), "-c", "set -euo pipefail\n" + line], cwd=folder, env={"CARGO_BUILD_JOBS": str(BUILD_JOBS), **os.environ, **env, **command.env}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+        ran = subprocess.run([bash(), "-c", "set -euo pipefail\n" + line], cwd=folder, env={**BUILT_WITH, **os.environ, **env, **command.env}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
         done.append((command, ran.returncode, time.monotonic() - began, ran.stdout.decode("utf-8", "replace")))
         first = command.line.splitlines()[0]
         KEPT.mkdir(parents=True, exist_ok=True)

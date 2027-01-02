@@ -1,6 +1,7 @@
 //! Rows for each source: records, graph values, geo, series and claims.
 
 use super::*;
+use rrflow_kv::CurrentRow;
 
 mod schema;
 #[cfg(test)]
@@ -19,41 +20,13 @@ pub(super) fn rows_for_source(
             .0
             .into_values()
             .filter(|record| &record.reference.kind == kind)
-            .map(|record| {
-                let identity =
-                    result_identity::typed(ResultIdentityFamily::Record, &record.reference);
-                let mut values = record.properties;
-                values.insert("id".into(), string(record.reference.id.to_string()));
-                values.insert("kind".into(), string(record.reference.kind.to_string()));
-                values.insert(
-                    "valid_from".into(),
-                    RuntimeValue::Unsigned(record.valid_from),
-                );
-                values.insert("valid_to".into(), optional_u64(record.valid_to));
-                QueryRow { identity, values }
-            })
+            .map(record_row)
             .collect(),
         Source::Relation { kind } => active_graph_values(changes, scope, valid_at, known_at_cursor)
             .1
             .into_values()
             .filter(|relation| &relation.reference.kind == kind)
-            .map(|relation| {
-                let identity =
-                    result_identity::typed(ResultIdentityFamily::Relation, &relation.reference);
-                let mut values = relation.properties;
-                values.insert("id".into(), string(relation.reference.id.to_string()));
-                values.insert("kind".into(), string(relation.reference.kind.to_string()));
-                values.insert("from_kind".into(), string(relation.from.kind.to_string()));
-                values.insert("from_id".into(), string(relation.from.id.to_string()));
-                values.insert("to_kind".into(), string(relation.to.kind.to_string()));
-                values.insert("to_id".into(), string(relation.to.id.to_string()));
-                values.insert(
-                    "valid_from".into(),
-                    RuntimeValue::Unsigned(relation.valid_from),
-                );
-                values.insert("valid_to".into(), optional_u64(relation.valid_to));
-                QueryRow { identity, values }
-            })
+            .map(relation_row)
             .collect(),
         Source::Event { kind } => {
             let mut active = BTreeMap::new();
@@ -199,6 +172,45 @@ pub(super) fn rows_for_source(
             known_at_cursor,
         ),
     })
+}
+
+/// The row one record or relation is: its properties, then the built-in
+/// columns, whose names win.
+pub(super) fn current_row(row: CurrentRow) -> QueryRow {
+    match row {
+        CurrentRow::Record(record) => record_row(record),
+        CurrentRow::Relation(relation) => relation_row(relation),
+    }
+}
+
+fn record_row(record: RuntimeRecord) -> QueryRow {
+    let identity = result_identity::typed(ResultIdentityFamily::Record, &record.reference);
+    let mut values = record.properties;
+    values.insert("id".into(), string(record.reference.id.to_string()));
+    values.insert("kind".into(), string(record.reference.kind.to_string()));
+    values.insert(
+        "valid_from".into(),
+        RuntimeValue::Unsigned(record.valid_from),
+    );
+    values.insert("valid_to".into(), optional_u64(record.valid_to));
+    QueryRow { identity, values }
+}
+
+fn relation_row(relation: RuntimeRelation) -> QueryRow {
+    let identity = result_identity::typed(ResultIdentityFamily::Relation, &relation.reference);
+    let mut values = relation.properties;
+    values.insert("id".into(), string(relation.reference.id.to_string()));
+    values.insert("kind".into(), string(relation.reference.kind.to_string()));
+    values.insert("from_kind".into(), string(relation.from.kind.to_string()));
+    values.insert("from_id".into(), string(relation.from.id.to_string()));
+    values.insert("to_kind".into(), string(relation.to.kind.to_string()));
+    values.insert("to_id".into(), string(relation.to.id.to_string()));
+    values.insert(
+        "valid_from".into(),
+        RuntimeValue::Unsigned(relation.valid_from),
+    );
+    values.insert("valid_to".into(), optional_u64(relation.valid_to));
+    QueryRow { identity, values }
 }
 
 pub(crate) fn active_graph_values<'a>(

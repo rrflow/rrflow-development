@@ -1,6 +1,5 @@
 use crate::{
-    bind, execute, plan, Bm25Artifact, Bm25Config, Catalog, Error, ExecutionBudget, Parameters,
-    QueryRow, Result,
+    Bm25Artifact, Bm25Config, Catalog, Error, ExecutionBudget, Parameters, QueryRow, Result,
 };
 use crate::{CursorExpr, Filter, Projection, Query, Source, TemporalSelector, TimeExpr};
 use rrflow_core::result_identity::RESULT_IDENTITY_VERSION;
@@ -10,7 +9,7 @@ use rrflow_core::{
 };
 use rrflow_kv::{
     ControlTransition, IndexCommitBindingDefinition, IndexCommitBindingKind, Repositories,
-    RuntimeReadBudget, StorageEngine,
+    StorageEngine,
 };
 use rrflow_tx::Durability;
 use serde::{Deserialize, Serialize};

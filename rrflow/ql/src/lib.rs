@@ -40,7 +40,7 @@ pub use bm25::{
     BM25_ARTIFACT_CONTRACT_VERSION,
 };
 #[cfg(feature = "execution")]
-pub use catalog::{Catalog, SchemaVersion, SourceWatermarks};
+pub use catalog::{Catalog, KeptTable, SchemaVersion, SourceWatermarks};
 pub use error::{Error, Result};
 #[cfg(feature = "execution")]
 pub use execute::{
@@ -73,7 +73,10 @@ pub use plan::{
     PhysicalOperator, PhysicalPlan, PlanExplanation, QueryFieldTypes,
 };
 #[cfg(feature = "execution")]
-pub use plan::{BoundCommitIndex, BoundFuse, CommitIndexProbe, MAX_COMMIT_INDEX_TOP_K};
+pub use plan::{
+    BoundCommitIndex, BoundCurrentRows, BoundFuse, CommitIndexProbe, CurrentCoverage,
+    MAX_COMMIT_INDEX_TOP_K,
+};
 #[cfg(feature = "execution")]
 pub use plan::{
     BoundComputed, BoundExpression, ScalarFunction, StoredFunctionSignature, StoredFunctions,

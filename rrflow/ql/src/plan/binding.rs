@@ -1,6 +1,7 @@
 //! Binding a parsed query to the schema and its index candidates.
 
 use super::*;
+use rrflow_kv::TableStatistics;
 
 pub fn bind(query: &Query, parameters: &Parameters, catalog: &Catalog) -> Result<BoundQuery> {
     let (bound, required) = prepare_binding(query, parameters, catalog, None)?;
@@ -57,6 +58,22 @@ pub(crate) fn prepare_binding(
         &stored
     };
     let valid_at = resolve_u64_time(&query.temporal.valid_at, parameters, "valid time")?;
+    // What commits kept about the one table the statement reads, when its
+    // newest state is what the statement asks about.
+    let newest = catalog
+        .table
+        .as_ref()
+        .filter(|table| {
+            query.join.is_none()
+                && known_at_cursor == catalog.read.commit_cursor
+                && table.source == query.source
+        })
+        .map(|table| table.statistics);
+    let coverage = newest.and_then(|kept| CurrentCoverage::at(&kept, valid_at));
+    // A catalogue that captured the table's versions answers from them.
+    let reads_versions = catalog.covers_version_sources(&version_sources_for_sources(
+        std::slice::from_ref(&query.source),
+    ));
     let source_fields = fields_for_source(&query.source, schema)?;
     let mut fields = if let Some(join) = &query.join {
         let right_fields = fields_for_source(&join.source, schema)?;
@@ -76,7 +93,9 @@ pub(crate) fn prepare_binding(
     };
     // Computed columns are typed first: a filter, a sort key, a group key and
     // a total may each name one. They and the totals may read a schemaless
-    // property, as a plain projection may; a predicate may not.
+    // property, as a plain projection may; a predicate may not. A group key or
+    // a total that names a computed column means that column, also in a table
+    // that allows undeclared properties.
     let mut projection = query.projection.clone();
     let mut projected = fields.clone();
     let read = query
@@ -84,7 +103,10 @@ pub(crate) fn prepare_binding(
         .iter()
         .flat_map(|column| column.expression.fields())
         .chain(match &query.projection {
-            Projection::Aggregate(aggregation) => aggregation.reads().collect(),
+            Projection::Aggregate(aggregation) => aggregation
+                .reads()
+                .filter(|name| !query.computed.iter().any(|column| column.name == *name))
+                .collect(),
             _ => Vec::new(),
         });
     for field in read {
@@ -317,6 +339,9 @@ pub(crate) fn prepare_binding(
                     config_digest: entry.stamp.config_digest.clone(),
                     artifact_digest: entry.stamp.artifact_digest.clone(),
                     built_valid_at: entry.built_valid_at,
+                    holds: entry
+                        .built_valid_at
+                        .is_some_and(|built| built_holds(built, valid_at, newest.as_ref())),
                     artifact_rows: entry.artifact_rows,
                     fields: entry.definition.fields.clone(),
                     matched_prefix,
@@ -328,7 +353,12 @@ pub(crate) fn prepare_binding(
     } else {
         Vec::new()
     };
-    let version_sources = bound_version_sources(query, &filters, schema)?;
+    let version_sources = bound_version_sources(
+        query,
+        &filters,
+        schema,
+        (newest.is_some() && !reads_versions).then_some(valid_at),
+    )?;
     let commit_indexes = match (&query.source, &query.join) {
         (Source::Record { kind }, None) if !reads_source => {
             let model = schema
@@ -351,6 +381,9 @@ pub(crate) fn prepare_binding(
                     kind: entry.definition.kind.clone(),
                     fields: entry.definition.fields.clone(),
                     model,
+                    holds: coverage.is_some_and(|coverage| {
+                        coverage >= CurrentCoverage::of_index(&entry.definition.kind)
+                    }),
                 })
                 .collect()
         }
@@ -358,8 +391,7 @@ pub(crate) fn prepare_binding(
     };
     // A query a commit-bound index can serve at the head is addressed like an
     // identity read: its catalogue needs only the schema, because the index
-    // names the identities to read, and the family is read in full only if
-    // the index declines at execution.
+    // names the identities to read.
     let commit_served = query.join.is_none()
         && known_at_cursor == catalog.read.commit_cursor
         && select_commit_index(
@@ -378,9 +410,33 @@ pub(crate) fn prepare_binding(
             || matches!(
                 version_sources.as_slice(),
                 [RuntimeVersionedSource::Identity { .. }
+                    | RuntimeVersionedSource::Current { .. }
                     | RuntimeVersionedSource::IdentityRange { .. }
                     | RuntimeVersionedSource::Adjacency { .. }]
             ));
+    // A total over a range of identities has no kept number to be compared
+    // with, so it is read from authenticated versions.
+    let current = match (coverage, version_sources.as_slice()) {
+        _ if reads_versions || query.nearest.is_some() => None,
+        (
+            Some(coverage),
+            [RuntimeVersionedSource::Records { kind: Some(kind) }
+            | RuntimeVersionedSource::Relations { kind: Some(kind) }],
+        ) => Some((coverage, kind)),
+        (Some(coverage), [RuntimeVersionedSource::IdentityRange { kind, .. }])
+            if !projection.is_aggregate() =>
+        {
+            Some((coverage, kind))
+        }
+        _ => None,
+    }
+    .map(|(coverage, kind)| {
+        let model = schema
+            .logical_model(kind)
+            .map_err(|error| Error::Binding(error.to_string()))?;
+        Ok::<_, Error>(BoundCurrentRows { coverage, model })
+    })
+    .transpose()?;
     let source_cursor = catalog
         .source_watermarks
         .for_source_at(&query.source, known_at_cursor);
@@ -395,7 +451,7 @@ pub(crate) fn prepare_binding(
     if let Some(join) = &query.join {
         queried_sources.push(join.source.clone());
     }
-    let required_catalogue_sources = if addressed {
+    let required_catalogue_sources = if addressed || current.is_some() {
         vec![RuntimeVersionedSource::Schema]
     } else {
         version_sources_for_sources(&queried_sources)
@@ -438,9 +494,16 @@ pub(crate) fn prepare_binding(
             nearest,
             index_candidates,
             commit_indexes,
+            current,
         },
         required_catalogue_sources,
     ))
+}
+
+/// Whether an index built at one valid time shows what is visible at another:
+/// from the last moment anything in its table starts or ends, nothing differs.
+pub(crate) fn built_holds(built: u64, valid_at: u64, kept: Option<&TableStatistics>) -> bool {
+    built == valid_at || kept.is_some_and(|kept| built.min(valid_at) >= kept.exact_from())
 }
 
 /// Resolves the query vector: a parameter becomes its `f32` components; a

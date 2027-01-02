@@ -2,7 +2,7 @@
 
 use super::*;
 
-impl RetrievalExecutionContext<'_> {
+impl RetrievalExecutionContext<'_, '_> {
     pub(super) fn fusion(
         &mut self,
         prefetch: &[RetrievalPrefetch],

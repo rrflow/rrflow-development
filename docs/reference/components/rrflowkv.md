@@ -48,16 +48,17 @@ All of it is exported from `rrflow-kv`.
 5. A commit takes the store's **exclusive** lock, so one commit at a time. It makes a checkpoint for each snapshot the commit stages, commits through rrflowLSM at the durability asked for, and returns the sequences it was given.
 6. Maintenance is offered, never queued: it tries the lock and gives up if a reader or writer holds it.
 
-**A writer that read an older state** (2026-12-19, [journal](../../evidence/change-journals/gate-h/writers-of-different-things-20261219.md)). A commit names the cursor it read at. When other commits were published since, it is still admitted if nothing it writes was written after its read:
+**A writer that read an older state** (2026-12-19, [journal](../../evidence/change-journals/gate-h/writers-of-different-things-20261219.md)). A commit names the cursor it read at. When other commits were published since, it is still admitted if nothing it writes, and nothing a value in it was computed from, was written after its read:
 
 - a document, relation, vector, series sample, geo value or removal is checked by its own identity, across all its valid times;
+- a vector with a provenance was computed from what its subject held, so its subject is checked too (2027-01-01): when that record changed since, the vector is refused and has to be computed again. A vector supplied without a provenance depends on nothing its subject says;
 - a claim is checked by its subject and predicate;
 - an event overwrites nothing and is always admitted;
 - a schema is admitted unless another writer replaced the schema first; a writer that read before a schema or catalogue change is refused;
 - an object is refused: it needs the head;
 - a commit with function receipts, or one without its read stamp, is refused.
 
-References, relation endpoints over time, unique values and relation limits are then judged against the head inside the same physical transaction, so a link to something removed since the read is refused. Only what a commit writes is checked, not what it read: two writers that each read what the other writes both commit.
+References, relation endpoints over time, unique values and relation limits are then judged against the head inside the same physical transaction, so a link to something removed since the read is refused. Nothing else a writer read is checked: two writers that each read what the other writes both commit.
 
 **The doors a restore uses** (2026-12-20). An ordinary writer's transaction is checked against the store. A restore replays what an archive already proved, so it skips that check: `RrflowKvStore::restore_target()` gives a `RestoreTarget` with `replay_runtime_commit`, `replay_control_transition` and the replay's progress record. They are reachable only by asking for that type by name; rrflowDB's archive and backup are its users. `SnapshotStore::capture` gives a read-only view at one moment, for a backup or a statement that reads one state while writes continue.
 

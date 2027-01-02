@@ -1,4 +1,4 @@
-// OpenAPI SHA-256: 5e092f8f95e8cda55374841ecb05c1d2f071b0b30bf843281a4bb552815bbbd0
+// OpenAPI SHA-256: a560c746b407874842a28d382e8ffbc85b4b081ae88252c5284481aafab7624a
 export interface paths {
     "/v1/access/apply": {
         parameters: {
@@ -611,7 +611,7 @@ export interface paths {
         put?: never;
         /**
          * Read the data schema at one read stamp
-         * @description Returns the schema as rrflowQL statements at the current read stamp, or null when no schema is committed, with known_at_cursor, the read manifest digest, and read evidence. Reads only schema versions within max_storage_keys (1..=1000000) and never scans application data. scope must equal instance:{id}; principals whose grant carries a data policy are refused.
+         * @description Returns the schema as rrflowQL statements at the current read stamp, or null when no schema is committed, with known_at_cursor, the read manifest digest, read evidence, and for each record and relation table ever written to its number of rows, their bytes and the valid time from which the number holds. Reads schema versions and what commits keep about tables within max_storage_keys (1..=1000000) and never scans application data. scope must equal instance:{id}; principals whose grant carries a data policy are refused.
          */
         post: operations["data-schema-read"];
         delete?: never;
@@ -1211,7 +1211,7 @@ export interface paths {
         put?: never;
         /**
          * Run a bounded rrflowQL query at one read stamp
-         * @description Parses and runs one rrflowQL query (at most 64 KiB, with up to 128 parameters of any value type; a $name sent no value is the schema's stored parameter) on scope instance:{id} at one captured read stamp, returning rows with the canonical query, plan and read evidence. The budget caps storage keys, rows, output, batch rows, memory, spill and elapsed time within engram limits. A principal data policy adds row filters and limits fields.
+         * @description Parses and runs one rrflowQL query (at most 64 KiB, with up to 128 parameters of any value type; a $name sent no value is the schema's stored parameter) on scope instance:{id} at one captured read stamp, returning rows with the canonical query, the valid time it was read at (the engine's clock for AT VALID NOW), plan and read evidence. The budget caps storage keys, rows, output, batch rows, memory, spill and elapsed time within engram limits. A principal data policy adds row filters and limits fields.
          */
         post: operations["query-execute"];
         delete?: never;
@@ -1251,7 +1251,7 @@ export interface paths {
         put?: never;
         /**
          * Create or rebuild a query index from a definition query
-         * @description Installs index_id from an rrflowQL definition that reads KNOWN HEAD at a literal valid time without join, limit or EXPLAIN, and builds it to ready within the budget; kind is scalar, count, geo, materialized_view, aggregate_count or bm25. A changed definition for an existing id, or a quarantined or retiring index, is refused. The same idempotency key and request replays the recorded index.
+         * @description Installs index_id from an rrflowQL definition that reads KNOWN HEAD at a literal valid time (not NOW) without join, limit or EXPLAIN, and builds it to ready within the budget; kind is scalar, count, geo, materialized_view, aggregate_count or bm25. A changed definition for an existing id, or a quarantined or retiring index, is refused. The same idempotency key and request replays the recorded index.
          */
         post: operations["query-index-ensure"];
         delete?: never;
@@ -1291,7 +1291,7 @@ export interface paths {
         put?: never;
         /**
          * Poll a live query for row changes after a cursor
-         * @description Evaluates a KNOWN HEAD rrflowQL query at after_cursor and at the current head and returns the added, updated and removed rows; a delta over max_delta_rows (1 to 100000) is refused. wait_timeout_ms (0 to 5000) waits for the head to pass after_cursor and sets timed_out if it does not. A wait past the request deadline and a session under a data policy are refused.
+         * @description Evaluates a KNOWN HEAD rrflowQL query, whose valid time is a number or a parameter and not NOW, at after_cursor and at the current head and returns the added, updated and removed rows; a delta over max_delta_rows (1 to 100000) is refused. wait_timeout_ms (0 to 5000) waits for the head to pass after_cursor and sets timed_out if it does not. A wait past the request deadline and a session under a data policy are refused.
          */
         post: operations["query-live-poll"];
         delete?: never;
@@ -27379,11 +27379,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -27615,11 +27612,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -27758,11 +27752,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -27805,6 +27796,35 @@ export interface operations {
                                     statements: string;
                                 } | null;
                                 scope: string;
+                                /** @description Every table anything was ever written to, by family and kind. */
+                                tables: {
+                                    /**
+                                     * Format: uint64
+                                     * @description Bytes stored for the newest version of every row.
+                                     */
+                                    bytes: number;
+                                    /**
+                                     * Format: uint64
+                                     * @description The cursor of the table's last change.
+                                     */
+                                    changed_at_cursor: number;
+                                    /**
+                                     * Format: uint64
+                                     * @description The valid time from which on `rows` is what a statement finds.
+                                     */
+                                    exact_from: number;
+                                    /**
+                                     * @description The two families of which every commit counts the rows.
+                                     * @enum {string}
+                                     */
+                                    family: "record" | "relation";
+                                    kind: string;
+                                    /**
+                                     * Format: uint64
+                                     * @description Rows that have no end.
+                                     */
+                                    rows: number;
+                                }[];
                             };
                             /** @constant */
                             status: "ok";
@@ -27855,11 +27875,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -27902,6 +27919,35 @@ export interface operations {
                                     statements: string;
                                 } | null;
                                 scope: string;
+                                /** @description Every table anything was ever written to, by family and kind. */
+                                tables: {
+                                    /**
+                                     * Format: uint64
+                                     * @description Bytes stored for the newest version of every row.
+                                     */
+                                    bytes: number;
+                                    /**
+                                     * Format: uint64
+                                     * @description The cursor of the table's last change.
+                                     */
+                                    changed_at_cursor: number;
+                                    /**
+                                     * Format: uint64
+                                     * @description The valid time from which on `rows` is what a statement finds.
+                                     */
+                                    exact_from: number;
+                                    /**
+                                     * @description The two families of which every commit counts the rows.
+                                     * @enum {string}
+                                     */
+                                    family: "record" | "relation";
+                                    kind: string;
+                                    /**
+                                     * Format: uint64
+                                     * @description Rows that have no end.
+                                     */
+                                    rows: number;
+                                }[];
                             };
                             /** @constant */
                             status: "ok";
@@ -36277,11 +36323,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -36514,11 +36557,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -36914,11 +36954,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -37252,11 +37289,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -41743,11 +41777,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -41894,11 +41925,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -42107,11 +42135,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -42258,11 +42283,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -43325,11 +43347,8 @@ export interface operations {
                                             decoded_bytes: number;
                                             /** Format: uint64 */
                                             keys_examined: number;
-                                            /**
-                                             * @description The semantic physical path charged during a normal state read.
-                                             * @enum {string}
-                                             */
-                                            path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                            /** @description The semantic physical path charged during a normal state read. */
+                                            path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                             /** Format: uint64 */
                                             point_reads: number;
                                             /** Format: uint64 */
@@ -43437,6 +43456,12 @@ export interface operations {
                                 /** Format: uint64 */
                                 schema_revision: number;
                                 scope: string;
+                                /**
+                                 * Format: uint64
+                                 * @description The valid time the statement was answered for, which is the engine's
+                                 *     own time when the statement says `NOW`.
+                                 */
+                                valid_at: number;
                             };
                             /** @constant */
                             status: "ok";
@@ -43548,11 +43573,8 @@ export interface operations {
                                             decoded_bytes: number;
                                             /** Format: uint64 */
                                             keys_examined: number;
-                                            /**
-                                             * @description The semantic physical path charged during a normal state read.
-                                             * @enum {string}
-                                             */
-                                            path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                            /** @description The semantic physical path charged during a normal state read. */
+                                            path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                             /** Format: uint64 */
                                             point_reads: number;
                                             /** Format: uint64 */
@@ -43660,6 +43682,12 @@ export interface operations {
                                 /** Format: uint64 */
                                 schema_revision: number;
                                 scope: string;
+                                /**
+                                 * Format: uint64
+                                 * @description The valid time the statement was answered for, which is the engine's
+                                 *     own time when the statement says `NOW`.
+                                 */
+                                valid_at: number;
                             };
                             /** @constant */
                             status: "ok";
@@ -43890,11 +43918,8 @@ export interface operations {
                                                 decoded_bytes: number;
                                                 /** Format: uint64 */
                                                 keys_examined: number;
-                                                /**
-                                                 * @description The semantic physical path charged during a normal state read.
-                                                 * @enum {string}
-                                                 */
-                                                path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                                /** @description The semantic physical path charged during a normal state read. */
+                                                path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                                 /** Format: uint64 */
                                                 point_reads: number;
                                                 /** Format: uint64 */
@@ -44055,11 +44080,8 @@ export interface operations {
                                                 decoded_bytes: number;
                                                 /** Format: uint64 */
                                                 keys_examined: number;
-                                                /**
-                                                 * @description The semantic physical path charged during a normal state read.
-                                                 * @enum {string}
-                                                 */
-                                                path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                                /** @description The semantic physical path charged during a normal state read. */
+                                                path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                                 /** Format: uint64 */
                                                 point_reads: number;
                                                 /** Format: uint64 */
@@ -44428,11 +44450,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -44621,11 +44640,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -54881,11 +54897,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -55020,11 +55033,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -55221,11 +55231,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -55364,11 +55371,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -59723,11 +59727,8 @@ export interface operations {
                                             decoded_bytes: number;
                                             /** Format: uint64 */
                                             keys_examined: number;
-                                            /**
-                                             * @description The semantic physical path charged during a normal state read.
-                                             * @enum {string}
-                                             */
-                                            path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                            /** @description The semantic physical path charged during a normal state read. */
+                                            path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                             /** Format: uint64 */
                                             point_reads: number;
                                             /** Format: uint64 */
@@ -61466,11 +61467,8 @@ export interface operations {
                                             decoded_bytes: number;
                                             /** Format: uint64 */
                                             keys_examined: number;
-                                            /**
-                                             * @description The semantic physical path charged during a normal state read.
-                                             * @enum {string}
-                                             */
-                                            path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                            /** @description The semantic physical path charged during a normal state read. */
+                                            path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                             /** Format: uint64 */
                                             point_reads: number;
                                             /** Format: uint64 */
@@ -62288,11 +62286,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -62465,11 +62460,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -63398,11 +63390,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -63664,11 +63653,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -64336,11 +64322,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -64603,11 +64586,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -65129,11 +65109,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -65295,11 +65272,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -66414,11 +66388,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */
@@ -66588,11 +66559,8 @@ export interface operations {
                                         decoded_bytes: number;
                                         /** Format: uint64 */
                                         keys_examined: number;
-                                        /**
-                                         * @description The semantic physical path charged during a normal state read.
-                                         * @enum {string}
-                                         */
-                                        path: "read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof";
+                                        /** @description The semantic physical path charged during a normal state read. */
+                                        path: ("read_stamp" | "schema_versions" | "claim_versions" | "record_versions" | "relation_versions" | "adjacency_versions" | "event_versions" | "vector_versions" | "vector_source_deltas" | "series_versions" | "geo_versions" | "object_versions" | "accumulator_proof") | "current_records" | "current_relations" | "table_statistics";
                                         /** Format: uint64 */
                                         point_reads: number;
                                         /** Format: uint64 */

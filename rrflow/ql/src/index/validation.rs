@@ -73,7 +73,8 @@ pub(super) fn validate_fields(catalogue: &Catalog, definition: &IndexDefinition)
     } else {
         Projection::Fields(definition.fields.clone())
     };
-    let bound = bind(&query, &Parameters::new(), catalogue)?;
+    // The declared fields decide; no row of the source is read for this.
+    let (bound, _) = crate::plan::prepare_binding(&query, &Parameters::new(), catalogue, None)?;
     if let IndexKind::Bm25 { .. } = definition.kind {
         let field = &definition.fields[0];
         let accepted =

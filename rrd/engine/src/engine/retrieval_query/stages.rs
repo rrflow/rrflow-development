@@ -2,7 +2,7 @@
 
 use super::*;
 
-impl RetrievalExecutionContext<'_> {
+impl RetrievalExecutionContext<'_, '_> {
     pub(super) fn nearest(
         &mut self,
         using: &CanonicalId,
@@ -91,7 +91,7 @@ impl RetrievalExecutionContext<'_> {
             RuntimeValue::String(text.to_owned()),
         )]);
         let pipeline =
-            rrflow_ql::StampedQueryPipeline::new(&self.engine.storage, self.read.clone())
+            rrflow_ql::StampedQueryPipeline::new(self.store, &self.scope, self.observed_at_unix_ms)
                 .map_err(ServiceError::from)?;
         let limit = usize::try_from(limit)
             .map_err(|_| ServiceError::Query("retrieval keyword limit exceeds usize".into()))?;

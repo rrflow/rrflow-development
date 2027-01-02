@@ -36,12 +36,42 @@ pub(crate) fn read_versioned_with_table(
     table: &CurrentTable,
     budget: RuntimeReadBudget,
 ) -> Result<(RuntimeVersionedRead, Option<TableStatistics>)> {
+    with_kept(transaction, read, sources, budget, |reader| {
+        read_table_statistics(reader, &read.scope, table)
+    })
+}
+
+/// The same for every table of the scope that anything was ever written to.
+pub(crate) fn read_versioned_with_tables(
+    transaction: &(impl AccessRead + ?Sized),
+    read: &ReadStamp,
+    sources: &[RuntimeVersionedSource],
+    budget: RuntimeReadBudget,
+) -> Result<(
+    RuntimeVersionedRead,
+    Option<BTreeMap<CurrentTable, TableStatistics>>,
+)> {
+    with_kept(transaction, read, sources, budget, |reader| {
+        let kept = reader.with_path(RuntimeReadAccessPath::TableStatistics, || {
+            scope_table_statistics(reader, &read.scope)
+        });
+        reader.preserve_budget_error(kept)
+    })
+}
+
+/// Versions, and what `kept` reads beside them when the stamp is the newest
+/// state, which is the only one the kept numbers describe.
+fn with_kept<'a, R: AccessRead + ?Sized, T>(
+    transaction: &'a R,
+    read: &ReadStamp,
+    sources: &[RuntimeVersionedSource],
+    budget: RuntimeReadBudget,
+    kept: impl FnOnce(&MeteredRead<&'a R>) -> Result<T>,
+) -> Result<(RuntimeVersionedRead, Option<T>)> {
     let steps = VersionedSteps::take(transaction, read, sources, budget, &mut |_| Vec::new())?;
-    let kept = if names_current_head(&steps.stamp_validation) {
-        Some(read_table_statistics(&steps.reader, &read.scope, table)?)
-    } else {
-        None
-    };
+    let kept = names_current_head(&steps.stamp_validation)
+        .then(|| kept(&steps.reader))
+        .transpose()?;
     Ok((steps.finish(read)?, kept))
 }
 

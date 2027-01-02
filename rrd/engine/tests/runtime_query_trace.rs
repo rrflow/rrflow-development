@@ -128,12 +128,16 @@ fn parameters() -> Parameters {
     query_parameters_from_json(&serde_json::json!({"status":"operator-secret"})).unwrap()
 }
 
-fn exercise<E: StorageEngine>(store: &E) -> (rrd_engine::TracedQueryExecution, Vec<TraceView>) {
-    fixture(store);
+/// Runs one statement over the two documents, known as `known` says, and gives
+/// its answer with the trace events the store holds afterwards.
+fn exercise<E: StorageEngine>(
+    store: &E,
+    known: &str,
+) -> (rrd_engine::TracedQueryExecution, Vec<TraceView>) {
     let result = execute_traced_query(
         store,
         scope(),
-        "FROM record:document AT VALID 10 KNOWN HEAD WHERE status = $status PROJECT id, title EXPLAIN CONTRACT",
+        &format!("FROM record:document AT VALID 10 KNOWN {known} WHERE status = $status PROJECT id, title EXPLAIN CONTRACT"),
         &parameters(),
         &ExecutionBudget::default(),
         "operator:test",
@@ -143,23 +147,94 @@ fn exercise<E: StorageEngine>(store: &E) -> (rrd_engine::TracedQueryExecution, V
     (result, trace_views(store))
 }
 
+/// What a path of a read says of itself in the answer and in its trace.
+struct ReadPath {
+    name: &'static str,
+    selected_versions: usize,
+    validation: &'static str,
+    values_decoded: u64,
+}
+
+/// The newest state is read from the table's two current copies, and the one
+/// row that is returned from its version.
 #[test]
-fn traced_query_is_observer_safe_causal_and_equal_across_all_engines() {
+fn a_traced_statement_over_the_newest_state_is_observer_safe_causal_and_equal_across_all_engines() {
+    traced_statement_is_observer_safe_causal_and_equal_across_all_engines(
+        "HEAD",
+        |_| {},
+        ReadPath {
+            name: "current_rows_read",
+            selected_versions: 1,
+            validation: "authenticated_current_head",
+            values_decoded: 18,
+        },
+    );
+}
+
+/// An earlier state is read from the versions of the table's rows. The row
+/// written since is among the three that were read, and is left out.
+#[test]
+fn a_traced_statement_over_an_earlier_state_is_observer_safe_causal_and_equal_across_all_engines() {
+    traced_statement_is_observer_safe_causal_and_equal_across_all_engines(
+        "3",
+        |store| {
+            let later = RuntimeRecord {
+                reference: RuntimeRef::new("document", "c").unwrap(),
+                valid_from: 1,
+                valid_to: None,
+                properties: RuntimeProperties::from([
+                    ("status".into(), RuntimeValue::String("closed".into())),
+                    ("title".into(), RuntimeValue::String("Gamma".into())),
+                ]),
+            };
+            store
+                .runtime()
+                .commit(&RuntimeCommit {
+                    scope: scope(),
+                    at: 20,
+                    actor: "fixture".into(),
+                    expected_cursor: 3,
+                    mutations: vec![RuntimeMutation::Record { record: later }],
+                })
+                .unwrap();
+        },
+        ReadPath {
+            name: "versioned_source_read",
+            selected_versions: 3,
+            validation: "authenticated_current_head",
+            values_decoded: 14,
+        },
+    );
+}
+
+fn traced_statement_is_observer_safe_causal_and_equal_across_all_engines(
+    known: &str,
+    prepare: impl Fn(&dyn StorageEngine),
+    path: ReadPath,
+) {
     let memory = RrflowMxStore::new();
     let rrflow_kv_root = tempfile::tempdir().unwrap();
     let rrflow_kv = RrflowKvStore::open(rrflow_kv_root.path()).unwrap();
+    fixture(&memory);
+    fixture(&rrflow_kv);
+    prepare(&memory);
+    prepare(&rrflow_kv);
+    let written = memory.runtime().cursor().unwrap();
 
-    let (memory_result, memory_traces) = exercise(&memory);
-    let (rrflow_kv_result, rrflow_kv_traces) = exercise(&rrflow_kv);
+    let (memory_result, memory_traces) = exercise(&memory, known);
+    let (rrflow_kv_result, rrflow_kv_traces) = exercise(&rrflow_kv, known);
     assert_eq!(memory_result, rrflow_kv_result);
     assert_eq!(memory_result.execution.known_at_cursor, 3);
-    assert_eq!(memory_result.execution.selected_versions, 2);
+    assert_eq!(
+        memory_result.execution.selected_versions,
+        path.selected_versions
+    );
     assert_eq!(memory_result.execution.returned_rows, 1);
     assert_eq!(
         memory_result.execution.batches[0].rows[0].identity,
         "record:document:a"
     );
-    assert_eq!(memory.runtime().cursor().unwrap(), 14);
+    assert_eq!(memory.runtime().cursor().unwrap(), written + 11);
 
     let normalize_logical = |traces: &[TraceView]| {
         traces
@@ -225,7 +300,7 @@ fn traced_query_is_observer_safe_causal_and_equal_across_all_engines() {
         .all(|trace| !trace.encoded.contains("operator-secret")));
     assert_eq!(
         memory_traces[4].attributes["selected_paths"],
-        RuntimeValue::List(vec![RuntimeValue::String("versioned_source_read".into())])
+        RuntimeValue::List(vec![RuntimeValue::String(path.name.into())])
     );
     assert_eq!(
         memory_traces[8].attributes["returned_rows"],
@@ -233,7 +308,7 @@ fn traced_query_is_observer_safe_causal_and_equal_across_all_engines() {
     );
     assert_eq!(
         memory_traces[8].attributes["read_stamp_validation"],
-        RuntimeValue::String("rfc9162_direct_versions".into())
+        RuntimeValue::String(path.validation.into())
     );
     // Transaction-local proof reuse eliminates two backing decodes in this
     // fixed fixture. Trace events must report actual work, not the old count.
@@ -241,7 +316,10 @@ fn traced_query_is_observer_safe_causal_and_equal_across_all_engines() {
         (&memory_result, &memory_traces),
         (&rrflow_kv_result, &rrflow_kv_traces),
     ] {
-        assert_eq!(result.execution.read_evidence.values_decoded, 14);
+        assert_eq!(
+            result.execution.read_evidence.values_decoded,
+            path.values_decoded
+        );
         for index in [7, 8] {
             assert_eq!(
                 traces[index].attributes["read_values_decoded"],
@@ -302,7 +380,7 @@ fn traced_query_is_observer_safe_causal_and_equal_across_all_engines() {
         .contains_key("compaction_target_segment_bytes"));
     assert_eq!(
         rrflow_kv_traces[7].attributes["read_stamp_validation"],
-        RuntimeValue::String("rfc9162_direct_versions".into())
+        RuntimeValue::String(path.validation.into())
     );
 }
 
@@ -350,7 +428,9 @@ fn parse_and_budget_failures_finish_the_active_tree_with_typed_evidence() {
     )
     .unwrap_err();
     assert!(
-        error.to_string().contains("budget allows 1"),
+        error
+            .to_string()
+            .contains("more input rows than the 1 its budget allows"),
         "unexpected budget failure: {error}"
     );
     let budget_traces = trace_views(&budget_store);

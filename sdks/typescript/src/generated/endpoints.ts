@@ -1,6 +1,6 @@
 // Generated from rrd-contract; do not edit.
-// OpenAPI SHA-256: 5e092f8f95e8cda55374841ecb05c1d2f071b0b30bf843281a4bb552815bbbd0
-export const ENDPOINT_OPENAPI_DOCUMENT_SHA256 = "5e092f8f95e8cda55374841ecb05c1d2f071b0b30bf843281a4bb552815bbbd0" as const;
+// OpenAPI SHA-256: a560c746b407874842a28d382e8ffbc85b4b081ae88252c5284481aafab7624a
+export const ENDPOINT_OPENAPI_DOCUMENT_SHA256 = "a560c746b407874842a28d382e8ffbc85b4b081ae88252c5284481aafab7624a" as const;
 
 export const endpoints = {
   "access-apply": {

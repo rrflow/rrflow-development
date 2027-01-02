@@ -1045,6 +1045,15 @@ source cursors and artifacts, checks backup catalogues, and executes bounded
 exact-oracle samples for approximate projections. Its report records bytes,
 pages, records, indexes, elapsed work, limits, omissions, and the exact stamp.
 
+Built since 2027-01-01: `full` does what `quick` does, and counts every record
+and relation table of the project again from all its versions. It compares the
+count, the times and the bytes with what commits keep about the table, and each
+row's current copy with its newest version. The report lists the number of
+tables counted and, for each that differs, the kept and the counted rows, how
+many copies differ and the first of them; the command then fails. It opens the
+store as serving it does, so an interrupted write is recovered first, and it
+reads the whole history. The other checks of `full` named above are not built.
+
 ## Recovery, repair, restore, and salvage
 
 These operations are deliberately distinct:

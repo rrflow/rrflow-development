@@ -13,8 +13,10 @@ the separate durable delivery authority.
 
 ## Poll contract
 
-A live query is an ordinary typed rrflowQL read with explicit `AT VALID` and
-`KNOWN HEAD`. The caller separately supplies the last consumed runtime cursor.
+A live query is an ordinary typed rrflowQL read with an explicit `AT VALID`
+number and `KNOWN HEAD`. `AT VALID NOW` is refused until a poll carries the time
+of its last answer: with two moments, a row that became valid in between would
+be reported by neither. The caller separately supplies the last consumed runtime cursor.
 The query executor captures one catalogue and immutable head, evaluates the
 same bound query at the resume and head cursors, and compares rows by stable
 identity.
