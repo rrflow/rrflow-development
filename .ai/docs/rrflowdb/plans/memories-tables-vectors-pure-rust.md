@@ -1,6 +1,6 @@
 # Plan: memories, tables and their vectors, in pure Rust
 
-**Status:** proposed; the owner set its order and closed two of its questions on 2026-12-27. Nothing in it is built
+**Status:** proposed; the owner set its order and closed two of its questions on 2026-12-27. Since 2027-01-01 its part 4, tables, is carried by package 4 of [the baseline plan](../../../plans/project-baseline.md), whose order holds where the two differ
 **Coordinate:** `rrflow://rrflow-instance/data/boundary/rrflowdb/plan/memories-tables-vectors-pure-rust`
 **Owner:** the order of work, and the proof of each step, for saved memories, tables with columns and rows, rows that work with the vector store, and a storage and query build with no C
 

@@ -1,6 +1,6 @@
 # Plan: one command to run the engine, one to ask it
 
-**State:** proposed 2027-01-01, second version, after the audits of the first by the structure, security, interface and wording specialists. Nothing here is built.
+**State:** proposed 2027-01-01, second version, after the audits of the first by the structure, security, interface and wording specialists. Nothing here is built. It follows [the baseline](project-baseline.md).
 
 **Built from:** the command tree of `rrflow` at `ca4d2f5dd` and [the record that owns it](../../docs/reference/deployment/installed-lifecycle.md#canonical-command-tree); the [documented commands](https://surrealdb.com/docs/reference/cli/db/commands) of the reference database, read that day; one day of serving this checkout.
 

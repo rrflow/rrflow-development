@@ -1,0 +1,72 @@
+# What the baseline must show on each project, and by when: section 1 of
+# .ai/plans/project-baseline.md. A target is changed there and here together, with its reason.
+# `load_proof.py` reads this file. It judges a project by the lines that stand under it, and by no others.
+#
+# seconds: counted from adding the project, except `edit`, which is counted from saving the file.
+# at_most: memory and processor time of the engine's process, and its store against the source.
+
+[projects.kubernetes]
+repository = "https://github.com/kubernetes/kubernetes"
+commit = "3d1b70f3f7e760cedf88d855849d48dfcde72bcf"
+# Of these, 5,478 are copies of other projects under `vendor/`, which the default rules leave out.
+files = 32134
+# 58,931 links from a file to a folder were counted on 2027-01-01 in 25,015 of the others.
+links_at_least = 50000
+
+[projects.kubernetes.seconds]
+listening = 5
+first-files = 10
+files = 30
+links = 60
+vectors = 90
+tables = 90
+text-and-names = 300
+edit = 2
+
+[projects.kubernetes.at_most]
+memory_mb = 2048
+disk_times_source = 6
+idle_core_percent = 1
+
+[projects.rrflow]
+repository = "https://github.com/rrflow/rrflow-development"
+
+[projects.rrflow.seconds]
+listening = 3
+first-files = 5
+files = 10
+links = 15
+vectors = 20
+tables = 20
+text-and-names = 60
+edit = 2
+
+[projects.rrflow.at_most]
+memory_mb = 1024
+disk_times_source = 6
+idle_core_percent = 1
+
+[projects.lemmy]
+repository = "https://github.com/LemmyNet/lemmy"
+commit = "367901fb922ecde0a38dfafa8b8e3655feed2506"
+files = 1496
+# Printed by the project's own tools from its real database, after all its migrations.
+tables_listed_in = "crates/db_schema_file/src/schema.rs"
+tables = 56
+# The list leaves this one out on purpose (diesel.toml).
+tables_not_listed = ["previously_run_sql"]
+
+[projects.lemmy.seconds]
+listening = 3
+first-files = 5
+files = 10
+links = 10
+vectors = 15
+tables = 10
+text-and-names = 30
+edit = 2
+
+[projects.lemmy.at_most]
+memory_mb = 1024
+disk_times_source = 6
+idle_core_percent = 1

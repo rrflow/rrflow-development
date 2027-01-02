@@ -22,7 +22,8 @@ Code: [`rrflow/db/`](../../../rrflow/db/Cargo.toml). Brief: [README.md](README.m
 |---|---|
 | **The layering.** The commit, the repositories and the read paths are still in `rrflow/kv`, and five crates that should be beneath rrflowDB depend on it | rrflowDB cannot own "the commit across kinds of data" while that code is elsewhere ([the framework](../../../docs/architecture/code-structure-and-conventions.md), section 4, package 7) |
 | The system catalog | a project has one store today; nothing lists stores |
-| The application database and the PostgreSQL surface | [ADR-0007](../../decisions/0007-rrflowdb-postgresql-compatibility.md); not work of the alpha |
+| The application database: tables, columns, rows and SQL, opened by a program or through the engine | part of the baseline since 2027-01-01 ([ADR-0016](../../decisions/0016-the-application-database-comes-first-as-a-library.md)); package 4 of [the plan](../../plans/project-baseline.md) |
+| The PostgreSQL connection | [ADR-0007](../../decisions/0007-rrflowdb-postgresql-compatibility.md); after the tables |
 | A merge into a running project; a branch that catches up; a conflict resolved | [ADR-0009](../../decisions/0009-agent-branches-and-merge.md) |
 | Its words in code | the code says `fold` and `worker` where the adopted terms are merge and branch |
 

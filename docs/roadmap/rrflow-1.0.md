@@ -88,7 +88,12 @@ existing licence or service-source commitment is changed by this plan.
 
 [Open the executable dependency spine](rrflow-1.0/executable-dependency-spine.md)
 
-The active priority is the owner's order above. The installed real-project
+Since 2027-01-01 one outcome comes before the order above: [the baseline](engine-identity-owner-direction-20261130.md#2027-01-01-the-baseline-a-very-large-project-loaded-and-seen-within-minutes),
+a very large project loaded, with its links, vectors, tables and columns seen in
+Connectome within minutes. [Its plan](../../.ai/plans/project-baseline.md) owns
+the order of its packages.
+
+After it the active priority is the owner's order above. The installed real-project
 workflow follows it: D-02 through D-05 with their specific canonical E/F
 prerequisites and incremental H-06 evidence.
 Accepted D-01 enables this work now. C-07 correctness failures that affect the

@@ -85,6 +85,7 @@ not create `GraphDB`, `MemoryDB`, `VectorDB`, or DataFusion-owned authorities.
 
 ## Links
 
+- [ADR-0016](0016-the-application-database-comes-first-as-a-library.md), proposed: a program may open an application database of its own without the engine. This decision is about the store that the engine serves
 - [Master system overview](../../docs/architecture/system-overview.md)
 - [Detailed engine data flow](../../docs/architecture/engine-data-flow.md)
 - [RRFlow 1.0 roadmap](../../docs/roadmap/rrflow-1.0.md)

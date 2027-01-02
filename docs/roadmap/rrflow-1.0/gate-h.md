@@ -143,6 +143,13 @@ is separate from these functional/recovery cases.
 |---|---|---|---|---|
 | [ ] | H-08 | Implement and qualify the [rrflowDB PostgreSQL core profile](../../reference/protocol/postgresql.md) through the one native engine, including independent data portability. | `rrflow-core`, `rrflow-ql`, `rrd-engine`, `rrflow-db`, `rrd-server`, installed lifecycle | All required SQL/type/wire/client cases pass against a locked PostgreSQL reference and installed native rrflowDB; no required skip, silent coercion, authorization bypass, partial commit, vendor runtime, or unqualified support claim. |
 
+Since 2027-01-01 a project's own tables come first, as a library that a program
+opens, and the connection of PostgreSQL clients follows
+([ADR-0016](../../../.ai/decisions/0016-the-application-database-comes-first-as-a-library.md),
+proposed). It takes the values and the catalogue of H-08b, the commit of H-08c for
+one writer at a time, and the statements of H-08d that its plan lists; those
+packages close only on their own evidence.
+
 The contract owns feature scope; the packages below own dependency order and
 completion evidence. All are open. Each package is one bounded PR with its own
 code-grounded traceability and retained failure oracle; split a package into
@@ -186,7 +193,11 @@ engine must preserve the selected profile's semantics without a second storage
 authority. The native RRFlow format is not a SQLite database file merely because
 some SQL is accepted. Source database access remains a separately configured
 knowledge path, and no external SQLite service or runtime becomes a default
-readiness prerequisite. Profile definition can proceed independently; its
+readiness prerequisite. Using rrflowDB the way SQLite is used, opened by a
+program from a folder, is
+[ADR-0016](../../../.ai/decisions/0016-the-application-database-comes-first-as-a-library.md)
+and does not wait for this profile; reading a SQLite file that a project holds is
+[ADR-0017](../../../.ai/decisions/0017-a-projects-existing-tables-are-found.md). Profile definition can proceed independently; its
 implementation must converge with H-08's shared types, transactions and plans.
 
 ## Knowledge and project placement acceptance

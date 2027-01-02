@@ -1,6 +1,6 @@
 # Plan: the running engine answers at the size of a real project
 
-**State:** package 1 started 2027-01-01, third version. The first version was audited by five specialists, who blocked parts of every package; the new design of package 1 was audited again by two, who blocked ten points of it. Section 9 says what changed. Two points of it are [questions for the owner](../questions/2027-01-01-answers-about-the-newest-state.md).
+**State:** package 1 started 2027-01-01, third version. The first version was audited by five specialists, who blocked parts of every package; the new design of package 1 was audited again by two, who blocked ten points of it. Section 9 says what changed. Since the evening of 2027-01-01 this package is the first of [the baseline](project-baseline.md), which owns the order: loading, vectors and tables come between package 1 and packages 2 and 4 here, and package 3, every text file, is done by loading. Two points of it are [questions for the owner](../questions/2027-01-01-answers-about-the-newest-state.md).
 
 **Built from:** the engine served on this checkout since 13:52 that day (1,685 files, 74,493 symbols, 15,057 chunks) and what it refused; the code named below, read at `ca4d2f5dd`; the checked research run on reads beside a writing engine (`wf_65333a23-cbd`); five audits.
 
