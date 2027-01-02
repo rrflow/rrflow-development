@@ -36,7 +36,7 @@ All of it is in [the owner direction record](../../docs/roadmap/engine-identity-
 | What | How |
 |---|---|
 | Where the baseline stands | the proof with today's engine on a clean clone of this repository: 0 of 15 lines met. The engine listens after 166.8 seconds, no file is readable after 12 minutes, four operations do not exist |
-| Package 1 | RESULT-SHOWN |
+| Package 1 the release build served on a clean clone of this repository: five rows of any table in 6 to 7 milliseconds and its number of rows in 5, where the build before it took up to 2.5 seconds or refused. `verify --level full` counted its 10 tables again and found no difference |
 
 ## Checks
 

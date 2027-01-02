@@ -55,11 +55,25 @@ Not read: the cold store, the vector index, the replication crate beyond its sto
 
 | Command | Result |
 |---|---|
-| `cargo test --locked` over `rrflow-core`, `rrflow-arrow`, `rrflow-kv`, `rrflow-ql`, `rrd-contract`, `rrd-engine` | RESULT-SUITES |
-| the same over the rest of the workspace | RESULT-REST |
-| `cargo clippy --workspace --all-targets -- -D warnings` | RESULT-CLIPPY |
-| `python scripts/dev/land.py check` | RESULT-LAND |
-| the served engine on a clean clone of this repository | RESULT-LIVE |
+| the tests of the whole workspace, 295 programs, each run once | 2,641 passed in 318 seconds. Two of the lab's network tests (`lab/systems/tests/adapters.rs`) ended in a timeout: this machine loses packets on its own loopback for one block of ports in sixteen, because of a network driver of 2019 outside this repository. Run again 20 times outside that block, the program passed each time; inside it, it failed again |
+| `cargo clippy --workspace --all-targets -- -D warnings` | no warning, in 78 seconds |
+| `python scripts/dev/land.py check` | its result is in the pull request |
+| the served engine on a clean clone of this repository | loaded in 373 seconds; then the table below. `rrflow verify --level full` on that store: passed, 10 tables counted again from their versions, none differs, 33 seconds |
+
+The release build of this package, served on a clean clone of this repository at `cfc1a373b` (4,754 entries, 1,705 files read, 75,909 symbols, 15,651 pieces of text, 6,313 links between files), each statement asked seven times over HTTP. The figures before are the build of the same day without this package, on this checkout.
+
+| Statement about the newest state | Before | Now, in the middle | Longest |
+|---|---|---|---|
+| five symbols | refused after 6,150 ms | 6.4 ms | 18.4 ms |
+| five pieces of text | 1,698 ms | 6.8 ms | 7.8 ms |
+| five spans | 2,534 ms | 6.1 ms | 7.0 ms |
+| five entries of the tree | 508 ms | 6.6 ms | 7.5 ms |
+| five read files | 206 ms | 6.9 ms | 7.2 ms |
+| the number of rows of any of the eight tables | refused, or seconds | 4.5 to 5.1 ms | 5.9 ms |
+| symbols counted by role, 75,909 rows read | refused | 674 ms | 718 ms |
+| text search, five pieces | 24 ms | 23 ms | 37 ms |
+| a symbol by name | 9 to 51 ms | 15 ms | 96 ms |
+| the same one millisecond before the table's newest row | refused after 4,094 ms | 37 ms | 42 ms |
 
 ## Not proven
 
